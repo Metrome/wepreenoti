@@ -1,0 +1,31 @@
+<html>
+<head>
+<title>v1ToV6.js</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4;}
+.s1 { color: #6aab73;}
+.s2 { color: #cf8e6d;}
+.s3 { color: #2aacb8;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+v1ToV6.js</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">import parse from </span><span class="s1">'./parse.js'</span><span class="s0">;</span>
+<a name="l2"><span class="ln">2    </span></a><span class="s0">import { unsafeStringify } from </span><span class="s1">'./stringify.js'</span><span class="s0">;</span>
+<a name="l3"><span class="ln">3    </span></a><span class="s0">export </span><span class="s2">default function </span><span class="s0">v1ToV6(uuid) {</span>
+<a name="l4"><span class="ln">4    </span></a>    <span class="s0">const v1Bytes = </span><span class="s2">typeof </span><span class="s0">uuid === </span><span class="s1">'string' </span><span class="s0">? parse(uuid) : uuid;</span>
+<a name="l5"><span class="ln">5    </span></a>    <span class="s0">const v6Bytes = _v1ToV6(v1Bytes);</span>
+<a name="l6"><span class="ln">6    </span></a>    <span class="s2">return typeof </span><span class="s0">uuid === </span><span class="s1">'string' </span><span class="s0">? unsafeStringify(v6Bytes) : v6Bytes;</span>
+<a name="l7"><span class="ln">7    </span></a><span class="s0">}</span>
+<a name="l8"><span class="ln">8    </span></a><span class="s2">function </span><span class="s0">_v1ToV6(v1Bytes) {</span>
+<a name="l9"><span class="ln">9    </span></a>    <span class="s2">return </span><span class="s0">Uint8Array.of(((v1Bytes[</span><span class="s3">6</span><span class="s0">] &amp; </span><span class="s3">0</span><span class="s0">x0f) &lt;&lt; </span><span class="s3">4</span><span class="s0">) | ((v1Bytes[</span><span class="s3">7</span><span class="s0">] &gt;&gt; </span><span class="s3">4</span><span class="s0">) &amp; </span><span class="s3">0</span><span class="s0">x0f), ((v1Bytes[</span><span class="s3">7</span><span class="s0">] &amp; </span><span class="s3">0</span><span class="s0">x0f) &lt;&lt; </span><span class="s3">4</span><span class="s0">) | ((v1Bytes[</span><span class="s3">4</span><span class="s0">] &amp; </span><span class="s3">0</span><span class="s0">xf0) &gt;&gt; </span><span class="s3">4</span><span class="s0">), ((v1Bytes[</span><span class="s3">4</span><span class="s0">] &amp; </span><span class="s3">0</span><span class="s0">x0f) &lt;&lt; </span><span class="s3">4</span><span class="s0">) | ((v1Bytes[</span><span class="s3">5</span><span class="s0">] &amp; </span><span class="s3">0</span><span class="s0">xf0) &gt;&gt; </span><span class="s3">4</span><span class="s0">), ((v1Bytes[</span><span class="s3">5</span><span class="s0">] &amp; </span><span class="s3">0</span><span class="s0">x0f) &lt;&lt; </span><span class="s3">4</span><span class="s0">) | ((v1Bytes[</span><span class="s3">0</span><span class="s0">] &amp; </span><span class="s3">0</span><span class="s0">xf0) &gt;&gt; </span><span class="s3">4</span><span class="s0">), ((v1Bytes[</span><span class="s3">0</span><span class="s0">] &amp; </span><span class="s3">0</span><span class="s0">x0f) &lt;&lt; </span><span class="s3">4</span><span class="s0">) | ((v1Bytes[</span><span class="s3">1</span><span class="s0">] &amp; </span><span class="s3">0</span><span class="s0">xf0) &gt;&gt; </span><span class="s3">4</span><span class="s0">), ((v1Bytes[</span><span class="s3">1</span><span class="s0">] &amp; </span><span class="s3">0</span><span class="s0">x0f) &lt;&lt; </span><span class="s3">4</span><span class="s0">) | ((v1Bytes[</span><span class="s3">2</span><span class="s0">] &amp; </span><span class="s3">0</span><span class="s0">xf0) &gt;&gt; </span><span class="s3">4</span><span class="s0">), </span><span class="s3">0</span><span class="s0">x60 | (v1Bytes[</span><span class="s3">2</span><span class="s0">] &amp; </span><span class="s3">0</span><span class="s0">x0f), v1Bytes[</span><span class="s3">3</span><span class="s0">], v1Bytes[</span><span class="s3">8</span><span class="s0">], v1Bytes[</span><span class="s3">9</span><span class="s0">], v1Bytes[</span><span class="s3">10</span><span class="s0">], v1Bytes[</span><span class="s3">11</span><span class="s0">], v1Bytes[</span><span class="s3">12</span><span class="s0">], v1Bytes[</span><span class="s3">13</span><span class="s0">], v1Bytes[</span><span class="s3">14</span><span class="s0">], v1Bytes[</span><span class="s3">15</span><span class="s0">]);</span>
+<a name="l10"><span class="ln">10   </span></a><span class="s0">}</span>
+<a name="l11"><span class="ln">11   </span></a></pre>
+</body>
+</html>

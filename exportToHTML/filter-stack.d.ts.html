@@ -1,0 +1,43 @@
+<html>
+<head>
+<title>filter-stack.d.ts</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #cf8e6d;}
+.s1 { color: #bcbec4;}
+.s2 { color: #bcbec4;}
+.s3 { color: #6aab73;}
+.s4 { color: #56a8f5;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+filter-stack.d.ts</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">import </span><span class="s2">{ StatusObject, WriteObject } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">./call-interface</span><span class="s2">';</span>
+<a name="l2"><span class="ln">2    </span></a><span class="s0">import </span><span class="s2">{ Filter, FilterFactory } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">./filter</span><span class="s2">';</span>
+<a name="l3"><span class="ln">3    </span></a><span class="s0">import </span><span class="s2">{ Metadata } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">./metadata</span><span class="s2">';</span>
+<a name="l4"><span class="ln">4    </span></a><span class="s0">export declare class </span><span class="s2">FilterStack </span><span class="s0">implements </span><span class="s2">Filter {</span>
+<a name="l5"><span class="ln">5    </span></a>    <span class="s0">private readonly </span><span class="s2">filters;</span>
+<a name="l6"><span class="ln">6    </span></a>    <span class="s0">constructor</span><span class="s2">(filters: Filter</span><span class="s1">[]</span><span class="s2">);</span>
+<a name="l7"><span class="ln">7    </span></a>    <span class="s4">sendMetadata</span><span class="s2">(metadata: Promise&lt;Metadata&gt;): Promise&lt;Metadata&gt;;</span>
+<a name="l8"><span class="ln">8    </span></a>    <span class="s4">receiveMetadata</span><span class="s2">(metadata: Metadata): Metadata;</span>
+<a name="l9"><span class="ln">9    </span></a>    <span class="s4">sendMessage</span><span class="s2">(message: Promise&lt;WriteObject&gt;): Promise&lt;WriteObject&gt;;</span>
+<a name="l10"><span class="ln">10   </span></a>    <span class="s4">receiveMessage</span><span class="s2">(message: Promise&lt;Buffer&gt;): Promise&lt;Buffer&gt;;</span>
+<a name="l11"><span class="ln">11   </span></a>    <span class="s4">receiveTrailers</span><span class="s2">(status: StatusObject): StatusObject;</span>
+<a name="l12"><span class="ln">12   </span></a>    <span class="s4">push</span><span class="s2">(filters: Filter</span><span class="s1">[]</span><span class="s2">): void;</span>
+<a name="l13"><span class="ln">13   </span></a>    <span class="s4">getFilters</span><span class="s2">(): Filter</span><span class="s1">[]</span><span class="s2">;</span>
+<a name="l14"><span class="ln">14   </span></a><span class="s2">}</span>
+<a name="l15"><span class="ln">15   </span></a><span class="s0">export declare class </span><span class="s2">FilterStackFactory </span><span class="s0">implements </span><span class="s2">FilterFactory&lt;FilterStack&gt; {</span>
+<a name="l16"><span class="ln">16   </span></a>    <span class="s0">private readonly </span><span class="s2">factories;</span>
+<a name="l17"><span class="ln">17   </span></a>    <span class="s0">constructor</span><span class="s2">(factories: Array&lt;FilterFactory&lt;Filter&gt;&gt;);</span>
+<a name="l18"><span class="ln">18   </span></a>    <span class="s4">push</span><span class="s2">(filterFactories: FilterFactory&lt;Filter&gt;</span><span class="s1">[]</span><span class="s2">): void;</span>
+<a name="l19"><span class="ln">19   </span></a>    <span class="s4">clone</span><span class="s2">(): FilterStackFactory;</span>
+<a name="l20"><span class="ln">20   </span></a>    <span class="s4">createFilter</span><span class="s2">(): FilterStack;</span>
+<a name="l21"><span class="ln">21   </span></a><span class="s2">}</span>
+<a name="l22"><span class="ln">22   </span></a></pre>
+</body>
+</html>

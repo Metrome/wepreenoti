@@ -1,0 +1,21 @@
+<html>
+<head>
+<title>maybeArrayLike.js.map</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4;}
+.s1 { color: #2aacb8; font-style: italic;}
+.s2 { color: #6aab73;}
+.s3 { color: #cf8e6d; font-style: italic;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+maybeArrayLike.js.map</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">{&quot;version&quot;:</span><span class="s1">3</span><span class="s0">,&quot;names&quot;:[&quot;</span><span class="s2">_arrayLikeToArray</span><span class="s0">&quot;,&quot;</span><span class="s2">require</span><span class="s0">&quot;,&quot;</span><span class="s2">_maybeArrayLike</span><span class="s0">&quot;,&quot;</span><span class="s2">orElse</span><span class="s0">&quot;,&quot;</span><span class="s2">arr</span><span class="s0">&quot;,&quot;</span><span class="s2">i</span><span class="s0">&quot;,&quot;</span><span class="s2">Array</span><span class="s0">&quot;,&quot;</span><span class="s2">isArray</span><span class="s0">&quot;,&quot;</span><span class="s2">length</span><span class="s0">&quot;,&quot;</span><span class="s2">len</span><span class="s0">&quot;,&quot;</span><span class="s2">arrayLikeToArray</span><span class="s0">&quot;],&quot;sources&quot;:[&quot;</span><span class="s2">../../src/helpers/maybeArrayLike.ts</span><span class="s0">&quot;],&quot;sourcesContent&quot;:[&quot;</span><span class="s2">/* @minVersion 7.9.0 */</span><span class="s3">\n\n</span><span class="s2">import arrayLikeToArray from </span><span class="s3">\&quot;</span><span class="s2">./arrayLikeToArray.ts</span><span class="s3">\&quot;</span><span class="s2">;</span><span class="s3">\n\n</span><span class="s2">export default function _maybeArrayLike&lt;T&gt;(</span><span class="s3">\n  </span><span class="s2">orElse: (arr: any, i: number) =&gt; T[] | undefined,</span><span class="s3">\n  </span><span class="s2">arr: ArrayLike&lt;T&gt;,</span><span class="s3">\n  </span><span class="s2">i: number,</span><span class="s3">\n</span><span class="s2">) {</span><span class="s3">\n  </span><span class="s2">if (arr &amp;&amp; !Array.isArray(arr) &amp;&amp; typeof arr.length === </span><span class="s3">\&quot;</span><span class="s2">number</span><span class="s3">\&quot;</span><span class="s2">) {</span><span class="s3">\n    </span><span class="s2">var len = arr.length;</span><span class="s3">\n    </span><span class="s2">return arrayLikeToArray&lt;T&gt;(arr, i !== void 0 &amp;&amp; i &lt; len ? i : len);</span><span class="s3">\n  </span><span class="s2">}</span><span class="s3">\n  </span><span class="s2">return orElse(arr, i);</span><span class="s3">\n</span><span class="s2">}</span><span class="s3">\n</span><span class="s0">&quot;],&quot;mappings&quot;:&quot;</span><span class="s2">;;;;;;AAEA,IAAAA,iBAAA,GAAAC,OAAA;AAEe,SAASC,eAAeA,CACrCC,MAAgD,EAChDC,GAAiB,EACjBC,CAAS,EACT;EACA,IAAID,GAAG,IAAI,CAACE,KAAK,CAACC,OAAO,CAACH,GAAG,CAAC,IAAI,OAAOA,GAAG,CAACI,MAAM,KAAK,QAAQ,EAAE;IAChE,IAAIC,GAAG,GAAGL,GAAG,CAACI,MAAM;IACpB,OAAO,IAAAE,yBAAgB,EAAIN,GAAG,EAAEC,CAAC,KAAK,KAAK,CAAC,IAAIA,CAAC,GAAGI,GAAG,GAAGJ,CAAC,GAAGI,GAAG,CAAC;EACpE;EACA,OAAON,MAAM,CAACC,GAAG,EAAEC,CAAC,CAAC;AACvB</span><span class="s0">&quot;,&quot;ignoreList&quot;:[]}</span></pre>
+</body>
+</html>

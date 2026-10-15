@@ -1,0 +1,66 @@
+<html>
+<head>
+<title>helpers.d.mts</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #cf8e6d;}
+.s1 { color: #bcbec4;}
+.s2 { color: #bcbec4;}
+.s3 { color: #6aab73;}
+.s4 { color: #2aacb8; font-style: italic;}
+.s5 { color: #7a7e85;}
+.s6 { color: #56a8f5;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+helpers.d.mts</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">import type </span><span class="s2">{ TSchema } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">../schema/index.mjs</span><span class="s2">';</span>
+<a name="l2"><span class="ln">2    </span></a><span class="s0">import type </span><span class="s2">{ TProperties } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">../object/index.mjs</span><span class="s2">';</span>
+<a name="l3"><span class="ln">3    </span></a><span class="s0">import type </span><span class="s2">{ TNever } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">../never/index.mjs</span><span class="s2">';</span>
+<a name="l4"><span class="ln">4    </span></a><span class="s0">export type </span><span class="s2">TupleToIntersect&lt;T </span><span class="s0">extends </span><span class="s2">any</span><span class="s1">[]</span><span class="s2">&gt; = T </span><span class="s0">extends </span><span class="s1">[</span><span class="s2">infer I</span><span class="s1">] </span><span class="s2">? I : T </span><span class="s0">extends </span><span class="s1">[</span><span class="s2">infer I, ...infer R</span><span class="s1">] </span><span class="s2">? I &amp; TupleToIntersect&lt;R&gt; : never;</span>
+<a name="l5"><span class="ln">5    </span></a><span class="s0">export type </span><span class="s2">TupleToUnion&lt;T </span><span class="s0">extends </span><span class="s2">any</span><span class="s1">[]</span><span class="s2">&gt; = {</span>
+<a name="l6"><span class="ln">6    </span></a>    <span class="s1">[</span><span class="s2">K in keyof T</span><span class="s1">]</span><span class="s2">: T</span><span class="s1">[</span><span class="s2">K</span><span class="s1">]</span><span class="s2">;</span>
+<a name="l7"><span class="ln">7    </span></a><span class="s2">}</span><span class="s1">[</span><span class="s2">number</span><span class="s1">]</span><span class="s2">;</span>
+<a name="l8"><span class="ln">8    </span></a><span class="s0">export type </span><span class="s2">UnionToIntersect&lt;U&gt; = </span><span class="s1">(</span><span class="s2">U </span><span class="s0">extends </span><span class="s2">unknown ? (arg: U) </span><span class="s0">=&gt; </span><span class="s4">0 </span><span class="s2">: never</span><span class="s1">) </span><span class="s0">extends </span><span class="s2">(arg: infer I) </span><span class="s0">=&gt; </span><span class="s4">0 </span><span class="s2">? I : never;</span>
+<a name="l9"><span class="ln">9    </span></a><span class="s0">export type </span><span class="s2">UnionLast&lt;U&gt; = UnionToIntersect&lt;U </span><span class="s0">extends </span><span class="s2">unknown ? (x: U) </span><span class="s0">=&gt; </span><span class="s4">0 </span><span class="s2">: never&gt; </span><span class="s0">extends </span><span class="s2">(x: infer L) </span><span class="s0">=&gt; </span><span class="s4">0 </span><span class="s2">? L : never;</span>
+<a name="l10"><span class="ln">10   </span></a><span class="s0">export type </span><span class="s2">UnionToTuple&lt;U, Acc </span><span class="s0">extends </span><span class="s2">unknown</span><span class="s1">[] </span><span class="s2">= </span><span class="s1">[]</span><span class="s2">, R = UnionLast&lt;U&gt;&gt; = </span><span class="s1">[</span><span class="s2">U</span><span class="s1">] </span><span class="s0">extends </span><span class="s1">[</span><span class="s2">never</span><span class="s1">] </span><span class="s2">? Acc : UnionToTuple&lt;Exclude&lt;U, R&gt;, </span><span class="s1">[</span><span class="s2">Extract&lt;U, R&gt;, ...Acc</span><span class="s1">]</span><span class="s2">&gt;;</span>
+<a name="l11"><span class="ln">11   </span></a><span class="s0">export type </span><span class="s2">Trim&lt;T&gt; = T </span><span class="s0">extends </span><span class="s2">`${' '}${infer U}` ? Trim&lt;U&gt; : T </span><span class="s0">extends </span><span class="s2">`${infer U}${' '}` ? Trim&lt;U&gt; : T;</span>
+<a name="l12"><span class="ln">12   </span></a><span class="s0">export type </span><span class="s2">Assert&lt;T, E&gt; = T </span><span class="s0">extends </span><span class="s2">E ? T : never;</span>
+<a name="l13"><span class="ln">13   </span></a><span class="s0">export type </span><span class="s2">Evaluate&lt;T&gt; = T </span><span class="s0">extends </span><span class="s2">infer O ? {</span>
+<a name="l14"><span class="ln">14   </span></a>    <span class="s1">[</span><span class="s2">K in keyof O</span><span class="s1">]</span><span class="s2">: O</span><span class="s1">[</span><span class="s2">K</span><span class="s1">]</span><span class="s2">;</span>
+<a name="l15"><span class="ln">15   </span></a><span class="s2">} : never;</span>
+<a name="l16"><span class="ln">16   </span></a><span class="s0">export type </span><span class="s2">Ensure&lt;T&gt; = T </span><span class="s0">extends </span><span class="s2">infer U ? U : never;</span>
+<a name="l17"><span class="ln">17   </span></a><span class="s0">export type </span><span class="s2">EmptyString = '';</span>
+<a name="l18"><span class="ln">18   </span></a><span class="s0">export type </span><span class="s2">ZeroString = '</span><span class="s3">0</span><span class="s2">';</span>
+<a name="l19"><span class="ln">19   </span></a><span class="s0">type </span><span class="s2">IncrementBase = {</span>
+<a name="l20"><span class="ln">20   </span></a>    <span class="s2">m: '</span><span class="s3">9</span><span class="s2">';</span>
+<a name="l21"><span class="ln">21   </span></a>    <span class="s2">t: '</span><span class="s3">01</span><span class="s2">';</span>
+<a name="l22"><span class="ln">22   </span></a>    <span class="s2">'</span><span class="s3">0</span><span class="s2">': '</span><span class="s3">1</span><span class="s2">';</span>
+<a name="l23"><span class="ln">23   </span></a>    <span class="s2">'</span><span class="s3">1</span><span class="s2">': '</span><span class="s3">2</span><span class="s2">';</span>
+<a name="l24"><span class="ln">24   </span></a>    <span class="s2">'</span><span class="s3">2</span><span class="s2">': '</span><span class="s3">3</span><span class="s2">';</span>
+<a name="l25"><span class="ln">25   </span></a>    <span class="s2">'</span><span class="s3">3</span><span class="s2">': '</span><span class="s3">4</span><span class="s2">';</span>
+<a name="l26"><span class="ln">26   </span></a>    <span class="s2">'</span><span class="s3">4</span><span class="s2">': '</span><span class="s3">5</span><span class="s2">';</span>
+<a name="l27"><span class="ln">27   </span></a>    <span class="s2">'</span><span class="s3">5</span><span class="s2">': '</span><span class="s3">6</span><span class="s2">';</span>
+<a name="l28"><span class="ln">28   </span></a>    <span class="s2">'</span><span class="s3">6</span><span class="s2">': '</span><span class="s3">7</span><span class="s2">';</span>
+<a name="l29"><span class="ln">29   </span></a>    <span class="s2">'</span><span class="s3">7</span><span class="s2">': '</span><span class="s3">8</span><span class="s2">';</span>
+<a name="l30"><span class="ln">30   </span></a>    <span class="s2">'</span><span class="s3">8</span><span class="s2">': '</span><span class="s3">9</span><span class="s2">';</span>
+<a name="l31"><span class="ln">31   </span></a>    <span class="s2">'</span><span class="s3">9</span><span class="s2">': '</span><span class="s3">0</span><span class="s2">';</span>
+<a name="l32"><span class="ln">32   </span></a><span class="s2">};</span>
+<a name="l33"><span class="ln">33   </span></a><span class="s0">type </span><span class="s2">IncrementTake&lt;T </span><span class="s0">extends </span><span class="s2">keyof IncrementBase&gt; = IncrementBase</span><span class="s1">[</span><span class="s2">T</span><span class="s1">]</span><span class="s2">;</span>
+<a name="l34"><span class="ln">34   </span></a><span class="s0">type </span><span class="s2">IncrementStep&lt;T </span><span class="s0">extends </span><span class="s2">string&gt; = T </span><span class="s0">extends </span><span class="s2">IncrementBase</span><span class="s1">[</span><span class="s2">'</span><span class="s3">m</span><span class="s2">'</span><span class="s1">] </span><span class="s2">? IncrementBase</span><span class="s1">[</span><span class="s2">'</span><span class="s3">t</span><span class="s2">'</span><span class="s1">] </span><span class="s2">: T </span><span class="s0">extends </span><span class="s2">`${infer L extends keyof IncrementBase}${infer R}` ? L </span><span class="s0">extends </span><span class="s2">IncrementBase</span><span class="s1">[</span><span class="s2">'</span><span class="s3">m</span><span class="s2">'</span><span class="s1">] </span><span class="s2">? `${IncrementTake&lt;L&gt;}${IncrementStep&lt;R&gt;}` : `${IncrementTake&lt;L&gt;}${R}` : never;</span>
+<a name="l35"><span class="ln">35   </span></a><span class="s0">type </span><span class="s2">IncrementReverse&lt;T </span><span class="s0">extends </span><span class="s2">string&gt; = T </span><span class="s0">extends </span><span class="s2">`${infer L}${infer R}` ? `${IncrementReverse&lt;R&gt;}${L}` : T;</span>
+<a name="l36"><span class="ln">36   </span></a><span class="s0">export type </span><span class="s2">TIncrement&lt;T </span><span class="s0">extends </span><span class="s2">string&gt; = IncrementReverse&lt;IncrementStep&lt;IncrementReverse&lt;T&gt;&gt;&gt;;</span>
+<a name="l37"><span class="ln">37   </span></a><span class="s2">/** </span><span class="s5">Increments the given string value + 1 </span><span class="s2">*/</span>
+<a name="l38"><span class="ln">38   </span></a><span class="s0">export declare function </span><span class="s6">Increment</span><span class="s2">&lt;T </span><span class="s0">extends </span><span class="s2">string&gt;(T: T): TIncrement&lt;T&gt;;</span>
+<a name="l39"><span class="ln">39   </span></a><span class="s0">export type </span><span class="s2">AssertProperties&lt;T&gt; = T </span><span class="s0">extends </span><span class="s2">TProperties ? T : TProperties;</span>
+<a name="l40"><span class="ln">40   </span></a><span class="s0">export type </span><span class="s2">AssertRest&lt;T, E </span><span class="s0">extends </span><span class="s2">TSchema</span><span class="s1">[] </span><span class="s2">= TSchema</span><span class="s1">[]</span><span class="s2">&gt; = T </span><span class="s0">extends </span><span class="s2">E ? T : </span><span class="s1">[]</span><span class="s2">;</span>
+<a name="l41"><span class="ln">41   </span></a><span class="s0">export type </span><span class="s2">AssertType&lt;T, E </span><span class="s0">extends </span><span class="s2">TSchema = TSchema&gt; = T </span><span class="s0">extends </span><span class="s2">E ? T : TNever;</span>
+<a name="l42"><span class="ln">42   </span></a><span class="s0">export </span><span class="s2">{};</span>
+<a name="l43"><span class="ln">43   </span></a></pre>
+</body>
+</html>

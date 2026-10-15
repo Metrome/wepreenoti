@@ -1,0 +1,75 @@
+<html>
+<head>
+<title>build.js</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4;}
+.s1 { color: #6aab73;}
+.s2 { color: #2aacb8;}
+.s3 { color: #7a7e85;}
+.s4 { color: #cf8e6d;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+build.js</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">#!/usr/bin/env node</span>
+<a name="l2"><span class="ln">2    </span></a>
+<a name="l3"><span class="ln">3    </span></a><span class="s1">'use strict'</span><span class="s0">;</span>
+<a name="l4"><span class="ln">4    </span></a>
+<a name="l5"><span class="ln">5    </span></a><span class="s0">const fs = require(</span><span class="s1">'fs'</span><span class="s0">);</span>
+<a name="l6"><span class="ln">6    </span></a><span class="s0">const path = require(</span><span class="s1">'path'</span><span class="s0">);</span>
+<a name="l7"><span class="ln">7    </span></a><span class="s0">const mimeScore = require(</span><span class="s1">'mime-score'</span><span class="s0">);</span>
+<a name="l8"><span class="ln">8    </span></a>
+<a name="l9"><span class="ln">9    </span></a><span class="s0">let db = require(</span><span class="s1">'mime-db'</span><span class="s0">);</span>
+<a name="l10"><span class="ln">10   </span></a><span class="s0">let chalk = require(</span><span class="s1">'chalk'</span><span class="s0">);</span>
+<a name="l11"><span class="ln">11   </span></a>
+<a name="l12"><span class="ln">12   </span></a><span class="s0">const STANDARD_FACET_SCORE = </span><span class="s2">900</span><span class="s0">;</span>
+<a name="l13"><span class="ln">13   </span></a>
+<a name="l14"><span class="ln">14   </span></a><span class="s0">const byExtension = {};</span>
+<a name="l15"><span class="ln">15   </span></a>
+<a name="l16"><span class="ln">16   </span></a><span class="s3">// Clear out any conflict extensions in mime-db</span>
+<a name="l17"><span class="ln">17   </span></a><span class="s4">for </span><span class="s0">(let type </span><span class="s4">in </span><span class="s0">db) {</span>
+<a name="l18"><span class="ln">18   </span></a>  <span class="s0">let entry = db[type];</span>
+<a name="l19"><span class="ln">19   </span></a>  <span class="s0">entry.type = type;</span>
+<a name="l20"><span class="ln">20   </span></a>
+<a name="l21"><span class="ln">21   </span></a>  <span class="s4">if </span><span class="s0">(!entry.extensions) </span><span class="s4">continue</span><span class="s0">;</span>
+<a name="l22"><span class="ln">22   </span></a>
+<a name="l23"><span class="ln">23   </span></a>  <span class="s0">entry.extensions.forEach(ext =&gt; {</span>
+<a name="l24"><span class="ln">24   </span></a>    <span class="s4">if </span><span class="s0">(ext </span><span class="s4">in </span><span class="s0">byExtension) {</span>
+<a name="l25"><span class="ln">25   </span></a>      <span class="s0">const e0 = entry;</span>
+<a name="l26"><span class="ln">26   </span></a>      <span class="s0">const e1 = byExtension[ext];</span>
+<a name="l27"><span class="ln">27   </span></a>      <span class="s0">e0.pri = mimeScore(e0.type, e0.source);</span>
+<a name="l28"><span class="ln">28   </span></a>      <span class="s0">e1.pri = mimeScore(e1.type, e1.source);</span>
+<a name="l29"><span class="ln">29   </span></a>
+<a name="l30"><span class="ln">30   </span></a>      <span class="s0">let drop = e0.pri &lt; e1.pri ? e0 : e1;</span>
+<a name="l31"><span class="ln">31   </span></a>      <span class="s0">let keep = e0.pri &gt;= e1.pri ? e0 : e1;</span>
+<a name="l32"><span class="ln">32   </span></a>      <span class="s0">drop.extensions = drop.extensions.filter(e =&gt; e !== ext);</span>
+<a name="l33"><span class="ln">33   </span></a>
+<a name="l34"><span class="ln">34   </span></a>      <span class="s0">console.log(`${ext}: Keeping ${chalk.green(keep.type)} (${keep.pri}), dropping ${chalk.red(drop.type)} (${drop.pri})`);</span>
+<a name="l35"><span class="ln">35   </span></a>    <span class="s0">}</span>
+<a name="l36"><span class="ln">36   </span></a>    <span class="s0">byExtension[ext] = entry;</span>
+<a name="l37"><span class="ln">37   </span></a>  <span class="s0">});</span>
+<a name="l38"><span class="ln">38   </span></a><span class="s0">}</span>
+<a name="l39"><span class="ln">39   </span></a>
+<a name="l40"><span class="ln">40   </span></a><span class="s4">function </span><span class="s0">writeTypesFile(types, path) {</span>
+<a name="l41"><span class="ln">41   </span></a>  <span class="s0">fs.writeFileSync(path, JSON.stringify(types));</span>
+<a name="l42"><span class="ln">42   </span></a><span class="s0">}</span>
+<a name="l43"><span class="ln">43   </span></a>
+<a name="l44"><span class="ln">44   </span></a><span class="s3">// Segregate into standard and non-standard types based on facet per</span>
+<a name="l45"><span class="ln">45   </span></a><span class="s3">// https://tools.ietf.org/html/rfc6838#section-3.1</span>
+<a name="l46"><span class="ln">46   </span></a><span class="s0">const types = {};</span>
+<a name="l47"><span class="ln">47   </span></a>
+<a name="l48"><span class="ln">48   </span></a><span class="s0">Object.keys(db).sort().forEach(k =&gt; {</span>
+<a name="l49"><span class="ln">49   </span></a>  <span class="s0">const entry = db[k];</span>
+<a name="l50"><span class="ln">50   </span></a>  <span class="s0">types[entry.type] = entry.extensions;</span>
+<a name="l51"><span class="ln">51   </span></a><span class="s0">});</span>
+<a name="l52"><span class="ln">52   </span></a>
+<a name="l53"><span class="ln">53   </span></a><span class="s0">writeTypesFile(types, path.join(__dirname, </span><span class="s1">'..'</span><span class="s0">, </span><span class="s1">'types.json'</span><span class="s0">));</span>
+<a name="l54"><span class="ln">54   </span></a></pre>
+</body>
+</html>

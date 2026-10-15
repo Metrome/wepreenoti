@@ -1,0 +1,132 @@
+<html>
+<head>
+<title>url_launcher_plugin.cc</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #7a7e85;}
+.s1 { color: #bcbec4;}
+.s2 { color: #b3ae60;}
+.s3 { color: #6aab73;}
+.s4 { color: #cf8e6d;}
+.s5 { color: #bcbec4;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+url_launcher_plugin.cc</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">// Copyright 2013 The Flutter Authors. All rights reserved.</span>
+<a name="l2"><span class="ln">2    </span></a><span class="s0">// Use of this source code is governed by a BSD-style license that can be</span>
+<a name="l3"><span class="ln">3    </span></a><span class="s0">// found in the LICENSE file.</span>
+<a name="l4"><span class="ln">4    </span></a>
+<a name="l5"><span class="ln">5    </span></a><span class="s2">#include </span><span class="s3">&quot;include/url_launcher_linux/url_launcher_plugin.h&quot;</span>
+<a name="l6"><span class="ln">6    </span></a>
+<a name="l7"><span class="ln">7    </span></a><span class="s2">#include </span><span class="s3">&lt;flutter_linux/flutter_linux.h&gt;</span>
+<a name="l8"><span class="ln">8    </span></a><span class="s2">#include </span><span class="s3">&lt;gtk/gtk.h&gt;</span>
+<a name="l9"><span class="ln">9    </span></a>
+<a name="l10"><span class="ln">10   </span></a><span class="s2">#include </span><span class="s3">&lt;cstring&gt;</span>
+<a name="l11"><span class="ln">11   </span></a>
+<a name="l12"><span class="ln">12   </span></a><span class="s2">#include </span><span class="s3">&quot;messages.g.h&quot;</span>
+<a name="l13"><span class="ln">13   </span></a><span class="s2">#include </span><span class="s3">&quot;url_launcher_plugin_private.h&quot;</span>
+<a name="l14"><span class="ln">14   </span></a>
+<a name="l15"><span class="ln">15   </span></a><span class="s4">struct </span><span class="s1">_FlUrlLauncherPlugin </span><span class="s5">{</span>
+<a name="l16"><span class="ln">16   </span></a>  <span class="s1">GObject parent_instance</span><span class="s5">;</span>
+<a name="l17"><span class="ln">17   </span></a>
+<a name="l18"><span class="ln">18   </span></a>  <span class="s1">FlPluginRegistrar</span><span class="s5">* </span><span class="s1">registrar</span><span class="s5">;</span>
+<a name="l19"><span class="ln">19   </span></a><span class="s5">};</span>
+<a name="l20"><span class="ln">20   </span></a>
+<a name="l21"><span class="ln">21   </span></a><span class="s1">G_DEFINE_TYPE</span><span class="s5">(</span><span class="s1">FlUrlLauncherPlugin</span><span class="s5">, </span><span class="s1">fl_url_launcher_plugin</span><span class="s5">, </span><span class="s1">g_object_get_type</span><span class="s5">())</span>
+<a name="l22"><span class="ln">22   </span></a>
+<a name="l23"><span class="ln">23   </span></a><span class="s0">// Checks if URI has launchable file resource.</span>
+<a name="l24"><span class="ln">24   </span></a><span class="s4">static </span><span class="s1">gboolean can_launch_uri_with_file_resource</span><span class="s5">(</span><span class="s1">FlUrlLauncherPlugin</span><span class="s5">* </span><span class="s1">self</span><span class="s5">,</span>
+<a name="l25"><span class="ln">25   </span></a>                                                  <span class="s4">const </span><span class="s1">gchar</span><span class="s5">* </span><span class="s1">url</span><span class="s5">) {</span>
+<a name="l26"><span class="ln">26   </span></a>  <span class="s1">g_autoptr</span><span class="s5">(</span><span class="s1">GError</span><span class="s5">) </span><span class="s1">error </span><span class="s5">= </span><span class="s4">nullptr</span><span class="s5">;</span>
+<a name="l27"><span class="ln">27   </span></a>  <span class="s1">g_autoptr</span><span class="s5">(</span><span class="s1">GFile</span><span class="s5">) </span><span class="s1">file </span><span class="s5">= </span><span class="s1">g_file_new_for_uri</span><span class="s5">(</span><span class="s1">url</span><span class="s5">);</span>
+<a name="l28"><span class="ln">28   </span></a>  <span class="s1">g_autoptr</span><span class="s5">(</span><span class="s1">GAppInfo</span><span class="s5">) </span><span class="s1">app_info </span><span class="s5">=</span>
+<a name="l29"><span class="ln">29   </span></a>      <span class="s1">g_file_query_default_handler</span><span class="s5">(</span><span class="s1">file</span><span class="s5">, </span><span class="s1">NULL</span><span class="s5">, &amp;</span><span class="s1">error</span><span class="s5">);</span>
+<a name="l30"><span class="ln">30   </span></a>  <span class="s4">return </span><span class="s1">app_info </span><span class="s5">!= </span><span class="s4">nullptr</span><span class="s5">;</span>
+<a name="l31"><span class="ln">31   </span></a><span class="s5">}</span>
+<a name="l32"><span class="ln">32   </span></a>
+<a name="l33"><span class="ln">33   </span></a><span class="s1">FulUrlLauncherApiCanLaunchUrlResponse</span><span class="s5">* </span><span class="s1">handle_can_launch_url</span><span class="s5">(</span>
+<a name="l34"><span class="ln">34   </span></a>    <span class="s4">const </span><span class="s1">gchar</span><span class="s5">* </span><span class="s1">url</span><span class="s5">, </span><span class="s1">gpointer user_data</span><span class="s5">) {</span>
+<a name="l35"><span class="ln">35   </span></a>  <span class="s1">FlUrlLauncherPlugin</span><span class="s5">* </span><span class="s1">self </span><span class="s5">= </span><span class="s1">FL_URL_LAUNCHER_PLUGIN</span><span class="s5">(</span><span class="s1">user_data</span><span class="s5">);</span>
+<a name="l36"><span class="ln">36   </span></a>
+<a name="l37"><span class="ln">37   </span></a>  <span class="s1">gboolean is_launchable </span><span class="s5">= </span><span class="s1">FALSE</span><span class="s5">;</span>
+<a name="l38"><span class="ln">38   </span></a>  <span class="s1">g_autofree gchar</span><span class="s5">* </span><span class="s1">scheme </span><span class="s5">= </span><span class="s1">g_uri_parse_scheme</span><span class="s5">(</span><span class="s1">url</span><span class="s5">);</span>
+<a name="l39"><span class="ln">39   </span></a>  <span class="s4">if </span><span class="s5">(</span><span class="s1">scheme </span><span class="s5">!= </span><span class="s4">nullptr</span><span class="s5">) {</span>
+<a name="l40"><span class="ln">40   </span></a>    <span class="s1">g_autoptr</span><span class="s5">(</span><span class="s1">GAppInfo</span><span class="s5">) </span><span class="s1">app_info </span><span class="s5">=</span>
+<a name="l41"><span class="ln">41   </span></a>        <span class="s1">g_app_info_get_default_for_uri_scheme</span><span class="s5">(</span><span class="s1">scheme</span><span class="s5">);</span>
+<a name="l42"><span class="ln">42   </span></a>    <span class="s1">is_launchable </span><span class="s5">= </span><span class="s1">app_info </span><span class="s5">!= </span><span class="s4">nullptr</span><span class="s5">;</span>
+<a name="l43"><span class="ln">43   </span></a>
+<a name="l44"><span class="ln">44   </span></a>    <span class="s4">if </span><span class="s5">(!</span><span class="s1">is_launchable</span><span class="s5">) {</span>
+<a name="l45"><span class="ln">45   </span></a>      <span class="s1">is_launchable </span><span class="s5">= </span><span class="s1">can_launch_uri_with_file_resource</span><span class="s5">(</span><span class="s1">self</span><span class="s5">, </span><span class="s1">url</span><span class="s5">);</span>
+<a name="l46"><span class="ln">46   </span></a>    <span class="s5">}</span>
+<a name="l47"><span class="ln">47   </span></a>  <span class="s5">}</span>
+<a name="l48"><span class="ln">48   </span></a>
+<a name="l49"><span class="ln">49   </span></a>  <span class="s4">return </span><span class="s1">ful_url_launcher_api_can_launch_url_response_new</span><span class="s5">(</span><span class="s1">is_launchable</span><span class="s5">);</span>
+<a name="l50"><span class="ln">50   </span></a><span class="s5">}</span>
+<a name="l51"><span class="ln">51   </span></a>
+<a name="l52"><span class="ln">52   </span></a><span class="s0">// Called when a URL should launch.</span>
+<a name="l53"><span class="ln">53   </span></a><span class="s4">static </span><span class="s1">FulUrlLauncherApiLaunchUrlResponse</span><span class="s5">* </span><span class="s1">handle_launch_url</span><span class="s5">(</span>
+<a name="l54"><span class="ln">54   </span></a>    <span class="s4">const </span><span class="s1">gchar</span><span class="s5">* </span><span class="s1">url</span><span class="s5">, </span><span class="s1">gpointer user_data</span><span class="s5">) {</span>
+<a name="l55"><span class="ln">55   </span></a>  <span class="s1">FlUrlLauncherPlugin</span><span class="s5">* </span><span class="s1">self </span><span class="s5">= </span><span class="s1">FL_URL_LAUNCHER_PLUGIN</span><span class="s5">(</span><span class="s1">user_data</span><span class="s5">);</span>
+<a name="l56"><span class="ln">56   </span></a>
+<a name="l57"><span class="ln">57   </span></a>  <span class="s1">FlView</span><span class="s5">* </span><span class="s1">view </span><span class="s5">= </span><span class="s1">fl_plugin_registrar_get_view</span><span class="s5">(</span><span class="s1">self</span><span class="s5">-&gt;</span><span class="s1">registrar</span><span class="s5">);</span>
+<a name="l58"><span class="ln">58   </span></a>  <span class="s1">g_autoptr</span><span class="s5">(</span><span class="s1">GError</span><span class="s5">) </span><span class="s1">error </span><span class="s5">= </span><span class="s4">nullptr</span><span class="s5">;</span>
+<a name="l59"><span class="ln">59   </span></a>  <span class="s1">gboolean launched</span><span class="s5">;</span>
+<a name="l60"><span class="ln">60   </span></a>  <span class="s4">if </span><span class="s5">(</span><span class="s1">view </span><span class="s5">!= </span><span class="s4">nullptr</span><span class="s5">) {</span>
+<a name="l61"><span class="ln">61   </span></a>    <span class="s1">GtkWindow</span><span class="s5">* </span><span class="s1">window </span><span class="s5">= </span><span class="s1">GTK_WINDOW</span><span class="s5">(</span><span class="s1">gtk_widget_get_toplevel</span><span class="s5">(</span><span class="s1">GTK_WIDGET</span><span class="s5">(</span><span class="s1">view</span><span class="s5">)));</span>
+<a name="l62"><span class="ln">62   </span></a>    <span class="s1">launched </span><span class="s5">= </span><span class="s1">gtk_show_uri_on_window</span><span class="s5">(</span><span class="s1">window</span><span class="s5">, </span><span class="s1">url</span><span class="s5">, </span><span class="s1">GDK_CURRENT_TIME</span><span class="s5">, &amp;</span><span class="s1">error</span><span class="s5">);</span>
+<a name="l63"><span class="ln">63   </span></a>  <span class="s5">} </span><span class="s4">else </span><span class="s5">{</span>
+<a name="l64"><span class="ln">64   </span></a>    <span class="s1">launched </span><span class="s5">= </span><span class="s1">g_app_info_launch_default_for_uri</span><span class="s5">(</span><span class="s1">url</span><span class="s5">, </span><span class="s4">nullptr</span><span class="s5">, &amp;</span><span class="s1">error</span><span class="s5">);</span>
+<a name="l65"><span class="ln">65   </span></a>  <span class="s5">}</span>
+<a name="l66"><span class="ln">66   </span></a>  <span class="s4">if </span><span class="s5">(!</span><span class="s1">launched</span><span class="s5">) {</span>
+<a name="l67"><span class="ln">67   </span></a>    <span class="s4">return </span><span class="s1">ful_url_launcher_api_launch_url_response_new</span><span class="s5">(</span><span class="s1">error</span><span class="s5">-&gt;</span><span class="s1">message</span><span class="s5">);</span>
+<a name="l68"><span class="ln">68   </span></a>  <span class="s5">}</span>
+<a name="l69"><span class="ln">69   </span></a>
+<a name="l70"><span class="ln">70   </span></a>  <span class="s4">return </span><span class="s1">ful_url_launcher_api_launch_url_response_new</span><span class="s5">(</span><span class="s4">nullptr</span><span class="s5">);</span>
+<a name="l71"><span class="ln">71   </span></a><span class="s5">}</span>
+<a name="l72"><span class="ln">72   </span></a>
+<a name="l73"><span class="ln">73   </span></a><span class="s4">static void </span><span class="s1">fl_url_launcher_plugin_dispose</span><span class="s5">(</span><span class="s1">GObject</span><span class="s5">* </span><span class="s1">object</span><span class="s5">) {</span>
+<a name="l74"><span class="ln">74   </span></a>  <span class="s1">FlUrlLauncherPlugin</span><span class="s5">* </span><span class="s1">self </span><span class="s5">= </span><span class="s1">FL_URL_LAUNCHER_PLUGIN</span><span class="s5">(</span><span class="s1">object</span><span class="s5">);</span>
+<a name="l75"><span class="ln">75   </span></a>
+<a name="l76"><span class="ln">76   </span></a>  <span class="s1">ful_url_launcher_api_clear_method_handlers</span><span class="s5">(</span>
+<a name="l77"><span class="ln">77   </span></a>      <span class="s1">fl_plugin_registrar_get_messenger</span><span class="s5">(</span><span class="s1">self</span><span class="s5">-&gt;</span><span class="s1">registrar</span><span class="s5">), </span><span class="s4">nullptr</span><span class="s5">);</span>
+<a name="l78"><span class="ln">78   </span></a>  <span class="s1">g_clear_object</span><span class="s5">(&amp;</span><span class="s1">self</span><span class="s5">-&gt;</span><span class="s1">registrar</span><span class="s5">);</span>
+<a name="l79"><span class="ln">79   </span></a>
+<a name="l80"><span class="ln">80   </span></a>  <span class="s1">G_OBJECT_CLASS</span><span class="s5">(</span><span class="s1">fl_url_launcher_plugin_parent_class</span><span class="s5">)-&gt;</span><span class="s1">dispose</span><span class="s5">(</span><span class="s1">object</span><span class="s5">);</span>
+<a name="l81"><span class="ln">81   </span></a><span class="s5">}</span>
+<a name="l82"><span class="ln">82   </span></a>
+<a name="l83"><span class="ln">83   </span></a><span class="s4">static void </span><span class="s1">fl_url_launcher_plugin_class_init</span><span class="s5">(</span><span class="s1">FlUrlLauncherPluginClass</span><span class="s5">* </span><span class="s1">klass</span><span class="s5">) {</span>
+<a name="l84"><span class="ln">84   </span></a>  <span class="s1">G_OBJECT_CLASS</span><span class="s5">(</span><span class="s1">klass</span><span class="s5">)-&gt;</span><span class="s1">dispose </span><span class="s5">= </span><span class="s1">fl_url_launcher_plugin_dispose</span><span class="s5">;</span>
+<a name="l85"><span class="ln">85   </span></a><span class="s5">}</span>
+<a name="l86"><span class="ln">86   </span></a>
+<a name="l87"><span class="ln">87   </span></a><span class="s1">FlUrlLauncherPlugin</span><span class="s5">* </span><span class="s1">fl_url_launcher_plugin_new</span><span class="s5">(</span><span class="s1">FlPluginRegistrar</span><span class="s5">* </span><span class="s1">registrar</span><span class="s5">) {</span>
+<a name="l88"><span class="ln">88   </span></a>  <span class="s1">FlUrlLauncherPlugin</span><span class="s5">* </span><span class="s1">self </span><span class="s5">= </span><span class="s1">FL_URL_LAUNCHER_PLUGIN</span><span class="s5">(</span>
+<a name="l89"><span class="ln">89   </span></a>      <span class="s1">g_object_new</span><span class="s5">(</span><span class="s1">fl_url_launcher_plugin_get_type</span><span class="s5">(), </span><span class="s4">nullptr</span><span class="s5">));</span>
+<a name="l90"><span class="ln">90   </span></a>
+<a name="l91"><span class="ln">91   </span></a>  <span class="s1">self</span><span class="s5">-&gt;</span><span class="s1">registrar </span><span class="s5">= </span><span class="s1">FL_PLUGIN_REGISTRAR</span><span class="s5">(</span><span class="s1">g_object_ref</span><span class="s5">(</span><span class="s1">registrar</span><span class="s5">));</span>
+<a name="l92"><span class="ln">92   </span></a>
+<a name="l93"><span class="ln">93   </span></a>  <span class="s4">static </span><span class="s1">FulUrlLauncherApiVTable api_vtable </span><span class="s5">= {</span>
+<a name="l94"><span class="ln">94   </span></a>      <span class="s5">.</span><span class="s1">can_launch_url </span><span class="s5">= </span><span class="s1">handle_can_launch_url</span><span class="s5">,</span>
+<a name="l95"><span class="ln">95   </span></a>      <span class="s5">.</span><span class="s1">launch_url </span><span class="s5">= </span><span class="s1">handle_launch_url</span><span class="s5">,</span>
+<a name="l96"><span class="ln">96   </span></a>  <span class="s5">};</span>
+<a name="l97"><span class="ln">97   </span></a>  <span class="s1">ful_url_launcher_api_set_method_handlers</span><span class="s5">(</span>
+<a name="l98"><span class="ln">98   </span></a>      <span class="s1">fl_plugin_registrar_get_messenger</span><span class="s5">(</span><span class="s1">registrar</span><span class="s5">), </span><span class="s4">nullptr</span><span class="s5">, &amp;</span><span class="s1">api_vtable</span><span class="s5">,</span>
+<a name="l99"><span class="ln">99   </span></a>      <span class="s1">g_object_ref</span><span class="s5">(</span><span class="s1">self</span><span class="s5">), </span><span class="s1">g_object_unref</span><span class="s5">);</span>
+<a name="l100"><span class="ln">100  </span></a>
+<a name="l101"><span class="ln">101  </span></a>  <span class="s4">return </span><span class="s1">self</span><span class="s5">;</span>
+<a name="l102"><span class="ln">102  </span></a><span class="s5">}</span>
+<a name="l103"><span class="ln">103  </span></a>
+<a name="l104"><span class="ln">104  </span></a><span class="s4">static void </span><span class="s1">fl_url_launcher_plugin_init</span><span class="s5">(</span><span class="s1">FlUrlLauncherPlugin</span><span class="s5">* </span><span class="s1">self</span><span class="s5">) {}</span>
+<a name="l105"><span class="ln">105  </span></a>
+<a name="l106"><span class="ln">106  </span></a><span class="s4">void </span><span class="s1">url_launcher_plugin_register_with_registrar</span><span class="s5">(</span><span class="s1">FlPluginRegistrar</span><span class="s5">* </span><span class="s1">registrar</span><span class="s5">) {</span>
+<a name="l107"><span class="ln">107  </span></a>  <span class="s1">FlUrlLauncherPlugin</span><span class="s5">* </span><span class="s1">plugin </span><span class="s5">= </span><span class="s1">fl_url_launcher_plugin_new</span><span class="s5">(</span><span class="s1">registrar</span><span class="s5">);</span>
+<a name="l108"><span class="ln">108  </span></a>  <span class="s1">g_object_unref</span><span class="s5">(</span><span class="s1">plugin</span><span class="s5">);</span>
+<a name="l109"><span class="ln">109  </span></a><span class="s5">}</span>
+<a name="l110"><span class="ln">110  </span></a></pre>
+</body>
+</html>

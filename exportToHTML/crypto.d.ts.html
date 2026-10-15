@@ -1,0 +1,50 @@
+<html>
+<head>
+<title>crypto.d.ts</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #cf8e6d;}
+.s1 { color: #bcbec4;}
+.s2 { color: #bcbec4;}
+.s3 { color: #6aab73;}
+.s4 { color: #56a8f5;}
+.s5 { color: #7a7e85;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+crypto.d.ts</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">import </span><span class="s2">{ Crypto, JwkCertificate } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">../crypto</span><span class="s2">';</span>
+<a name="l2"><span class="ln">2    </span></a><span class="s0">export declare class </span><span class="s2">BrowserCrypto </span><span class="s0">implements </span><span class="s2">Crypto {</span>
+<a name="l3"><span class="ln">3    </span></a>    <span class="s0">constructor</span><span class="s2">();</span>
+<a name="l4"><span class="ln">4    </span></a>    <span class="s4">sha256DigestBase64</span><span class="s2">(str: string): Promise&lt;string&gt;;</span>
+<a name="l5"><span class="ln">5    </span></a>    <span class="s4">randomBytesBase64</span><span class="s2">(count: number): string;</span>
+<a name="l6"><span class="ln">6    </span></a>    <span class="s0">private static </span><span class="s2">padBase64;</span>
+<a name="l7"><span class="ln">7    </span></a>    <span class="s4">verify</span><span class="s2">(pubkey: JwkCertificate, data: string, signature: string): Promise&lt;boolean&gt;;</span>
+<a name="l8"><span class="ln">8    </span></a>    <span class="s4">sign</span><span class="s2">(privateKey: JwkCertificate, data: string): Promise&lt;string&gt;;</span>
+<a name="l9"><span class="ln">9    </span></a>    <span class="s4">decodeBase64StringUtf8</span><span class="s2">(base64: string): string;</span>
+<a name="l10"><span class="ln">10   </span></a>    <span class="s4">encodeBase64StringUtf8</span><span class="s2">(text: string): string;</span>
+<a name="l11"><span class="ln">11   </span></a>    <span class="s2">/**</span>
+<a name="l12"><span class="ln">12   </span></a>     <span class="s5">* Computes the SHA-256 hash of the provided string. 
+<a name="l13"><span class="ln">13   </span></a>     * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">str </span><span class="s5">The plain text string to hash. 
+<a name="l14"><span class="ln">14   </span></a>     * </span><span class="s2">@</span><span class="s0">return </span><span class="s5">A promise that resolves with the SHA-256 hash of the provided 
+<a name="l15"><span class="ln">15   </span></a>     *   string in hexadecimal encoding. 
+<a name="l16"><span class="ln">16   </span></a>     </span><span class="s2">*/</span>
+<a name="l17"><span class="ln">17   </span></a>    <span class="s4">sha256DigestHex</span><span class="s2">(str: string): Promise&lt;string&gt;;</span>
+<a name="l18"><span class="ln">18   </span></a>    <span class="s2">/**</span>
+<a name="l19"><span class="ln">19   </span></a>     <span class="s5">* Computes the HMAC hash of a message using the provided crypto key and the 
+<a name="l20"><span class="ln">20   </span></a>     * SHA-256 algorithm. 
+<a name="l21"><span class="ln">21   </span></a>     * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">key </span><span class="s5">The secret crypto key in utf-8 or ArrayBuffer format. 
+<a name="l22"><span class="ln">22   </span></a>     * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">msg </span><span class="s5">The plain text message. 
+<a name="l23"><span class="ln">23   </span></a>     * </span><span class="s2">@</span><span class="s0">return </span><span class="s5">A promise that resolves with the HMAC-SHA256 hash in ArrayBuffer 
+<a name="l24"><span class="ln">24   </span></a>     *   format. 
+<a name="l25"><span class="ln">25   </span></a>     </span><span class="s2">*/</span>
+<a name="l26"><span class="ln">26   </span></a>    <span class="s4">signWithHmacSha256</span><span class="s2">(key: string | ArrayBuffer, msg: string): Promise&lt;ArrayBuffer&gt;;</span>
+<a name="l27"><span class="ln">27   </span></a><span class="s2">}</span>
+<a name="l28"><span class="ln">28   </span></a></pre>
+</body>
+</html>

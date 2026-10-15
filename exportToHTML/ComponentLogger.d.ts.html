@@ -1,0 +1,42 @@
+<html>
+<head>
+<title>ComponentLogger.d.ts</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #cf8e6d;}
+.s1 { color: #bcbec4;}
+.s2 { color: #bcbec4;}
+.s3 { color: #6aab73;}
+.s4 { color: #7a7e85;}
+.s5 { color: #56a8f5;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+ComponentLogger.d.ts</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">import </span><span class="s2">{ ComponentLoggerOptions, DiagLogger } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">./types</span><span class="s2">';</span>
+<a name="l2"><span class="ln">2    </span></a><span class="s2">/**</span>
+<a name="l3"><span class="ln">3    </span></a> <span class="s4">* Component Logger which is meant to be used as part of any component which 
+<a name="l4"><span class="ln">4    </span></a> * will add automatically additional namespace in front of the log message. 
+<a name="l5"><span class="ln">5    </span></a> * It will then forward all message to global diag logger 
+<a name="l6"><span class="ln">6    </span></a> * </span><span class="s2">@</span><span class="s0">example</span>
+<a name="l7"><span class="ln">7    </span></a> <span class="s4">* </span><span class="s1">const cLogger = diag.createComponentLogger({ namespace: '@opentelemetry/instrumentation-http' }); 
+<a name="l8"><span class="ln">8    </span></a> </span><span class="s4">* </span><span class="s1">cLogger.debug('test'); 
+<a name="l9"><span class="ln">9    </span></a> </span><span class="s4">* </span><span class="s1">// @opentelemetry/instrumentation-http test 
+<a name="l10"><span class="ln">10   </span></a> </span><span class="s2">*/</span>
+<a name="l11"><span class="ln">11   </span></a><span class="s0">export declare class </span><span class="s2">DiagComponentLogger </span><span class="s0">implements </span><span class="s2">DiagLogger {</span>
+<a name="l12"><span class="ln">12   </span></a>    <span class="s0">private </span><span class="s2">_namespace;</span>
+<a name="l13"><span class="ln">13   </span></a>    <span class="s0">constructor</span><span class="s2">(props: ComponentLoggerOptions);</span>
+<a name="l14"><span class="ln">14   </span></a>    <span class="s5">debug</span><span class="s2">(...args: any</span><span class="s1">[]</span><span class="s2">): void;</span>
+<a name="l15"><span class="ln">15   </span></a>    <span class="s5">error</span><span class="s2">(...args: any</span><span class="s1">[]</span><span class="s2">): void;</span>
+<a name="l16"><span class="ln">16   </span></a>    <span class="s5">info</span><span class="s2">(...args: any</span><span class="s1">[]</span><span class="s2">): void;</span>
+<a name="l17"><span class="ln">17   </span></a>    <span class="s5">warn</span><span class="s2">(...args: any</span><span class="s1">[]</span><span class="s2">): void;</span>
+<a name="l18"><span class="ln">18   </span></a>    <span class="s5">verbose</span><span class="s2">(...args: any</span><span class="s1">[]</span><span class="s2">): void;</span>
+<a name="l19"><span class="ln">19   </span></a><span class="s2">}</span>
+<a name="l20"><span class="ln">20   </span></a><span class="s2">//</span><span class="s4"># sourceMappingURL=ComponentLogger.d.ts.map</span></pre>
+</body>
+</html>

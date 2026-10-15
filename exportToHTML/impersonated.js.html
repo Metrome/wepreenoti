@@ -1,0 +1,208 @@
+<html>
+<head>
+<title>impersonated.js</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #6aab73;}
+.s1 { color: #bcbec4;}
+.s2 { color: #7a7e85;}
+.s3 { color: #cf8e6d;}
+.s4 { color: #2aacb8;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+impersonated.js</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">&quot;use strict&quot;</span><span class="s1">;</span>
+<a name="l2"><span class="ln">2    </span></a><span class="s2">/** 
+<a name="l3"><span class="ln">3    </span></a> * Copyright 2021 Google LLC 
+<a name="l4"><span class="ln">4    </span></a> * 
+<a name="l5"><span class="ln">5    </span></a> * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;); 
+<a name="l6"><span class="ln">6    </span></a> * you may not use this file except in compliance with the License. 
+<a name="l7"><span class="ln">7    </span></a> * You may obtain a copy of the License at 
+<a name="l8"><span class="ln">8    </span></a> * 
+<a name="l9"><span class="ln">9    </span></a> *      http://www.apache.org/licenses/LICENSE-2.0 
+<a name="l10"><span class="ln">10   </span></a> * 
+<a name="l11"><span class="ln">11   </span></a> * Unless required by applicable law or agreed to in writing, software 
+<a name="l12"><span class="ln">12   </span></a> * distributed under the License is distributed on an &quot;AS IS&quot; BASIS, 
+<a name="l13"><span class="ln">13   </span></a> * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. 
+<a name="l14"><span class="ln">14   </span></a> * See the License for the specific language governing permissions and 
+<a name="l15"><span class="ln">15   </span></a> * limitations under the License. 
+<a name="l16"><span class="ln">16   </span></a> */</span>
+<a name="l17"><span class="ln">17   </span></a><span class="s1">Object.defineProperty(exports, </span><span class="s0">&quot;__esModule&quot;</span><span class="s1">, { value: </span><span class="s3">true </span><span class="s1">});</span>
+<a name="l18"><span class="ln">18   </span></a><span class="s1">exports.Impersonated = exports.IMPERSONATED_ACCOUNT_TYPE = </span><span class="s3">void </span><span class="s4">0</span><span class="s1">;</span>
+<a name="l19"><span class="ln">19   </span></a><span class="s1">const oauth2client_1 = require(</span><span class="s0">&quot;./oauth2client&quot;</span><span class="s1">);</span>
+<a name="l20"><span class="ln">20   </span></a><span class="s1">const gaxios_1 = require(</span><span class="s0">&quot;gaxios&quot;</span><span class="s1">);</span>
+<a name="l21"><span class="ln">21   </span></a><span class="s1">const util_1 = require(</span><span class="s0">&quot;../util&quot;</span><span class="s1">);</span>
+<a name="l22"><span class="ln">22   </span></a><span class="s1">exports.IMPERSONATED_ACCOUNT_TYPE = </span><span class="s0">'impersonated_service_account'</span><span class="s1">;</span>
+<a name="l23"><span class="ln">23   </span></a><span class="s1">class Impersonated extends oauth2client_1.OAuth2Client {</span>
+<a name="l24"><span class="ln">24   </span></a>    <span class="s2">/** 
+<a name="l25"><span class="ln">25   </span></a>     * Impersonated service account credentials. 
+<a name="l26"><span class="ln">26   </span></a>     * 
+<a name="l27"><span class="ln">27   </span></a>     * Create a new access token by impersonating another service account. 
+<a name="l28"><span class="ln">28   </span></a>     * 
+<a name="l29"><span class="ln">29   </span></a>     * Impersonated Credentials allowing credentials issued to a user or 
+<a name="l30"><span class="ln">30   </span></a>     * service account to impersonate another. The source project using 
+<a name="l31"><span class="ln">31   </span></a>     * Impersonated Credentials must enable the &quot;IAMCredentials&quot; API. 
+<a name="l32"><span class="ln">32   </span></a>     * Also, the target service account must grant the orginating principal 
+<a name="l33"><span class="ln">33   </span></a>     * the &quot;Service Account Token Creator&quot; IAM role. 
+<a name="l34"><span class="ln">34   </span></a>     * 
+<a name="l35"><span class="ln">35   </span></a>     * @param {object} options - The configuration object. 
+<a name="l36"><span class="ln">36   </span></a>     * @param {object} [options.sourceClient] the source credential used as to 
+<a name="l37"><span class="ln">37   </span></a>     * acquire the impersonated credentials. 
+<a name="l38"><span class="ln">38   </span></a>     * @param {string} [options.targetPrincipal] the service account to 
+<a name="l39"><span class="ln">39   </span></a>     * impersonate. 
+<a name="l40"><span class="ln">40   </span></a>     * @param {string[]} [options.delegates] the chained list of delegates 
+<a name="l41"><span class="ln">41   </span></a>     * required to grant the final access_token. If set, the sequence of 
+<a name="l42"><span class="ln">42   </span></a>     * identities must have &quot;Service Account Token Creator&quot; capability granted to 
+<a name="l43"><span class="ln">43   </span></a>     * the preceding identity. For example, if set to [serviceAccountB, 
+<a name="l44"><span class="ln">44   </span></a>     * serviceAccountC], the sourceCredential must have the Token Creator role on 
+<a name="l45"><span class="ln">45   </span></a>     * serviceAccountB. serviceAccountB must have the Token Creator on 
+<a name="l46"><span class="ln">46   </span></a>     * serviceAccountC. Finally, C must have Token Creator on target_principal. 
+<a name="l47"><span class="ln">47   </span></a>     * If left unset, sourceCredential must have that role on targetPrincipal. 
+<a name="l48"><span class="ln">48   </span></a>     * @param {string[]} [options.targetScopes] scopes to request during the 
+<a name="l49"><span class="ln">49   </span></a>     * authorization grant. 
+<a name="l50"><span class="ln">50   </span></a>     * @param {number} [options.lifetime] number of seconds the delegated 
+<a name="l51"><span class="ln">51   </span></a>     * credential should be valid for up to 3600 seconds by default, or 43,200 
+<a name="l52"><span class="ln">52   </span></a>     * seconds by extending the token's lifetime, see: 
+<a name="l53"><span class="ln">53   </span></a>     * https://cloud.google.com/iam/docs/creating-short-lived-service-account-credentials#sa-credentials-oauth 
+<a name="l54"><span class="ln">54   </span></a>     * @param {string} [options.endpoint] api endpoint override. 
+<a name="l55"><span class="ln">55   </span></a>     */</span>
+<a name="l56"><span class="ln">56   </span></a>    <span class="s1">constructor(options = {}) {</span>
+<a name="l57"><span class="ln">57   </span></a>        <span class="s3">var </span><span class="s1">_a, _b, _c, _d, _e, _f;</span>
+<a name="l58"><span class="ln">58   </span></a>        <span class="s1">super(options);</span>
+<a name="l59"><span class="ln">59   </span></a>        <span class="s2">// Start with an expired refresh token, which will automatically be</span>
+<a name="l60"><span class="ln">60   </span></a>        <span class="s2">// refreshed before the first API call is made.</span>
+<a name="l61"><span class="ln">61   </span></a>        <span class="s3">this</span><span class="s1">.credentials = {</span>
+<a name="l62"><span class="ln">62   </span></a>            <span class="s1">expiry_date: </span><span class="s4">1</span><span class="s1">,</span>
+<a name="l63"><span class="ln">63   </span></a>            <span class="s1">refresh_token: </span><span class="s0">'impersonated-placeholder'</span><span class="s1">,</span>
+<a name="l64"><span class="ln">64   </span></a>        <span class="s1">};</span>
+<a name="l65"><span class="ln">65   </span></a>        <span class="s3">this</span><span class="s1">.sourceClient = (_a = options.sourceClient) !== </span><span class="s3">null </span><span class="s1">&amp;&amp; _a !== </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">? _a : </span><span class="s3">new </span><span class="s1">oauth2client_1.OAuth2Client();</span>
+<a name="l66"><span class="ln">66   </span></a>        <span class="s3">this</span><span class="s1">.targetPrincipal = (_b = options.targetPrincipal) !== </span><span class="s3">null </span><span class="s1">&amp;&amp; _b !== </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">? _b : </span><span class="s0">''</span><span class="s1">;</span>
+<a name="l67"><span class="ln">67   </span></a>        <span class="s3">this</span><span class="s1">.delegates = (_c = options.delegates) !== </span><span class="s3">null </span><span class="s1">&amp;&amp; _c !== </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">? _c : [];</span>
+<a name="l68"><span class="ln">68   </span></a>        <span class="s3">this</span><span class="s1">.targetScopes = (_d = options.targetScopes) !== </span><span class="s3">null </span><span class="s1">&amp;&amp; _d !== </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">? _d : [];</span>
+<a name="l69"><span class="ln">69   </span></a>        <span class="s3">this</span><span class="s1">.lifetime = (_e = options.lifetime) !== </span><span class="s3">null </span><span class="s1">&amp;&amp; _e !== </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">? _e : </span><span class="s4">3600</span><span class="s1">;</span>
+<a name="l70"><span class="ln">70   </span></a>        <span class="s1">const usingExplicitUniverseDomain = !!(</span><span class="s4">0</span><span class="s1">, util_1.originalOrCamelOptions)(options).get(</span><span class="s0">'universe_domain'</span><span class="s1">);</span>
+<a name="l71"><span class="ln">71   </span></a>        <span class="s3">if </span><span class="s1">(!usingExplicitUniverseDomain) {</span>
+<a name="l72"><span class="ln">72   </span></a>            <span class="s2">// override the default universe with the source's universe</span>
+<a name="l73"><span class="ln">73   </span></a>            <span class="s3">this</span><span class="s1">.universeDomain = </span><span class="s3">this</span><span class="s1">.sourceClient.universeDomain;</span>
+<a name="l74"><span class="ln">74   </span></a>        <span class="s1">}</span>
+<a name="l75"><span class="ln">75   </span></a>        <span class="s3">else if </span><span class="s1">(</span><span class="s3">this</span><span class="s1">.sourceClient.universeDomain !== </span><span class="s3">this</span><span class="s1">.universeDomain) {</span>
+<a name="l76"><span class="ln">76   </span></a>            <span class="s2">// non-default universe and is not matching the source - this could be a credential leak</span>
+<a name="l77"><span class="ln">77   </span></a>            <span class="s3">throw new </span><span class="s1">RangeError(`Universe domain ${</span><span class="s3">this</span><span class="s1">.sourceClient.universeDomain} </span><span class="s3">in </span><span class="s1">source credentials does not match ${</span><span class="s3">this</span><span class="s1">.universeDomain} universe domain set </span><span class="s3">for </span><span class="s1">impersonated credentials.`);</span>
+<a name="l78"><span class="ln">78   </span></a>        <span class="s1">}</span>
+<a name="l79"><span class="ln">79   </span></a>        <span class="s3">this</span><span class="s1">.endpoint =</span>
+<a name="l80"><span class="ln">80   </span></a>            <span class="s1">(_f = options.endpoint) !== </span><span class="s3">null </span><span class="s1">&amp;&amp; _f !== </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">? _f : `https:</span><span class="s2">//iamcredentials.${this.universeDomain}`;</span>
+<a name="l81"><span class="ln">81   </span></a>    <span class="s1">}</span>
+<a name="l82"><span class="ln">82   </span></a>    <span class="s2">/** 
+<a name="l83"><span class="ln">83   </span></a>     * Signs some bytes. 
+<a name="l84"><span class="ln">84   </span></a>     * 
+<a name="l85"><span class="ln">85   </span></a>     * {@link https://cloud.google.com/iam/docs/reference/credentials/rest/v1/projects.serviceAccounts/signBlob Reference Documentation} 
+<a name="l86"><span class="ln">86   </span></a>     * @param blobToSign String to sign. 
+<a name="l87"><span class="ln">87   </span></a>     * 
+<a name="l88"><span class="ln">88   </span></a>     * @returns A {@link SignBlobResponse} denoting the keyID and signedBlob in base64 string 
+<a name="l89"><span class="ln">89   </span></a>     */</span>
+<a name="l90"><span class="ln">90   </span></a>    <span class="s1">async sign(blobToSign) {</span>
+<a name="l91"><span class="ln">91   </span></a>        <span class="s1">await </span><span class="s3">this</span><span class="s1">.sourceClient.getAccessToken();</span>
+<a name="l92"><span class="ln">92   </span></a>        <span class="s1">const name = `projects/-/serviceAccounts/${</span><span class="s3">this</span><span class="s1">.targetPrincipal}`;</span>
+<a name="l93"><span class="ln">93   </span></a>        <span class="s1">const u = `${</span><span class="s3">this</span><span class="s1">.endpoint}/v1/${name}:signBlob`;</span>
+<a name="l94"><span class="ln">94   </span></a>        <span class="s1">const body = {</span>
+<a name="l95"><span class="ln">95   </span></a>            <span class="s1">delegates: </span><span class="s3">this</span><span class="s1">.delegates,</span>
+<a name="l96"><span class="ln">96   </span></a>            <span class="s1">payload: Buffer.from(blobToSign).toString(</span><span class="s0">'base64'</span><span class="s1">),</span>
+<a name="l97"><span class="ln">97   </span></a>        <span class="s1">};</span>
+<a name="l98"><span class="ln">98   </span></a>        <span class="s1">const res = await </span><span class="s3">this</span><span class="s1">.sourceClient.request({</span>
+<a name="l99"><span class="ln">99   </span></a>            <span class="s1">...Impersonated.RETRY_CONFIG,</span>
+<a name="l100"><span class="ln">100  </span></a>            <span class="s1">url: u,</span>
+<a name="l101"><span class="ln">101  </span></a>            <span class="s1">data: body,</span>
+<a name="l102"><span class="ln">102  </span></a>            <span class="s1">method: </span><span class="s0">'POST'</span><span class="s1">,</span>
+<a name="l103"><span class="ln">103  </span></a>        <span class="s1">});</span>
+<a name="l104"><span class="ln">104  </span></a>        <span class="s3">return </span><span class="s1">res.data;</span>
+<a name="l105"><span class="ln">105  </span></a>    <span class="s1">}</span>
+<a name="l106"><span class="ln">106  </span></a>    <span class="s2">/** The service account email to be impersonated. */</span>
+<a name="l107"><span class="ln">107  </span></a>    <span class="s1">getTargetPrincipal() {</span>
+<a name="l108"><span class="ln">108  </span></a>        <span class="s3">return this</span><span class="s1">.targetPrincipal;</span>
+<a name="l109"><span class="ln">109  </span></a>    <span class="s1">}</span>
+<a name="l110"><span class="ln">110  </span></a>    <span class="s2">/** 
+<a name="l111"><span class="ln">111  </span></a>     * Refreshes the access token. 
+<a name="l112"><span class="ln">112  </span></a>     */</span>
+<a name="l113"><span class="ln">113  </span></a>    <span class="s1">async refreshToken() {</span>
+<a name="l114"><span class="ln">114  </span></a>        <span class="s3">var </span><span class="s1">_a, _b, _c, _d, _e, _f;</span>
+<a name="l115"><span class="ln">115  </span></a>        <span class="s3">try </span><span class="s1">{</span>
+<a name="l116"><span class="ln">116  </span></a>            <span class="s1">await </span><span class="s3">this</span><span class="s1">.sourceClient.getAccessToken();</span>
+<a name="l117"><span class="ln">117  </span></a>            <span class="s1">const name = </span><span class="s0">'projects/-/serviceAccounts/' </span><span class="s1">+ </span><span class="s3">this</span><span class="s1">.targetPrincipal;</span>
+<a name="l118"><span class="ln">118  </span></a>            <span class="s1">const u = `${</span><span class="s3">this</span><span class="s1">.endpoint}/v1/${name}:generateAccessToken`;</span>
+<a name="l119"><span class="ln">119  </span></a>            <span class="s1">const body = {</span>
+<a name="l120"><span class="ln">120  </span></a>                <span class="s1">delegates: </span><span class="s3">this</span><span class="s1">.delegates,</span>
+<a name="l121"><span class="ln">121  </span></a>                <span class="s1">scope: </span><span class="s3">this</span><span class="s1">.targetScopes,</span>
+<a name="l122"><span class="ln">122  </span></a>                <span class="s1">lifetime: </span><span class="s3">this</span><span class="s1">.lifetime + </span><span class="s0">'s'</span><span class="s1">,</span>
+<a name="l123"><span class="ln">123  </span></a>            <span class="s1">};</span>
+<a name="l124"><span class="ln">124  </span></a>            <span class="s1">const res = await </span><span class="s3">this</span><span class="s1">.sourceClient.request({</span>
+<a name="l125"><span class="ln">125  </span></a>                <span class="s1">...Impersonated.RETRY_CONFIG,</span>
+<a name="l126"><span class="ln">126  </span></a>                <span class="s1">url: u,</span>
+<a name="l127"><span class="ln">127  </span></a>                <span class="s1">data: body,</span>
+<a name="l128"><span class="ln">128  </span></a>                <span class="s1">method: </span><span class="s0">'POST'</span><span class="s1">,</span>
+<a name="l129"><span class="ln">129  </span></a>            <span class="s1">});</span>
+<a name="l130"><span class="ln">130  </span></a>            <span class="s1">const tokenResponse = res.data;</span>
+<a name="l131"><span class="ln">131  </span></a>            <span class="s3">this</span><span class="s1">.credentials.access_token = tokenResponse.accessToken;</span>
+<a name="l132"><span class="ln">132  </span></a>            <span class="s3">this</span><span class="s1">.credentials.expiry_date = Date.parse(tokenResponse.expireTime);</span>
+<a name="l133"><span class="ln">133  </span></a>            <span class="s3">return </span><span class="s1">{</span>
+<a name="l134"><span class="ln">134  </span></a>                <span class="s1">tokens: </span><span class="s3">this</span><span class="s1">.credentials,</span>
+<a name="l135"><span class="ln">135  </span></a>                <span class="s1">res,</span>
+<a name="l136"><span class="ln">136  </span></a>            <span class="s1">};</span>
+<a name="l137"><span class="ln">137  </span></a>        <span class="s1">}</span>
+<a name="l138"><span class="ln">138  </span></a>        <span class="s3">catch </span><span class="s1">(error) {</span>
+<a name="l139"><span class="ln">139  </span></a>            <span class="s3">if </span><span class="s1">(!(error </span><span class="s3">instanceof </span><span class="s1">Error))</span>
+<a name="l140"><span class="ln">140  </span></a>                <span class="s3">throw </span><span class="s1">error;</span>
+<a name="l141"><span class="ln">141  </span></a>            <span class="s1">let status = </span><span class="s4">0</span><span class="s1">;</span>
+<a name="l142"><span class="ln">142  </span></a>            <span class="s1">let message = </span><span class="s0">''</span><span class="s1">;</span>
+<a name="l143"><span class="ln">143  </span></a>            <span class="s3">if </span><span class="s1">(error </span><span class="s3">instanceof </span><span class="s1">gaxios_1.GaxiosError) {</span>
+<a name="l144"><span class="ln">144  </span></a>                <span class="s1">status = (_c = (_b = (_a = error === </span><span class="s3">null </span><span class="s1">|| error === </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">? </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">: error.response) === </span><span class="s3">null </span><span class="s1">|| _a === </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">? </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">: _a.data) === </span><span class="s3">null </span><span class="s1">|| _b === </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">? </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">: _b.error) === </span><span class="s3">null </span><span class="s1">|| _c === </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">? </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">: _c.status;</span>
+<a name="l145"><span class="ln">145  </span></a>                <span class="s1">message = (_f = (_e = (_d = error === </span><span class="s3">null </span><span class="s1">|| error === </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">? </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">: error.response) === </span><span class="s3">null </span><span class="s1">|| _d === </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">? </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">: _d.data) === </span><span class="s3">null </span><span class="s1">|| _e === </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">? </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">: _e.error) === </span><span class="s3">null </span><span class="s1">|| _f === </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">? </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">: _f.message;</span>
+<a name="l146"><span class="ln">146  </span></a>            <span class="s1">}</span>
+<a name="l147"><span class="ln">147  </span></a>            <span class="s3">if </span><span class="s1">(status &amp;&amp; message) {</span>
+<a name="l148"><span class="ln">148  </span></a>                <span class="s1">error.message = `${status}: unable to impersonate: ${message}`;</span>
+<a name="l149"><span class="ln">149  </span></a>                <span class="s3">throw </span><span class="s1">error;</span>
+<a name="l150"><span class="ln">150  </span></a>            <span class="s1">}</span>
+<a name="l151"><span class="ln">151  </span></a>            <span class="s3">else </span><span class="s1">{</span>
+<a name="l152"><span class="ln">152  </span></a>                <span class="s1">error.message = `unable to impersonate: ${error}`;</span>
+<a name="l153"><span class="ln">153  </span></a>                <span class="s3">throw </span><span class="s1">error;</span>
+<a name="l154"><span class="ln">154  </span></a>            <span class="s1">}</span>
+<a name="l155"><span class="ln">155  </span></a>        <span class="s1">}</span>
+<a name="l156"><span class="ln">156  </span></a>    <span class="s1">}</span>
+<a name="l157"><span class="ln">157  </span></a>    <span class="s2">/** 
+<a name="l158"><span class="ln">158  </span></a>     * Generates an OpenID Connect ID token for a service account. 
+<a name="l159"><span class="ln">159  </span></a>     * 
+<a name="l160"><span class="ln">160  </span></a>     * {@link https://cloud.google.com/iam/docs/reference/credentials/rest/v1/projects.serviceAccounts/generateIdToken Reference Documentation} 
+<a name="l161"><span class="ln">161  </span></a>     * 
+<a name="l162"><span class="ln">162  </span></a>     * @param targetAudience the audience for the fetched ID token. 
+<a name="l163"><span class="ln">163  </span></a>     * @param options the for the request 
+<a name="l164"><span class="ln">164  </span></a>     * @return an OpenID Connect ID token 
+<a name="l165"><span class="ln">165  </span></a>     */</span>
+<a name="l166"><span class="ln">166  </span></a>    <span class="s1">async fetchIdToken(targetAudience, options) {</span>
+<a name="l167"><span class="ln">167  </span></a>        <span class="s3">var </span><span class="s1">_a, _b;</span>
+<a name="l168"><span class="ln">168  </span></a>        <span class="s1">await </span><span class="s3">this</span><span class="s1">.sourceClient.getAccessToken();</span>
+<a name="l169"><span class="ln">169  </span></a>        <span class="s1">const name = `projects/-/serviceAccounts/${</span><span class="s3">this</span><span class="s1">.targetPrincipal}`;</span>
+<a name="l170"><span class="ln">170  </span></a>        <span class="s1">const u = `${</span><span class="s3">this</span><span class="s1">.endpoint}/v1/${name}:generateIdToken`;</span>
+<a name="l171"><span class="ln">171  </span></a>        <span class="s1">const body = {</span>
+<a name="l172"><span class="ln">172  </span></a>            <span class="s1">delegates: </span><span class="s3">this</span><span class="s1">.delegates,</span>
+<a name="l173"><span class="ln">173  </span></a>            <span class="s1">audience: targetAudience,</span>
+<a name="l174"><span class="ln">174  </span></a>            <span class="s1">includeEmail: (_a = options === </span><span class="s3">null </span><span class="s1">|| options === </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">? </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">: options.includeEmail) !== </span><span class="s3">null </span><span class="s1">&amp;&amp; _a !== </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">? _a : </span><span class="s3">true</span><span class="s1">,</span>
+<a name="l175"><span class="ln">175  </span></a>            <span class="s1">useEmailAzp: (_b = options === </span><span class="s3">null </span><span class="s1">|| options === </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">? </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">: options.includeEmail) !== </span><span class="s3">null </span><span class="s1">&amp;&amp; _b !== </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">? _b : </span><span class="s3">true</span><span class="s1">,</span>
+<a name="l176"><span class="ln">176  </span></a>        <span class="s1">};</span>
+<a name="l177"><span class="ln">177  </span></a>        <span class="s1">const res = await </span><span class="s3">this</span><span class="s1">.sourceClient.request({</span>
+<a name="l178"><span class="ln">178  </span></a>            <span class="s1">...Impersonated.RETRY_CONFIG,</span>
+<a name="l179"><span class="ln">179  </span></a>            <span class="s1">url: u,</span>
+<a name="l180"><span class="ln">180  </span></a>            <span class="s1">data: body,</span>
+<a name="l181"><span class="ln">181  </span></a>            <span class="s1">method: </span><span class="s0">'POST'</span><span class="s1">,</span>
+<a name="l182"><span class="ln">182  </span></a>        <span class="s1">});</span>
+<a name="l183"><span class="ln">183  </span></a>        <span class="s3">return </span><span class="s1">res.data.token;</span>
+<a name="l184"><span class="ln">184  </span></a>    <span class="s1">}</span>
+<a name="l185"><span class="ln">185  </span></a><span class="s1">}</span>
+<a name="l186"><span class="ln">186  </span></a><span class="s1">exports.Impersonated = Impersonated;</span>
+<a name="l187"><span class="ln">187  </span></a></pre>
+</body>
+</html>

@@ -1,0 +1,311 @@
+<html>
+<head>
+<title>timers.d.ts</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4;}
+.s1 { color: #7a7e85;}
+.s2 { color: #cf8e6d;}
+.s3 { color: #bcbec4;}
+.s4 { color: #6aab73;}
+.s5 { color: #c77dbb; font-style: italic;}
+.s6 { color: #56a8f5;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+timers.d.ts</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">/**</span>
+<a name="l2"><span class="ln">2    </span></a> <span class="s1">* The `timer` module exposes a global API for scheduling functions to 
+<a name="l3"><span class="ln">3    </span></a> * be called at some future period of time. Because the timer functions are 
+<a name="l4"><span class="ln">4    </span></a> * globals, there is no need to import `node:timers` to use the API. 
+<a name="l5"><span class="ln">5    </span></a> * 
+<a name="l6"><span class="ln">6    </span></a> * The timer functions within Node.js implement a similar API as the timers API 
+<a name="l7"><span class="ln">7    </span></a> * provided by Web Browsers but use a different internal implementation that is 
+<a name="l8"><span class="ln">8    </span></a> * built around the Node.js [Event Loop](https://nodejs.org/en/docs/guides/event-loop-timers-and-nexttick/#setimmediate-vs-settimeout). 
+<a name="l9"><span class="ln">9    </span></a> * </span><span class="s0">@</span><span class="s2">see </span><span class="s0">[source](https:</span><span class="s1">//github.com/nodejs/node/blob/v22.x/lib/timers.js) 
+<a name="l10"><span class="ln">10   </span></a> </span><span class="s0">*/</span>
+<a name="l11"><span class="ln">11   </span></a><span class="s2">declare module </span><span class="s0">&quot;</span><span class="s4">timers</span><span class="s0">&quot; {</span>
+<a name="l12"><span class="ln">12   </span></a>    <span class="s2">import </span><span class="s0">{ Abortable } </span><span class="s2">from </span><span class="s0">&quot;</span><span class="s4">node:events</span><span class="s0">&quot;;</span>
+<a name="l13"><span class="ln">13   </span></a>    <span class="s2">import </span><span class="s5">* </span><span class="s2">as </span><span class="s0">promises </span><span class="s2">from </span><span class="s0">&quot;</span><span class="s4">node:timers/promises</span><span class="s0">&quot;;</span>
+<a name="l14"><span class="ln">14   </span></a>    <span class="s2">export interface </span><span class="s0">TimerOptions </span><span class="s2">extends </span><span class="s0">Abortable {</span>
+<a name="l15"><span class="ln">15   </span></a>        <span class="s0">/**</span>
+<a name="l16"><span class="ln">16   </span></a>         <span class="s1">* Set to `false` to indicate that the scheduled `Timeout` 
+<a name="l17"><span class="ln">17   </span></a>         * should not require the Node.js event loop to remain active. 
+<a name="l18"><span class="ln">18   </span></a>         * </span><span class="s0">@</span><span class="s2">default </span><span class="s0">true</span>
+<a name="l19"><span class="ln">19   </span></a>         <span class="s0">*/</span>
+<a name="l20"><span class="ln">20   </span></a>        <span class="s0">ref?: boolean | undefined;</span>
+<a name="l21"><span class="ln">21   </span></a>    <span class="s0">}</span>
+<a name="l22"><span class="ln">22   </span></a>    <span class="s0">global {</span>
+<a name="l23"><span class="ln">23   </span></a>        <span class="s2">namespace </span><span class="s0">NodeJS {</span>
+<a name="l24"><span class="ln">24   </span></a>            <span class="s0">/**</span>
+<a name="l25"><span class="ln">25   </span></a>             <span class="s1">* This object is created internally and is returned from `setImmediate()`. It 
+<a name="l26"><span class="ln">26   </span></a>             * can be passed to `clearImmediate()` in order to cancel the scheduled 
+<a name="l27"><span class="ln">27   </span></a>             * actions. 
+<a name="l28"><span class="ln">28   </span></a>             * 
+<a name="l29"><span class="ln">29   </span></a>             * By default, when an immediate is scheduled, the Node.js event loop will continue 
+<a name="l30"><span class="ln">30   </span></a>             * running as long as the immediate is active. The `Immediate` object returned by 
+<a name="l31"><span class="ln">31   </span></a>             * `setImmediate()` exports both `immediate.ref()` and `immediate.unref()` 
+<a name="l32"><span class="ln">32   </span></a>             * functions that can be used to control this default behavior. 
+<a name="l33"><span class="ln">33   </span></a>             </span><span class="s0">*/</span>
+<a name="l34"><span class="ln">34   </span></a>            <span class="s2">interface </span><span class="s0">Immediate </span><span class="s2">extends </span><span class="s0">RefCounted, Disposable {</span>
+<a name="l35"><span class="ln">35   </span></a>                <span class="s0">/**</span>
+<a name="l36"><span class="ln">36   </span></a>                 <span class="s1">* If true, the `Immediate` object will keep the Node.js event loop active. 
+<a name="l37"><span class="ln">37   </span></a>                 * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v11.0.0 
+<a name="l38"><span class="ln">38   </span></a>                 </span><span class="s0">*/</span>
+<a name="l39"><span class="ln">39   </span></a>                <span class="s6">hasRef</span><span class="s0">(): boolean;</span>
+<a name="l40"><span class="ln">40   </span></a>                <span class="s0">/**</span>
+<a name="l41"><span class="ln">41   </span></a>                 <span class="s1">* When called, requests that the Node.js event loop _not_ exit so long as the 
+<a name="l42"><span class="ln">42   </span></a>                 * `Immediate` is active. Calling `immediate.ref()` multiple times will have no 
+<a name="l43"><span class="ln">43   </span></a>                 * effect. 
+<a name="l44"><span class="ln">44   </span></a>                 * 
+<a name="l45"><span class="ln">45   </span></a>                 * By default, all `Immediate` objects are &quot;ref'ed&quot;, making it normally unnecessary 
+<a name="l46"><span class="ln">46   </span></a>                 * to call `immediate.ref()` unless `immediate.unref()` had been called previously. 
+<a name="l47"><span class="ln">47   </span></a>                 * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v9.7.0 
+<a name="l48"><span class="ln">48   </span></a>                 * </span><span class="s0">@</span><span class="s2">returns </span><span class="s1">a reference to `immediate` 
+<a name="l49"><span class="ln">49   </span></a>                 </span><span class="s0">*/</span>
+<a name="l50"><span class="ln">50   </span></a>                <span class="s6">ref</span><span class="s0">(): this;</span>
+<a name="l51"><span class="ln">51   </span></a>                <span class="s0">/**</span>
+<a name="l52"><span class="ln">52   </span></a>                 <span class="s1">* When called, the active `Immediate` object will not require the Node.js event 
+<a name="l53"><span class="ln">53   </span></a>                 * loop to remain active. If there is no other activity keeping the event loop 
+<a name="l54"><span class="ln">54   </span></a>                 * running, the process may exit before the `Immediate` object's callback is 
+<a name="l55"><span class="ln">55   </span></a>                 * invoked. Calling `immediate.unref()` multiple times will have no effect. 
+<a name="l56"><span class="ln">56   </span></a>                 * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v9.7.0 
+<a name="l57"><span class="ln">57   </span></a>                 * </span><span class="s0">@</span><span class="s2">returns </span><span class="s1">a reference to `immediate` 
+<a name="l58"><span class="ln">58   </span></a>                 </span><span class="s0">*/</span>
+<a name="l59"><span class="ln">59   </span></a>                <span class="s6">unref</span><span class="s0">(): this;</span>
+<a name="l60"><span class="ln">60   </span></a>                <span class="s0">/**</span>
+<a name="l61"><span class="ln">61   </span></a>                 <span class="s1">* Cancels the immediate. This is similar to calling `clearImmediate()`. 
+<a name="l62"><span class="ln">62   </span></a>                 * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v20.5.0, v18.18.0 
+<a name="l63"><span class="ln">63   </span></a>                 * </span><span class="s0">@</span><span class="s2">experimental</span>
+<a name="l64"><span class="ln">64   </span></a>                 <span class="s0">*/</span>
+<a name="l65"><span class="ln">65   </span></a>                <span class="s3">[</span><span class="s0">Symbol.dispose</span><span class="s3">]</span><span class="s0">(): void;</span>
+<a name="l66"><span class="ln">66   </span></a>                <span class="s6">_onImmediate</span><span class="s0">(...args: any</span><span class="s3">[]</span><span class="s0">): void;</span>
+<a name="l67"><span class="ln">67   </span></a>            <span class="s0">}</span>
+<a name="l68"><span class="ln">68   </span></a>            <span class="s0">// </span><span class="s1">Legacy interface used in Node.js v9 and prior</span>
+<a name="l69"><span class="ln">69   </span></a>            <span class="s0">// </span><span class="s1">TODO: remove in a future major version bump</span>
+<a name="l70"><span class="ln">70   </span></a>            <span class="s0">/** @</span><span class="s2">deprecated </span><span class="s1">Use `NodeJS.Timeout` instead. </span><span class="s0">*/</span>
+<a name="l71"><span class="ln">71   </span></a>            <span class="s2">interface </span><span class="s0">Timer </span><span class="s2">extends </span><span class="s0">RefCounted {</span>
+<a name="l72"><span class="ln">72   </span></a>                <span class="s6">hasRef</span><span class="s0">(): boolean;</span>
+<a name="l73"><span class="ln">73   </span></a>                <span class="s6">refresh</span><span class="s0">(): this;</span>
+<a name="l74"><span class="ln">74   </span></a>                <span class="s3">[</span><span class="s0">Symbol.toPrimitive</span><span class="s3">]</span><span class="s0">(): number;</span>
+<a name="l75"><span class="ln">75   </span></a>            <span class="s0">}</span>
+<a name="l76"><span class="ln">76   </span></a>            <span class="s0">/**</span>
+<a name="l77"><span class="ln">77   </span></a>             <span class="s1">* This object is created internally and is returned from `setTimeout()` and 
+<a name="l78"><span class="ln">78   </span></a>             * `setInterval()`. It can be passed to either `clearTimeout()` or 
+<a name="l79"><span class="ln">79   </span></a>             * `clearInterval()` in order to cancel the scheduled actions. 
+<a name="l80"><span class="ln">80   </span></a>             * 
+<a name="l81"><span class="ln">81   </span></a>             * By default, when a timer is scheduled using either `setTimeout()` or 
+<a name="l82"><span class="ln">82   </span></a>             * `setInterval()`, the Node.js event loop will continue running as long as the 
+<a name="l83"><span class="ln">83   </span></a>             * timer is active. Each of the `Timeout` objects returned by these functions 
+<a name="l84"><span class="ln">84   </span></a>             * export both `timeout.ref()` and `timeout.unref()` functions that can be used to 
+<a name="l85"><span class="ln">85   </span></a>             * control this default behavior. 
+<a name="l86"><span class="ln">86   </span></a>             </span><span class="s0">*/</span>
+<a name="l87"><span class="ln">87   </span></a>            <span class="s2">interface </span><span class="s0">Timeout </span><span class="s2">extends </span><span class="s0">RefCounted, Disposable, Timer {</span>
+<a name="l88"><span class="ln">88   </span></a>                <span class="s0">/**</span>
+<a name="l89"><span class="ln">89   </span></a>                 <span class="s1">* Cancels the timeout. 
+<a name="l90"><span class="ln">90   </span></a>                 * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v0.9.1 
+<a name="l91"><span class="ln">91   </span></a>                 * </span><span class="s0">@</span><span class="s2">legacy </span><span class="s1">Use `clearTimeout()` instead. 
+<a name="l92"><span class="ln">92   </span></a>                 * </span><span class="s0">@</span><span class="s2">returns </span><span class="s1">a reference to `timeout` 
+<a name="l93"><span class="ln">93   </span></a>                 </span><span class="s0">*/</span>
+<a name="l94"><span class="ln">94   </span></a>                <span class="s6">close</span><span class="s0">(): this;</span>
+<a name="l95"><span class="ln">95   </span></a>                <span class="s0">/**</span>
+<a name="l96"><span class="ln">96   </span></a>                 <span class="s1">* If true, the `Timeout` object will keep the Node.js event loop active. 
+<a name="l97"><span class="ln">97   </span></a>                 * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v11.0.0 
+<a name="l98"><span class="ln">98   </span></a>                 </span><span class="s0">*/</span>
+<a name="l99"><span class="ln">99   </span></a>                <span class="s6">hasRef</span><span class="s0">(): boolean;</span>
+<a name="l100"><span class="ln">100  </span></a>                <span class="s0">/**</span>
+<a name="l101"><span class="ln">101  </span></a>                 <span class="s1">* When called, requests that the Node.js event loop _not_ exit so long as the 
+<a name="l102"><span class="ln">102  </span></a>                 * `Timeout` is active. Calling `timeout.ref()` multiple times will have no effect. 
+<a name="l103"><span class="ln">103  </span></a>                 * 
+<a name="l104"><span class="ln">104  </span></a>                 * By default, all `Timeout` objects are &quot;ref'ed&quot;, making it normally unnecessary 
+<a name="l105"><span class="ln">105  </span></a>                 * to call `timeout.ref()` unless `timeout.unref()` had been called previously. 
+<a name="l106"><span class="ln">106  </span></a>                 * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v0.9.1 
+<a name="l107"><span class="ln">107  </span></a>                 * </span><span class="s0">@</span><span class="s2">returns </span><span class="s1">a reference to `timeout` 
+<a name="l108"><span class="ln">108  </span></a>                 </span><span class="s0">*/</span>
+<a name="l109"><span class="ln">109  </span></a>                <span class="s6">ref</span><span class="s0">(): this;</span>
+<a name="l110"><span class="ln">110  </span></a>                <span class="s0">/**</span>
+<a name="l111"><span class="ln">111  </span></a>                 <span class="s1">* Sets the timer's start time to the current time, and reschedules the timer to 
+<a name="l112"><span class="ln">112  </span></a>                 * call its callback at the previously specified duration adjusted to the current 
+<a name="l113"><span class="ln">113  </span></a>                 * time. This is useful for refreshing a timer without allocating a new 
+<a name="l114"><span class="ln">114  </span></a>                 * JavaScript object. 
+<a name="l115"><span class="ln">115  </span></a>                 * 
+<a name="l116"><span class="ln">116  </span></a>                 * Using this on a timer that has already called its callback will reactivate the 
+<a name="l117"><span class="ln">117  </span></a>                 * timer. 
+<a name="l118"><span class="ln">118  </span></a>                 * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v10.2.0 
+<a name="l119"><span class="ln">119  </span></a>                 * </span><span class="s0">@</span><span class="s2">returns </span><span class="s1">a reference to `timeout` 
+<a name="l120"><span class="ln">120  </span></a>                 </span><span class="s0">*/</span>
+<a name="l121"><span class="ln">121  </span></a>                <span class="s6">refresh</span><span class="s0">(): this;</span>
+<a name="l122"><span class="ln">122  </span></a>                <span class="s0">/**</span>
+<a name="l123"><span class="ln">123  </span></a>                 <span class="s1">* When called, the active `Timeout` object will not require the Node.js event loop 
+<a name="l124"><span class="ln">124  </span></a>                 * to remain active. If there is no other activity keeping the event loop running, 
+<a name="l125"><span class="ln">125  </span></a>                 * the process may exit before the `Timeout` object's callback is invoked. Calling 
+<a name="l126"><span class="ln">126  </span></a>                 * `timeout.unref()` multiple times will have no effect. 
+<a name="l127"><span class="ln">127  </span></a>                 * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v0.9.1 
+<a name="l128"><span class="ln">128  </span></a>                 * </span><span class="s0">@</span><span class="s2">returns </span><span class="s1">a reference to `timeout` 
+<a name="l129"><span class="ln">129  </span></a>                 </span><span class="s0">*/</span>
+<a name="l130"><span class="ln">130  </span></a>                <span class="s6">unref</span><span class="s0">(): this;</span>
+<a name="l131"><span class="ln">131  </span></a>                <span class="s0">/**</span>
+<a name="l132"><span class="ln">132  </span></a>                 <span class="s1">* Coerce a `Timeout` to a primitive. The primitive can be used to 
+<a name="l133"><span class="ln">133  </span></a>                 * clear the `Timeout`. The primitive can only be used in the 
+<a name="l134"><span class="ln">134  </span></a>                 * same thread where the timeout was created. Therefore, to use it 
+<a name="l135"><span class="ln">135  </span></a>                 * across `worker_threads` it must first be passed to the correct 
+<a name="l136"><span class="ln">136  </span></a>                 * thread. This allows enhanced compatibility with browser 
+<a name="l137"><span class="ln">137  </span></a>                 * `setTimeout()` and `setInterval()` implementations. 
+<a name="l138"><span class="ln">138  </span></a>                 * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v14.9.0, v12.19.0 
+<a name="l139"><span class="ln">139  </span></a>                 </span><span class="s0">*/</span>
+<a name="l140"><span class="ln">140  </span></a>                <span class="s3">[</span><span class="s0">Symbol.toPrimitive</span><span class="s3">]</span><span class="s0">(): number;</span>
+<a name="l141"><span class="ln">141  </span></a>                <span class="s0">/**</span>
+<a name="l142"><span class="ln">142  </span></a>                 <span class="s1">* Cancels the timeout. 
+<a name="l143"><span class="ln">143  </span></a>                 * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v20.5.0, v18.18.0 
+<a name="l144"><span class="ln">144  </span></a>                 * </span><span class="s0">@</span><span class="s2">experimental</span>
+<a name="l145"><span class="ln">145  </span></a>                 <span class="s0">*/</span>
+<a name="l146"><span class="ln">146  </span></a>                <span class="s3">[</span><span class="s0">Symbol.dispose</span><span class="s3">]</span><span class="s0">(): void;</span>
+<a name="l147"><span class="ln">147  </span></a>                <span class="s6">_onTimeout</span><span class="s0">(...args: any</span><span class="s3">[]</span><span class="s0">): void;</span>
+<a name="l148"><span class="ln">148  </span></a>            <span class="s0">}</span>
+<a name="l149"><span class="ln">149  </span></a>        <span class="s0">}</span>
+<a name="l150"><span class="ln">150  </span></a>        <span class="s0">/**</span>
+<a name="l151"><span class="ln">151  </span></a>         <span class="s1">* Schedules the &quot;immediate&quot; execution of the `callback` after I/O events' 
+<a name="l152"><span class="ln">152  </span></a>         * callbacks. 
+<a name="l153"><span class="ln">153  </span></a>         * 
+<a name="l154"><span class="ln">154  </span></a>         * When multiple calls to `setImmediate()` are made, the `callback` functions are 
+<a name="l155"><span class="ln">155  </span></a>         * queued for execution in the order in which they are created. The entire callback 
+<a name="l156"><span class="ln">156  </span></a>         * queue is processed every event loop iteration. If an immediate timer is queued 
+<a name="l157"><span class="ln">157  </span></a>         * from inside an executing callback, that timer will not be triggered until the 
+<a name="l158"><span class="ln">158  </span></a>         * next event loop iteration. 
+<a name="l159"><span class="ln">159  </span></a>         * 
+<a name="l160"><span class="ln">160  </span></a>         * If `callback` is not a function, a `TypeError` will be thrown. 
+<a name="l161"><span class="ln">161  </span></a>         * 
+<a name="l162"><span class="ln">162  </span></a>         * This method has a custom variant for promises that is available using 
+<a name="l163"><span class="ln">163  </span></a>         * `timersPromises.setImmediate()`. 
+<a name="l164"><span class="ln">164  </span></a>         * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v0.9.1 
+<a name="l165"><span class="ln">165  </span></a>         * </span><span class="s0">@</span><span class="s2">param </span><span class="s0">callback </span><span class="s1">The function to call at the end of this turn of 
+<a name="l166"><span class="ln">166  </span></a>         * the Node.js [Event Loop](https://nodejs.org/en/docs/guides/event-loop-timers-and-nexttick/#setimmediate-vs-settimeout) 
+<a name="l167"><span class="ln">167  </span></a>         * </span><span class="s0">@</span><span class="s2">param </span><span class="s0">args </span><span class="s1">Optional arguments to pass when the `callback` is called. 
+<a name="l168"><span class="ln">168  </span></a>         * </span><span class="s0">@</span><span class="s2">returns </span><span class="s1">for use with `clearImmediate()` 
+<a name="l169"><span class="ln">169  </span></a>         </span><span class="s0">*/</span>
+<a name="l170"><span class="ln">170  </span></a>        <span class="s2">function </span><span class="s6">setImmediate</span><span class="s0">&lt;TArgs </span><span class="s2">extends </span><span class="s0">any</span><span class="s3">[]</span><span class="s0">&gt;(</span>
+<a name="l171"><span class="ln">171  </span></a>            <span class="s6">callback</span><span class="s0">: (...args: TArgs) </span><span class="s2">=&gt; </span><span class="s0">void,</span>
+<a name="l172"><span class="ln">172  </span></a>            <span class="s0">...args: TArgs</span>
+<a name="l173"><span class="ln">173  </span></a>        <span class="s0">): NodeJS.Immediate;</span>
+<a name="l174"><span class="ln">174  </span></a>        <span class="s0">// </span><span class="s1">Allow a single void-accepting argument to be optional in arguments lists.</span>
+<a name="l175"><span class="ln">175  </span></a>        <span class="s0">// </span><span class="s1">Allows usage such as `new Promise(resolve =&gt; setTimeout(resolve, ms))` (#54258)</span>
+<a name="l176"><span class="ln">176  </span></a>        <span class="s0">// </span><span class="s1">eslint-disable-next-line @typescript-eslint/no-invalid-void-type</span>
+<a name="l177"><span class="ln">177  </span></a>        <span class="s2">function </span><span class="s6">setImmediate</span><span class="s0">(</span><span class="s6">callback</span><span class="s0">: (_: void) </span><span class="s2">=&gt; </span><span class="s0">void): NodeJS.Immediate;</span>
+<a name="l178"><span class="ln">178  </span></a>        <span class="s2">namespace </span><span class="s0">setImmediate {</span>
+<a name="l179"><span class="ln">179  </span></a>            <span class="s2">import </span><span class="s0">__promisify__ = promises.setImmediate;</span>
+<a name="l180"><span class="ln">180  </span></a>            <span class="s2">export </span><span class="s0">{ __promisify__ };</span>
+<a name="l181"><span class="ln">181  </span></a>        <span class="s0">}</span>
+<a name="l182"><span class="ln">182  </span></a>        <span class="s0">/**</span>
+<a name="l183"><span class="ln">183  </span></a>         <span class="s1">* Schedules repeated execution of `callback` every `delay` milliseconds. 
+<a name="l184"><span class="ln">184  </span></a>         * 
+<a name="l185"><span class="ln">185  </span></a>         * When `delay` is larger than `2147483647` or less than `1` or `NaN`, the `delay` 
+<a name="l186"><span class="ln">186  </span></a>         * will be set to `1`. Non-integer delays are truncated to an integer. 
+<a name="l187"><span class="ln">187  </span></a>         * 
+<a name="l188"><span class="ln">188  </span></a>         * If `callback` is not a function, a `TypeError` will be thrown. 
+<a name="l189"><span class="ln">189  </span></a>         * 
+<a name="l190"><span class="ln">190  </span></a>         * This method has a custom variant for promises that is available using 
+<a name="l191"><span class="ln">191  </span></a>         * `timersPromises.setInterval()`. 
+<a name="l192"><span class="ln">192  </span></a>         * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v0.0.1 
+<a name="l193"><span class="ln">193  </span></a>         * </span><span class="s0">@</span><span class="s2">param </span><span class="s0">callback </span><span class="s1">The function to call when the timer elapses. 
+<a name="l194"><span class="ln">194  </span></a>         * </span><span class="s0">@</span><span class="s2">param </span><span class="s0">delay </span><span class="s1">The number of milliseconds to wait before calling the 
+<a name="l195"><span class="ln">195  </span></a>         * `callback`. **Default:** `1`. 
+<a name="l196"><span class="ln">196  </span></a>         * </span><span class="s0">@</span><span class="s2">param </span><span class="s0">args </span><span class="s1">Optional arguments to pass when the `callback` is called. 
+<a name="l197"><span class="ln">197  </span></a>         * </span><span class="s0">@</span><span class="s2">returns </span><span class="s1">for use with `clearInterval()` 
+<a name="l198"><span class="ln">198  </span></a>         </span><span class="s0">*/</span>
+<a name="l199"><span class="ln">199  </span></a>        <span class="s2">function </span><span class="s6">setInterval</span><span class="s0">&lt;TArgs </span><span class="s2">extends </span><span class="s0">any</span><span class="s3">[]</span><span class="s0">&gt;(</span>
+<a name="l200"><span class="ln">200  </span></a>            <span class="s6">callback</span><span class="s0">: (...args: TArgs) </span><span class="s2">=&gt; </span><span class="s0">void,</span>
+<a name="l201"><span class="ln">201  </span></a>            <span class="s0">delay?: number,</span>
+<a name="l202"><span class="ln">202  </span></a>            <span class="s0">...args: TArgs</span>
+<a name="l203"><span class="ln">203  </span></a>        <span class="s0">): NodeJS.Timeout;</span>
+<a name="l204"><span class="ln">204  </span></a>        <span class="s0">// </span><span class="s1">Allow a single void-accepting argument to be optional in arguments lists.</span>
+<a name="l205"><span class="ln">205  </span></a>        <span class="s0">// </span><span class="s1">Allows usage such as `new Promise(resolve =&gt; setTimeout(resolve, ms))` (#54258)</span>
+<a name="l206"><span class="ln">206  </span></a>        <span class="s0">// </span><span class="s1">eslint-disable-next-line @typescript-eslint/no-invalid-void-type</span>
+<a name="l207"><span class="ln">207  </span></a>        <span class="s2">function </span><span class="s6">setInterval</span><span class="s0">(</span><span class="s6">callback</span><span class="s0">: (_: void) </span><span class="s2">=&gt; </span><span class="s0">void, delay?: number): NodeJS.Timeout;</span>
+<a name="l208"><span class="ln">208  </span></a>        <span class="s0">/**</span>
+<a name="l209"><span class="ln">209  </span></a>         <span class="s1">* Schedules execution of a one-time `callback` after `delay` milliseconds. 
+<a name="l210"><span class="ln">210  </span></a>         * 
+<a name="l211"><span class="ln">211  </span></a>         * The `callback` will likely not be invoked in precisely `delay` milliseconds. 
+<a name="l212"><span class="ln">212  </span></a>         * Node.js makes no guarantees about the exact timing of when callbacks will fire, 
+<a name="l213"><span class="ln">213  </span></a>         * nor of their ordering. The callback will be called as close as possible to the 
+<a name="l214"><span class="ln">214  </span></a>         * time specified. 
+<a name="l215"><span class="ln">215  </span></a>         * 
+<a name="l216"><span class="ln">216  </span></a>         * When `delay` is larger than `2147483647` or less than `1` or `NaN`, the `delay` 
+<a name="l217"><span class="ln">217  </span></a>         * will be set to `1`. Non-integer delays are truncated to an integer. 
+<a name="l218"><span class="ln">218  </span></a>         * 
+<a name="l219"><span class="ln">219  </span></a>         * If `callback` is not a function, a `TypeError` will be thrown. 
+<a name="l220"><span class="ln">220  </span></a>         * 
+<a name="l221"><span class="ln">221  </span></a>         * This method has a custom variant for promises that is available using 
+<a name="l222"><span class="ln">222  </span></a>         * `timersPromises.setTimeout()`. 
+<a name="l223"><span class="ln">223  </span></a>         * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v0.0.1 
+<a name="l224"><span class="ln">224  </span></a>         * </span><span class="s0">@</span><span class="s2">param </span><span class="s0">callback </span><span class="s1">The function to call when the timer elapses. 
+<a name="l225"><span class="ln">225  </span></a>         * </span><span class="s0">@</span><span class="s2">param </span><span class="s0">delay </span><span class="s1">The number of milliseconds to wait before calling the 
+<a name="l226"><span class="ln">226  </span></a>         * `callback`. **Default:** `1`. 
+<a name="l227"><span class="ln">227  </span></a>         * </span><span class="s0">@</span><span class="s2">param </span><span class="s0">args </span><span class="s1">Optional arguments to pass when the `callback` is called. 
+<a name="l228"><span class="ln">228  </span></a>         * </span><span class="s0">@</span><span class="s2">returns </span><span class="s1">for use with `clearTimeout()` 
+<a name="l229"><span class="ln">229  </span></a>         </span><span class="s0">*/</span>
+<a name="l230"><span class="ln">230  </span></a>        <span class="s2">function </span><span class="s6">setTimeout</span><span class="s0">&lt;TArgs </span><span class="s2">extends </span><span class="s0">any</span><span class="s3">[]</span><span class="s0">&gt;(</span>
+<a name="l231"><span class="ln">231  </span></a>            <span class="s6">callback</span><span class="s0">: (...args: TArgs) </span><span class="s2">=&gt; </span><span class="s0">void,</span>
+<a name="l232"><span class="ln">232  </span></a>            <span class="s0">delay?: number,</span>
+<a name="l233"><span class="ln">233  </span></a>            <span class="s0">...args: TArgs</span>
+<a name="l234"><span class="ln">234  </span></a>        <span class="s0">): NodeJS.Timeout;</span>
+<a name="l235"><span class="ln">235  </span></a>        <span class="s0">// </span><span class="s1">Allow a single void-accepting argument to be optional in arguments lists.</span>
+<a name="l236"><span class="ln">236  </span></a>        <span class="s0">// </span><span class="s1">Allows usage such as `new Promise(resolve =&gt; setTimeout(resolve, ms))` (#54258)</span>
+<a name="l237"><span class="ln">237  </span></a>        <span class="s0">// </span><span class="s1">eslint-disable-next-line @typescript-eslint/no-invalid-void-type</span>
+<a name="l238"><span class="ln">238  </span></a>        <span class="s2">function </span><span class="s6">setTimeout</span><span class="s0">(</span><span class="s6">callback</span><span class="s0">: (_: void) </span><span class="s2">=&gt; </span><span class="s0">void, delay?: number): NodeJS.Timeout;</span>
+<a name="l239"><span class="ln">239  </span></a>        <span class="s2">namespace </span><span class="s0">setTimeout {</span>
+<a name="l240"><span class="ln">240  </span></a>            <span class="s2">import </span><span class="s0">__promisify__ = promises.setTimeout;</span>
+<a name="l241"><span class="ln">241  </span></a>            <span class="s2">export </span><span class="s0">{ __promisify__ };</span>
+<a name="l242"><span class="ln">242  </span></a>        <span class="s0">}</span>
+<a name="l243"><span class="ln">243  </span></a>        <span class="s0">/**</span>
+<a name="l244"><span class="ln">244  </span></a>         <span class="s1">* Cancels an `Immediate` object created by `setImmediate()`. 
+<a name="l245"><span class="ln">245  </span></a>         * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v0.9.1 
+<a name="l246"><span class="ln">246  </span></a>         * </span><span class="s0">@</span><span class="s2">param </span><span class="s0">immediate </span><span class="s1">An `Immediate` object as returned by `setImmediate()`. 
+<a name="l247"><span class="ln">247  </span></a>         </span><span class="s0">*/</span>
+<a name="l248"><span class="ln">248  </span></a>        <span class="s2">function </span><span class="s6">clearImmediate</span><span class="s0">(immediate: NodeJS.Immediate | undefined): void;</span>
+<a name="l249"><span class="ln">249  </span></a>        <span class="s0">/**</span>
+<a name="l250"><span class="ln">250  </span></a>         <span class="s1">* Cancels a `Timeout` object created by `setInterval()`. 
+<a name="l251"><span class="ln">251  </span></a>         * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v0.0.1 
+<a name="l252"><span class="ln">252  </span></a>         * </span><span class="s0">@</span><span class="s2">param </span><span class="s0">timeout </span><span class="s1">A `Timeout` object as returned by `setInterval()` 
+<a name="l253"><span class="ln">253  </span></a>         * or the primitive of the `Timeout` object as a string or a number. 
+<a name="l254"><span class="ln">254  </span></a>         </span><span class="s0">*/</span>
+<a name="l255"><span class="ln">255  </span></a>        <span class="s2">function </span><span class="s6">clearInterval</span><span class="s0">(timeout: NodeJS.Timeout | string | number | undefined): void;</span>
+<a name="l256"><span class="ln">256  </span></a>        <span class="s0">/**</span>
+<a name="l257"><span class="ln">257  </span></a>         <span class="s1">* Cancels a `Timeout` object created by `setTimeout()`. 
+<a name="l258"><span class="ln">258  </span></a>         * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v0.0.1 
+<a name="l259"><span class="ln">259  </span></a>         * </span><span class="s0">@</span><span class="s2">param </span><span class="s0">timeout </span><span class="s1">A `Timeout` object as returned by `setTimeout()` 
+<a name="l260"><span class="ln">260  </span></a>         * or the primitive of the `Timeout` object as a string or a number. 
+<a name="l261"><span class="ln">261  </span></a>         </span><span class="s0">*/</span>
+<a name="l262"><span class="ln">262  </span></a>        <span class="s2">function </span><span class="s6">clearTimeout</span><span class="s0">(timeout: NodeJS.Timeout | string | number | undefined): void;</span>
+<a name="l263"><span class="ln">263  </span></a>        <span class="s0">/**</span>
+<a name="l264"><span class="ln">264  </span></a>         <span class="s1">* The `queueMicrotask()` method queues a microtask to invoke `callback`. If 
+<a name="l265"><span class="ln">265  </span></a>         * `callback` throws an exception, the `process` object `'uncaughtException'` 
+<a name="l266"><span class="ln">266  </span></a>         * event will be emitted. 
+<a name="l267"><span class="ln">267  </span></a>         * 
+<a name="l268"><span class="ln">268  </span></a>         * The microtask queue is managed by V8 and may be used in a similar manner to 
+<a name="l269"><span class="ln">269  </span></a>         * the `process.nextTick()` queue, which is managed by Node.js. The 
+<a name="l270"><span class="ln">270  </span></a>         * `process.nextTick()` queue is always processed before the microtask queue 
+<a name="l271"><span class="ln">271  </span></a>         * within each turn of the Node.js event loop. 
+<a name="l272"><span class="ln">272  </span></a>         * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v11.0.0 
+<a name="l273"><span class="ln">273  </span></a>         * </span><span class="s0">@</span><span class="s2">param </span><span class="s0">callback </span><span class="s1">Function to be queued. 
+<a name="l274"><span class="ln">274  </span></a>         </span><span class="s0">*/</span>
+<a name="l275"><span class="ln">275  </span></a>        <span class="s2">function </span><span class="s6">queueMicrotask</span><span class="s0">(</span><span class="s6">callback</span><span class="s0">: () </span><span class="s2">=&gt; </span><span class="s0">void): void;</span>
+<a name="l276"><span class="ln">276  </span></a>    <span class="s0">}</span>
+<a name="l277"><span class="ln">277  </span></a>    <span class="s2">import </span><span class="s0">clearImmediate = globalThis.clearImmediate;</span>
+<a name="l278"><span class="ln">278  </span></a>    <span class="s2">import </span><span class="s0">clearInterval = globalThis.clearInterval;</span>
+<a name="l279"><span class="ln">279  </span></a>    <span class="s2">import </span><span class="s0">clearTimeout = globalThis.clearTimeout;</span>
+<a name="l280"><span class="ln">280  </span></a>    <span class="s2">import </span><span class="s0">setImmediate = globalThis.setImmediate;</span>
+<a name="l281"><span class="ln">281  </span></a>    <span class="s2">import </span><span class="s0">setInterval = globalThis.setInterval;</span>
+<a name="l282"><span class="ln">282  </span></a>    <span class="s2">import </span><span class="s0">setTimeout = globalThis.setTimeout;</span>
+<a name="l283"><span class="ln">283  </span></a>    <span class="s2">export </span><span class="s0">{ clearImmediate, clearInterval, clearTimeout, promises, setImmediate, setInterval, setTimeout };</span>
+<a name="l284"><span class="ln">284  </span></a><span class="s0">}</span>
+<a name="l285"><span class="ln">285  </span></a><span class="s2">declare module </span><span class="s0">&quot;</span><span class="s4">node:timers</span><span class="s0">&quot; {</span>
+<a name="l286"><span class="ln">286  </span></a>    <span class="s2">export </span><span class="s5">* </span><span class="s2">from </span><span class="s0">&quot;</span><span class="s4">timers</span><span class="s0">&quot;;</span>
+<a name="l287"><span class="ln">287  </span></a><span class="s0">}</span>
+<a name="l288"><span class="ln">288  </span></a></pre>
+</body>
+</html>

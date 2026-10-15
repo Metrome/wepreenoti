@@ -1,0 +1,233 @@
+<html>
+<head>
+<title>pbkdf2.js</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #7a7e85;}
+.s1 { color: #bcbec4;}
+.s2 { color: #cf8e6d;}
+.s3 { color: #6aab73;}
+.s4 { color: #2aacb8;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+pbkdf2.js</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">/** 
+<a name="l2"><span class="ln">2    </span></a> * Password-Based Key-Derivation Function #2 implementation. 
+<a name="l3"><span class="ln">3    </span></a> * 
+<a name="l4"><span class="ln">4    </span></a> * See RFC 2898 for details. 
+<a name="l5"><span class="ln">5    </span></a> * 
+<a name="l6"><span class="ln">6    </span></a> * @author Dave Longley 
+<a name="l7"><span class="ln">7    </span></a> * 
+<a name="l8"><span class="ln">8    </span></a> * Copyright (c) 2010-2013 Digital Bazaar, Inc. 
+<a name="l9"><span class="ln">9    </span></a> */</span>
+<a name="l10"><span class="ln">10   </span></a><span class="s2">var </span><span class="s1">forge = require(</span><span class="s3">'./forge'</span><span class="s1">);</span>
+<a name="l11"><span class="ln">11   </span></a><span class="s1">require(</span><span class="s3">'./hmac'</span><span class="s1">);</span>
+<a name="l12"><span class="ln">12   </span></a><span class="s1">require(</span><span class="s3">'./md'</span><span class="s1">);</span>
+<a name="l13"><span class="ln">13   </span></a><span class="s1">require(</span><span class="s3">'./util'</span><span class="s1">);</span>
+<a name="l14"><span class="ln">14   </span></a>
+<a name="l15"><span class="ln">15   </span></a><span class="s2">var </span><span class="s1">pkcs5 = forge.pkcs5 = forge.pkcs5 || {};</span>
+<a name="l16"><span class="ln">16   </span></a>
+<a name="l17"><span class="ln">17   </span></a><span class="s2">var </span><span class="s1">crypto;</span>
+<a name="l18"><span class="ln">18   </span></a><span class="s2">if</span><span class="s1">(forge.util.isNodejs &amp;&amp; !forge.options.usePureJavaScript) {</span>
+<a name="l19"><span class="ln">19   </span></a>  <span class="s1">crypto = require(</span><span class="s3">'crypto'</span><span class="s1">);</span>
+<a name="l20"><span class="ln">20   </span></a><span class="s1">}</span>
+<a name="l21"><span class="ln">21   </span></a>
+<a name="l22"><span class="ln">22   </span></a><span class="s0">/** 
+<a name="l23"><span class="ln">23   </span></a> * Derives a key from a password. 
+<a name="l24"><span class="ln">24   </span></a> * 
+<a name="l25"><span class="ln">25   </span></a> * @param p the password as a binary-encoded string of bytes. 
+<a name="l26"><span class="ln">26   </span></a> * @param s the salt as a binary-encoded string of bytes. 
+<a name="l27"><span class="ln">27   </span></a> * @param c the iteration count, a positive integer. 
+<a name="l28"><span class="ln">28   </span></a> * @param dkLen the intended length, in bytes, of the derived key, 
+<a name="l29"><span class="ln">29   </span></a> *          (max: 2^32 - 1) * hash length of the PRF. 
+<a name="l30"><span class="ln">30   </span></a> * @param [md] the message digest (or algorithm identifier as a string) to use 
+<a name="l31"><span class="ln">31   </span></a> *          in the PRF, defaults to SHA-1. 
+<a name="l32"><span class="ln">32   </span></a> * @param [callback(err, key)] presence triggers asynchronous version, called 
+<a name="l33"><span class="ln">33   </span></a> *          once the operation completes. 
+<a name="l34"><span class="ln">34   </span></a> * 
+<a name="l35"><span class="ln">35   </span></a> * @return the derived key, as a binary-encoded string of bytes, for the 
+<a name="l36"><span class="ln">36   </span></a> *           synchronous version (if no callback is specified). 
+<a name="l37"><span class="ln">37   </span></a> */</span>
+<a name="l38"><span class="ln">38   </span></a><span class="s1">module.exports = forge.pbkdf2 = pkcs5.pbkdf2 = </span><span class="s2">function</span><span class="s1">(</span>
+<a name="l39"><span class="ln">39   </span></a>  <span class="s1">p, s, c, dkLen, md, callback) {</span>
+<a name="l40"><span class="ln">40   </span></a>  <span class="s2">if</span><span class="s1">(</span><span class="s2">typeof </span><span class="s1">md === </span><span class="s3">'function'</span><span class="s1">) {</span>
+<a name="l41"><span class="ln">41   </span></a>    <span class="s1">callback = md;</span>
+<a name="l42"><span class="ln">42   </span></a>    <span class="s1">md = </span><span class="s2">null</span><span class="s1">;</span>
+<a name="l43"><span class="ln">43   </span></a>  <span class="s1">}</span>
+<a name="l44"><span class="ln">44   </span></a>
+<a name="l45"><span class="ln">45   </span></a>  <span class="s0">// use native implementation if possible and not disabled, note that</span>
+<a name="l46"><span class="ln">46   </span></a>  <span class="s0">// some node versions only support SHA-1, others allow digest to be changed</span>
+<a name="l47"><span class="ln">47   </span></a>  <span class="s2">if</span><span class="s1">(forge.util.isNodejs &amp;&amp; !forge.options.usePureJavaScript &amp;&amp;</span>
+<a name="l48"><span class="ln">48   </span></a>    <span class="s1">crypto.pbkdf2 &amp;&amp; (md === </span><span class="s2">null </span><span class="s1">|| </span><span class="s2">typeof </span><span class="s1">md !== </span><span class="s3">'object'</span><span class="s1">) &amp;&amp;</span>
+<a name="l49"><span class="ln">49   </span></a>    <span class="s1">(crypto.pbkdf2Sync.length &gt; </span><span class="s4">4 </span><span class="s1">|| (!md || md === </span><span class="s3">'sha1'</span><span class="s1">))) {</span>
+<a name="l50"><span class="ln">50   </span></a>    <span class="s2">if</span><span class="s1">(</span><span class="s2">typeof </span><span class="s1">md !== </span><span class="s3">'string'</span><span class="s1">) {</span>
+<a name="l51"><span class="ln">51   </span></a>      <span class="s0">// default prf to SHA-1</span>
+<a name="l52"><span class="ln">52   </span></a>      <span class="s1">md = </span><span class="s3">'sha1'</span><span class="s1">;</span>
+<a name="l53"><span class="ln">53   </span></a>    <span class="s1">}</span>
+<a name="l54"><span class="ln">54   </span></a>    <span class="s1">p = Buffer.from(p, </span><span class="s3">'binary'</span><span class="s1">);</span>
+<a name="l55"><span class="ln">55   </span></a>    <span class="s1">s = Buffer.from(s, </span><span class="s3">'binary'</span><span class="s1">);</span>
+<a name="l56"><span class="ln">56   </span></a>    <span class="s2">if</span><span class="s1">(!callback) {</span>
+<a name="l57"><span class="ln">57   </span></a>      <span class="s2">if</span><span class="s1">(crypto.pbkdf2Sync.length === </span><span class="s4">4</span><span class="s1">) {</span>
+<a name="l58"><span class="ln">58   </span></a>        <span class="s2">return </span><span class="s1">crypto.pbkdf2Sync(p, s, c, dkLen).toString(</span><span class="s3">'binary'</span><span class="s1">);</span>
+<a name="l59"><span class="ln">59   </span></a>      <span class="s1">}</span>
+<a name="l60"><span class="ln">60   </span></a>      <span class="s2">return </span><span class="s1">crypto.pbkdf2Sync(p, s, c, dkLen, md).toString(</span><span class="s3">'binary'</span><span class="s1">);</span>
+<a name="l61"><span class="ln">61   </span></a>    <span class="s1">}</span>
+<a name="l62"><span class="ln">62   </span></a>    <span class="s2">if</span><span class="s1">(crypto.pbkdf2Sync.length === </span><span class="s4">4</span><span class="s1">) {</span>
+<a name="l63"><span class="ln">63   </span></a>      <span class="s2">return </span><span class="s1">crypto.pbkdf2(p, s, c, dkLen, </span><span class="s2">function</span><span class="s1">(err, key) {</span>
+<a name="l64"><span class="ln">64   </span></a>        <span class="s2">if</span><span class="s1">(err) {</span>
+<a name="l65"><span class="ln">65   </span></a>          <span class="s2">return </span><span class="s1">callback(err);</span>
+<a name="l66"><span class="ln">66   </span></a>        <span class="s1">}</span>
+<a name="l67"><span class="ln">67   </span></a>        <span class="s1">callback(</span><span class="s2">null</span><span class="s1">, key.toString(</span><span class="s3">'binary'</span><span class="s1">));</span>
+<a name="l68"><span class="ln">68   </span></a>      <span class="s1">});</span>
+<a name="l69"><span class="ln">69   </span></a>    <span class="s1">}</span>
+<a name="l70"><span class="ln">70   </span></a>    <span class="s2">return </span><span class="s1">crypto.pbkdf2(p, s, c, dkLen, md, </span><span class="s2">function</span><span class="s1">(err, key) {</span>
+<a name="l71"><span class="ln">71   </span></a>      <span class="s2">if</span><span class="s1">(err) {</span>
+<a name="l72"><span class="ln">72   </span></a>        <span class="s2">return </span><span class="s1">callback(err);</span>
+<a name="l73"><span class="ln">73   </span></a>      <span class="s1">}</span>
+<a name="l74"><span class="ln">74   </span></a>      <span class="s1">callback(</span><span class="s2">null</span><span class="s1">, key.toString(</span><span class="s3">'binary'</span><span class="s1">));</span>
+<a name="l75"><span class="ln">75   </span></a>    <span class="s1">});</span>
+<a name="l76"><span class="ln">76   </span></a>  <span class="s1">}</span>
+<a name="l77"><span class="ln">77   </span></a>
+<a name="l78"><span class="ln">78   </span></a>  <span class="s2">if</span><span class="s1">(</span><span class="s2">typeof </span><span class="s1">md === </span><span class="s3">'undefined' </span><span class="s1">|| md === </span><span class="s2">null</span><span class="s1">) {</span>
+<a name="l79"><span class="ln">79   </span></a>    <span class="s0">// default prf to SHA-1</span>
+<a name="l80"><span class="ln">80   </span></a>    <span class="s1">md = </span><span class="s3">'sha1'</span><span class="s1">;</span>
+<a name="l81"><span class="ln">81   </span></a>  <span class="s1">}</span>
+<a name="l82"><span class="ln">82   </span></a>  <span class="s2">if</span><span class="s1">(</span><span class="s2">typeof </span><span class="s1">md === </span><span class="s3">'string'</span><span class="s1">) {</span>
+<a name="l83"><span class="ln">83   </span></a>    <span class="s2">if</span><span class="s1">(!(md </span><span class="s2">in </span><span class="s1">forge.md.algorithms)) {</span>
+<a name="l84"><span class="ln">84   </span></a>      <span class="s2">throw new </span><span class="s1">Error(</span><span class="s3">'Unknown hash algorithm: ' </span><span class="s1">+ md);</span>
+<a name="l85"><span class="ln">85   </span></a>    <span class="s1">}</span>
+<a name="l86"><span class="ln">86   </span></a>    <span class="s1">md = forge.md[md].create();</span>
+<a name="l87"><span class="ln">87   </span></a>  <span class="s1">}</span>
+<a name="l88"><span class="ln">88   </span></a>
+<a name="l89"><span class="ln">89   </span></a>  <span class="s2">var </span><span class="s1">hLen = md.digestLength;</span>
+<a name="l90"><span class="ln">90   </span></a>
+<a name="l91"><span class="ln">91   </span></a>  <span class="s0">/* 1. If dkLen &gt; (2^32 - 1) * hLen, output &quot;derived key too long&quot; and 
+<a name="l92"><span class="ln">92   </span></a>    stop. */</span>
+<a name="l93"><span class="ln">93   </span></a>  <span class="s2">if</span><span class="s1">(dkLen &gt; (</span><span class="s4">0</span><span class="s1">xFFFFFFFF * hLen)) {</span>
+<a name="l94"><span class="ln">94   </span></a>    <span class="s2">var </span><span class="s1">err = </span><span class="s2">new </span><span class="s1">Error(</span><span class="s3">'Derived key is too long.'</span><span class="s1">);</span>
+<a name="l95"><span class="ln">95   </span></a>    <span class="s2">if</span><span class="s1">(callback) {</span>
+<a name="l96"><span class="ln">96   </span></a>      <span class="s2">return </span><span class="s1">callback(err);</span>
+<a name="l97"><span class="ln">97   </span></a>    <span class="s1">}</span>
+<a name="l98"><span class="ln">98   </span></a>    <span class="s2">throw </span><span class="s1">err;</span>
+<a name="l99"><span class="ln">99   </span></a>  <span class="s1">}</span>
+<a name="l100"><span class="ln">100  </span></a>
+<a name="l101"><span class="ln">101  </span></a>  <span class="s0">/* 2. Let len be the number of hLen-octet blocks in the derived key, 
+<a name="l102"><span class="ln">102  </span></a>    rounding up, and let r be the number of octets in the last 
+<a name="l103"><span class="ln">103  </span></a>    block: 
+<a name="l104"><span class="ln">104  </span></a> 
+<a name="l105"><span class="ln">105  </span></a>    len = CEIL(dkLen / hLen), 
+<a name="l106"><span class="ln">106  </span></a>    r = dkLen - (len - 1) * hLen. */</span>
+<a name="l107"><span class="ln">107  </span></a>  <span class="s2">var </span><span class="s1">len = Math.ceil(dkLen / hLen);</span>
+<a name="l108"><span class="ln">108  </span></a>  <span class="s2">var </span><span class="s1">r = dkLen - (len - </span><span class="s4">1</span><span class="s1">) * hLen;</span>
+<a name="l109"><span class="ln">109  </span></a>
+<a name="l110"><span class="ln">110  </span></a>  <span class="s0">/* 3. For each block of the derived key apply the function F defined 
+<a name="l111"><span class="ln">111  </span></a>    below to the password P, the salt S, the iteration count c, and 
+<a name="l112"><span class="ln">112  </span></a>    the block index to compute the block: 
+<a name="l113"><span class="ln">113  </span></a> 
+<a name="l114"><span class="ln">114  </span></a>    T_1 = F(P, S, c, 1), 
+<a name="l115"><span class="ln">115  </span></a>    T_2 = F(P, S, c, 2), 
+<a name="l116"><span class="ln">116  </span></a>    ... 
+<a name="l117"><span class="ln">117  </span></a>    T_len = F(P, S, c, len), 
+<a name="l118"><span class="ln">118  </span></a> 
+<a name="l119"><span class="ln">119  </span></a>    where the function F is defined as the exclusive-or sum of the 
+<a name="l120"><span class="ln">120  </span></a>    first c iterates of the underlying pseudorandom function PRF 
+<a name="l121"><span class="ln">121  </span></a>    applied to the password P and the concatenation of the salt S 
+<a name="l122"><span class="ln">122  </span></a>    and the block index i: 
+<a name="l123"><span class="ln">123  </span></a> 
+<a name="l124"><span class="ln">124  </span></a>    F(P, S, c, i) = u_1 XOR u_2 XOR ... XOR u_c 
+<a name="l125"><span class="ln">125  </span></a> 
+<a name="l126"><span class="ln">126  </span></a>    where 
+<a name="l127"><span class="ln">127  </span></a> 
+<a name="l128"><span class="ln">128  </span></a>    u_1 = PRF(P, S || INT(i)), 
+<a name="l129"><span class="ln">129  </span></a>    u_2 = PRF(P, u_1), 
+<a name="l130"><span class="ln">130  </span></a>    ... 
+<a name="l131"><span class="ln">131  </span></a>    u_c = PRF(P, u_{c-1}). 
+<a name="l132"><span class="ln">132  </span></a> 
+<a name="l133"><span class="ln">133  </span></a>    Here, INT(i) is a four-octet encoding of the integer i, most 
+<a name="l134"><span class="ln">134  </span></a>    significant octet first. */</span>
+<a name="l135"><span class="ln">135  </span></a>  <span class="s2">var </span><span class="s1">prf = forge.hmac.create();</span>
+<a name="l136"><span class="ln">136  </span></a>  <span class="s1">prf.start(md, p);</span>
+<a name="l137"><span class="ln">137  </span></a>  <span class="s2">var </span><span class="s1">dk = </span><span class="s3">''</span><span class="s1">;</span>
+<a name="l138"><span class="ln">138  </span></a>  <span class="s2">var </span><span class="s1">xor, u_c, u_c1;</span>
+<a name="l139"><span class="ln">139  </span></a>
+<a name="l140"><span class="ln">140  </span></a>  <span class="s0">// sync version</span>
+<a name="l141"><span class="ln">141  </span></a>  <span class="s2">if</span><span class="s1">(!callback) {</span>
+<a name="l142"><span class="ln">142  </span></a>    <span class="s2">for</span><span class="s1">(</span><span class="s2">var </span><span class="s1">i = </span><span class="s4">1</span><span class="s1">; i &lt;= len; ++i) {</span>
+<a name="l143"><span class="ln">143  </span></a>      <span class="s0">// PRF(P, S || INT(i)) (first iteration)</span>
+<a name="l144"><span class="ln">144  </span></a>      <span class="s1">prf.start(</span><span class="s2">null</span><span class="s1">, </span><span class="s2">null</span><span class="s1">);</span>
+<a name="l145"><span class="ln">145  </span></a>      <span class="s1">prf.update(s);</span>
+<a name="l146"><span class="ln">146  </span></a>      <span class="s1">prf.update(forge.util.int32ToBytes(i));</span>
+<a name="l147"><span class="ln">147  </span></a>      <span class="s1">xor = u_c1 = prf.digest().getBytes();</span>
+<a name="l148"><span class="ln">148  </span></a>
+<a name="l149"><span class="ln">149  </span></a>      <span class="s0">// PRF(P, u_{c-1}) (other iterations)</span>
+<a name="l150"><span class="ln">150  </span></a>      <span class="s2">for</span><span class="s1">(</span><span class="s2">var </span><span class="s1">j = </span><span class="s4">2</span><span class="s1">; j &lt;= c; ++j) {</span>
+<a name="l151"><span class="ln">151  </span></a>        <span class="s1">prf.start(</span><span class="s2">null</span><span class="s1">, </span><span class="s2">null</span><span class="s1">);</span>
+<a name="l152"><span class="ln">152  </span></a>        <span class="s1">prf.update(u_c1);</span>
+<a name="l153"><span class="ln">153  </span></a>        <span class="s1">u_c = prf.digest().getBytes();</span>
+<a name="l154"><span class="ln">154  </span></a>        <span class="s0">// F(p, s, c, i)</span>
+<a name="l155"><span class="ln">155  </span></a>        <span class="s1">xor = forge.util.xorBytes(xor, u_c, hLen);</span>
+<a name="l156"><span class="ln">156  </span></a>        <span class="s1">u_c1 = u_c;</span>
+<a name="l157"><span class="ln">157  </span></a>      <span class="s1">}</span>
+<a name="l158"><span class="ln">158  </span></a>
+<a name="l159"><span class="ln">159  </span></a>      <span class="s0">/* 4. Concatenate the blocks and extract the first dkLen octets to 
+<a name="l160"><span class="ln">160  </span></a>        produce a derived key DK: 
+<a name="l161"><span class="ln">161  </span></a> 
+<a name="l162"><span class="ln">162  </span></a>        DK = T_1 || T_2 ||  ...  || T_len&lt;0..r-1&gt; */</span>
+<a name="l163"><span class="ln">163  </span></a>      <span class="s1">dk += (i &lt; len) ? xor : xor.substr(</span><span class="s4">0</span><span class="s1">, r);</span>
+<a name="l164"><span class="ln">164  </span></a>    <span class="s1">}</span>
+<a name="l165"><span class="ln">165  </span></a>    <span class="s0">/* 5. Output the derived key DK. */</span>
+<a name="l166"><span class="ln">166  </span></a>    <span class="s2">return </span><span class="s1">dk;</span>
+<a name="l167"><span class="ln">167  </span></a>  <span class="s1">}</span>
+<a name="l168"><span class="ln">168  </span></a>
+<a name="l169"><span class="ln">169  </span></a>  <span class="s0">// async version</span>
+<a name="l170"><span class="ln">170  </span></a>  <span class="s2">var </span><span class="s1">i = </span><span class="s4">1</span><span class="s1">, j;</span>
+<a name="l171"><span class="ln">171  </span></a>  <span class="s2">function </span><span class="s1">outer() {</span>
+<a name="l172"><span class="ln">172  </span></a>    <span class="s2">if</span><span class="s1">(i &gt; len) {</span>
+<a name="l173"><span class="ln">173  </span></a>      <span class="s0">// done</span>
+<a name="l174"><span class="ln">174  </span></a>      <span class="s2">return </span><span class="s1">callback(</span><span class="s2">null</span><span class="s1">, dk);</span>
+<a name="l175"><span class="ln">175  </span></a>    <span class="s1">}</span>
+<a name="l176"><span class="ln">176  </span></a>
+<a name="l177"><span class="ln">177  </span></a>    <span class="s0">// PRF(P, S || INT(i)) (first iteration)</span>
+<a name="l178"><span class="ln">178  </span></a>    <span class="s1">prf.start(</span><span class="s2">null</span><span class="s1">, </span><span class="s2">null</span><span class="s1">);</span>
+<a name="l179"><span class="ln">179  </span></a>    <span class="s1">prf.update(s);</span>
+<a name="l180"><span class="ln">180  </span></a>    <span class="s1">prf.update(forge.util.int32ToBytes(i));</span>
+<a name="l181"><span class="ln">181  </span></a>    <span class="s1">xor = u_c1 = prf.digest().getBytes();</span>
+<a name="l182"><span class="ln">182  </span></a>
+<a name="l183"><span class="ln">183  </span></a>    <span class="s0">// PRF(P, u_{c-1}) (other iterations)</span>
+<a name="l184"><span class="ln">184  </span></a>    <span class="s1">j = </span><span class="s4">2</span><span class="s1">;</span>
+<a name="l185"><span class="ln">185  </span></a>    <span class="s1">inner();</span>
+<a name="l186"><span class="ln">186  </span></a>  <span class="s1">}</span>
+<a name="l187"><span class="ln">187  </span></a>
+<a name="l188"><span class="ln">188  </span></a>  <span class="s2">function </span><span class="s1">inner() {</span>
+<a name="l189"><span class="ln">189  </span></a>    <span class="s2">if</span><span class="s1">(j &lt;= c) {</span>
+<a name="l190"><span class="ln">190  </span></a>      <span class="s1">prf.start(</span><span class="s2">null</span><span class="s1">, </span><span class="s2">null</span><span class="s1">);</span>
+<a name="l191"><span class="ln">191  </span></a>      <span class="s1">prf.update(u_c1);</span>
+<a name="l192"><span class="ln">192  </span></a>      <span class="s1">u_c = prf.digest().getBytes();</span>
+<a name="l193"><span class="ln">193  </span></a>      <span class="s0">// F(p, s, c, i)</span>
+<a name="l194"><span class="ln">194  </span></a>      <span class="s1">xor = forge.util.xorBytes(xor, u_c, hLen);</span>
+<a name="l195"><span class="ln">195  </span></a>      <span class="s1">u_c1 = u_c;</span>
+<a name="l196"><span class="ln">196  </span></a>      <span class="s1">++j;</span>
+<a name="l197"><span class="ln">197  </span></a>      <span class="s2">return </span><span class="s1">forge.util.setImmediate(inner);</span>
+<a name="l198"><span class="ln">198  </span></a>    <span class="s1">}</span>
+<a name="l199"><span class="ln">199  </span></a>
+<a name="l200"><span class="ln">200  </span></a>    <span class="s0">/* 4. Concatenate the blocks and extract the first dkLen octets to 
+<a name="l201"><span class="ln">201  </span></a>      produce a derived key DK: 
+<a name="l202"><span class="ln">202  </span></a> 
+<a name="l203"><span class="ln">203  </span></a>      DK = T_1 || T_2 ||  ...  || T_len&lt;0..r-1&gt; */</span>
+<a name="l204"><span class="ln">204  </span></a>    <span class="s1">dk += (i &lt; len) ? xor : xor.substr(</span><span class="s4">0</span><span class="s1">, r);</span>
+<a name="l205"><span class="ln">205  </span></a>
+<a name="l206"><span class="ln">206  </span></a>    <span class="s1">++i;</span>
+<a name="l207"><span class="ln">207  </span></a>    <span class="s1">outer();</span>
+<a name="l208"><span class="ln">208  </span></a>  <span class="s1">}</span>
+<a name="l209"><span class="ln">209  </span></a>
+<a name="l210"><span class="ln">210  </span></a>  <span class="s1">outer();</span>
+<a name="l211"><span class="ln">211  </span></a><span class="s1">};</span>
+<a name="l212"><span class="ln">212  </span></a></pre>
+</body>
+</html>

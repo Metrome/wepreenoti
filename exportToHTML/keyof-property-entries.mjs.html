@@ -1,0 +1,35 @@
+<html>
+<head>
+<title>keyof-property-entries.mjs</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #cf8e6d;}
+.s1 { color: #bcbec4;}
+.s2 { color: #bcbec4;}
+.s3 { color: #6aab73;}
+.s4 { color: #7a7e85;}
+.s5 { color: #56a8f5;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+keyof-property-entries.mjs</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">import </span><span class="s2">{ IndexFromPropertyKeys } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">../indexed/indexed.mjs</span><span class="s2">';</span>
+<a name="l2"><span class="ln">2    </span></a><span class="s0">import </span><span class="s2">{ KeyOfPropertyKeys } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">./keyof-property-keys.mjs</span><span class="s2">';</span>
+<a name="l3"><span class="ln">3    </span></a><span class="s2">/**</span>
+<a name="l4"><span class="ln">4    </span></a> <span class="s4">* `[Utility]` Resolves an array of keys and schemas from the given schema. This method is faster 
+<a name="l5"><span class="ln">5    </span></a> * than obtaining the keys and resolving each individually via indexing. This method was written 
+<a name="l6"><span class="ln">6    </span></a> * accellerate Intersect and Union encoding. 
+<a name="l7"><span class="ln">7    </span></a> </span><span class="s2">*/</span>
+<a name="l8"><span class="ln">8    </span></a><span class="s0">export function </span><span class="s5">KeyOfPropertyEntries</span><span class="s2">(schema) {</span>
+<a name="l9"><span class="ln">9    </span></a>    <span class="s0">const </span><span class="s2">keys = </span><span class="s5">KeyOfPropertyKeys</span><span class="s1">(</span><span class="s2">schema</span><span class="s1">)</span><span class="s2">;</span>
+<a name="l10"><span class="ln">10   </span></a>    <span class="s0">const </span><span class="s2">schemas = </span><span class="s5">IndexFromPropertyKeys</span><span class="s1">(</span><span class="s2">schema, keys</span><span class="s1">)</span><span class="s2">;</span>
+<a name="l11"><span class="ln">11   </span></a>    <span class="s0">return </span><span class="s2">keys.</span><span class="s5">map</span><span class="s1">(</span><span class="s2">(_, index) </span><span class="s0">=&gt; </span><span class="s1">[</span><span class="s2">keys</span><span class="s1">[</span><span class="s2">index</span><span class="s1">]</span><span class="s2">, schemas</span><span class="s1">[</span><span class="s2">index</span><span class="s1">]])</span><span class="s2">;</span>
+<a name="l12"><span class="ln">12   </span></a><span class="s2">}</span>
+<a name="l13"><span class="ln">13   </span></a></pre>
+</body>
+</html>

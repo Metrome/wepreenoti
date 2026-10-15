@@ -1,0 +1,54 @@
+<html>
+<head>
+<title>ffigen.yaml</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #5f826b; font-style: italic;}
+.s1 { color: #bcbec4;}
+.s2 { color: #cf8e6d;}
+.s3 { color: #bcbec4;}
+.s4 { color: #bcbec4;}
+.s5 { color: #6aab73;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+ffigen.yaml</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0"># Run with `dart run ffigen --config ffigen.yaml`.</span>
+<a name="l2"><span class="ln">2    </span></a><span class="s2">name</span><span class="s3">: </span><span class="s4">NotificationsPluginBindings</span>
+<a name="l3"><span class="ln">3    </span></a><span class="s2">description</span><span class="s3">: </span><span class="s4">|</span>
+<a name="l4"><span class="ln">4    </span></a>  <span class="s4">Bindings for `src/ffi_api.h`.</span>
+<a name="l5"><span class="ln">5    </span></a>
+<a name="l6"><span class="ln">6    </span></a>  <span class="s4">Regenerate bindings with `dart run ffigen --config ffigen.yaml`.</span>
+<a name="l7"><span class="ln">7    </span></a><span class="s2">output</span><span class="s3">: </span><span class="s5">'lib/src/ffi/bindings.dart'</span>
+<a name="l8"><span class="ln">8    </span></a>
+<a name="l9"><span class="ln">9    </span></a><span class="s2">silence-enum-warning</span><span class="s3">: </span><span class="s4">true</span>
+<a name="l10"><span class="ln">10   </span></a>
+<a name="l11"><span class="ln">11   </span></a><span class="s2">headers</span><span class="s3">:</span>
+<a name="l12"><span class="ln">12   </span></a>  <span class="s2">entry-points</span><span class="s3">:</span>
+<a name="l13"><span class="ln">13   </span></a>    <span class="s3">- </span><span class="s5">'src/ffi_api.h'</span>
+<a name="l14"><span class="ln">14   </span></a>  <span class="s2">include-directives</span><span class="s3">:</span>
+<a name="l15"><span class="ln">15   </span></a>    <span class="s3">- </span><span class="s5">'src/ffi_api.h'</span>
+<a name="l16"><span class="ln">16   </span></a>
+<a name="l17"><span class="ln">17   </span></a><span class="s2">preamble</span><span class="s3">: </span><span class="s4">|</span>
+<a name="l18"><span class="ln">18   </span></a>  <span class="s4">// ignore_for_file: always_specify_types</span>
+<a name="l19"><span class="ln">19   </span></a>  <span class="s4">// ignore_for_file: camel_case_types</span>
+<a name="l20"><span class="ln">20   </span></a>  <span class="s4">// ignore_for_file: non_constant_identifier_names</span>
+<a name="l21"><span class="ln">21   </span></a>
+<a name="l22"><span class="ln">22   </span></a><span class="s2">comments</span><span class="s3">:</span>
+<a name="l23"><span class="ln">23   </span></a>  <span class="s2">style</span><span class="s3">: </span><span class="s4">any</span>
+<a name="l24"><span class="ln">24   </span></a>  <span class="s2">length</span><span class="s3">: </span><span class="s4">full</span>
+<a name="l25"><span class="ln">25   </span></a>
+<a name="l26"><span class="ln">26   </span></a><span class="s2">type-map</span><span class="s3">:</span>
+<a name="l27"><span class="ln">27   </span></a>  <span class="s2">native-types</span><span class="s3">:</span>
+<a name="l28"><span class="ln">28   </span></a>    <span class="s2">'char'</span><span class="s3">:  </span><span class="s0"># Converts `char` to `Utf8` instead of `Char`</span>
+<a name="l29"><span class="ln">29   </span></a>      <span class="s2">'lib'</span><span class="s3">: </span><span class="s5">'pkg_ffi'</span>
+<a name="l30"><span class="ln">30   </span></a>      <span class="s2">'c-type'</span><span class="s3">: </span><span class="s5">'Utf8'</span>
+<a name="l31"><span class="ln">31   </span></a>      <span class="s2">'dart-type'</span><span class="s3">: </span><span class="s5">'Utf8'</span>
+<a name="l32"><span class="ln">32   </span></a></pre>
+</body>
+</html>

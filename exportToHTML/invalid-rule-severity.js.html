@@ -1,0 +1,35 @@
+<html>
+<head>
+<title>invalid-rule-severity.js</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #6aab73;}
+.s1 { color: #bcbec4;}
+.s2 { color: #cf8e6d;}
+.s3 { color: #2aacb8;}
+.s4 { color: #7a7e85;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+invalid-rule-severity.js</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">&quot;use strict&quot;</span><span class="s1">;</span>
+<a name="l2"><span class="ln">2    </span></a>
+<a name="l3"><span class="ln">3    </span></a><span class="s1">const { stringifyValueForError } = require(</span><span class="s0">&quot;./shared&quot;</span><span class="s1">);</span>
+<a name="l4"><span class="ln">4    </span></a>
+<a name="l5"><span class="ln">5    </span></a><span class="s1">module.exports = </span><span class="s2">function</span><span class="s1">({ ruleId, value }) {</span>
+<a name="l6"><span class="ln">6    </span></a>    <span class="s2">return </span><span class="s1">`</span>
+<a name="l7"><span class="ln">7    </span></a><span class="s1">Configuration </span><span class="s2">for </span><span class="s1">rule </span><span class="s0">&quot;${ruleId}&quot; </span><span class="s1">is invalid. Expected severity of </span><span class="s0">&quot;off&quot;</span><span class="s1">, </span><span class="s3">0</span><span class="s1">, </span><span class="s0">&quot;warn&quot;</span><span class="s1">, </span><span class="s3">1</span><span class="s1">, </span><span class="s0">&quot;error&quot;</span><span class="s1">, or </span><span class="s3">2</span><span class="s1">.</span>
+<a name="l8"><span class="ln">8    </span></a>
+<a name="l9"><span class="ln">9    </span></a><span class="s1">You passed </span><span class="s0">'${stringifyValueForError(value, 4)}'</span><span class="s1">.</span>
+<a name="l10"><span class="ln">10   </span></a>
+<a name="l11"><span class="ln">11   </span></a><span class="s1">See https:</span><span class="s4">//eslint.org/docs/latest/use/configure/rules#using-configuration-files for configuring rules.</span>
+<a name="l12"><span class="ln">12   </span></a><span class="s1">`.trimStart();</span>
+<a name="l13"><span class="ln">13   </span></a><span class="s1">};</span>
+<a name="l14"><span class="ln">14   </span></a></pre>
+</body>
+</html>

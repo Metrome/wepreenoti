@@ -1,0 +1,313 @@
+<html>
+<head>
+<title>cache.js</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #cf8e6d;}
+.s1 { color: #bcbec4;}
+.s2 { color: #6aab73;}
+.s3 { color: #7a7e85;}
+.s4 { color: #2aacb8;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+cache.js</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">var </span><span class="s1">path = require(</span><span class="s2">'path'</span><span class="s1">);</span>
+<a name="l2"><span class="ln">2    </span></a><span class="s0">var </span><span class="s1">crypto = require(</span><span class="s2">'crypto'</span><span class="s1">);</span>
+<a name="l3"><span class="ln">3    </span></a>
+<a name="l4"><span class="ln">4    </span></a><span class="s1">module.exports = {</span>
+<a name="l5"><span class="ln">5    </span></a>  <span class="s1">createFromFile: </span><span class="s0">function </span><span class="s1">(filePath, useChecksum) {</span>
+<a name="l6"><span class="ln">6    </span></a>    <span class="s0">var </span><span class="s1">fname = path.basename(filePath);</span>
+<a name="l7"><span class="ln">7    </span></a>    <span class="s0">var </span><span class="s1">dir = path.dirname(filePath);</span>
+<a name="l8"><span class="ln">8    </span></a>    <span class="s0">return this</span><span class="s1">.create(fname, dir, useChecksum);</span>
+<a name="l9"><span class="ln">9    </span></a>  <span class="s1">},</span>
+<a name="l10"><span class="ln">10   </span></a>
+<a name="l11"><span class="ln">11   </span></a>  <span class="s1">create: </span><span class="s0">function </span><span class="s1">(cacheId, _path, useChecksum) {</span>
+<a name="l12"><span class="ln">12   </span></a>    <span class="s0">var </span><span class="s1">fs = require(</span><span class="s2">'fs'</span><span class="s1">);</span>
+<a name="l13"><span class="ln">13   </span></a>    <span class="s0">var </span><span class="s1">flatCache = require(</span><span class="s2">'flat-cache'</span><span class="s1">);</span>
+<a name="l14"><span class="ln">14   </span></a>    <span class="s0">var </span><span class="s1">cache = flatCache.load(cacheId, _path);</span>
+<a name="l15"><span class="ln">15   </span></a>    <span class="s0">var </span><span class="s1">normalizedEntries = {};</span>
+<a name="l16"><span class="ln">16   </span></a>
+<a name="l17"><span class="ln">17   </span></a>    <span class="s0">var </span><span class="s1">removeNotFoundFiles = </span><span class="s0">function </span><span class="s1">removeNotFoundFiles() {</span>
+<a name="l18"><span class="ln">18   </span></a>      <span class="s1">const cachedEntries = cache.keys();</span>
+<a name="l19"><span class="ln">19   </span></a>      <span class="s3">// remove not found entries</span>
+<a name="l20"><span class="ln">20   </span></a>      <span class="s1">cachedEntries.forEach(</span><span class="s0">function </span><span class="s1">remover(fPath) {</span>
+<a name="l21"><span class="ln">21   </span></a>        <span class="s0">try </span><span class="s1">{</span>
+<a name="l22"><span class="ln">22   </span></a>          <span class="s1">fs.statSync(fPath);</span>
+<a name="l23"><span class="ln">23   </span></a>        <span class="s1">} </span><span class="s0">catch </span><span class="s1">(err) {</span>
+<a name="l24"><span class="ln">24   </span></a>          <span class="s0">if </span><span class="s1">(err.code === </span><span class="s2">'ENOENT'</span><span class="s1">) {</span>
+<a name="l25"><span class="ln">25   </span></a>            <span class="s1">cache.removeKey(fPath);</span>
+<a name="l26"><span class="ln">26   </span></a>          <span class="s1">}</span>
+<a name="l27"><span class="ln">27   </span></a>        <span class="s1">}</span>
+<a name="l28"><span class="ln">28   </span></a>      <span class="s1">});</span>
+<a name="l29"><span class="ln">29   </span></a>    <span class="s1">};</span>
+<a name="l30"><span class="ln">30   </span></a>
+<a name="l31"><span class="ln">31   </span></a>    <span class="s1">removeNotFoundFiles();</span>
+<a name="l32"><span class="ln">32   </span></a>
+<a name="l33"><span class="ln">33   </span></a>    <span class="s0">return </span><span class="s1">{</span>
+<a name="l34"><span class="ln">34   </span></a>      <span class="s3">/** 
+<a name="l35"><span class="ln">35   </span></a>       * the flat cache storage used to persist the metadata of the `files 
+<a name="l36"><span class="ln">36   </span></a>       * @type {Object} 
+<a name="l37"><span class="ln">37   </span></a>       */</span>
+<a name="l38"><span class="ln">38   </span></a>      <span class="s1">cache: cache,</span>
+<a name="l39"><span class="ln">39   </span></a>
+<a name="l40"><span class="ln">40   </span></a>      <span class="s3">/** 
+<a name="l41"><span class="ln">41   </span></a>       * Given a buffer, calculate md5 hash of its content. 
+<a name="l42"><span class="ln">42   </span></a>       * @method getHash 
+<a name="l43"><span class="ln">43   </span></a>       * @param  {Buffer} buffer   buffer to calculate hash on 
+<a name="l44"><span class="ln">44   </span></a>       * @return {String}          content hash digest 
+<a name="l45"><span class="ln">45   </span></a>       */</span>
+<a name="l46"><span class="ln">46   </span></a>      <span class="s1">getHash: </span><span class="s0">function </span><span class="s1">(buffer) {</span>
+<a name="l47"><span class="ln">47   </span></a>        <span class="s0">return </span><span class="s1">crypto.createHash(</span><span class="s2">'md5'</span><span class="s1">).update(buffer).digest(</span><span class="s2">'hex'</span><span class="s1">);</span>
+<a name="l48"><span class="ln">48   </span></a>      <span class="s1">},</span>
+<a name="l49"><span class="ln">49   </span></a>
+<a name="l50"><span class="ln">50   </span></a>      <span class="s3">/** 
+<a name="l51"><span class="ln">51   </span></a>       * Return whether or not a file has changed since last time reconcile was called. 
+<a name="l52"><span class="ln">52   </span></a>       * @method hasFileChanged 
+<a name="l53"><span class="ln">53   </span></a>       * @param  {String}  file  the filepath to check 
+<a name="l54"><span class="ln">54   </span></a>       * @return {Boolean}       wheter or not the file has changed 
+<a name="l55"><span class="ln">55   </span></a>       */</span>
+<a name="l56"><span class="ln">56   </span></a>      <span class="s1">hasFileChanged: </span><span class="s0">function </span><span class="s1">(file) {</span>
+<a name="l57"><span class="ln">57   </span></a>        <span class="s0">return this</span><span class="s1">.getFileDescriptor(file).changed;</span>
+<a name="l58"><span class="ln">58   </span></a>      <span class="s1">},</span>
+<a name="l59"><span class="ln">59   </span></a>
+<a name="l60"><span class="ln">60   </span></a>      <span class="s3">/** 
+<a name="l61"><span class="ln">61   </span></a>       * given an array of file paths it return and object with three arrays: 
+<a name="l62"><span class="ln">62   </span></a>       *  - changedFiles: Files that changed since previous run 
+<a name="l63"><span class="ln">63   </span></a>       *  - notChangedFiles: Files that haven't change 
+<a name="l64"><span class="ln">64   </span></a>       *  - notFoundFiles: Files that were not found, probably deleted 
+<a name="l65"><span class="ln">65   </span></a>       * 
+<a name="l66"><span class="ln">66   </span></a>       * @param  {Array} files the files to analyze and compare to the previous seen files 
+<a name="l67"><span class="ln">67   </span></a>       * @return {[type]}       [description] 
+<a name="l68"><span class="ln">68   </span></a>       */</span>
+<a name="l69"><span class="ln">69   </span></a>      <span class="s1">analyzeFiles: </span><span class="s0">function </span><span class="s1">(files) {</span>
+<a name="l70"><span class="ln">70   </span></a>        <span class="s0">var </span><span class="s1">me = </span><span class="s0">this</span><span class="s1">;</span>
+<a name="l71"><span class="ln">71   </span></a>        <span class="s1">files = files || [];</span>
+<a name="l72"><span class="ln">72   </span></a>
+<a name="l73"><span class="ln">73   </span></a>        <span class="s0">var </span><span class="s1">res = {</span>
+<a name="l74"><span class="ln">74   </span></a>          <span class="s1">changedFiles: [],</span>
+<a name="l75"><span class="ln">75   </span></a>          <span class="s1">notFoundFiles: [],</span>
+<a name="l76"><span class="ln">76   </span></a>          <span class="s1">notChangedFiles: [],</span>
+<a name="l77"><span class="ln">77   </span></a>        <span class="s1">};</span>
+<a name="l78"><span class="ln">78   </span></a>
+<a name="l79"><span class="ln">79   </span></a>        <span class="s1">me.normalizeEntries(files).forEach(</span><span class="s0">function </span><span class="s1">(entry) {</span>
+<a name="l80"><span class="ln">80   </span></a>          <span class="s0">if </span><span class="s1">(entry.changed) {</span>
+<a name="l81"><span class="ln">81   </span></a>            <span class="s1">res.changedFiles.push(entry.key);</span>
+<a name="l82"><span class="ln">82   </span></a>            <span class="s0">return</span><span class="s1">;</span>
+<a name="l83"><span class="ln">83   </span></a>          <span class="s1">}</span>
+<a name="l84"><span class="ln">84   </span></a>          <span class="s0">if </span><span class="s1">(entry.notFound) {</span>
+<a name="l85"><span class="ln">85   </span></a>            <span class="s1">res.notFoundFiles.push(entry.key);</span>
+<a name="l86"><span class="ln">86   </span></a>            <span class="s0">return</span><span class="s1">;</span>
+<a name="l87"><span class="ln">87   </span></a>          <span class="s1">}</span>
+<a name="l88"><span class="ln">88   </span></a>          <span class="s1">res.notChangedFiles.push(entry.key);</span>
+<a name="l89"><span class="ln">89   </span></a>        <span class="s1">});</span>
+<a name="l90"><span class="ln">90   </span></a>        <span class="s0">return </span><span class="s1">res;</span>
+<a name="l91"><span class="ln">91   </span></a>      <span class="s1">},</span>
+<a name="l92"><span class="ln">92   </span></a>
+<a name="l93"><span class="ln">93   </span></a>      <span class="s1">getFileDescriptor: </span><span class="s0">function </span><span class="s1">(file) {</span>
+<a name="l94"><span class="ln">94   </span></a>        <span class="s0">var </span><span class="s1">fstat;</span>
+<a name="l95"><span class="ln">95   </span></a>
+<a name="l96"><span class="ln">96   </span></a>        <span class="s0">try </span><span class="s1">{</span>
+<a name="l97"><span class="ln">97   </span></a>          <span class="s1">fstat = fs.statSync(file);</span>
+<a name="l98"><span class="ln">98   </span></a>        <span class="s1">} </span><span class="s0">catch </span><span class="s1">(ex) {</span>
+<a name="l99"><span class="ln">99   </span></a>          <span class="s0">this</span><span class="s1">.removeEntry(file);</span>
+<a name="l100"><span class="ln">100  </span></a>          <span class="s0">return </span><span class="s1">{ key: file, notFound: </span><span class="s0">true</span><span class="s1">, err: ex };</span>
+<a name="l101"><span class="ln">101  </span></a>        <span class="s1">}</span>
+<a name="l102"><span class="ln">102  </span></a>
+<a name="l103"><span class="ln">103  </span></a>        <span class="s0">if </span><span class="s1">(useChecksum) {</span>
+<a name="l104"><span class="ln">104  </span></a>          <span class="s0">return this</span><span class="s1">._getFileDescriptorUsingChecksum(file);</span>
+<a name="l105"><span class="ln">105  </span></a>        <span class="s1">}</span>
+<a name="l106"><span class="ln">106  </span></a>
+<a name="l107"><span class="ln">107  </span></a>        <span class="s0">return this</span><span class="s1">._getFileDescriptorUsingMtimeAndSize(file, fstat);</span>
+<a name="l108"><span class="ln">108  </span></a>      <span class="s1">},</span>
+<a name="l109"><span class="ln">109  </span></a>
+<a name="l110"><span class="ln">110  </span></a>      <span class="s1">_getFileDescriptorUsingMtimeAndSize: </span><span class="s0">function </span><span class="s1">(file, fstat) {</span>
+<a name="l111"><span class="ln">111  </span></a>        <span class="s0">var </span><span class="s1">meta = cache.getKey(file);</span>
+<a name="l112"><span class="ln">112  </span></a>        <span class="s0">var </span><span class="s1">cacheExists = !!meta;</span>
+<a name="l113"><span class="ln">113  </span></a>
+<a name="l114"><span class="ln">114  </span></a>        <span class="s0">var </span><span class="s1">cSize = fstat.size;</span>
+<a name="l115"><span class="ln">115  </span></a>        <span class="s0">var </span><span class="s1">cTime = fstat.mtime.getTime();</span>
+<a name="l116"><span class="ln">116  </span></a>
+<a name="l117"><span class="ln">117  </span></a>        <span class="s0">var </span><span class="s1">isDifferentDate;</span>
+<a name="l118"><span class="ln">118  </span></a>        <span class="s0">var </span><span class="s1">isDifferentSize;</span>
+<a name="l119"><span class="ln">119  </span></a>
+<a name="l120"><span class="ln">120  </span></a>        <span class="s0">if </span><span class="s1">(!meta) {</span>
+<a name="l121"><span class="ln">121  </span></a>          <span class="s1">meta = { size: cSize, mtime: cTime };</span>
+<a name="l122"><span class="ln">122  </span></a>        <span class="s1">} </span><span class="s0">else </span><span class="s1">{</span>
+<a name="l123"><span class="ln">123  </span></a>          <span class="s1">isDifferentDate = cTime !== meta.mtime;</span>
+<a name="l124"><span class="ln">124  </span></a>          <span class="s1">isDifferentSize = cSize !== meta.size;</span>
+<a name="l125"><span class="ln">125  </span></a>        <span class="s1">}</span>
+<a name="l126"><span class="ln">126  </span></a>
+<a name="l127"><span class="ln">127  </span></a>        <span class="s0">var </span><span class="s1">nEntry = (normalizedEntries[file] = {</span>
+<a name="l128"><span class="ln">128  </span></a>          <span class="s1">key: file,</span>
+<a name="l129"><span class="ln">129  </span></a>          <span class="s1">changed: !cacheExists || isDifferentDate || isDifferentSize,</span>
+<a name="l130"><span class="ln">130  </span></a>          <span class="s1">meta: meta,</span>
+<a name="l131"><span class="ln">131  </span></a>        <span class="s1">});</span>
+<a name="l132"><span class="ln">132  </span></a>
+<a name="l133"><span class="ln">133  </span></a>        <span class="s0">return </span><span class="s1">nEntry;</span>
+<a name="l134"><span class="ln">134  </span></a>      <span class="s1">},</span>
+<a name="l135"><span class="ln">135  </span></a>
+<a name="l136"><span class="ln">136  </span></a>      <span class="s1">_getFileDescriptorUsingChecksum: </span><span class="s0">function </span><span class="s1">(file) {</span>
+<a name="l137"><span class="ln">137  </span></a>        <span class="s0">var </span><span class="s1">meta = cache.getKey(file);</span>
+<a name="l138"><span class="ln">138  </span></a>        <span class="s0">var </span><span class="s1">cacheExists = !!meta;</span>
+<a name="l139"><span class="ln">139  </span></a>
+<a name="l140"><span class="ln">140  </span></a>        <span class="s0">var </span><span class="s1">contentBuffer;</span>
+<a name="l141"><span class="ln">141  </span></a>        <span class="s0">try </span><span class="s1">{</span>
+<a name="l142"><span class="ln">142  </span></a>          <span class="s1">contentBuffer = fs.readFileSync(file);</span>
+<a name="l143"><span class="ln">143  </span></a>        <span class="s1">} </span><span class="s0">catch </span><span class="s1">(ex) {</span>
+<a name="l144"><span class="ln">144  </span></a>          <span class="s1">contentBuffer = </span><span class="s2">''</span><span class="s1">;</span>
+<a name="l145"><span class="ln">145  </span></a>        <span class="s1">}</span>
+<a name="l146"><span class="ln">146  </span></a>
+<a name="l147"><span class="ln">147  </span></a>        <span class="s0">var </span><span class="s1">isDifferent = </span><span class="s0">true</span><span class="s1">;</span>
+<a name="l148"><span class="ln">148  </span></a>        <span class="s0">var </span><span class="s1">hash = </span><span class="s0">this</span><span class="s1">.getHash(contentBuffer);</span>
+<a name="l149"><span class="ln">149  </span></a>
+<a name="l150"><span class="ln">150  </span></a>        <span class="s0">if </span><span class="s1">(!meta) {</span>
+<a name="l151"><span class="ln">151  </span></a>          <span class="s1">meta = { hash: hash };</span>
+<a name="l152"><span class="ln">152  </span></a>        <span class="s1">} </span><span class="s0">else </span><span class="s1">{</span>
+<a name="l153"><span class="ln">153  </span></a>          <span class="s1">isDifferent = hash !== meta.hash;</span>
+<a name="l154"><span class="ln">154  </span></a>        <span class="s1">}</span>
+<a name="l155"><span class="ln">155  </span></a>
+<a name="l156"><span class="ln">156  </span></a>        <span class="s0">var </span><span class="s1">nEntry = (normalizedEntries[file] = {</span>
+<a name="l157"><span class="ln">157  </span></a>          <span class="s1">key: file,</span>
+<a name="l158"><span class="ln">158  </span></a>          <span class="s1">changed: !cacheExists || isDifferent,</span>
+<a name="l159"><span class="ln">159  </span></a>          <span class="s1">meta: meta,</span>
+<a name="l160"><span class="ln">160  </span></a>        <span class="s1">});</span>
+<a name="l161"><span class="ln">161  </span></a>
+<a name="l162"><span class="ln">162  </span></a>        <span class="s0">return </span><span class="s1">nEntry;</span>
+<a name="l163"><span class="ln">163  </span></a>      <span class="s1">},</span>
+<a name="l164"><span class="ln">164  </span></a>
+<a name="l165"><span class="ln">165  </span></a>      <span class="s3">/** 
+<a name="l166"><span class="ln">166  </span></a>       * Return the list o the files that changed compared 
+<a name="l167"><span class="ln">167  </span></a>       * against the ones stored in the cache 
+<a name="l168"><span class="ln">168  </span></a>       * 
+<a name="l169"><span class="ln">169  </span></a>       * @method getUpdated 
+<a name="l170"><span class="ln">170  </span></a>       * @param files {Array} the array of files to compare against the ones in the cache 
+<a name="l171"><span class="ln">171  </span></a>       * @returns {Array} 
+<a name="l172"><span class="ln">172  </span></a>       */</span>
+<a name="l173"><span class="ln">173  </span></a>      <span class="s1">getUpdatedFiles: </span><span class="s0">function </span><span class="s1">(files) {</span>
+<a name="l174"><span class="ln">174  </span></a>        <span class="s0">var </span><span class="s1">me = </span><span class="s0">this</span><span class="s1">;</span>
+<a name="l175"><span class="ln">175  </span></a>        <span class="s1">files = files || [];</span>
+<a name="l176"><span class="ln">176  </span></a>
+<a name="l177"><span class="ln">177  </span></a>        <span class="s0">return </span><span class="s1">me</span>
+<a name="l178"><span class="ln">178  </span></a>          <span class="s1">.normalizeEntries(files)</span>
+<a name="l179"><span class="ln">179  </span></a>          <span class="s1">.filter(</span><span class="s0">function </span><span class="s1">(entry) {</span>
+<a name="l180"><span class="ln">180  </span></a>            <span class="s0">return </span><span class="s1">entry.changed;</span>
+<a name="l181"><span class="ln">181  </span></a>          <span class="s1">})</span>
+<a name="l182"><span class="ln">182  </span></a>          <span class="s1">.map(</span><span class="s0">function </span><span class="s1">(entry) {</span>
+<a name="l183"><span class="ln">183  </span></a>            <span class="s0">return </span><span class="s1">entry.key;</span>
+<a name="l184"><span class="ln">184  </span></a>          <span class="s1">});</span>
+<a name="l185"><span class="ln">185  </span></a>      <span class="s1">},</span>
+<a name="l186"><span class="ln">186  </span></a>
+<a name="l187"><span class="ln">187  </span></a>      <span class="s3">/** 
+<a name="l188"><span class="ln">188  </span></a>       * return the list of files 
+<a name="l189"><span class="ln">189  </span></a>       * @method normalizeEntries 
+<a name="l190"><span class="ln">190  </span></a>       * @param files 
+<a name="l191"><span class="ln">191  </span></a>       * @returns {*} 
+<a name="l192"><span class="ln">192  </span></a>       */</span>
+<a name="l193"><span class="ln">193  </span></a>      <span class="s1">normalizeEntries: </span><span class="s0">function </span><span class="s1">(files) {</span>
+<a name="l194"><span class="ln">194  </span></a>        <span class="s1">files = files || [];</span>
+<a name="l195"><span class="ln">195  </span></a>
+<a name="l196"><span class="ln">196  </span></a>        <span class="s0">var </span><span class="s1">me = </span><span class="s0">this</span><span class="s1">;</span>
+<a name="l197"><span class="ln">197  </span></a>        <span class="s0">var </span><span class="s1">nEntries = files.map(</span><span class="s0">function </span><span class="s1">(file) {</span>
+<a name="l198"><span class="ln">198  </span></a>          <span class="s0">return </span><span class="s1">me.getFileDescriptor(file);</span>
+<a name="l199"><span class="ln">199  </span></a>        <span class="s1">});</span>
+<a name="l200"><span class="ln">200  </span></a>
+<a name="l201"><span class="ln">201  </span></a>        <span class="s3">//normalizeEntries = nEntries;</span>
+<a name="l202"><span class="ln">202  </span></a>        <span class="s0">return </span><span class="s1">nEntries;</span>
+<a name="l203"><span class="ln">203  </span></a>      <span class="s1">},</span>
+<a name="l204"><span class="ln">204  </span></a>
+<a name="l205"><span class="ln">205  </span></a>      <span class="s3">/** 
+<a name="l206"><span class="ln">206  </span></a>       * Remove an entry from the file-entry-cache. Useful to force the file to still be considered 
+<a name="l207"><span class="ln">207  </span></a>       * modified the next time the process is run 
+<a name="l208"><span class="ln">208  </span></a>       * 
+<a name="l209"><span class="ln">209  </span></a>       * @method removeEntry 
+<a name="l210"><span class="ln">210  </span></a>       * @param entryName 
+<a name="l211"><span class="ln">211  </span></a>       */</span>
+<a name="l212"><span class="ln">212  </span></a>      <span class="s1">removeEntry: </span><span class="s0">function </span><span class="s1">(entryName) {</span>
+<a name="l213"><span class="ln">213  </span></a>        <span class="s0">delete </span><span class="s1">normalizedEntries[entryName];</span>
+<a name="l214"><span class="ln">214  </span></a>        <span class="s1">cache.removeKey(entryName);</span>
+<a name="l215"><span class="ln">215  </span></a>      <span class="s1">},</span>
+<a name="l216"><span class="ln">216  </span></a>
+<a name="l217"><span class="ln">217  </span></a>      <span class="s3">/** 
+<a name="l218"><span class="ln">218  </span></a>       * Delete the cache file from the disk 
+<a name="l219"><span class="ln">219  </span></a>       * @method deleteCacheFile 
+<a name="l220"><span class="ln">220  </span></a>       */</span>
+<a name="l221"><span class="ln">221  </span></a>      <span class="s1">deleteCacheFile: </span><span class="s0">function </span><span class="s1">() {</span>
+<a name="l222"><span class="ln">222  </span></a>        <span class="s1">cache.removeCacheFile();</span>
+<a name="l223"><span class="ln">223  </span></a>      <span class="s1">},</span>
+<a name="l224"><span class="ln">224  </span></a>
+<a name="l225"><span class="ln">225  </span></a>      <span class="s3">/** 
+<a name="l226"><span class="ln">226  </span></a>       * remove the cache from the file and clear the memory cache 
+<a name="l227"><span class="ln">227  </span></a>       */</span>
+<a name="l228"><span class="ln">228  </span></a>      <span class="s1">destroy: </span><span class="s0">function </span><span class="s1">() {</span>
+<a name="l229"><span class="ln">229  </span></a>        <span class="s1">normalizedEntries = {};</span>
+<a name="l230"><span class="ln">230  </span></a>        <span class="s1">cache.destroy();</span>
+<a name="l231"><span class="ln">231  </span></a>      <span class="s1">},</span>
+<a name="l232"><span class="ln">232  </span></a>
+<a name="l233"><span class="ln">233  </span></a>      <span class="s1">_getMetaForFileUsingCheckSum: </span><span class="s0">function </span><span class="s1">(cacheEntry) {</span>
+<a name="l234"><span class="ln">234  </span></a>        <span class="s0">var </span><span class="s1">contentBuffer = fs.readFileSync(cacheEntry.key);</span>
+<a name="l235"><span class="ln">235  </span></a>        <span class="s0">var </span><span class="s1">hash = </span><span class="s0">this</span><span class="s1">.getHash(contentBuffer);</span>
+<a name="l236"><span class="ln">236  </span></a>        <span class="s0">var </span><span class="s1">meta = Object.assign(cacheEntry.meta, { hash: hash });</span>
+<a name="l237"><span class="ln">237  </span></a>        <span class="s0">delete </span><span class="s1">meta.size;</span>
+<a name="l238"><span class="ln">238  </span></a>        <span class="s0">delete </span><span class="s1">meta.mtime;</span>
+<a name="l239"><span class="ln">239  </span></a>        <span class="s0">return </span><span class="s1">meta;</span>
+<a name="l240"><span class="ln">240  </span></a>      <span class="s1">},</span>
+<a name="l241"><span class="ln">241  </span></a>
+<a name="l242"><span class="ln">242  </span></a>      <span class="s1">_getMetaForFileUsingMtimeAndSize: </span><span class="s0">function </span><span class="s1">(cacheEntry) {</span>
+<a name="l243"><span class="ln">243  </span></a>        <span class="s0">var </span><span class="s1">stat = fs.statSync(cacheEntry.key);</span>
+<a name="l244"><span class="ln">244  </span></a>        <span class="s0">var </span><span class="s1">meta = Object.assign(cacheEntry.meta, {</span>
+<a name="l245"><span class="ln">245  </span></a>          <span class="s1">size: stat.size,</span>
+<a name="l246"><span class="ln">246  </span></a>          <span class="s1">mtime: stat.mtime.getTime(),</span>
+<a name="l247"><span class="ln">247  </span></a>        <span class="s1">});</span>
+<a name="l248"><span class="ln">248  </span></a>        <span class="s0">delete </span><span class="s1">meta.hash;</span>
+<a name="l249"><span class="ln">249  </span></a>        <span class="s0">return </span><span class="s1">meta;</span>
+<a name="l250"><span class="ln">250  </span></a>      <span class="s1">},</span>
+<a name="l251"><span class="ln">251  </span></a>
+<a name="l252"><span class="ln">252  </span></a>      <span class="s3">/** 
+<a name="l253"><span class="ln">253  </span></a>       * Sync the files and persist them to the cache 
+<a name="l254"><span class="ln">254  </span></a>       * @method reconcile 
+<a name="l255"><span class="ln">255  </span></a>       */</span>
+<a name="l256"><span class="ln">256  </span></a>      <span class="s1">reconcile: </span><span class="s0">function </span><span class="s1">(noPrune) {</span>
+<a name="l257"><span class="ln">257  </span></a>        <span class="s1">removeNotFoundFiles();</span>
+<a name="l258"><span class="ln">258  </span></a>
+<a name="l259"><span class="ln">259  </span></a>        <span class="s1">noPrune = </span><span class="s0">typeof </span><span class="s1">noPrune === </span><span class="s2">'undefined' </span><span class="s1">? </span><span class="s0">true </span><span class="s1">: noPrune;</span>
+<a name="l260"><span class="ln">260  </span></a>
+<a name="l261"><span class="ln">261  </span></a>        <span class="s0">var </span><span class="s1">entries = normalizedEntries;</span>
+<a name="l262"><span class="ln">262  </span></a>        <span class="s0">var </span><span class="s1">keys = Object.keys(entries);</span>
+<a name="l263"><span class="ln">263  </span></a>
+<a name="l264"><span class="ln">264  </span></a>        <span class="s0">if </span><span class="s1">(keys.length === </span><span class="s4">0</span><span class="s1">) {</span>
+<a name="l265"><span class="ln">265  </span></a>          <span class="s0">return</span><span class="s1">;</span>
+<a name="l266"><span class="ln">266  </span></a>        <span class="s1">}</span>
+<a name="l267"><span class="ln">267  </span></a>
+<a name="l268"><span class="ln">268  </span></a>        <span class="s0">var </span><span class="s1">me = </span><span class="s0">this</span><span class="s1">;</span>
+<a name="l269"><span class="ln">269  </span></a>
+<a name="l270"><span class="ln">270  </span></a>        <span class="s1">keys.forEach(</span><span class="s0">function </span><span class="s1">(entryName) {</span>
+<a name="l271"><span class="ln">271  </span></a>          <span class="s0">var </span><span class="s1">cacheEntry = entries[entryName];</span>
+<a name="l272"><span class="ln">272  </span></a>
+<a name="l273"><span class="ln">273  </span></a>          <span class="s0">try </span><span class="s1">{</span>
+<a name="l274"><span class="ln">274  </span></a>            <span class="s0">var </span><span class="s1">meta = useChecksum</span>
+<a name="l275"><span class="ln">275  </span></a>              <span class="s1">? me._getMetaForFileUsingCheckSum(cacheEntry)</span>
+<a name="l276"><span class="ln">276  </span></a>              <span class="s1">: me._getMetaForFileUsingMtimeAndSize(cacheEntry);</span>
+<a name="l277"><span class="ln">277  </span></a>            <span class="s1">cache.setKey(entryName, meta);</span>
+<a name="l278"><span class="ln">278  </span></a>          <span class="s1">} </span><span class="s0">catch </span><span class="s1">(err) {</span>
+<a name="l279"><span class="ln">279  </span></a>            <span class="s3">// if the file does not exists we don't save it</span>
+<a name="l280"><span class="ln">280  </span></a>            <span class="s3">// other errors are just thrown</span>
+<a name="l281"><span class="ln">281  </span></a>            <span class="s0">if </span><span class="s1">(err.code !== </span><span class="s2">'ENOENT'</span><span class="s1">) {</span>
+<a name="l282"><span class="ln">282  </span></a>              <span class="s0">throw </span><span class="s1">err;</span>
+<a name="l283"><span class="ln">283  </span></a>            <span class="s1">}</span>
+<a name="l284"><span class="ln">284  </span></a>          <span class="s1">}</span>
+<a name="l285"><span class="ln">285  </span></a>        <span class="s1">});</span>
+<a name="l286"><span class="ln">286  </span></a>
+<a name="l287"><span class="ln">287  </span></a>        <span class="s1">cache.save(noPrune);</span>
+<a name="l288"><span class="ln">288  </span></a>      <span class="s1">},</span>
+<a name="l289"><span class="ln">289  </span></a>    <span class="s1">};</span>
+<a name="l290"><span class="ln">290  </span></a>  <span class="s1">},</span>
+<a name="l291"><span class="ln">291  </span></a><span class="s1">};</span>
+<a name="l292"><span class="ln">292  </span></a></pre>
+</body>
+</html>

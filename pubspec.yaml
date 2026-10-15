@@ -1,0 +1,92 @@
+name: wepree_beta_3
+
+description: "Wepree social platform."
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.5.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  cupertino_icons: ^1.0.8
+  firebase_core: ^3.10.1
+  firebase_auth: ^5.4.1
+  firebase_auth_platform_interface: ^7.7.3
+  cloud_firestore: ^5.6.2
+  firebase_storage: ^12.4.2
+  firebase_messaging: ^15.2.2
+  firebase_app_check: ^0.3.1
+  shared_preferences: ^2.5.3
+  random_string: ^2.3.1
+  intl: ^0.20.2
+  uuid: ^4.5.1
+  shimmer: ^3.0.0
+  image_picker: ^1.1.2
+  cloudinary_api: ^1.1.1
+  cloudinary_url_gen: ^1.8.0
+  video_player: ^2.10.1
+  chewie: ^1.12.1
+  http: ^1.5.0
+  flutter_dotenv: ^6.0.0
+  file_picker: ^10.3.1
+  external_path: ^2.2.0
+  permission_handler: ^12.0.1
+  path_provider: ^2.1.5
+  provider: ^6.1.2
+  flutter_local_notifications: ^19.5.0
+  animated_gradient: ^0.0.3
+  gradient_glow_border: ^2.0.2
+  cached_network_image: ^3.4.1
+  photo_view: ^0.15.0
+  googleapis_auth: ^1.6.0
+  share_plus: ^10.1.4
+  url_launcher: ^6.3.1
+  agora_rtc_engine: ^6.3.2
+  path: any
+  crypto: any
+  record: ^6.1.0
+  audioplayers: ^6.1.0
+  flutter_lints: ^6.0.0
+  device_preview: ^1.2.0
+  google_fonts: ^8.1.0
+
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_launcher_icons: ^0.14.4
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "assets/ypree_app_icon.png"
+  min_sdk_android: 21 # android min sdk min:16, default 21
+  windows:
+    generate: true
+  macos:
+    generate: true
+  linux:
+    generate: true
+
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - .env
+    - assets/1129059.png
+    - assets/forest.jpg
+    - assets/group_icon.png
+    - assets/tree.png
+    - assets/user_icon.png
+    - assets/ypreeicon.jpg
+    - assets/img.png
+    - assets/background.2.png
+    - assets/background.3.png
+    - assets/ypreeAppIcon.JPG
+    - assets/ypree_app_icon.png
+    - assets/ypreesplash.jpg

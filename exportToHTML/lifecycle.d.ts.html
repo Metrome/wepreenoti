@@ -1,0 +1,41 @@
+<html>
+<head>
+<title>lifecycle.d.ts</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #cf8e6d;}
+.s1 { color: #bcbec4;}
+.s2 { color: #bcbec4;}
+.s3 { color: #6aab73;}
+.s4 { color: #7a7e85;}
+.s5 { color: #56a8f5;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+lifecycle.d.ts</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">import </span><span class="s2">{ AppOptions } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">firebase-admin</span><span class="s2">';</span>
+<a name="l2"><span class="ln">2    </span></a><span class="s0">export declare class </span><span class="s2">FirebaseFunctionsTest {</span>
+<a name="l3"><span class="ln">3    </span></a>    <span class="s0">private </span><span class="s2">_oldEnv;</span>
+<a name="l4"><span class="ln">4    </span></a>    <span class="s0">constructor</span><span class="s2">();</span>
+<a name="l5"><span class="ln">5    </span></a>    <span class="s2">/** </span><span class="s4">Initialize the SDK. </span><span class="s2">*/</span>
+<a name="l6"><span class="ln">6    </span></a>    <span class="s5">init</span><span class="s2">(</span>
+<a name="l7"><span class="ln">7    </span></a>    <span class="s2">/** </span><span class="s4">Firebase config values for initializing a Firebase app for your test code to 
+<a name="l8"><span class="ln">8    </span></a>     * interact with (e.g. making database writes). It is recommended that you use 
+<a name="l9"><span class="ln">9    </span></a>     * a project that is specifically for testing. If omitted, mock config values will 
+<a name="l10"><span class="ln">10   </span></a>     * be used and your tests will not interact with a real Firebase app, and all Firebase 
+<a name="l11"><span class="ln">11   </span></a>     * methods need to be stubbed, otherwise they will fail. 
+<a name="l12"><span class="ln">12   </span></a>     </span><span class="s2">*/</span>
+<a name="l13"><span class="ln">13   </span></a>    <span class="s2">firebaseConfig?: AppOptions, </span>
+<a name="l14"><span class="ln">14   </span></a>    <span class="s2">/** </span><span class="s4">Path to a service account key file to be used when initializing the Firebase app. </span><span class="s2">*/</span>
+<a name="l15"><span class="ln">15   </span></a>    <span class="s2">pathToServiceAccountKey?: string): void;</span>
+<a name="l16"><span class="ln">16   </span></a>    <span class="s2">/** </span><span class="s4">Complete clean up tasks. </span><span class="s2">*/</span>
+<a name="l17"><span class="ln">17   </span></a>    <span class="s5">cleanup</span><span class="s2">(): void;</span>
+<a name="l18"><span class="ln">18   </span></a><span class="s2">}</span>
+<a name="l19"><span class="ln">19   </span></a></pre>
+</body>
+</html>

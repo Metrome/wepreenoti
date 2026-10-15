@@ -1,0 +1,244 @@
+<html>
+<head>
+<title>md5.js</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #6aab73;}
+.s1 { color: #bcbec4;}
+.s2 { color: #cf8e6d;}
+.s3 { color: #2aacb8;}
+.s4 { color: #7a7e85;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+md5.js</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">&quot;use strict&quot;</span><span class="s1">;</span>
+<a name="l2"><span class="ln">2    </span></a>
+<a name="l3"><span class="ln">3    </span></a><span class="s1">Object.defineProperty(exports, </span><span class="s0">&quot;__esModule&quot;</span><span class="s1">, {</span>
+<a name="l4"><span class="ln">4    </span></a>  <span class="s1">value: </span><span class="s2">true</span>
+<a name="l5"><span class="ln">5    </span></a><span class="s1">});</span>
+<a name="l6"><span class="ln">6    </span></a><span class="s1">exports.</span><span class="s2">default </span><span class="s1">= </span><span class="s2">void </span><span class="s3">0</span><span class="s1">;</span>
+<a name="l7"><span class="ln">7    </span></a>
+<a name="l8"><span class="ln">8    </span></a><span class="s4">/* 
+<a name="l9"><span class="ln">9    </span></a> * Browser-compatible JavaScript MD5 
+<a name="l10"><span class="ln">10   </span></a> * 
+<a name="l11"><span class="ln">11   </span></a> * Modification of JavaScript MD5 
+<a name="l12"><span class="ln">12   </span></a> * https://github.com/blueimp/JavaScript-MD5 
+<a name="l13"><span class="ln">13   </span></a> * 
+<a name="l14"><span class="ln">14   </span></a> * Copyright 2011, Sebastian Tschan 
+<a name="l15"><span class="ln">15   </span></a> * https://blueimp.net 
+<a name="l16"><span class="ln">16   </span></a> * 
+<a name="l17"><span class="ln">17   </span></a> * Licensed under the MIT license: 
+<a name="l18"><span class="ln">18   </span></a> * https://opensource.org/licenses/MIT 
+<a name="l19"><span class="ln">19   </span></a> * 
+<a name="l20"><span class="ln">20   </span></a> * Based on 
+<a name="l21"><span class="ln">21   </span></a> * A JavaScript implementation of the RSA Data Security, Inc. MD5 Message 
+<a name="l22"><span class="ln">22   </span></a> * Digest Algorithm, as defined in RFC 1321. 
+<a name="l23"><span class="ln">23   </span></a> * Version 2.2 Copyright (C) Paul Johnston 1999 - 2009 
+<a name="l24"><span class="ln">24   </span></a> * Other contributors: Greg Holt, Andrew Kepert, Ydnar, Lostinet 
+<a name="l25"><span class="ln">25   </span></a> * Distributed under the BSD License 
+<a name="l26"><span class="ln">26   </span></a> * See http://pajhome.org.uk/crypt/md5 for more info. 
+<a name="l27"><span class="ln">27   </span></a> */</span>
+<a name="l28"><span class="ln">28   </span></a><span class="s2">function </span><span class="s1">md5(bytes) {</span>
+<a name="l29"><span class="ln">29   </span></a>  <span class="s2">if </span><span class="s1">(</span><span class="s2">typeof </span><span class="s1">bytes === </span><span class="s0">'string'</span><span class="s1">) {</span>
+<a name="l30"><span class="ln">30   </span></a>    <span class="s1">const msg = unescape(encodeURIComponent(bytes)); </span><span class="s4">// UTF8 escape</span>
+<a name="l31"><span class="ln">31   </span></a>
+<a name="l32"><span class="ln">32   </span></a>    <span class="s1">bytes = </span><span class="s2">new </span><span class="s1">Uint8Array(msg.length);</span>
+<a name="l33"><span class="ln">33   </span></a>
+<a name="l34"><span class="ln">34   </span></a>    <span class="s2">for </span><span class="s1">(let i = </span><span class="s3">0</span><span class="s1">; i &lt; msg.length; ++i) {</span>
+<a name="l35"><span class="ln">35   </span></a>      <span class="s1">bytes[i] = msg.charCodeAt(i);</span>
+<a name="l36"><span class="ln">36   </span></a>    <span class="s1">}</span>
+<a name="l37"><span class="ln">37   </span></a>  <span class="s1">}</span>
+<a name="l38"><span class="ln">38   </span></a>
+<a name="l39"><span class="ln">39   </span></a>  <span class="s2">return </span><span class="s1">md5ToHexEncodedArray(wordsToMd5(bytesToWords(bytes), bytes.length * </span><span class="s3">8</span><span class="s1">));</span>
+<a name="l40"><span class="ln">40   </span></a><span class="s1">}</span>
+<a name="l41"><span class="ln">41   </span></a><span class="s4">/* 
+<a name="l42"><span class="ln">42   </span></a> * Convert an array of little-endian words to an array of bytes 
+<a name="l43"><span class="ln">43   </span></a> */</span>
+<a name="l44"><span class="ln">44   </span></a>
+<a name="l45"><span class="ln">45   </span></a>
+<a name="l46"><span class="ln">46   </span></a><span class="s2">function </span><span class="s1">md5ToHexEncodedArray(input) {</span>
+<a name="l47"><span class="ln">47   </span></a>  <span class="s1">const output = [];</span>
+<a name="l48"><span class="ln">48   </span></a>  <span class="s1">const length32 = input.length * </span><span class="s3">32</span><span class="s1">;</span>
+<a name="l49"><span class="ln">49   </span></a>  <span class="s1">const hexTab = </span><span class="s0">'0123456789abcdef'</span><span class="s1">;</span>
+<a name="l50"><span class="ln">50   </span></a>
+<a name="l51"><span class="ln">51   </span></a>  <span class="s2">for </span><span class="s1">(let i = </span><span class="s3">0</span><span class="s1">; i &lt; length32; i += </span><span class="s3">8</span><span class="s1">) {</span>
+<a name="l52"><span class="ln">52   </span></a>    <span class="s1">const x = input[i &gt;&gt; </span><span class="s3">5</span><span class="s1">] &gt;&gt;&gt; i % </span><span class="s3">32 </span><span class="s1">&amp; </span><span class="s3">0</span><span class="s1">xff;</span>
+<a name="l53"><span class="ln">53   </span></a>    <span class="s1">const hex = parseInt(hexTab.charAt(x &gt;&gt;&gt; </span><span class="s3">4 </span><span class="s1">&amp; </span><span class="s3">0</span><span class="s1">x0f) + hexTab.charAt(x &amp; </span><span class="s3">0</span><span class="s1">x0f), </span><span class="s3">16</span><span class="s1">);</span>
+<a name="l54"><span class="ln">54   </span></a>    <span class="s1">output.push(hex);</span>
+<a name="l55"><span class="ln">55   </span></a>  <span class="s1">}</span>
+<a name="l56"><span class="ln">56   </span></a>
+<a name="l57"><span class="ln">57   </span></a>  <span class="s2">return </span><span class="s1">output;</span>
+<a name="l58"><span class="ln">58   </span></a><span class="s1">}</span>
+<a name="l59"><span class="ln">59   </span></a><span class="s4">/** 
+<a name="l60"><span class="ln">60   </span></a> * Calculate output length with padding and bit length 
+<a name="l61"><span class="ln">61   </span></a> */</span>
+<a name="l62"><span class="ln">62   </span></a>
+<a name="l63"><span class="ln">63   </span></a>
+<a name="l64"><span class="ln">64   </span></a><span class="s2">function </span><span class="s1">getOutputLength(inputLength8) {</span>
+<a name="l65"><span class="ln">65   </span></a>  <span class="s2">return </span><span class="s1">(inputLength8 + </span><span class="s3">64 </span><span class="s1">&gt;&gt;&gt; </span><span class="s3">9 </span><span class="s1">&lt;&lt; </span><span class="s3">4</span><span class="s1">) + </span><span class="s3">14 </span><span class="s1">+ </span><span class="s3">1</span><span class="s1">;</span>
+<a name="l66"><span class="ln">66   </span></a><span class="s1">}</span>
+<a name="l67"><span class="ln">67   </span></a><span class="s4">/* 
+<a name="l68"><span class="ln">68   </span></a> * Calculate the MD5 of an array of little-endian words, and a bit length. 
+<a name="l69"><span class="ln">69   </span></a> */</span>
+<a name="l70"><span class="ln">70   </span></a>
+<a name="l71"><span class="ln">71   </span></a>
+<a name="l72"><span class="ln">72   </span></a><span class="s2">function </span><span class="s1">wordsToMd5(x, len) {</span>
+<a name="l73"><span class="ln">73   </span></a>  <span class="s4">/* append padding */</span>
+<a name="l74"><span class="ln">74   </span></a>  <span class="s1">x[len &gt;&gt; </span><span class="s3">5</span><span class="s1">] |= </span><span class="s3">0</span><span class="s1">x80 &lt;&lt; len % </span><span class="s3">32</span><span class="s1">;</span>
+<a name="l75"><span class="ln">75   </span></a>  <span class="s1">x[getOutputLength(len) - </span><span class="s3">1</span><span class="s1">] = len;</span>
+<a name="l76"><span class="ln">76   </span></a>  <span class="s1">let a = </span><span class="s3">1732584193</span><span class="s1">;</span>
+<a name="l77"><span class="ln">77   </span></a>  <span class="s1">let b = -</span><span class="s3">271733879</span><span class="s1">;</span>
+<a name="l78"><span class="ln">78   </span></a>  <span class="s1">let c = -</span><span class="s3">1732584194</span><span class="s1">;</span>
+<a name="l79"><span class="ln">79   </span></a>  <span class="s1">let d = </span><span class="s3">271733878</span><span class="s1">;</span>
+<a name="l80"><span class="ln">80   </span></a>
+<a name="l81"><span class="ln">81   </span></a>  <span class="s2">for </span><span class="s1">(let i = </span><span class="s3">0</span><span class="s1">; i &lt; x.length; i += </span><span class="s3">16</span><span class="s1">) {</span>
+<a name="l82"><span class="ln">82   </span></a>    <span class="s1">const olda = a;</span>
+<a name="l83"><span class="ln">83   </span></a>    <span class="s1">const oldb = b;</span>
+<a name="l84"><span class="ln">84   </span></a>    <span class="s1">const oldc = c;</span>
+<a name="l85"><span class="ln">85   </span></a>    <span class="s1">const oldd = d;</span>
+<a name="l86"><span class="ln">86   </span></a>    <span class="s1">a = md5ff(a, b, c, d, x[i], </span><span class="s3">7</span><span class="s1">, -</span><span class="s3">680876936</span><span class="s1">);</span>
+<a name="l87"><span class="ln">87   </span></a>    <span class="s1">d = md5ff(d, a, b, c, x[i + </span><span class="s3">1</span><span class="s1">], </span><span class="s3">12</span><span class="s1">, -</span><span class="s3">389564586</span><span class="s1">);</span>
+<a name="l88"><span class="ln">88   </span></a>    <span class="s1">c = md5ff(c, d, a, b, x[i + </span><span class="s3">2</span><span class="s1">], </span><span class="s3">17</span><span class="s1">, </span><span class="s3">606105819</span><span class="s1">);</span>
+<a name="l89"><span class="ln">89   </span></a>    <span class="s1">b = md5ff(b, c, d, a, x[i + </span><span class="s3">3</span><span class="s1">], </span><span class="s3">22</span><span class="s1">, -</span><span class="s3">1044525330</span><span class="s1">);</span>
+<a name="l90"><span class="ln">90   </span></a>    <span class="s1">a = md5ff(a, b, c, d, x[i + </span><span class="s3">4</span><span class="s1">], </span><span class="s3">7</span><span class="s1">, -</span><span class="s3">176418897</span><span class="s1">);</span>
+<a name="l91"><span class="ln">91   </span></a>    <span class="s1">d = md5ff(d, a, b, c, x[i + </span><span class="s3">5</span><span class="s1">], </span><span class="s3">12</span><span class="s1">, </span><span class="s3">1200080426</span><span class="s1">);</span>
+<a name="l92"><span class="ln">92   </span></a>    <span class="s1">c = md5ff(c, d, a, b, x[i + </span><span class="s3">6</span><span class="s1">], </span><span class="s3">17</span><span class="s1">, -</span><span class="s3">1473231341</span><span class="s1">);</span>
+<a name="l93"><span class="ln">93   </span></a>    <span class="s1">b = md5ff(b, c, d, a, x[i + </span><span class="s3">7</span><span class="s1">], </span><span class="s3">22</span><span class="s1">, -</span><span class="s3">45705983</span><span class="s1">);</span>
+<a name="l94"><span class="ln">94   </span></a>    <span class="s1">a = md5ff(a, b, c, d, x[i + </span><span class="s3">8</span><span class="s1">], </span><span class="s3">7</span><span class="s1">, </span><span class="s3">1770035416</span><span class="s1">);</span>
+<a name="l95"><span class="ln">95   </span></a>    <span class="s1">d = md5ff(d, a, b, c, x[i + </span><span class="s3">9</span><span class="s1">], </span><span class="s3">12</span><span class="s1">, -</span><span class="s3">1958414417</span><span class="s1">);</span>
+<a name="l96"><span class="ln">96   </span></a>    <span class="s1">c = md5ff(c, d, a, b, x[i + </span><span class="s3">10</span><span class="s1">], </span><span class="s3">17</span><span class="s1">, -</span><span class="s3">42063</span><span class="s1">);</span>
+<a name="l97"><span class="ln">97   </span></a>    <span class="s1">b = md5ff(b, c, d, a, x[i + </span><span class="s3">11</span><span class="s1">], </span><span class="s3">22</span><span class="s1">, -</span><span class="s3">1990404162</span><span class="s1">);</span>
+<a name="l98"><span class="ln">98   </span></a>    <span class="s1">a = md5ff(a, b, c, d, x[i + </span><span class="s3">12</span><span class="s1">], </span><span class="s3">7</span><span class="s1">, </span><span class="s3">1804603682</span><span class="s1">);</span>
+<a name="l99"><span class="ln">99   </span></a>    <span class="s1">d = md5ff(d, a, b, c, x[i + </span><span class="s3">13</span><span class="s1">], </span><span class="s3">12</span><span class="s1">, -</span><span class="s3">40341101</span><span class="s1">);</span>
+<a name="l100"><span class="ln">100  </span></a>    <span class="s1">c = md5ff(c, d, a, b, x[i + </span><span class="s3">14</span><span class="s1">], </span><span class="s3">17</span><span class="s1">, -</span><span class="s3">1502002290</span><span class="s1">);</span>
+<a name="l101"><span class="ln">101  </span></a>    <span class="s1">b = md5ff(b, c, d, a, x[i + </span><span class="s3">15</span><span class="s1">], </span><span class="s3">22</span><span class="s1">, </span><span class="s3">1236535329</span><span class="s1">);</span>
+<a name="l102"><span class="ln">102  </span></a>    <span class="s1">a = md5gg(a, b, c, d, x[i + </span><span class="s3">1</span><span class="s1">], </span><span class="s3">5</span><span class="s1">, -</span><span class="s3">165796510</span><span class="s1">);</span>
+<a name="l103"><span class="ln">103  </span></a>    <span class="s1">d = md5gg(d, a, b, c, x[i + </span><span class="s3">6</span><span class="s1">], </span><span class="s3">9</span><span class="s1">, -</span><span class="s3">1069501632</span><span class="s1">);</span>
+<a name="l104"><span class="ln">104  </span></a>    <span class="s1">c = md5gg(c, d, a, b, x[i + </span><span class="s3">11</span><span class="s1">], </span><span class="s3">14</span><span class="s1">, </span><span class="s3">643717713</span><span class="s1">);</span>
+<a name="l105"><span class="ln">105  </span></a>    <span class="s1">b = md5gg(b, c, d, a, x[i], </span><span class="s3">20</span><span class="s1">, -</span><span class="s3">373897302</span><span class="s1">);</span>
+<a name="l106"><span class="ln">106  </span></a>    <span class="s1">a = md5gg(a, b, c, d, x[i + </span><span class="s3">5</span><span class="s1">], </span><span class="s3">5</span><span class="s1">, -</span><span class="s3">701558691</span><span class="s1">);</span>
+<a name="l107"><span class="ln">107  </span></a>    <span class="s1">d = md5gg(d, a, b, c, x[i + </span><span class="s3">10</span><span class="s1">], </span><span class="s3">9</span><span class="s1">, </span><span class="s3">38016083</span><span class="s1">);</span>
+<a name="l108"><span class="ln">108  </span></a>    <span class="s1">c = md5gg(c, d, a, b, x[i + </span><span class="s3">15</span><span class="s1">], </span><span class="s3">14</span><span class="s1">, -</span><span class="s3">660478335</span><span class="s1">);</span>
+<a name="l109"><span class="ln">109  </span></a>    <span class="s1">b = md5gg(b, c, d, a, x[i + </span><span class="s3">4</span><span class="s1">], </span><span class="s3">20</span><span class="s1">, -</span><span class="s3">405537848</span><span class="s1">);</span>
+<a name="l110"><span class="ln">110  </span></a>    <span class="s1">a = md5gg(a, b, c, d, x[i + </span><span class="s3">9</span><span class="s1">], </span><span class="s3">5</span><span class="s1">, </span><span class="s3">568446438</span><span class="s1">);</span>
+<a name="l111"><span class="ln">111  </span></a>    <span class="s1">d = md5gg(d, a, b, c, x[i + </span><span class="s3">14</span><span class="s1">], </span><span class="s3">9</span><span class="s1">, -</span><span class="s3">1019803690</span><span class="s1">);</span>
+<a name="l112"><span class="ln">112  </span></a>    <span class="s1">c = md5gg(c, d, a, b, x[i + </span><span class="s3">3</span><span class="s1">], </span><span class="s3">14</span><span class="s1">, -</span><span class="s3">187363961</span><span class="s1">);</span>
+<a name="l113"><span class="ln">113  </span></a>    <span class="s1">b = md5gg(b, c, d, a, x[i + </span><span class="s3">8</span><span class="s1">], </span><span class="s3">20</span><span class="s1">, </span><span class="s3">1163531501</span><span class="s1">);</span>
+<a name="l114"><span class="ln">114  </span></a>    <span class="s1">a = md5gg(a, b, c, d, x[i + </span><span class="s3">13</span><span class="s1">], </span><span class="s3">5</span><span class="s1">, -</span><span class="s3">1444681467</span><span class="s1">);</span>
+<a name="l115"><span class="ln">115  </span></a>    <span class="s1">d = md5gg(d, a, b, c, x[i + </span><span class="s3">2</span><span class="s1">], </span><span class="s3">9</span><span class="s1">, -</span><span class="s3">51403784</span><span class="s1">);</span>
+<a name="l116"><span class="ln">116  </span></a>    <span class="s1">c = md5gg(c, d, a, b, x[i + </span><span class="s3">7</span><span class="s1">], </span><span class="s3">14</span><span class="s1">, </span><span class="s3">1735328473</span><span class="s1">);</span>
+<a name="l117"><span class="ln">117  </span></a>    <span class="s1">b = md5gg(b, c, d, a, x[i + </span><span class="s3">12</span><span class="s1">], </span><span class="s3">20</span><span class="s1">, -</span><span class="s3">1926607734</span><span class="s1">);</span>
+<a name="l118"><span class="ln">118  </span></a>    <span class="s1">a = md5hh(a, b, c, d, x[i + </span><span class="s3">5</span><span class="s1">], </span><span class="s3">4</span><span class="s1">, -</span><span class="s3">378558</span><span class="s1">);</span>
+<a name="l119"><span class="ln">119  </span></a>    <span class="s1">d = md5hh(d, a, b, c, x[i + </span><span class="s3">8</span><span class="s1">], </span><span class="s3">11</span><span class="s1">, -</span><span class="s3">2022574463</span><span class="s1">);</span>
+<a name="l120"><span class="ln">120  </span></a>    <span class="s1">c = md5hh(c, d, a, b, x[i + </span><span class="s3">11</span><span class="s1">], </span><span class="s3">16</span><span class="s1">, </span><span class="s3">1839030562</span><span class="s1">);</span>
+<a name="l121"><span class="ln">121  </span></a>    <span class="s1">b = md5hh(b, c, d, a, x[i + </span><span class="s3">14</span><span class="s1">], </span><span class="s3">23</span><span class="s1">, -</span><span class="s3">35309556</span><span class="s1">);</span>
+<a name="l122"><span class="ln">122  </span></a>    <span class="s1">a = md5hh(a, b, c, d, x[i + </span><span class="s3">1</span><span class="s1">], </span><span class="s3">4</span><span class="s1">, -</span><span class="s3">1530992060</span><span class="s1">);</span>
+<a name="l123"><span class="ln">123  </span></a>    <span class="s1">d = md5hh(d, a, b, c, x[i + </span><span class="s3">4</span><span class="s1">], </span><span class="s3">11</span><span class="s1">, </span><span class="s3">1272893353</span><span class="s1">);</span>
+<a name="l124"><span class="ln">124  </span></a>    <span class="s1">c = md5hh(c, d, a, b, x[i + </span><span class="s3">7</span><span class="s1">], </span><span class="s3">16</span><span class="s1">, -</span><span class="s3">155497632</span><span class="s1">);</span>
+<a name="l125"><span class="ln">125  </span></a>    <span class="s1">b = md5hh(b, c, d, a, x[i + </span><span class="s3">10</span><span class="s1">], </span><span class="s3">23</span><span class="s1">, -</span><span class="s3">1094730640</span><span class="s1">);</span>
+<a name="l126"><span class="ln">126  </span></a>    <span class="s1">a = md5hh(a, b, c, d, x[i + </span><span class="s3">13</span><span class="s1">], </span><span class="s3">4</span><span class="s1">, </span><span class="s3">681279174</span><span class="s1">);</span>
+<a name="l127"><span class="ln">127  </span></a>    <span class="s1">d = md5hh(d, a, b, c, x[i], </span><span class="s3">11</span><span class="s1">, -</span><span class="s3">358537222</span><span class="s1">);</span>
+<a name="l128"><span class="ln">128  </span></a>    <span class="s1">c = md5hh(c, d, a, b, x[i + </span><span class="s3">3</span><span class="s1">], </span><span class="s3">16</span><span class="s1">, -</span><span class="s3">722521979</span><span class="s1">);</span>
+<a name="l129"><span class="ln">129  </span></a>    <span class="s1">b = md5hh(b, c, d, a, x[i + </span><span class="s3">6</span><span class="s1">], </span><span class="s3">23</span><span class="s1">, </span><span class="s3">76029189</span><span class="s1">);</span>
+<a name="l130"><span class="ln">130  </span></a>    <span class="s1">a = md5hh(a, b, c, d, x[i + </span><span class="s3">9</span><span class="s1">], </span><span class="s3">4</span><span class="s1">, -</span><span class="s3">640364487</span><span class="s1">);</span>
+<a name="l131"><span class="ln">131  </span></a>    <span class="s1">d = md5hh(d, a, b, c, x[i + </span><span class="s3">12</span><span class="s1">], </span><span class="s3">11</span><span class="s1">, -</span><span class="s3">421815835</span><span class="s1">);</span>
+<a name="l132"><span class="ln">132  </span></a>    <span class="s1">c = md5hh(c, d, a, b, x[i + </span><span class="s3">15</span><span class="s1">], </span><span class="s3">16</span><span class="s1">, </span><span class="s3">530742520</span><span class="s1">);</span>
+<a name="l133"><span class="ln">133  </span></a>    <span class="s1">b = md5hh(b, c, d, a, x[i + </span><span class="s3">2</span><span class="s1">], </span><span class="s3">23</span><span class="s1">, -</span><span class="s3">995338651</span><span class="s1">);</span>
+<a name="l134"><span class="ln">134  </span></a>    <span class="s1">a = md5ii(a, b, c, d, x[i], </span><span class="s3">6</span><span class="s1">, -</span><span class="s3">198630844</span><span class="s1">);</span>
+<a name="l135"><span class="ln">135  </span></a>    <span class="s1">d = md5ii(d, a, b, c, x[i + </span><span class="s3">7</span><span class="s1">], </span><span class="s3">10</span><span class="s1">, </span><span class="s3">1126891415</span><span class="s1">);</span>
+<a name="l136"><span class="ln">136  </span></a>    <span class="s1">c = md5ii(c, d, a, b, x[i + </span><span class="s3">14</span><span class="s1">], </span><span class="s3">15</span><span class="s1">, -</span><span class="s3">1416354905</span><span class="s1">);</span>
+<a name="l137"><span class="ln">137  </span></a>    <span class="s1">b = md5ii(b, c, d, a, x[i + </span><span class="s3">5</span><span class="s1">], </span><span class="s3">21</span><span class="s1">, -</span><span class="s3">57434055</span><span class="s1">);</span>
+<a name="l138"><span class="ln">138  </span></a>    <span class="s1">a = md5ii(a, b, c, d, x[i + </span><span class="s3">12</span><span class="s1">], </span><span class="s3">6</span><span class="s1">, </span><span class="s3">1700485571</span><span class="s1">);</span>
+<a name="l139"><span class="ln">139  </span></a>    <span class="s1">d = md5ii(d, a, b, c, x[i + </span><span class="s3">3</span><span class="s1">], </span><span class="s3">10</span><span class="s1">, -</span><span class="s3">1894986606</span><span class="s1">);</span>
+<a name="l140"><span class="ln">140  </span></a>    <span class="s1">c = md5ii(c, d, a, b, x[i + </span><span class="s3">10</span><span class="s1">], </span><span class="s3">15</span><span class="s1">, -</span><span class="s3">1051523</span><span class="s1">);</span>
+<a name="l141"><span class="ln">141  </span></a>    <span class="s1">b = md5ii(b, c, d, a, x[i + </span><span class="s3">1</span><span class="s1">], </span><span class="s3">21</span><span class="s1">, -</span><span class="s3">2054922799</span><span class="s1">);</span>
+<a name="l142"><span class="ln">142  </span></a>    <span class="s1">a = md5ii(a, b, c, d, x[i + </span><span class="s3">8</span><span class="s1">], </span><span class="s3">6</span><span class="s1">, </span><span class="s3">1873313359</span><span class="s1">);</span>
+<a name="l143"><span class="ln">143  </span></a>    <span class="s1">d = md5ii(d, a, b, c, x[i + </span><span class="s3">15</span><span class="s1">], </span><span class="s3">10</span><span class="s1">, -</span><span class="s3">30611744</span><span class="s1">);</span>
+<a name="l144"><span class="ln">144  </span></a>    <span class="s1">c = md5ii(c, d, a, b, x[i + </span><span class="s3">6</span><span class="s1">], </span><span class="s3">15</span><span class="s1">, -</span><span class="s3">1560198380</span><span class="s1">);</span>
+<a name="l145"><span class="ln">145  </span></a>    <span class="s1">b = md5ii(b, c, d, a, x[i + </span><span class="s3">13</span><span class="s1">], </span><span class="s3">21</span><span class="s1">, </span><span class="s3">1309151649</span><span class="s1">);</span>
+<a name="l146"><span class="ln">146  </span></a>    <span class="s1">a = md5ii(a, b, c, d, x[i + </span><span class="s3">4</span><span class="s1">], </span><span class="s3">6</span><span class="s1">, -</span><span class="s3">145523070</span><span class="s1">);</span>
+<a name="l147"><span class="ln">147  </span></a>    <span class="s1">d = md5ii(d, a, b, c, x[i + </span><span class="s3">11</span><span class="s1">], </span><span class="s3">10</span><span class="s1">, -</span><span class="s3">1120210379</span><span class="s1">);</span>
+<a name="l148"><span class="ln">148  </span></a>    <span class="s1">c = md5ii(c, d, a, b, x[i + </span><span class="s3">2</span><span class="s1">], </span><span class="s3">15</span><span class="s1">, </span><span class="s3">718787259</span><span class="s1">);</span>
+<a name="l149"><span class="ln">149  </span></a>    <span class="s1">b = md5ii(b, c, d, a, x[i + </span><span class="s3">9</span><span class="s1">], </span><span class="s3">21</span><span class="s1">, -</span><span class="s3">343485551</span><span class="s1">);</span>
+<a name="l150"><span class="ln">150  </span></a>    <span class="s1">a = safeAdd(a, olda);</span>
+<a name="l151"><span class="ln">151  </span></a>    <span class="s1">b = safeAdd(b, oldb);</span>
+<a name="l152"><span class="ln">152  </span></a>    <span class="s1">c = safeAdd(c, oldc);</span>
+<a name="l153"><span class="ln">153  </span></a>    <span class="s1">d = safeAdd(d, oldd);</span>
+<a name="l154"><span class="ln">154  </span></a>  <span class="s1">}</span>
+<a name="l155"><span class="ln">155  </span></a>
+<a name="l156"><span class="ln">156  </span></a>  <span class="s2">return </span><span class="s1">[a, b, c, d];</span>
+<a name="l157"><span class="ln">157  </span></a><span class="s1">}</span>
+<a name="l158"><span class="ln">158  </span></a><span class="s4">/* 
+<a name="l159"><span class="ln">159  </span></a> * Convert an array bytes to an array of little-endian words 
+<a name="l160"><span class="ln">160  </span></a> * Characters &gt;255 have their high-byte silently ignored. 
+<a name="l161"><span class="ln">161  </span></a> */</span>
+<a name="l162"><span class="ln">162  </span></a>
+<a name="l163"><span class="ln">163  </span></a>
+<a name="l164"><span class="ln">164  </span></a><span class="s2">function </span><span class="s1">bytesToWords(input) {</span>
+<a name="l165"><span class="ln">165  </span></a>  <span class="s2">if </span><span class="s1">(input.length === </span><span class="s3">0</span><span class="s1">) {</span>
+<a name="l166"><span class="ln">166  </span></a>    <span class="s2">return </span><span class="s1">[];</span>
+<a name="l167"><span class="ln">167  </span></a>  <span class="s1">}</span>
+<a name="l168"><span class="ln">168  </span></a>
+<a name="l169"><span class="ln">169  </span></a>  <span class="s1">const length8 = input.length * </span><span class="s3">8</span><span class="s1">;</span>
+<a name="l170"><span class="ln">170  </span></a>  <span class="s1">const output = </span><span class="s2">new </span><span class="s1">Uint32Array(getOutputLength(length8));</span>
+<a name="l171"><span class="ln">171  </span></a>
+<a name="l172"><span class="ln">172  </span></a>  <span class="s2">for </span><span class="s1">(let i = </span><span class="s3">0</span><span class="s1">; i &lt; length8; i += </span><span class="s3">8</span><span class="s1">) {</span>
+<a name="l173"><span class="ln">173  </span></a>    <span class="s1">output[i &gt;&gt; </span><span class="s3">5</span><span class="s1">] |= (input[i / </span><span class="s3">8</span><span class="s1">] &amp; </span><span class="s3">0</span><span class="s1">xff) &lt;&lt; i % </span><span class="s3">32</span><span class="s1">;</span>
+<a name="l174"><span class="ln">174  </span></a>  <span class="s1">}</span>
+<a name="l175"><span class="ln">175  </span></a>
+<a name="l176"><span class="ln">176  </span></a>  <span class="s2">return </span><span class="s1">output;</span>
+<a name="l177"><span class="ln">177  </span></a><span class="s1">}</span>
+<a name="l178"><span class="ln">178  </span></a><span class="s4">/* 
+<a name="l179"><span class="ln">179  </span></a> * Add integers, wrapping at 2^32. This uses 16-bit operations internally 
+<a name="l180"><span class="ln">180  </span></a> * to work around bugs in some JS interpreters. 
+<a name="l181"><span class="ln">181  </span></a> */</span>
+<a name="l182"><span class="ln">182  </span></a>
+<a name="l183"><span class="ln">183  </span></a>
+<a name="l184"><span class="ln">184  </span></a><span class="s2">function </span><span class="s1">safeAdd(x, y) {</span>
+<a name="l185"><span class="ln">185  </span></a>  <span class="s1">const lsw = (x &amp; </span><span class="s3">0</span><span class="s1">xffff) + (y &amp; </span><span class="s3">0</span><span class="s1">xffff);</span>
+<a name="l186"><span class="ln">186  </span></a>  <span class="s1">const msw = (x &gt;&gt; </span><span class="s3">16</span><span class="s1">) + (y &gt;&gt; </span><span class="s3">16</span><span class="s1">) + (lsw &gt;&gt; </span><span class="s3">16</span><span class="s1">);</span>
+<a name="l187"><span class="ln">187  </span></a>  <span class="s2">return </span><span class="s1">msw &lt;&lt; </span><span class="s3">16 </span><span class="s1">| lsw &amp; </span><span class="s3">0</span><span class="s1">xffff;</span>
+<a name="l188"><span class="ln">188  </span></a><span class="s1">}</span>
+<a name="l189"><span class="ln">189  </span></a><span class="s4">/* 
+<a name="l190"><span class="ln">190  </span></a> * Bitwise rotate a 32-bit number to the left. 
+<a name="l191"><span class="ln">191  </span></a> */</span>
+<a name="l192"><span class="ln">192  </span></a>
+<a name="l193"><span class="ln">193  </span></a>
+<a name="l194"><span class="ln">194  </span></a><span class="s2">function </span><span class="s1">bitRotateLeft(num, cnt) {</span>
+<a name="l195"><span class="ln">195  </span></a>  <span class="s2">return </span><span class="s1">num &lt;&lt; cnt | num &gt;&gt;&gt; </span><span class="s3">32 </span><span class="s1">- cnt;</span>
+<a name="l196"><span class="ln">196  </span></a><span class="s1">}</span>
+<a name="l197"><span class="ln">197  </span></a><span class="s4">/* 
+<a name="l198"><span class="ln">198  </span></a> * These functions implement the four basic operations the algorithm uses. 
+<a name="l199"><span class="ln">199  </span></a> */</span>
+<a name="l200"><span class="ln">200  </span></a>
+<a name="l201"><span class="ln">201  </span></a>
+<a name="l202"><span class="ln">202  </span></a><span class="s2">function </span><span class="s1">md5cmn(q, a, b, x, s, t) {</span>
+<a name="l203"><span class="ln">203  </span></a>  <span class="s2">return </span><span class="s1">safeAdd(bitRotateLeft(safeAdd(safeAdd(a, q), safeAdd(x, t)), s), b);</span>
+<a name="l204"><span class="ln">204  </span></a><span class="s1">}</span>
+<a name="l205"><span class="ln">205  </span></a>
+<a name="l206"><span class="ln">206  </span></a><span class="s2">function </span><span class="s1">md5ff(a, b, c, d, x, s, t) {</span>
+<a name="l207"><span class="ln">207  </span></a>  <span class="s2">return </span><span class="s1">md5cmn(b &amp; c | ~b &amp; d, a, b, x, s, t);</span>
+<a name="l208"><span class="ln">208  </span></a><span class="s1">}</span>
+<a name="l209"><span class="ln">209  </span></a>
+<a name="l210"><span class="ln">210  </span></a><span class="s2">function </span><span class="s1">md5gg(a, b, c, d, x, s, t) {</span>
+<a name="l211"><span class="ln">211  </span></a>  <span class="s2">return </span><span class="s1">md5cmn(b &amp; d | c &amp; ~d, a, b, x, s, t);</span>
+<a name="l212"><span class="ln">212  </span></a><span class="s1">}</span>
+<a name="l213"><span class="ln">213  </span></a>
+<a name="l214"><span class="ln">214  </span></a><span class="s2">function </span><span class="s1">md5hh(a, b, c, d, x, s, t) {</span>
+<a name="l215"><span class="ln">215  </span></a>  <span class="s2">return </span><span class="s1">md5cmn(b ^ c ^ d, a, b, x, s, t);</span>
+<a name="l216"><span class="ln">216  </span></a><span class="s1">}</span>
+<a name="l217"><span class="ln">217  </span></a>
+<a name="l218"><span class="ln">218  </span></a><span class="s2">function </span><span class="s1">md5ii(a, b, c, d, x, s, t) {</span>
+<a name="l219"><span class="ln">219  </span></a>  <span class="s2">return </span><span class="s1">md5cmn(c ^ (b | ~d), a, b, x, s, t);</span>
+<a name="l220"><span class="ln">220  </span></a><span class="s1">}</span>
+<a name="l221"><span class="ln">221  </span></a>
+<a name="l222"><span class="ln">222  </span></a><span class="s2">var </span><span class="s1">_default = md5;</span>
+<a name="l223"><span class="ln">223  </span></a><span class="s1">exports.</span><span class="s2">default </span><span class="s1">= _default;</span></pre>
+</body>
+</html>

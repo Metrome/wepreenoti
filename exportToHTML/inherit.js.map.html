@@ -1,0 +1,21 @@
+<html>
+<head>
+<title>inherit.js.map</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4;}
+.s1 { color: #2aacb8; font-style: italic;}
+.s2 { color: #6aab73;}
+.s3 { color: #cf8e6d; font-style: italic;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+inherit.js.map</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">{&quot;version&quot;:</span><span class="s1">3</span><span class="s0">,&quot;names&quot;:[&quot;</span><span class="s2">inherit</span><span class="s0">&quot;,&quot;</span><span class="s2">key</span><span class="s0">&quot;,&quot;</span><span class="s2">child</span><span class="s0">&quot;,&quot;</span><span class="s2">parent</span><span class="s0">&quot;,&quot;</span><span class="s2">Array</span><span class="s0">&quot;,&quot;</span><span class="s2">from</span><span class="s0">&quot;,&quot;</span><span class="s2">Set</span><span class="s0">&quot;,&quot;</span><span class="s2">concat</span><span class="s0">&quot;,&quot;</span><span class="s2">filter</span><span class="s0">&quot;,&quot;</span><span class="s2">Boolean</span><span class="s0">&quot;],&quot;sources&quot;:[&quot;</span><span class="s2">../../src/utils/inherit.ts</span><span class="s0">&quot;],&quot;sourcesContent&quot;:[&quot;</span><span class="s2">import type * as t from </span><span class="s3">\&quot;</span><span class="s2">../index.ts</span><span class="s3">\&quot;</span><span class="s2">;</span><span class="s3">\n\n</span><span class="s2">export default function inherit&lt;</span><span class="s3">\n  </span><span class="s2">C extends t.Node | undefined,</span><span class="s3">\n  </span><span class="s2">P extends t.Node | undefined,</span><span class="s3">\n</span><span class="s2">&gt;(key: keyof C &amp; keyof P, child: C, parent: P): void {</span><span class="s3">\n  </span><span class="s2">if (child &amp;&amp; parent) {</span><span class="s3">\n    </span><span class="s2">// @ts-expect-error Could further refine key definitions</span><span class="s3">\n    </span><span class="s2">child[key] = Array.from(</span><span class="s3">\n      </span><span class="s2">new Set([].concat(child[key], parent[key]).filter(Boolean)),</span><span class="s3">\n    </span><span class="s2">);</span><span class="s3">\n  </span><span class="s2">}</span><span class="s3">\n</span><span class="s2">}</span><span class="s3">\n</span><span class="s0">&quot;],&quot;mappings&quot;:&quot;</span><span class="s2">;;;;;;AAEe,SAASA,OAAOA,CAG7BC,GAAsB,EAAEC,KAAQ,EAAEC,MAAS,EAAQ;EACnD,IAAID,KAAK,IAAIC,MAAM,EAAE;IAEnBD,KAAK,CAACD,GAAG,CAAC,GAAGG,KAAK,CAACC,IAAI,CACrB,IAAIC,GAAG,CAAC,EAAE,CAACC,MAAM,CAACL,KAAK,CAACD,GAAG,CAAC,EAAEE,MAAM,CAACF,GAAG,CAAC,CAAC,CAACO,MAAM,CAACC,OAAO,CAAC,CAC5D,CAAC;EACH;AACF</span><span class="s0">&quot;,&quot;ignoreList&quot;:[]}</span></pre>
+</body>
+</html>

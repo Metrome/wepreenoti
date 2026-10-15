@@ -1,0 +1,147 @@
+<html>
+<head>
+<title>internal-channel.d.ts</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #cf8e6d;}
+.s1 { color: #bcbec4;}
+.s2 { color: #bcbec4;}
+.s3 { color: #6aab73;}
+.s4 { color: #56a8f5;}
+.s5 { color: #7a7e85;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+internal-channel.d.ts</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">import </span><span class="s2">{ ChannelCredentials } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">./channel-credentials</span><span class="s2">';</span>
+<a name="l2"><span class="ln">2    </span></a><span class="s0">import </span><span class="s2">{ ChannelOptions } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">./channel-options</span><span class="s2">';</span>
+<a name="l3"><span class="ln">3    </span></a><span class="s0">import </span><span class="s2">{ PickResult } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">./picker</span><span class="s2">';</span>
+<a name="l4"><span class="ln">4    </span></a><span class="s0">import </span><span class="s2">{ Metadata } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">./metadata</span><span class="s2">';</span>
+<a name="l5"><span class="ln">5    </span></a><span class="s0">import </span><span class="s2">{ CallConfig } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">./resolver</span><span class="s2">';</span>
+<a name="l6"><span class="ln">6    </span></a><span class="s0">import </span><span class="s2">{ ServerSurfaceCall } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">./server-call</span><span class="s2">';</span>
+<a name="l7"><span class="ln">7    </span></a><span class="s0">import </span><span class="s2">{ ConnectivityState } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">./connectivity-state</span><span class="s2">';</span>
+<a name="l8"><span class="ln">8    </span></a><span class="s0">import </span><span class="s2">{ ChannelRef } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">./channelz</span><span class="s2">';</span>
+<a name="l9"><span class="ln">9    </span></a><span class="s0">import </span><span class="s2">{ LoadBalancingCall } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">./load-balancing-call</span><span class="s2">';</span>
+<a name="l10"><span class="ln">10   </span></a><span class="s0">import </span><span class="s2">{ CallCredentials } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">./call-credentials</span><span class="s2">';</span>
+<a name="l11"><span class="ln">11   </span></a><span class="s0">import </span><span class="s2">{ Call, StatusObject } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">./call-interface</span><span class="s2">';</span>
+<a name="l12"><span class="ln">12   </span></a><span class="s0">import </span><span class="s2">{ Deadline } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">./deadline</span><span class="s2">';</span>
+<a name="l13"><span class="ln">13   </span></a><span class="s0">import </span><span class="s2">{ ResolvingCall } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">./resolving-call</span><span class="s2">';</span>
+<a name="l14"><span class="ln">14   </span></a><span class="s0">import </span><span class="s2">{ RetryingCall } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">./retrying-call</span><span class="s2">';</span>
+<a name="l15"><span class="ln">15   </span></a><span class="s0">import </span><span class="s2">{ BaseSubchannelWrapper, SubchannelInterface } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">./subchannel-interface</span><span class="s2">';</span>
+<a name="l16"><span class="ln">16   </span></a><span class="s0">interface </span><span class="s2">NoneConfigResult {</span>
+<a name="l17"><span class="ln">17   </span></a>    <span class="s2">type: '</span><span class="s3">NONE</span><span class="s2">';</span>
+<a name="l18"><span class="ln">18   </span></a><span class="s2">}</span>
+<a name="l19"><span class="ln">19   </span></a><span class="s0">interface </span><span class="s2">SuccessConfigResult {</span>
+<a name="l20"><span class="ln">20   </span></a>    <span class="s2">type: '</span><span class="s3">SUCCESS</span><span class="s2">';</span>
+<a name="l21"><span class="ln">21   </span></a>    <span class="s2">config: CallConfig;</span>
+<a name="l22"><span class="ln">22   </span></a><span class="s2">}</span>
+<a name="l23"><span class="ln">23   </span></a><span class="s0">interface </span><span class="s2">ErrorConfigResult {</span>
+<a name="l24"><span class="ln">24   </span></a>    <span class="s2">type: '</span><span class="s3">ERROR</span><span class="s2">';</span>
+<a name="l25"><span class="ln">25   </span></a>    <span class="s2">error: StatusObject;</span>
+<a name="l26"><span class="ln">26   </span></a><span class="s2">}</span>
+<a name="l27"><span class="ln">27   </span></a><span class="s0">type </span><span class="s2">GetConfigResult = NoneConfigResult | SuccessConfigResult | ErrorConfigResult;</span>
+<a name="l28"><span class="ln">28   </span></a><span class="s0">declare class </span><span class="s2">ChannelSubchannelWrapper </span><span class="s0">extends </span><span class="s2">BaseSubchannelWrapper </span><span class="s0">implements </span><span class="s2">SubchannelInterface {</span>
+<a name="l29"><span class="ln">29   </span></a>    <span class="s0">private </span><span class="s2">channel;</span>
+<a name="l30"><span class="ln">30   </span></a>    <span class="s0">private </span><span class="s2">refCount;</span>
+<a name="l31"><span class="ln">31   </span></a>    <span class="s0">private </span><span class="s2">subchannelStateListener;</span>
+<a name="l32"><span class="ln">32   </span></a>    <span class="s0">constructor</span><span class="s2">(childSubchannel: SubchannelInterface, channel: InternalChannel);</span>
+<a name="l33"><span class="ln">33   </span></a>    <span class="s4">ref</span><span class="s2">(): void;</span>
+<a name="l34"><span class="ln">34   </span></a>    <span class="s4">unref</span><span class="s2">(): void;</span>
+<a name="l35"><span class="ln">35   </span></a><span class="s2">}</span>
+<a name="l36"><span class="ln">36   </span></a><span class="s0">export declare const </span><span class="s2">SUBCHANNEL_ARGS_EXCLUDE_KEY_PREFIX = &quot;</span><span class="s3">grpc.internal.no_subchannel</span><span class="s2">&quot;;</span>
+<a name="l37"><span class="ln">37   </span></a><span class="s0">export declare class </span><span class="s2">InternalChannel {</span>
+<a name="l38"><span class="ln">38   </span></a>    <span class="s0">private readonly </span><span class="s2">credentials;</span>
+<a name="l39"><span class="ln">39   </span></a>    <span class="s0">private readonly </span><span class="s2">options;</span>
+<a name="l40"><span class="ln">40   </span></a>    <span class="s0">private readonly </span><span class="s2">resolvingLoadBalancer;</span>
+<a name="l41"><span class="ln">41   </span></a>    <span class="s0">private readonly </span><span class="s2">subchannelPool;</span>
+<a name="l42"><span class="ln">42   </span></a>    <span class="s0">private </span><span class="s2">connectivityState;</span>
+<a name="l43"><span class="ln">43   </span></a>    <span class="s0">private </span><span class="s2">currentPicker;</span>
+<a name="l44"><span class="ln">44   </span></a>    <span class="s2">/**</span>
+<a name="l45"><span class="ln">45   </span></a>     <span class="s5">* Calls queued up to get a call config. Should only be populated before the 
+<a name="l46"><span class="ln">46   </span></a>     * first time the resolver returns a result, which includes the ConfigSelector. 
+<a name="l47"><span class="ln">47   </span></a>     </span><span class="s2">*/</span>
+<a name="l48"><span class="ln">48   </span></a>    <span class="s0">private </span><span class="s2">configSelectionQueue;</span>
+<a name="l49"><span class="ln">49   </span></a>    <span class="s0">private </span><span class="s2">pickQueue;</span>
+<a name="l50"><span class="ln">50   </span></a>    <span class="s0">private </span><span class="s2">connectivityStateWatchers;</span>
+<a name="l51"><span class="ln">51   </span></a>    <span class="s0">private readonly </span><span class="s2">defaultAuthority;</span>
+<a name="l52"><span class="ln">52   </span></a>    <span class="s0">private readonly </span><span class="s2">filterStackFactory;</span>
+<a name="l53"><span class="ln">53   </span></a>    <span class="s0">private readonly </span><span class="s2">target;</span>
+<a name="l54"><span class="ln">54   </span></a>    <span class="s2">/**</span>
+<a name="l55"><span class="ln">55   </span></a>     <span class="s5">* This timer does not do anything on its own. Its purpose is to hold the 
+<a name="l56"><span class="ln">56   </span></a>     * event loop open while there are any pending calls for the channel that 
+<a name="l57"><span class="ln">57   </span></a>     * have not yet been assigned to specific subchannels. In other words, 
+<a name="l58"><span class="ln">58   </span></a>     * the invariant is that callRefTimer is reffed if and only if pickQueue 
+<a name="l59"><span class="ln">59   </span></a>     * is non-empty. In addition, the timer is null while the state is IDLE or 
+<a name="l60"><span class="ln">60   </span></a>     * SHUTDOWN and there are no pending calls. 
+<a name="l61"><span class="ln">61   </span></a>     </span><span class="s2">*/</span>
+<a name="l62"><span class="ln">62   </span></a>    <span class="s0">private </span><span class="s2">callRefTimer;</span>
+<a name="l63"><span class="ln">63   </span></a>    <span class="s0">private </span><span class="s2">configSelector;</span>
+<a name="l64"><span class="ln">64   </span></a>    <span class="s2">/**</span>
+<a name="l65"><span class="ln">65   </span></a>     <span class="s5">* This is the error from the name resolver if it failed most recently. It 
+<a name="l66"><span class="ln">66   </span></a>     * is only used to end calls that start while there is no config selector 
+<a name="l67"><span class="ln">67   </span></a>     * and the name resolver is in backoff, so it should be nulled if 
+<a name="l68"><span class="ln">68   </span></a>     * configSelector becomes set or the channel state becomes anything other 
+<a name="l69"><span class="ln">69   </span></a>     * than TRANSIENT_FAILURE. 
+<a name="l70"><span class="ln">70   </span></a>     </span><span class="s2">*/</span>
+<a name="l71"><span class="ln">71   </span></a>    <span class="s0">private </span><span class="s2">currentResolutionError;</span>
+<a name="l72"><span class="ln">72   </span></a>    <span class="s0">private readonly </span><span class="s2">retryBufferTracker;</span>
+<a name="l73"><span class="ln">73   </span></a>    <span class="s0">private </span><span class="s2">keepaliveTime;</span>
+<a name="l74"><span class="ln">74   </span></a>    <span class="s0">private readonly </span><span class="s2">wrappedSubchannels;</span>
+<a name="l75"><span class="ln">75   </span></a>    <span class="s0">private </span><span class="s2">callCount;</span>
+<a name="l76"><span class="ln">76   </span></a>    <span class="s0">private </span><span class="s2">idleTimer;</span>
+<a name="l77"><span class="ln">77   </span></a>    <span class="s0">private readonly </span><span class="s2">idleTimeoutMs;</span>
+<a name="l78"><span class="ln">78   </span></a>    <span class="s0">private </span><span class="s2">lastActivityTimestamp;</span>
+<a name="l79"><span class="ln">79   </span></a>    <span class="s0">private readonly </span><span class="s2">channelzEnabled;</span>
+<a name="l80"><span class="ln">80   </span></a>    <span class="s0">private readonly </span><span class="s2">channelzRef;</span>
+<a name="l81"><span class="ln">81   </span></a>    <span class="s0">private readonly </span><span class="s2">channelzInfoTracker;</span>
+<a name="l82"><span class="ln">82   </span></a>    <span class="s2">/**</span>
+<a name="l83"><span class="ln">83   </span></a>     <span class="s5">* Randomly generated ID to be passed to the config selector, for use by 
+<a name="l84"><span class="ln">84   </span></a>     * ring_hash in xDS. An integer distributed approximately uniformly between 
+<a name="l85"><span class="ln">85   </span></a>     * 0 and MAX_SAFE_INTEGER. 
+<a name="l86"><span class="ln">86   </span></a>     </span><span class="s2">*/</span>
+<a name="l87"><span class="ln">87   </span></a>    <span class="s0">private readonly </span><span class="s2">randomChannelId;</span>
+<a name="l88"><span class="ln">88   </span></a>    <span class="s0">constructor</span><span class="s2">(target: string, credentials: ChannelCredentials, options: ChannelOptions);</span>
+<a name="l89"><span class="ln">89   </span></a>    <span class="s0">private </span><span class="s2">trace;</span>
+<a name="l90"><span class="ln">90   </span></a>    <span class="s0">private </span><span class="s2">callRefTimerRef;</span>
+<a name="l91"><span class="ln">91   </span></a>    <span class="s0">private </span><span class="s2">callRefTimerUnref;</span>
+<a name="l92"><span class="ln">92   </span></a>    <span class="s0">private </span><span class="s2">removeConnectivityStateWatcher;</span>
+<a name="l93"><span class="ln">93   </span></a>    <span class="s0">private </span><span class="s2">updateState;</span>
+<a name="l94"><span class="ln">94   </span></a>    <span class="s4">throttleKeepalive</span><span class="s2">(newKeepaliveTime: number): void;</span>
+<a name="l95"><span class="ln">95   </span></a>    <span class="s4">addWrappedSubchannel</span><span class="s2">(wrappedSubchannel: ChannelSubchannelWrapper): void;</span>
+<a name="l96"><span class="ln">96   </span></a>    <span class="s4">removeWrappedSubchannel</span><span class="s2">(wrappedSubchannel: ChannelSubchannelWrapper): void;</span>
+<a name="l97"><span class="ln">97   </span></a>    <span class="s4">doPick</span><span class="s2">(metadata: Metadata, extraPickInfo: {</span>
+<a name="l98"><span class="ln">98   </span></a>        <span class="s1">[</span><span class="s2">key: string</span><span class="s1">]</span><span class="s2">: string;</span>
+<a name="l99"><span class="ln">99   </span></a>    <span class="s2">}): PickResult;</span>
+<a name="l100"><span class="ln">100  </span></a>    <span class="s4">queueCallForPick</span><span class="s2">(call: LoadBalancingCall): void;</span>
+<a name="l101"><span class="ln">101  </span></a>    <span class="s4">getConfig</span><span class="s2">(method: string, metadata: Metadata): GetConfigResult;</span>
+<a name="l102"><span class="ln">102  </span></a>    <span class="s4">queueCallForConfig</span><span class="s2">(call: ResolvingCall): void;</span>
+<a name="l103"><span class="ln">103  </span></a>    <span class="s0">private </span><span class="s2">enterIdle;</span>
+<a name="l104"><span class="ln">104  </span></a>    <span class="s0">private </span><span class="s2">startIdleTimeout;</span>
+<a name="l105"><span class="ln">105  </span></a>    <span class="s0">private </span><span class="s2">maybeStartIdleTimer;</span>
+<a name="l106"><span class="ln">106  </span></a>    <span class="s0">private </span><span class="s2">onCallStart;</span>
+<a name="l107"><span class="ln">107  </span></a>    <span class="s0">private </span><span class="s2">onCallEnd;</span>
+<a name="l108"><span class="ln">108  </span></a>    <span class="s4">createLoadBalancingCall</span><span class="s2">(callConfig: CallConfig, method: string, host: string, credentials: CallCredentials, deadline: Deadline): LoadBalancingCall;</span>
+<a name="l109"><span class="ln">109  </span></a>    <span class="s4">createRetryingCall</span><span class="s2">(callConfig: CallConfig, method: string, host: string, credentials: CallCredentials, deadline: Deadline): RetryingCall;</span>
+<a name="l110"><span class="ln">110  </span></a>    <span class="s4">createResolvingCall</span><span class="s2">(method: string, deadline: Deadline, host: string | null | undefined, parentCall: ServerSurfaceCall | null, propagateFlags: number | null | undefined): ResolvingCall;</span>
+<a name="l111"><span class="ln">111  </span></a>    <span class="s4">close</span><span class="s2">(): void;</span>
+<a name="l112"><span class="ln">112  </span></a>    <span class="s4">getTarget</span><span class="s2">(): string;</span>
+<a name="l113"><span class="ln">113  </span></a>    <span class="s4">getConnectivityState</span><span class="s2">(tryToConnect: boolean): ConnectivityState;</span>
+<a name="l114"><span class="ln">114  </span></a>    <span class="s4">watchConnectivityState</span><span class="s2">(currentState: ConnectivityState, deadline: Date | number, </span><span class="s4">callback</span><span class="s2">: (error?: Error) </span><span class="s0">=&gt; </span><span class="s2">void): void;</span>
+<a name="l115"><span class="ln">115  </span></a>    <span class="s2">/**</span>
+<a name="l116"><span class="ln">116  </span></a>     <span class="s5">* Get the channelz reference object for this channel. The returned value is 
+<a name="l117"><span class="ln">117  </span></a>     * garbage if channelz is disabled for this channel. 
+<a name="l118"><span class="ln">118  </span></a>     * </span><span class="s2">@</span><span class="s0">returns</span>
+<a name="l119"><span class="ln">119  </span></a>     <span class="s2">*/</span>
+<a name="l120"><span class="ln">120  </span></a>    <span class="s4">getChannelzRef</span><span class="s2">(): ChannelRef;</span>
+<a name="l121"><span class="ln">121  </span></a>    <span class="s4">createCall</span><span class="s2">(method: string, deadline: Deadline, host: string | null | undefined, parentCall: ServerSurfaceCall | null, propagateFlags: number | null | undefined): Call;</span>
+<a name="l122"><span class="ln">122  </span></a>    <span class="s4">getOptions</span><span class="s2">(): ChannelOptions;</span>
+<a name="l123"><span class="ln">123  </span></a><span class="s2">}</span>
+<a name="l124"><span class="ln">124  </span></a><span class="s0">export </span><span class="s2">{};</span>
+<a name="l125"><span class="ln">125  </span></a></pre>
+</body>
+</html>

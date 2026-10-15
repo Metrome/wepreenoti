@@ -1,0 +1,176 @@
+<html>
+<head>
+<title>sea.d.ts</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4;}
+.s1 { color: #7a7e85;}
+.s2 { color: #cf8e6d;}
+.s3 { color: #bcbec4;}
+.s4 { color: #6aab73;}
+.s5 { color: #56a8f5;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+sea.d.ts</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">/**</span>
+<a name="l2"><span class="ln">2    </span></a> <span class="s1">* This feature allows the distribution of a Node.js application conveniently to a 
+<a name="l3"><span class="ln">3    </span></a> * system that does not have Node.js installed. 
+<a name="l4"><span class="ln">4    </span></a> * 
+<a name="l5"><span class="ln">5    </span></a> * Node.js supports the creation of [single executable applications](https://github.com/nodejs/single-executable) by allowing 
+<a name="l6"><span class="ln">6    </span></a> * the injection of a blob prepared by Node.js, which can contain a bundled script, 
+<a name="l7"><span class="ln">7    </span></a> * into the `node` binary. During start up, the program checks if anything has been 
+<a name="l8"><span class="ln">8    </span></a> * injected. If the blob is found, it executes the script in the blob. Otherwise 
+<a name="l9"><span class="ln">9    </span></a> * Node.js operates as it normally does. 
+<a name="l10"><span class="ln">10   </span></a> * 
+<a name="l11"><span class="ln">11   </span></a> * The single executable application feature currently only supports running a 
+<a name="l12"><span class="ln">12   </span></a> * single embedded script using the `CommonJS` module system. 
+<a name="l13"><span class="ln">13   </span></a> * 
+<a name="l14"><span class="ln">14   </span></a> * Users can create a single executable application from their bundled script 
+<a name="l15"><span class="ln">15   </span></a> * with the `node` binary itself and any tool which can inject resources into the 
+<a name="l16"><span class="ln">16   </span></a> * binary. 
+<a name="l17"><span class="ln">17   </span></a> * 
+<a name="l18"><span class="ln">18   </span></a> * Here are the steps for creating a single executable application using one such 
+<a name="l19"><span class="ln">19   </span></a> * tool, [postject](https://github.com/nodejs/postject): 
+<a name="l20"><span class="ln">20   </span></a> * 
+<a name="l21"><span class="ln">21   </span></a> * 1. Create a JavaScript file: 
+<a name="l22"><span class="ln">22   </span></a> * ```bash 
+<a name="l23"><span class="ln">23   </span></a> * echo 'console.log(`Hello, ${process.argv[2]}!`);' &gt; hello.js 
+<a name="l24"><span class="ln">24   </span></a> * ``` 
+<a name="l25"><span class="ln">25   </span></a> * 2. Create a configuration file building a blob that can be injected into the 
+<a name="l26"><span class="ln">26   </span></a> * single executable application (see `Generating single executable preparation blobs` for details): 
+<a name="l27"><span class="ln">27   </span></a> * ```bash 
+<a name="l28"><span class="ln">28   </span></a> * echo '{ &quot;main&quot;: &quot;hello.js&quot;, &quot;output&quot;: &quot;sea-prep.blob&quot; }' &gt; sea-config.json 
+<a name="l29"><span class="ln">29   </span></a> * ``` 
+<a name="l30"><span class="ln">30   </span></a> * 3. Generate the blob to be injected: 
+<a name="l31"><span class="ln">31   </span></a> * ```bash 
+<a name="l32"><span class="ln">32   </span></a> * node --experimental-sea-config sea-config.json 
+<a name="l33"><span class="ln">33   </span></a> * ``` 
+<a name="l34"><span class="ln">34   </span></a> * 4. Create a copy of the `node` executable and name it according to your needs: 
+<a name="l35"><span class="ln">35   </span></a> *    * On systems other than Windows: 
+<a name="l36"><span class="ln">36   </span></a> * ```bash 
+<a name="l37"><span class="ln">37   </span></a> * cp $(command -v node) hello 
+<a name="l38"><span class="ln">38   </span></a> * ``` 
+<a name="l39"><span class="ln">39   </span></a> *    * On Windows: 
+<a name="l40"><span class="ln">40   </span></a> * ```text 
+<a name="l41"><span class="ln">41   </span></a> * node -e &quot;require('fs').copyFileSync(process.execPath, 'hello.exe')&quot; 
+<a name="l42"><span class="ln">42   </span></a> * ``` 
+<a name="l43"><span class="ln">43   </span></a> * The `.exe` extension is necessary. 
+<a name="l44"><span class="ln">44   </span></a> * 5. Remove the signature of the binary (macOS and Windows only): 
+<a name="l45"><span class="ln">45   </span></a> *    * On macOS: 
+<a name="l46"><span class="ln">46   </span></a> * ```bash 
+<a name="l47"><span class="ln">47   </span></a> * codesign --remove-signature hello 
+<a name="l48"><span class="ln">48   </span></a> * ``` 
+<a name="l49"><span class="ln">49   </span></a> *    * On Windows (optional): 
+<a name="l50"><span class="ln">50   </span></a> * [signtool](https://learn.microsoft.com/en-us/windows/win32/seccrypto/signtool) can be used from the installed [Windows SDK](https://developer.microsoft.com/en-us/windows/downloads/windows-sdk/). 
+<a name="l51"><span class="ln">51   </span></a> * If this step is 
+<a name="l52"><span class="ln">52   </span></a> * skipped, ignore any signature-related warning from postject. 
+<a name="l53"><span class="ln">53   </span></a> * ```powershell 
+<a name="l54"><span class="ln">54   </span></a> * signtool remove /s hello.exe 
+<a name="l55"><span class="ln">55   </span></a> * ``` 
+<a name="l56"><span class="ln">56   </span></a> * 6. Inject the blob into the copied binary by running `postject` with 
+<a name="l57"><span class="ln">57   </span></a> * the following options: 
+<a name="l58"><span class="ln">58   </span></a> *    * `hello` / `hello.exe` \- The name of the copy of the `node` executable 
+<a name="l59"><span class="ln">59   </span></a> *    created in step 4. 
+<a name="l60"><span class="ln">60   </span></a> *    * `NODE_SEA_BLOB` \- The name of the resource / note / section in the binary 
+<a name="l61"><span class="ln">61   </span></a> *    where the contents of the blob will be stored. 
+<a name="l62"><span class="ln">62   </span></a> *    * `sea-prep.blob` \- The name of the blob created in step 1. 
+<a name="l63"><span class="ln">63   </span></a> *    * `--sentinel-fuse NODE_SEA_FUSE_fce680ab2cc467b6e072b8b5df1996b2` \- The [fuse](https://www.electronjs.org/docs/latest/tutorial/fuses) used by the Node.js project to detect if a file has been 
+<a name="l64"><span class="ln">64   </span></a> * injected. 
+<a name="l65"><span class="ln">65   </span></a> *    * `--macho-segment-name NODE_SEA` (only needed on macOS) - The name of the 
+<a name="l66"><span class="ln">66   </span></a> *    segment in the binary where the contents of the blob will be 
+<a name="l67"><span class="ln">67   </span></a> *    stored. 
+<a name="l68"><span class="ln">68   </span></a> * To summarize, here is the required command for each platform: 
+<a name="l69"><span class="ln">69   </span></a> *    * On Linux: 
+<a name="l70"><span class="ln">70   </span></a> *    ```bash 
+<a name="l71"><span class="ln">71   </span></a> *    npx postject hello NODE_SEA_BLOB sea-prep.blob \ 
+<a name="l72"><span class="ln">72   </span></a> *        --sentinel-fuse NODE_SEA_FUSE_fce680ab2cc467b6e072b8b5df1996b2 
+<a name="l73"><span class="ln">73   </span></a> *    ``` 
+<a name="l74"><span class="ln">74   </span></a> *    * On Windows - PowerShell: 
+<a name="l75"><span class="ln">75   </span></a> *    ```powershell 
+<a name="l76"><span class="ln">76   </span></a> *    npx postject hello.exe NODE_SEA_BLOB sea-prep.blob ` 
+<a name="l77"><span class="ln">77   </span></a> *        --sentinel-fuse NODE_SEA_FUSE_fce680ab2cc467b6e072b8b5df1996b2 
+<a name="l78"><span class="ln">78   </span></a> *    ``` 
+<a name="l79"><span class="ln">79   </span></a> *    * On Windows - Command Prompt: 
+<a name="l80"><span class="ln">80   </span></a> *    ```text 
+<a name="l81"><span class="ln">81   </span></a> *    npx postject hello.exe NODE_SEA_BLOB sea-prep.blob ^ 
+<a name="l82"><span class="ln">82   </span></a> *        --sentinel-fuse NODE_SEA_FUSE_fce680ab2cc467b6e072b8b5df1996b2 
+<a name="l83"><span class="ln">83   </span></a> *    ``` 
+<a name="l84"><span class="ln">84   </span></a> *    * On macOS: 
+<a name="l85"><span class="ln">85   </span></a> *    ```bash 
+<a name="l86"><span class="ln">86   </span></a> *    npx postject hello NODE_SEA_BLOB sea-prep.blob \ 
+<a name="l87"><span class="ln">87   </span></a> *        --sentinel-fuse NODE_SEA_FUSE_fce680ab2cc467b6e072b8b5df1996b2 \ 
+<a name="l88"><span class="ln">88   </span></a> *        --macho-segment-name NODE_SEA 
+<a name="l89"><span class="ln">89   </span></a> *    ``` 
+<a name="l90"><span class="ln">90   </span></a> * 7. Sign the binary (macOS and Windows only): 
+<a name="l91"><span class="ln">91   </span></a> *    * On macOS: 
+<a name="l92"><span class="ln">92   </span></a> * ```bash 
+<a name="l93"><span class="ln">93   </span></a> * codesign --sign - hello 
+<a name="l94"><span class="ln">94   </span></a> * ``` 
+<a name="l95"><span class="ln">95   </span></a> *    * On Windows (optional): 
+<a name="l96"><span class="ln">96   </span></a> * A certificate needs to be present for this to work. However, the unsigned 
+<a name="l97"><span class="ln">97   </span></a> * binary would still be runnable. 
+<a name="l98"><span class="ln">98   </span></a> * ```powershell 
+<a name="l99"><span class="ln">99   </span></a> * signtool sign /fd SHA256 hello.exe 
+<a name="l100"><span class="ln">100  </span></a> * ``` 
+<a name="l101"><span class="ln">101  </span></a> * 8. Run the binary: 
+<a name="l102"><span class="ln">102  </span></a> *    * On systems other than Windows 
+<a name="l103"><span class="ln">103  </span></a> * ```console 
+<a name="l104"><span class="ln">104  </span></a> * $ ./hello world 
+<a name="l105"><span class="ln">105  </span></a> * Hello, world! 
+<a name="l106"><span class="ln">106  </span></a> * ``` 
+<a name="l107"><span class="ln">107  </span></a> *    * On Windows 
+<a name="l108"><span class="ln">108  </span></a> * ```console 
+<a name="l109"><span class="ln">109  </span></a> * $ .\hello.exe world 
+<a name="l110"><span class="ln">110  </span></a> * Hello, world! 
+<a name="l111"><span class="ln">111  </span></a> * ``` 
+<a name="l112"><span class="ln">112  </span></a> * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v19.7.0, v18.16.0 
+<a name="l113"><span class="ln">113  </span></a> * </span><span class="s0">@</span><span class="s2">experimental</span>
+<a name="l114"><span class="ln">114  </span></a> <span class="s1">* </span><span class="s0">@</span><span class="s2">see </span><span class="s0">[source](https:</span><span class="s1">//github.com/nodejs/node/blob/v22.x/src/node_sea.cc) 
+<a name="l115"><span class="ln">115  </span></a> </span><span class="s0">*/</span>
+<a name="l116"><span class="ln">116  </span></a><span class="s2">declare module </span><span class="s0">&quot;</span><span class="s4">node:sea</span><span class="s0">&quot; {</span>
+<a name="l117"><span class="ln">117  </span></a>    <span class="s2">type </span><span class="s0">AssetKey = string;</span>
+<a name="l118"><span class="ln">118  </span></a>    <span class="s0">/**</span>
+<a name="l119"><span class="ln">119  </span></a>     <span class="s1">* </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v20.12.0 
+<a name="l120"><span class="ln">120  </span></a>     * </span><span class="s0">@</span><span class="s2">return </span><span class="s1">Whether this script is running inside a single-executable application. 
+<a name="l121"><span class="ln">121  </span></a>     </span><span class="s0">*/</span>
+<a name="l122"><span class="ln">122  </span></a>    <span class="s2">function </span><span class="s5">isSea</span><span class="s0">(): boolean;</span>
+<a name="l123"><span class="ln">123  </span></a>    <span class="s0">/**</span>
+<a name="l124"><span class="ln">124  </span></a>     <span class="s1">* This method can be used to retrieve the assets configured to be bundled into the 
+<a name="l125"><span class="ln">125  </span></a>     * single-executable application at build time. 
+<a name="l126"><span class="ln">126  </span></a>     * An error is thrown when no matching asset can be found. 
+<a name="l127"><span class="ln">127  </span></a>     * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v20.12.0 
+<a name="l128"><span class="ln">128  </span></a>     </span><span class="s0">*/</span>
+<a name="l129"><span class="ln">129  </span></a>    <span class="s2">function </span><span class="s5">getAsset</span><span class="s0">(key: AssetKey): ArrayBuffer;</span>
+<a name="l130"><span class="ln">130  </span></a>    <span class="s2">function </span><span class="s5">getAsset</span><span class="s0">(key: AssetKey, encoding: string): string;</span>
+<a name="l131"><span class="ln">131  </span></a>    <span class="s0">/**</span>
+<a name="l132"><span class="ln">132  </span></a>     <span class="s1">* Similar to `sea.getAsset()`, but returns the result in a [`Blob`](https://developer.mozilla.org/en-US/docs/Web/API/Blob). 
+<a name="l133"><span class="ln">133  </span></a>     * An error is thrown when no matching asset can be found. 
+<a name="l134"><span class="ln">134  </span></a>     * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v20.12.0 
+<a name="l135"><span class="ln">135  </span></a>     </span><span class="s0">*/</span>
+<a name="l136"><span class="ln">136  </span></a>    <span class="s2">function </span><span class="s5">getAssetAsBlob</span><span class="s0">(key: AssetKey, options?: {</span>
+<a name="l137"><span class="ln">137  </span></a>        <span class="s0">type: string;</span>
+<a name="l138"><span class="ln">138  </span></a>    <span class="s0">}): Blob;</span>
+<a name="l139"><span class="ln">139  </span></a>    <span class="s0">/**</span>
+<a name="l140"><span class="ln">140  </span></a>     <span class="s1">* This method can be used to retrieve the assets configured to be bundled into the 
+<a name="l141"><span class="ln">141  </span></a>     * single-executable application at build time. 
+<a name="l142"><span class="ln">142  </span></a>     * An error is thrown when no matching asset can be found. 
+<a name="l143"><span class="ln">143  </span></a>     * 
+<a name="l144"><span class="ln">144  </span></a>     * Unlike `sea.getRawAsset()` or `sea.getAssetAsBlob()`, this method does not 
+<a name="l145"><span class="ln">145  </span></a>     * return a copy. Instead, it returns the raw asset bundled inside the executable. 
+<a name="l146"><span class="ln">146  </span></a>     * 
+<a name="l147"><span class="ln">147  </span></a>     * For now, users should avoid writing to the returned array buffer. If the 
+<a name="l148"><span class="ln">148  </span></a>     * injected section is not marked as writable or not aligned properly, 
+<a name="l149"><span class="ln">149  </span></a>     * writes to the returned array buffer is likely to result in a crash. 
+<a name="l150"><span class="ln">150  </span></a>     * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v20.12.0 
+<a name="l151"><span class="ln">151  </span></a>     </span><span class="s0">*/</span>
+<a name="l152"><span class="ln">152  </span></a>    <span class="s2">function </span><span class="s5">getRawAsset</span><span class="s0">(key: AssetKey): ArrayBuffer;</span>
+<a name="l153"><span class="ln">153  </span></a><span class="s0">}</span>
+<a name="l154"><span class="ln">154  </span></a></pre>
+</body>
+</html>

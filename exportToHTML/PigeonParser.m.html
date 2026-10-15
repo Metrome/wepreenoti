@@ -1,0 +1,199 @@
+<html>
+<head>
+<title>PigeonParser.m</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #7a7e85;}
+.s1 { color: #bcbec4;}
+.s2 { color: #cf8e6d;}
+.s3 { color: #bcbec4;}
+.s4 { color: #b3ae60;}
+.s5 { color: #6aab73;}
+.s6 { color: #2aacb8;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+PigeonParser.m</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">// Copyright 2023, the Chromium project authors.  Please see the AUTHORS file</span>
+<a name="l2"><span class="ln">2    </span></a><span class="s0">// for details. All rights reserved. Use of this source code is governed by a</span>
+<a name="l3"><span class="ln">3    </span></a><span class="s0">// BSD-style license that can be found in the LICENSE file.</span>
+<a name="l4"><span class="ln">4    </span></a>
+<a name="l5"><span class="ln">5    </span></a><span class="s2">@import </span><span class="s1">FirebaseAuth</span><span class="s3">;</span>
+<a name="l6"><span class="ln">6    </span></a>
+<a name="l7"><span class="ln">7    </span></a><span class="s4">#import </span><span class="s5">&quot;include/Private/PigeonParser.h&quot;</span>
+<a name="l8"><span class="ln">8    </span></a><span class="s4">#import </span><span class="s5">&lt;Foundation/Foundation.h&gt;</span>
+<a name="l9"><span class="ln">9    </span></a><span class="s4">#import </span><span class="s5">&quot;include/Public/CustomPigeonHeader.h&quot;</span>
+<a name="l10"><span class="ln">10   </span></a>
+<a name="l11"><span class="ln">11   </span></a><span class="s2">@implementation </span><span class="s1">PigeonParser</span>
+<a name="l12"><span class="ln">12   </span></a>
+<a name="l13"><span class="ln">13   </span></a><span class="s3">+ (</span><span class="s1">PigeonUserCredential </span><span class="s3">*)</span>
+<a name="l14"><span class="ln">14   </span></a>    <span class="s1">getPigeonUserCredentialFromAuthResult</span><span class="s3">:(</span><span class="s1">nonnull FIRAuthDataResult </span><span class="s3">*)</span><span class="s1">authResult</span>
+<a name="l15"><span class="ln">15   </span></a>                        <span class="s1">authorizationCode</span><span class="s3">:(</span><span class="s1">nullable NSString </span><span class="s3">*)</span><span class="s1">authorizationCode </span><span class="s3">{</span>
+<a name="l16"><span class="ln">16   </span></a>  <span class="s2">return </span><span class="s3">[</span><span class="s1">PigeonUserCredential</span>
+<a name="l17"><span class="ln">17   </span></a>            <span class="s1">makeWithUser</span><span class="s3">:[</span><span class="s1">self getPigeonDetails</span><span class="s3">:</span><span class="s1">authResult</span><span class="s3">.</span><span class="s1">user</span><span class="s3">]</span>
+<a name="l18"><span class="ln">18   </span></a>      <span class="s1">additionalUserInfo</span><span class="s3">:[</span><span class="s1">self getPigeonAdditionalUserInfo</span><span class="s3">:</span><span class="s1">authResult</span><span class="s3">.</span><span class="s1">additionalUserInfo</span>
+<a name="l19"><span class="ln">19   </span></a>                                         <span class="s1">authorizationCode</span><span class="s3">:</span><span class="s1">authorizationCode</span><span class="s3">]</span>
+<a name="l20"><span class="ln">20   </span></a>              <span class="s1">credential</span><span class="s3">:[</span><span class="s1">self getPigeonAuthCredential</span><span class="s3">:</span><span class="s1">authResult</span><span class="s3">.</span><span class="s1">credential token</span><span class="s3">:</span><span class="s1">nil</span><span class="s3">]];</span>
+<a name="l21"><span class="ln">21   </span></a><span class="s3">}</span>
+<a name="l22"><span class="ln">22   </span></a>
+<a name="l23"><span class="ln">23   </span></a><span class="s3">+ (</span><span class="s1">PigeonUserCredential </span><span class="s3">*)</span><span class="s1">getPigeonUserCredentialFromFIRUser</span><span class="s3">:(</span><span class="s1">nonnull FIRUser </span><span class="s3">*)</span><span class="s1">user </span><span class="s3">{</span>
+<a name="l24"><span class="ln">24   </span></a>  <span class="s2">return </span><span class="s3">[</span><span class="s1">PigeonUserCredential makeWithUser</span><span class="s3">:[</span><span class="s1">self getPigeonDetails</span><span class="s3">:</span><span class="s1">user</span><span class="s3">]</span>
+<a name="l25"><span class="ln">25   </span></a>                         <span class="s1">additionalUserInfo</span><span class="s3">:</span><span class="s1">nil</span>
+<a name="l26"><span class="ln">26   </span></a>                                 <span class="s1">credential</span><span class="s3">:</span><span class="s1">nil</span><span class="s3">];</span>
+<a name="l27"><span class="ln">27   </span></a><span class="s3">}</span>
+<a name="l28"><span class="ln">28   </span></a>
+<a name="l29"><span class="ln">29   </span></a><span class="s3">+ (</span><span class="s1">PigeonUserDetails </span><span class="s3">*)</span><span class="s1">getPigeonDetails</span><span class="s3">:(</span><span class="s1">nonnull FIRUser </span><span class="s3">*)</span><span class="s1">user </span><span class="s3">{</span>
+<a name="l30"><span class="ln">30   </span></a>  <span class="s2">return </span><span class="s3">[</span><span class="s1">PigeonUserDetails makeWithUserInfo</span><span class="s3">:[</span><span class="s1">self getPigeonUserInfo</span><span class="s3">:</span><span class="s1">user</span><span class="s3">]</span>
+<a name="l31"><span class="ln">31   </span></a>                                <span class="s1">providerData</span><span class="s3">:[</span><span class="s1">self getProviderData</span><span class="s3">:</span><span class="s1">user</span><span class="s3">.</span><span class="s1">providerData</span><span class="s3">]];</span>
+<a name="l32"><span class="ln">32   </span></a><span class="s3">}</span>
+<a name="l33"><span class="ln">33   </span></a>
+<a name="l34"><span class="ln">34   </span></a><span class="s3">+ (</span><span class="s1">PigeonUserInfo </span><span class="s3">*)</span><span class="s1">getPigeonUserInfo</span><span class="s3">:(</span><span class="s1">nonnull FIRUser </span><span class="s3">*)</span><span class="s1">user </span><span class="s3">{</span>
+<a name="l35"><span class="ln">35   </span></a>  <span class="s2">return </span><span class="s3">[</span><span class="s1">PigeonUserInfo</span>
+<a name="l36"><span class="ln">36   </span></a>              <span class="s1">makeWithUid</span><span class="s3">:</span><span class="s1">user</span><span class="s3">.</span><span class="s1">uid</span>
+<a name="l37"><span class="ln">37   </span></a>                    <span class="s1">email</span><span class="s3">:</span><span class="s1">user</span><span class="s3">.</span><span class="s1">email</span>
+<a name="l38"><span class="ln">38   </span></a>              <span class="s1">displayName</span><span class="s3">:</span><span class="s1">user</span><span class="s3">.</span><span class="s1">displayName</span>
+<a name="l39"><span class="ln">39   </span></a>                 <span class="s1">photoUrl</span><span class="s3">:(</span><span class="s1">user</span><span class="s3">.</span><span class="s1">photoURL</span><span class="s3">.</span><span class="s1">absoluteString</span><span class="s3">.</span><span class="s1">length </span><span class="s3">&gt; </span><span class="s6">0</span><span class="s3">) ? </span><span class="s1">user</span><span class="s3">.</span><span class="s1">photoURL</span><span class="s3">.</span><span class="s1">absoluteString</span>
+<a name="l40"><span class="ln">40   </span></a>                                                                    <span class="s3">: </span><span class="s1">nil</span>
+<a name="l41"><span class="ln">41   </span></a>              <span class="s1">phoneNumber</span><span class="s3">:</span><span class="s1">user</span><span class="s3">.</span><span class="s1">phoneNumber</span>
+<a name="l42"><span class="ln">42   </span></a>              <span class="s1">isAnonymous</span><span class="s3">:</span><span class="s1">user</span><span class="s3">.</span><span class="s1">isAnonymous</span>
+<a name="l43"><span class="ln">43   </span></a>          <span class="s1">isEmailVerified</span><span class="s3">:</span><span class="s1">user</span><span class="s3">.</span><span class="s1">emailVerified</span>
+<a name="l44"><span class="ln">44   </span></a>               <span class="s1">providerId</span><span class="s3">:</span><span class="s1">user</span><span class="s3">.</span><span class="s1">providerID</span>
+<a name="l45"><span class="ln">45   </span></a>                 <span class="s1">tenantId</span><span class="s3">:</span><span class="s1">user</span><span class="s3">.</span><span class="s1">tenantID</span>
+<a name="l46"><span class="ln">46   </span></a>             <span class="s1">refreshToken</span><span class="s3">:</span><span class="s1">user</span><span class="s3">.</span><span class="s1">refreshToken</span>
+<a name="l47"><span class="ln">47   </span></a>        <span class="s1">creationTimestamp</span><span class="s3">:</span><span class="s2">@</span><span class="s3">((</span><span class="s2">long</span><span class="s3">)([</span><span class="s1">user</span><span class="s3">.</span><span class="s1">metadata</span><span class="s3">.</span><span class="s1">creationDate timeIntervalSince1970</span><span class="s3">] * </span><span class="s6">1000</span><span class="s3">))</span>
+<a name="l48"><span class="ln">48   </span></a>      <span class="s1">lastSignInTimestamp</span><span class="s3">:</span><span class="s2">@</span><span class="s3">((</span><span class="s2">long</span><span class="s3">)([</span><span class="s1">user</span><span class="s3">.</span><span class="s1">metadata</span><span class="s3">.</span><span class="s1">lastSignInDate timeIntervalSince1970</span><span class="s3">] * </span><span class="s6">1000</span><span class="s3">))];</span>
+<a name="l49"><span class="ln">49   </span></a><span class="s3">}</span>
+<a name="l50"><span class="ln">50   </span></a>
+<a name="l51"><span class="ln">51   </span></a><span class="s3">+ (</span><span class="s1">NSArray</span><span class="s3">&lt;</span><span class="s1">NSDictionary</span><span class="s3">&lt;</span><span class="s1">id</span><span class="s3">, </span><span class="s1">id</span><span class="s3">&gt; *&gt; *)</span><span class="s1">getProviderData</span><span class="s3">:</span>
+<a name="l52"><span class="ln">52   </span></a>    <span class="s3">(</span><span class="s1">nonnull NSArray</span><span class="s3">&lt;</span><span class="s1">id</span><span class="s3">&lt;</span><span class="s1">FIRUserInfo</span><span class="s3">&gt;&gt; *)</span><span class="s1">providerData </span><span class="s3">{</span>
+<a name="l53"><span class="ln">53   </span></a>  <span class="s1">NSMutableArray</span><span class="s3">&lt;</span><span class="s1">NSDictionary</span><span class="s3">&lt;</span><span class="s1">id</span><span class="s3">, </span><span class="s1">id</span><span class="s3">&gt; *&gt; *</span><span class="s1">dataArray </span><span class="s3">=</span>
+<a name="l54"><span class="ln">54   </span></a>      <span class="s3">[</span><span class="s1">NSMutableArray arrayWithCapacity</span><span class="s3">:</span><span class="s1">providerData</span><span class="s3">.</span><span class="s1">count</span><span class="s3">];</span>
+<a name="l55"><span class="ln">55   </span></a>
+<a name="l56"><span class="ln">56   </span></a>  <span class="s2">for </span><span class="s3">(</span><span class="s1">id</span><span class="s3">&lt;</span><span class="s1">FIRUserInfo</span><span class="s3">&gt; </span><span class="s1">userInfo in providerData</span><span class="s3">) {</span>
+<a name="l57"><span class="ln">57   </span></a>    <span class="s1">NSDictionary </span><span class="s3">*</span><span class="s1">dataDict </span><span class="s3">= </span><span class="s2">@</span><span class="s3">{</span>
+<a name="l58"><span class="ln">58   </span></a>      <span class="s2">@</span><span class="s5">&quot;providerId&quot; </span><span class="s3">: </span><span class="s1">userInfo</span><span class="s3">.</span><span class="s1">providerID</span><span class="s3">,</span>
+<a name="l59"><span class="ln">59   </span></a>      <span class="s0">// Can be null on emulator</span>
+<a name="l60"><span class="ln">60   </span></a>      <span class="s2">@</span><span class="s5">&quot;uid&quot; </span><span class="s3">: </span><span class="s1">userInfo</span><span class="s3">.</span><span class="s1">uid </span><span class="s3">?: </span><span class="s2">@</span><span class="s5">&quot;&quot;</span><span class="s3">,</span>
+<a name="l61"><span class="ln">61   </span></a>      <span class="s2">@</span><span class="s5">&quot;displayName&quot; </span><span class="s3">: </span><span class="s1">userInfo</span><span class="s3">.</span><span class="s1">displayName </span><span class="s3">?: [</span><span class="s1">NSNull null</span><span class="s3">],</span>
+<a name="l62"><span class="ln">62   </span></a>      <span class="s2">@</span><span class="s5">&quot;email&quot; </span><span class="s3">: </span><span class="s1">userInfo</span><span class="s3">.</span><span class="s1">email </span><span class="s3">?: [</span><span class="s1">NSNull null</span><span class="s3">],</span>
+<a name="l63"><span class="ln">63   </span></a>      <span class="s2">@</span><span class="s5">&quot;phoneNumber&quot; </span><span class="s3">: </span><span class="s1">userInfo</span><span class="s3">.</span><span class="s1">phoneNumber </span><span class="s3">?: [</span><span class="s1">NSNull null</span><span class="s3">],</span>
+<a name="l64"><span class="ln">64   </span></a>      <span class="s2">@</span><span class="s5">&quot;photoURL&quot; </span><span class="s3">: </span><span class="s1">userInfo</span><span class="s3">.</span><span class="s1">photoURL</span><span class="s3">.</span><span class="s1">absoluteString </span><span class="s3">?: [</span><span class="s1">NSNull null</span><span class="s3">],</span>
+<a name="l65"><span class="ln">65   </span></a>      <span class="s0">// isAnonymous is always false on in a providerData object (the user is not anonymous)</span>
+<a name="l66"><span class="ln">66   </span></a>      <span class="s2">@</span><span class="s5">&quot;isAnonymous&quot; </span><span class="s3">: </span><span class="s2">@</span><span class="s1">NO</span><span class="s3">,</span>
+<a name="l67"><span class="ln">67   </span></a>      <span class="s0">// isEmailVerified is always true on in a providerData object (the email is verified by the</span>
+<a name="l68"><span class="ln">68   </span></a>      <span class="s0">// provider)</span>
+<a name="l69"><span class="ln">69   </span></a>      <span class="s2">@</span><span class="s5">&quot;isEmailVerified&quot; </span><span class="s3">: </span><span class="s2">@</span><span class="s1">YES</span><span class="s3">,</span>
+<a name="l70"><span class="ln">70   </span></a>    <span class="s3">};</span>
+<a name="l71"><span class="ln">71   </span></a>    <span class="s3">[</span><span class="s1">dataArray addObject</span><span class="s3">:</span><span class="s1">dataDict</span><span class="s3">];</span>
+<a name="l72"><span class="ln">72   </span></a>  <span class="s3">}</span>
+<a name="l73"><span class="ln">73   </span></a>  <span class="s2">return </span><span class="s3">[</span><span class="s1">dataArray copy</span><span class="s3">];</span>
+<a name="l74"><span class="ln">74   </span></a><span class="s3">}</span>
+<a name="l75"><span class="ln">75   </span></a>
+<a name="l76"><span class="ln">76   </span></a><span class="s3">+ (</span><span class="s1">PigeonAdditionalUserInfo </span><span class="s3">*)</span><span class="s1">getPigeonAdditionalUserInfo</span><span class="s3">:(</span><span class="s1">nonnull FIRAdditionalUserInfo </span><span class="s3">*)</span><span class="s1">userInfo</span>
+<a name="l77"><span class="ln">77   </span></a>                                        <span class="s1">authorizationCode</span><span class="s3">:(</span><span class="s1">nullable NSString </span><span class="s3">*)</span><span class="s1">authorizationCode </span><span class="s3">{</span>
+<a name="l78"><span class="ln">78   </span></a>  <span class="s2">return </span><span class="s3">[</span><span class="s1">PigeonAdditionalUserInfo makeWithIsNewUser</span><span class="s3">:</span><span class="s1">userInfo</span><span class="s3">.</span><span class="s1">isNewUser</span>
+<a name="l79"><span class="ln">79   </span></a>                                          <span class="s1">providerId</span><span class="s3">:</span><span class="s1">userInfo</span><span class="s3">.</span><span class="s1">providerID</span>
+<a name="l80"><span class="ln">80   </span></a>                                            <span class="s1">username</span><span class="s3">:</span><span class="s1">userInfo</span><span class="s3">.</span><span class="s1">username</span>
+<a name="l81"><span class="ln">81   </span></a>                                   <span class="s1">authorizationCode</span><span class="s3">:</span><span class="s1">authorizationCode</span>
+<a name="l82"><span class="ln">82   </span></a>                                             <span class="s1">profile</span><span class="s3">:</span><span class="s1">userInfo</span><span class="s3">.</span><span class="s1">profile</span><span class="s3">];</span>
+<a name="l83"><span class="ln">83   </span></a><span class="s3">}</span>
+<a name="l84"><span class="ln">84   </span></a>
+<a name="l85"><span class="ln">85   </span></a><span class="s4">#if </span><span class="s1">TARGET_OS_IPHONE</span>
+<a name="l86"><span class="ln">86   </span></a><span class="s3">+ (</span><span class="s1">PigeonTotpSecret </span><span class="s3">*)</span><span class="s1">getPigeonTotpSecret</span><span class="s3">:(</span><span class="s1">FIRTOTPSecret </span><span class="s3">*)</span><span class="s1">secret </span><span class="s3">{</span>
+<a name="l87"><span class="ln">87   </span></a>  <span class="s2">return </span><span class="s3">[</span><span class="s1">PigeonTotpSecret makeWithCodeIntervalSeconds</span><span class="s3">:</span><span class="s1">nil</span>
+<a name="l88"><span class="ln">88   </span></a>                                            <span class="s1">codeLength</span><span class="s3">:</span><span class="s1">nil</span>
+<a name="l89"><span class="ln">89   </span></a>                          <span class="s1">enrollmentCompletionDeadline</span><span class="s3">:</span><span class="s1">nil</span>
+<a name="l90"><span class="ln">90   </span></a>                                      <span class="s1">hashingAlgorithm</span><span class="s3">:</span><span class="s1">nil</span>
+<a name="l91"><span class="ln">91   </span></a>                                             <span class="s1">secretKey</span><span class="s3">:</span><span class="s1">secret</span><span class="s3">.</span><span class="s1">sharedSecretKey</span><span class="s3">];</span>
+<a name="l92"><span class="ln">92   </span></a><span class="s3">}</span>
+<a name="l93"><span class="ln">93   </span></a><span class="s4">#endif</span>
+<a name="l94"><span class="ln">94   </span></a>
+<a name="l95"><span class="ln">95   </span></a><span class="s3">+ (</span><span class="s1">PigeonAuthCredential </span><span class="s3">*)</span><span class="s1">getPigeonAuthCredential</span><span class="s3">:(</span><span class="s1">FIRAuthCredential </span><span class="s3">*)</span><span class="s1">authCredential</span>
+<a name="l96"><span class="ln">96   </span></a>                                            <span class="s1">token</span><span class="s3">:(</span><span class="s1">NSNumber </span><span class="s3">*</span><span class="s2">_Nullable</span><span class="s3">)</span><span class="s1">token </span><span class="s3">{</span>
+<a name="l97"><span class="ln">97   </span></a>  <span class="s2">if </span><span class="s3">(</span><span class="s1">authCredential </span><span class="s3">== </span><span class="s1">nil</span><span class="s3">) {</span>
+<a name="l98"><span class="ln">98   </span></a>    <span class="s2">return </span><span class="s1">nil</span><span class="s3">;</span>
+<a name="l99"><span class="ln">99   </span></a>  <span class="s3">}</span>
+<a name="l100"><span class="ln">100  </span></a>
+<a name="l101"><span class="ln">101  </span></a>  <span class="s1">NSString </span><span class="s3">*</span><span class="s1">accessToken </span><span class="s3">= </span><span class="s1">nil</span><span class="s3">;</span>
+<a name="l102"><span class="ln">102  </span></a>  <span class="s2">if </span><span class="s3">([</span><span class="s1">authCredential isKindOfClass</span><span class="s3">:[</span><span class="s1">FIROAuthCredential </span><span class="s2">class</span><span class="s3">]]) {</span>
+<a name="l103"><span class="ln">103  </span></a>    <span class="s2">if </span><span class="s3">(((</span><span class="s1">FIROAuthCredential </span><span class="s3">*)</span><span class="s1">authCredential</span><span class="s3">).</span><span class="s1">accessToken </span><span class="s3">!= </span><span class="s1">nil</span><span class="s3">) {</span>
+<a name="l104"><span class="ln">104  </span></a>      <span class="s1">accessToken </span><span class="s3">= ((</span><span class="s1">FIROAuthCredential </span><span class="s3">*)</span><span class="s1">authCredential</span><span class="s3">).</span><span class="s1">accessToken</span><span class="s3">;</span>
+<a name="l105"><span class="ln">105  </span></a>    <span class="s3">} </span><span class="s2">else if </span><span class="s3">(((</span><span class="s1">FIROAuthCredential </span><span class="s3">*)</span><span class="s1">authCredential</span><span class="s3">).</span><span class="s1">IDToken </span><span class="s3">!= </span><span class="s1">nil</span><span class="s3">) {</span>
+<a name="l106"><span class="ln">106  </span></a>      <span class="s0">// For Sign In With Apple, the token is stored in IDToken</span>
+<a name="l107"><span class="ln">107  </span></a>      <span class="s1">accessToken </span><span class="s3">= ((</span><span class="s1">FIROAuthCredential </span><span class="s3">*)</span><span class="s1">authCredential</span><span class="s3">).</span><span class="s1">IDToken</span><span class="s3">;</span>
+<a name="l108"><span class="ln">108  </span></a>    <span class="s3">}</span>
+<a name="l109"><span class="ln">109  </span></a>  <span class="s3">}</span>
+<a name="l110"><span class="ln">110  </span></a>
+<a name="l111"><span class="ln">111  </span></a>  <span class="s1">NSUInteger nativeId </span><span class="s3">=</span>
+<a name="l112"><span class="ln">112  </span></a>      <span class="s1">token </span><span class="s3">!= </span><span class="s1">nil </span><span class="s3">? [</span><span class="s1">token unsignedLongValue</span><span class="s3">] : (</span><span class="s1">NSUInteger</span><span class="s3">)[</span><span class="s1">authCredential hash</span><span class="s3">];</span>
+<a name="l113"><span class="ln">113  </span></a>
+<a name="l114"><span class="ln">114  </span></a>  <span class="s2">return </span><span class="s3">[</span><span class="s1">PigeonAuthCredential makeWithProviderId</span><span class="s3">:</span><span class="s1">authCredential</span><span class="s3">.</span><span class="s1">provider</span>
+<a name="l115"><span class="ln">115  </span></a>                                     <span class="s1">signInMethod</span><span class="s3">:</span><span class="s1">authCredential</span><span class="s3">.</span><span class="s1">provider</span>
+<a name="l116"><span class="ln">116  </span></a>                                         <span class="s1">nativeId</span><span class="s3">:</span><span class="s1">nativeId</span>
+<a name="l117"><span class="ln">117  </span></a>                                      <span class="s1">accessToken</span><span class="s3">:</span><span class="s1">accessToken </span><span class="s3">?: </span><span class="s1">nil</span><span class="s3">];</span>
+<a name="l118"><span class="ln">118  </span></a><span class="s3">}</span>
+<a name="l119"><span class="ln">119  </span></a>
+<a name="l120"><span class="ln">120  </span></a><span class="s3">+ (</span><span class="s1">FIRActionCodeSettings </span><span class="s3">*</span><span class="s2">_Nullable</span><span class="s3">)</span><span class="s1">parseActionCodeSettings</span><span class="s3">:</span>
+<a name="l121"><span class="ln">121  </span></a>    <span class="s3">(</span><span class="s1">nullable PigeonActionCodeSettings </span><span class="s3">*)</span><span class="s1">settings </span><span class="s3">{</span>
+<a name="l122"><span class="ln">122  </span></a>  <span class="s2">if </span><span class="s3">(</span><span class="s1">settings </span><span class="s3">== </span><span class="s1">nil</span><span class="s3">) {</span>
+<a name="l123"><span class="ln">123  </span></a>    <span class="s2">return </span><span class="s1">nil</span><span class="s3">;</span>
+<a name="l124"><span class="ln">124  </span></a>  <span class="s3">}</span>
+<a name="l125"><span class="ln">125  </span></a>
+<a name="l126"><span class="ln">126  </span></a>  <span class="s1">FIRActionCodeSettings </span><span class="s3">*</span><span class="s1">codeSettings </span><span class="s3">= [[</span><span class="s1">FIRActionCodeSettings alloc</span><span class="s3">] </span><span class="s1">init</span><span class="s3">];</span>
+<a name="l127"><span class="ln">127  </span></a>
+<a name="l128"><span class="ln">128  </span></a>  <span class="s2">if </span><span class="s3">(</span><span class="s1">settings</span><span class="s3">.</span><span class="s1">url </span><span class="s3">!= </span><span class="s1">nil</span><span class="s3">) {</span>
+<a name="l129"><span class="ln">129  </span></a>    <span class="s1">codeSettings</span><span class="s3">.</span><span class="s1">URL </span><span class="s3">= [</span><span class="s1">NSURL URLWithString</span><span class="s3">:</span><span class="s1">settings</span><span class="s3">.</span><span class="s1">url</span><span class="s3">];</span>
+<a name="l130"><span class="ln">130  </span></a>  <span class="s3">}</span>
+<a name="l131"><span class="ln">131  </span></a>
+<a name="l132"><span class="ln">132  </span></a>  <span class="s2">if </span><span class="s3">(</span><span class="s1">settings</span><span class="s3">.</span><span class="s1">dynamicLinkDomain </span><span class="s3">!= </span><span class="s1">nil</span><span class="s3">) {</span>
+<a name="l133"><span class="ln">133  </span></a>    <span class="s1">codeSettings</span><span class="s3">.</span><span class="s1">dynamicLinkDomain </span><span class="s3">= </span><span class="s1">settings</span><span class="s3">.</span><span class="s1">dynamicLinkDomain</span><span class="s3">;</span>
+<a name="l134"><span class="ln">134  </span></a>  <span class="s3">}</span>
+<a name="l135"><span class="ln">135  </span></a>
+<a name="l136"><span class="ln">136  </span></a>  <span class="s2">if </span><span class="s3">(</span><span class="s1">settings</span><span class="s3">.</span><span class="s1">linkDomain </span><span class="s3">!= </span><span class="s1">nil</span><span class="s3">) {</span>
+<a name="l137"><span class="ln">137  </span></a>    <span class="s1">codeSettings</span><span class="s3">.</span><span class="s1">linkDomain </span><span class="s3">= </span><span class="s1">settings</span><span class="s3">.</span><span class="s1">linkDomain</span><span class="s3">;</span>
+<a name="l138"><span class="ln">138  </span></a>  <span class="s3">}</span>
+<a name="l139"><span class="ln">139  </span></a>
+<a name="l140"><span class="ln">140  </span></a>  <span class="s1">codeSettings</span><span class="s3">.</span><span class="s1">handleCodeInApp </span><span class="s3">= </span><span class="s1">settings</span><span class="s3">.</span><span class="s1">handleCodeInApp</span><span class="s3">;</span>
+<a name="l141"><span class="ln">141  </span></a>
+<a name="l142"><span class="ln">142  </span></a>  <span class="s2">if </span><span class="s3">(</span><span class="s1">settings</span><span class="s3">.</span><span class="s1">iOSBundleId </span><span class="s3">!= </span><span class="s1">nil</span><span class="s3">) {</span>
+<a name="l143"><span class="ln">143  </span></a>    <span class="s1">codeSettings</span><span class="s3">.</span><span class="s1">iOSBundleID </span><span class="s3">= </span><span class="s1">settings</span><span class="s3">.</span><span class="s1">iOSBundleId</span><span class="s3">;</span>
+<a name="l144"><span class="ln">144  </span></a>  <span class="s3">}</span>
+<a name="l145"><span class="ln">145  </span></a>
+<a name="l146"><span class="ln">146  </span></a>  <span class="s2">return </span><span class="s1">codeSettings</span><span class="s3">;</span>
+<a name="l147"><span class="ln">147  </span></a><span class="s3">}</span>
+<a name="l148"><span class="ln">148  </span></a>
+<a name="l149"><span class="ln">149  </span></a><span class="s3">+ (</span><span class="s1">PigeonIdTokenResult </span><span class="s3">*)</span><span class="s1">parseIdTokenResult</span><span class="s3">:(</span><span class="s1">FIRAuthTokenResult </span><span class="s3">*)</span><span class="s1">tokenResult </span><span class="s3">{</span>
+<a name="l150"><span class="ln">150  </span></a>  <span class="s2">long </span><span class="s1">expirationTimestamp </span><span class="s3">= (</span><span class="s2">long</span><span class="s3">)[</span><span class="s1">tokenResult</span><span class="s3">.</span><span class="s1">expirationDate timeIntervalSince1970</span><span class="s3">] * </span><span class="s6">1000</span><span class="s3">;</span>
+<a name="l151"><span class="ln">151  </span></a>  <span class="s2">long </span><span class="s1">authTimestamp </span><span class="s3">= (</span><span class="s2">long</span><span class="s3">)[</span><span class="s1">tokenResult</span><span class="s3">.</span><span class="s1">authDate timeIntervalSince1970</span><span class="s3">] * </span><span class="s6">1000</span><span class="s3">;</span>
+<a name="l152"><span class="ln">152  </span></a>  <span class="s2">long </span><span class="s1">issuedAtTimestamp </span><span class="s3">= (</span><span class="s2">long</span><span class="s3">)[</span><span class="s1">tokenResult</span><span class="s3">.</span><span class="s1">issuedAtDate timeIntervalSince1970</span><span class="s3">] * </span><span class="s6">1000</span><span class="s3">;</span>
+<a name="l153"><span class="ln">153  </span></a>
+<a name="l154"><span class="ln">154  </span></a>  <span class="s2">return </span><span class="s3">[</span><span class="s1">PigeonIdTokenResult makeWithToken</span><span class="s3">:</span><span class="s1">tokenResult</span><span class="s3">.</span><span class="s1">token</span>
+<a name="l155"><span class="ln">155  </span></a>                        <span class="s1">expirationTimestamp</span><span class="s3">:</span><span class="s2">@</span><span class="s3">(</span><span class="s1">expirationTimestamp</span><span class="s3">)</span>
+<a name="l156"><span class="ln">156  </span></a>                              <span class="s1">authTimestamp</span><span class="s3">:</span><span class="s2">@</span><span class="s3">(</span><span class="s1">authTimestamp</span><span class="s3">)</span>
+<a name="l157"><span class="ln">157  </span></a>                          <span class="s1">issuedAtTimestamp</span><span class="s3">:</span><span class="s2">@</span><span class="s3">(</span><span class="s1">issuedAtTimestamp</span><span class="s3">)</span>
+<a name="l158"><span class="ln">158  </span></a>                             <span class="s1">signInProvider</span><span class="s3">:</span><span class="s1">tokenResult</span><span class="s3">.</span><span class="s1">signInProvider</span>
+<a name="l159"><span class="ln">159  </span></a>                                     <span class="s1">claims</span><span class="s3">:</span><span class="s1">tokenResult</span><span class="s3">.</span><span class="s1">claims</span>
+<a name="l160"><span class="ln">160  </span></a>                         <span class="s1">signInSecondFactor</span><span class="s3">:</span><span class="s1">tokenResult</span><span class="s3">.</span><span class="s1">signInSecondFactor</span><span class="s3">];</span>
+<a name="l161"><span class="ln">161  </span></a><span class="s3">}</span>
+<a name="l162"><span class="ln">162  </span></a>
+<a name="l163"><span class="ln">163  </span></a><span class="s3">+ (</span><span class="s1">NSArray </span><span class="s3">*</span><span class="s2">_Nonnull</span><span class="s3">)</span><span class="s1">getManualList</span><span class="s3">:(</span><span class="s1">nonnull PigeonUserDetails </span><span class="s3">*)</span><span class="s1">userDetails </span><span class="s3">{</span>
+<a name="l164"><span class="ln">164  </span></a>  <span class="s1">NSMutableArray </span><span class="s3">*</span><span class="s1">output </span><span class="s3">= [</span><span class="s1">NSMutableArray array</span><span class="s3">];</span>
+<a name="l165"><span class="ln">165  </span></a>
+<a name="l166"><span class="ln">166  </span></a>  <span class="s1">id userInfoList </span><span class="s3">= [[</span><span class="s1">userDetails userInfo</span><span class="s3">] </span><span class="s1">toList</span><span class="s3">];</span>
+<a name="l167"><span class="ln">167  </span></a>  <span class="s3">[</span><span class="s1">output addObject</span><span class="s3">:</span><span class="s1">userInfoList</span><span class="s3">];</span>
+<a name="l168"><span class="ln">168  </span></a>
+<a name="l169"><span class="ln">169  </span></a>  <span class="s1">id providerData </span><span class="s3">= [</span><span class="s1">userDetails providerData</span><span class="s3">];</span>
+<a name="l170"><span class="ln">170  </span></a>  <span class="s3">[</span><span class="s1">output addObject</span><span class="s3">:</span><span class="s1">providerData</span><span class="s3">];</span>
+<a name="l171"><span class="ln">171  </span></a>
+<a name="l172"><span class="ln">172  </span></a>  <span class="s2">return </span><span class="s3">[</span><span class="s1">output copy</span><span class="s3">];</span>
+<a name="l173"><span class="ln">173  </span></a><span class="s3">}</span>
+<a name="l174"><span class="ln">174  </span></a>
+<a name="l175"><span class="ln">175  </span></a><span class="s2">@end</span>
+<a name="l176"><span class="ln">176  </span></a></pre>
+</body>
+</html>

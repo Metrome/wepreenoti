@@ -1,0 +1,27 @@
+<html>
+<head>
+<title>check_p2s.js</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4;}
+.s1 { color: #6aab73;}
+.s2 { color: #cf8e6d;}
+.s3 { color: #2aacb8;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+check_p2s.js</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">import { JWEInvalid } from </span><span class="s1">'../util/errors.js'</span><span class="s0">;</span>
+<a name="l2"><span class="ln">2    </span></a><span class="s0">export </span><span class="s2">default function </span><span class="s0">checkP2s(p2s) {</span>
+<a name="l3"><span class="ln">3    </span></a>    <span class="s2">if </span><span class="s0">(!(p2s </span><span class="s2">instanceof </span><span class="s0">Uint8Array) || p2s.length &lt; </span><span class="s3">8</span><span class="s0">) {</span>
+<a name="l4"><span class="ln">4    </span></a>        <span class="s2">throw new </span><span class="s0">JWEInvalid(</span><span class="s1">'PBES2 Salt Input must be 8 or more octets'</span><span class="s0">);</span>
+<a name="l5"><span class="ln">5    </span></a>    <span class="s0">}</span>
+<a name="l6"><span class="ln">6    </span></a><span class="s0">}</span>
+<a name="l7"><span class="ln">7    </span></a></pre>
+</body>
+</html>

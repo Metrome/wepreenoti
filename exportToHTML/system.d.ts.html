@@ -1,0 +1,39 @@
+<html>
+<head>
+<title>system.d.ts</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #cf8e6d;}
+.s1 { color: #bcbec4;}
+.s2 { color: #bcbec4;}
+.s3 { color: #6aab73;}
+.s4 { color: #7a7e85;}
+.s5 { color: #56a8f5;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+system.d.ts</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">import </span><span class="s2">{ </span><span class="s0">type </span><span class="s2">TUnsafe } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">../type/unsafe/index</span><span class="s2">';</span>
+<a name="l2"><span class="ln">2    </span></a><span class="s0">import </span><span class="s2">{ TypeBoxError } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">../type/error/index</span><span class="s2">';</span>
+<a name="l3"><span class="ln">3    </span></a><span class="s0">export declare class </span><span class="s2">TypeSystemDuplicateTypeKind </span><span class="s0">extends </span><span class="s2">TypeBoxError {</span>
+<a name="l4"><span class="ln">4    </span></a>    <span class="s0">constructor</span><span class="s2">(kind: string);</span>
+<a name="l5"><span class="ln">5    </span></a><span class="s2">}</span>
+<a name="l6"><span class="ln">6    </span></a><span class="s0">export declare class </span><span class="s2">TypeSystemDuplicateFormat </span><span class="s0">extends </span><span class="s2">TypeBoxError {</span>
+<a name="l7"><span class="ln">7    </span></a>    <span class="s0">constructor</span><span class="s2">(kind: string);</span>
+<a name="l8"><span class="ln">8    </span></a><span class="s2">}</span>
+<a name="l9"><span class="ln">9    </span></a><span class="s0">export type </span><span class="s2">TypeFactoryFunction&lt;Type, Options = Record&lt;PropertyKey, unknown&gt;&gt; = (options?: Partial&lt;Options&gt;) </span><span class="s0">=&gt; </span><span class="s2">TUnsafe&lt;Type&gt;;</span>
+<a name="l10"><span class="ln">10   </span></a><span class="s2">/** </span><span class="s4">Creates user defined types and formats and provides overrides for value checking behaviours </span><span class="s2">*/</span>
+<a name="l11"><span class="ln">11   </span></a><span class="s0">export declare namespace </span><span class="s2">TypeSystem {</span>
+<a name="l12"><span class="ln">12   </span></a>    <span class="s2">/** </span><span class="s4">Creates a new type </span><span class="s2">*/</span>
+<a name="l13"><span class="ln">13   </span></a>    <span class="s0">function </span><span class="s5">Type</span><span class="s2">&lt;Type, Options = Record&lt;PropertyKey, unknown&gt;&gt;(kind: string, </span><span class="s5">check</span><span class="s2">: (options: Options, value: unknown) </span><span class="s0">=&gt; </span><span class="s2">boolean): TypeFactoryFunction&lt;Type, Options&gt;;</span>
+<a name="l14"><span class="ln">14   </span></a>    <span class="s2">/** </span><span class="s4">Creates a new string format </span><span class="s2">*/</span>
+<a name="l15"><span class="ln">15   </span></a>    <span class="s0">function </span><span class="s5">Format</span><span class="s2">&lt;F </span><span class="s0">extends </span><span class="s2">string&gt;(format: F, </span><span class="s5">check</span><span class="s2">: (value: string) </span><span class="s0">=&gt; </span><span class="s2">boolean): F;</span>
+<a name="l16"><span class="ln">16   </span></a><span class="s2">}</span>
+<a name="l17"><span class="ln">17   </span></a></pre>
+</body>
+</html>

@@ -1,0 +1,491 @@
+<html>
+<head>
+<title>buffer.buffer.d.ts</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #cf8e6d;}
+.s1 { color: #bcbec4;}
+.s2 { color: #bcbec4;}
+.s3 { color: #6aab73;}
+.s4 { color: #7a7e85;}
+.s5 { color: #56a8f5;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+buffer.buffer.d.ts</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">declare module </span><span class="s2">&quot;</span><span class="s3">buffer</span><span class="s2">&quot; {</span>
+<a name="l2"><span class="ln">2    </span></a>    <span class="s2">global {</span>
+<a name="l3"><span class="ln">3    </span></a>        <span class="s0">interface </span><span class="s2">BufferConstructor {</span>
+<a name="l4"><span class="ln">4    </span></a>            <span class="s2">// </span><span class="s4">see ../buffer.d.ts for implementation shared with all TypeScript versions</span>
+<a name="l5"><span class="ln">5    </span></a>
+<a name="l6"><span class="ln">6    </span></a>            <span class="s2">/**</span>
+<a name="l7"><span class="ln">7    </span></a>             <span class="s4">* Allocates a new buffer containing the given {str}. 
+<a name="l8"><span class="ln">8    </span></a>             * 
+<a name="l9"><span class="ln">9    </span></a>             * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">str </span><span class="s4">String to store in buffer. 
+<a name="l10"><span class="ln">10   </span></a>             * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">encoding </span><span class="s4">encoding to use, optional.  Default is 'utf8' 
+<a name="l11"><span class="ln">11   </span></a>             * </span><span class="s2">@</span><span class="s0">deprecated </span><span class="s4">since v10.0.0 - Use `Buffer.from(string[, encoding])` instead. 
+<a name="l12"><span class="ln">12   </span></a>             </span><span class="s2">*/</span>
+<a name="l13"><span class="ln">13   </span></a>            <span class="s2">new(str: string, encoding?: BufferEncoding): Buffer;</span>
+<a name="l14"><span class="ln">14   </span></a>            <span class="s2">/**</span>
+<a name="l15"><span class="ln">15   </span></a>             <span class="s4">* Allocates a new buffer of {size} octets. 
+<a name="l16"><span class="ln">16   </span></a>             * 
+<a name="l17"><span class="ln">17   </span></a>             * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">size </span><span class="s4">count of octets to allocate. 
+<a name="l18"><span class="ln">18   </span></a>             * </span><span class="s2">@</span><span class="s0">deprecated </span><span class="s4">since v10.0.0 - Use `Buffer.alloc()` instead (also see `Buffer.allocUnsafe()`). 
+<a name="l19"><span class="ln">19   </span></a>             </span><span class="s2">*/</span>
+<a name="l20"><span class="ln">20   </span></a>            <span class="s2">new(size: number): Buffer;</span>
+<a name="l21"><span class="ln">21   </span></a>            <span class="s2">/**</span>
+<a name="l22"><span class="ln">22   </span></a>             <span class="s4">* Allocates a new buffer containing the given {array} of octets. 
+<a name="l23"><span class="ln">23   </span></a>             * 
+<a name="l24"><span class="ln">24   </span></a>             * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">array </span><span class="s4">The octets to store. 
+<a name="l25"><span class="ln">25   </span></a>             * </span><span class="s2">@</span><span class="s0">deprecated </span><span class="s4">since v10.0.0 - Use `Buffer.from(array)` instead. 
+<a name="l26"><span class="ln">26   </span></a>             </span><span class="s2">*/</span>
+<a name="l27"><span class="ln">27   </span></a>            <span class="s2">new(array: ArrayLike&lt;number&gt;): Buffer;</span>
+<a name="l28"><span class="ln">28   </span></a>            <span class="s2">/**</span>
+<a name="l29"><span class="ln">29   </span></a>             <span class="s4">* Produces a Buffer backed by the same allocated memory as 
+<a name="l30"><span class="ln">30   </span></a>             * the given {ArrayBuffer}/{SharedArrayBuffer}. 
+<a name="l31"><span class="ln">31   </span></a>             * 
+<a name="l32"><span class="ln">32   </span></a>             * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">arrayBuffer </span><span class="s4">The ArrayBuffer with which to share memory. 
+<a name="l33"><span class="ln">33   </span></a>             * </span><span class="s2">@</span><span class="s0">deprecated </span><span class="s4">since v10.0.0 - Use `Buffer.from(arrayBuffer[, byteOffset[, length]])` instead. 
+<a name="l34"><span class="ln">34   </span></a>             </span><span class="s2">*/</span>
+<a name="l35"><span class="ln">35   </span></a>            <span class="s2">new(arrayBuffer: ArrayBufferLike): Buffer;</span>
+<a name="l36"><span class="ln">36   </span></a>            <span class="s2">/**</span>
+<a name="l37"><span class="ln">37   </span></a>             <span class="s4">* Allocates a new `Buffer` using an `array` of bytes in the range `0` – `255`. 
+<a name="l38"><span class="ln">38   </span></a>             * Array entries outside that range will be truncated to fit into it. 
+<a name="l39"><span class="ln">39   </span></a>             * 
+<a name="l40"><span class="ln">40   </span></a>             * ```js 
+<a name="l41"><span class="ln">41   </span></a>             * import { Buffer } from 'node:buffer'; 
+<a name="l42"><span class="ln">42   </span></a>             * 
+<a name="l43"><span class="ln">43   </span></a>             * // Creates a new Buffer containing the UTF-8 bytes of the string 'buffer'. 
+<a name="l44"><span class="ln">44   </span></a>             * const buf = Buffer.from([0x62, 0x75, 0x66, 0x66, 0x65, 0x72]); 
+<a name="l45"><span class="ln">45   </span></a>             * ``` 
+<a name="l46"><span class="ln">46   </span></a>             * 
+<a name="l47"><span class="ln">47   </span></a>             * If `array` is an `Array`-like object (that is, one with a `length` property of 
+<a name="l48"><span class="ln">48   </span></a>             * type `number`), it is treated as if it is an array, unless it is a `Buffer` or 
+<a name="l49"><span class="ln">49   </span></a>             * a `Uint8Array`. This means all other `TypedArray` variants get treated as an 
+<a name="l50"><span class="ln">50   </span></a>             * `Array`. To create a `Buffer` from the bytes backing a `TypedArray`, use 
+<a name="l51"><span class="ln">51   </span></a>             * `Buffer.copyBytesFrom()`. 
+<a name="l52"><span class="ln">52   </span></a>             * 
+<a name="l53"><span class="ln">53   </span></a>             * A `TypeError` will be thrown if `array` is not an `Array` or another type 
+<a name="l54"><span class="ln">54   </span></a>             * appropriate for `Buffer.from()` variants. 
+<a name="l55"><span class="ln">55   </span></a>             * 
+<a name="l56"><span class="ln">56   </span></a>             * `Buffer.from(array)` and `Buffer.from(string)` may also use the internal 
+<a name="l57"><span class="ln">57   </span></a>             * `Buffer` pool like `Buffer.allocUnsafe()` does. 
+<a name="l58"><span class="ln">58   </span></a>             * </span><span class="s2">@</span><span class="s0">since </span><span class="s4">v5.10.0 
+<a name="l59"><span class="ln">59   </span></a>             </span><span class="s2">*/</span>
+<a name="l60"><span class="ln">60   </span></a>            <span class="s5">from</span><span class="s2">(array: WithImplicitCoercion&lt;ArrayLike&lt;number&gt;&gt;): Buffer;</span>
+<a name="l61"><span class="ln">61   </span></a>            <span class="s2">/**</span>
+<a name="l62"><span class="ln">62   </span></a>             <span class="s4">* This creates a view of the `ArrayBuffer` without copying the underlying 
+<a name="l63"><span class="ln">63   </span></a>             * memory. For example, when passed a reference to the `.buffer` property of a 
+<a name="l64"><span class="ln">64   </span></a>             * `TypedArray` instance, the newly created `Buffer` will share the same 
+<a name="l65"><span class="ln">65   </span></a>             * allocated memory as the `TypedArray`'s underlying `ArrayBuffer`. 
+<a name="l66"><span class="ln">66   </span></a>             * 
+<a name="l67"><span class="ln">67   </span></a>             * ```js 
+<a name="l68"><span class="ln">68   </span></a>             * import { Buffer } from 'node:buffer'; 
+<a name="l69"><span class="ln">69   </span></a>             * 
+<a name="l70"><span class="ln">70   </span></a>             * const arr = new Uint16Array(2); 
+<a name="l71"><span class="ln">71   </span></a>             * 
+<a name="l72"><span class="ln">72   </span></a>             * arr[0] = 5000; 
+<a name="l73"><span class="ln">73   </span></a>             * arr[1] = 4000; 
+<a name="l74"><span class="ln">74   </span></a>             * 
+<a name="l75"><span class="ln">75   </span></a>             * // Shares memory with `arr`. 
+<a name="l76"><span class="ln">76   </span></a>             * const buf = Buffer.from(arr.buffer); 
+<a name="l77"><span class="ln">77   </span></a>             * 
+<a name="l78"><span class="ln">78   </span></a>             * console.log(buf); 
+<a name="l79"><span class="ln">79   </span></a>             * // Prints: &lt;Buffer 88 13 a0 0f&gt; 
+<a name="l80"><span class="ln">80   </span></a>             * 
+<a name="l81"><span class="ln">81   </span></a>             * // Changing the original Uint16Array changes the Buffer also. 
+<a name="l82"><span class="ln">82   </span></a>             * arr[1] = 6000; 
+<a name="l83"><span class="ln">83   </span></a>             * 
+<a name="l84"><span class="ln">84   </span></a>             * console.log(buf); 
+<a name="l85"><span class="ln">85   </span></a>             * // Prints: &lt;Buffer 88 13 70 17&gt; 
+<a name="l86"><span class="ln">86   </span></a>             * ``` 
+<a name="l87"><span class="ln">87   </span></a>             * 
+<a name="l88"><span class="ln">88   </span></a>             * The optional `byteOffset` and `length` arguments specify a memory range within 
+<a name="l89"><span class="ln">89   </span></a>             * the `arrayBuffer` that will be shared by the `Buffer`. 
+<a name="l90"><span class="ln">90   </span></a>             * 
+<a name="l91"><span class="ln">91   </span></a>             * ```js 
+<a name="l92"><span class="ln">92   </span></a>             * import { Buffer } from 'node:buffer'; 
+<a name="l93"><span class="ln">93   </span></a>             * 
+<a name="l94"><span class="ln">94   </span></a>             * const ab = new ArrayBuffer(10); 
+<a name="l95"><span class="ln">95   </span></a>             * const buf = Buffer.from(ab, 0, 2); 
+<a name="l96"><span class="ln">96   </span></a>             * 
+<a name="l97"><span class="ln">97   </span></a>             * console.log(buf.length); 
+<a name="l98"><span class="ln">98   </span></a>             * // Prints: 2 
+<a name="l99"><span class="ln">99   </span></a>             * ``` 
+<a name="l100"><span class="ln">100  </span></a>             * 
+<a name="l101"><span class="ln">101  </span></a>             * A `TypeError` will be thrown if `arrayBuffer` is not an `ArrayBuffer` or a 
+<a name="l102"><span class="ln">102  </span></a>             * `SharedArrayBuffer` or another type appropriate for `Buffer.from()` 
+<a name="l103"><span class="ln">103  </span></a>             * variants. 
+<a name="l104"><span class="ln">104  </span></a>             * 
+<a name="l105"><span class="ln">105  </span></a>             * It is important to remember that a backing `ArrayBuffer` can cover a range 
+<a name="l106"><span class="ln">106  </span></a>             * of memory that extends beyond the bounds of a `TypedArray` view. A new 
+<a name="l107"><span class="ln">107  </span></a>             * `Buffer` created using the `buffer` property of a `TypedArray` may extend 
+<a name="l108"><span class="ln">108  </span></a>             * beyond the range of the `TypedArray`: 
+<a name="l109"><span class="ln">109  </span></a>             * 
+<a name="l110"><span class="ln">110  </span></a>             * ```js 
+<a name="l111"><span class="ln">111  </span></a>             * import { Buffer } from 'node:buffer'; 
+<a name="l112"><span class="ln">112  </span></a>             * 
+<a name="l113"><span class="ln">113  </span></a>             * const arrA = Uint8Array.from([0x63, 0x64, 0x65, 0x66]); // 4 elements 
+<a name="l114"><span class="ln">114  </span></a>             * const arrB = new Uint8Array(arrA.buffer, 1, 2); // 2 elements 
+<a name="l115"><span class="ln">115  </span></a>             * console.log(arrA.buffer === arrB.buffer); // true 
+<a name="l116"><span class="ln">116  </span></a>             * 
+<a name="l117"><span class="ln">117  </span></a>             * const buf = Buffer.from(arrB.buffer); 
+<a name="l118"><span class="ln">118  </span></a>             * console.log(buf); 
+<a name="l119"><span class="ln">119  </span></a>             * // Prints: &lt;Buffer 63 64 65 66&gt; 
+<a name="l120"><span class="ln">120  </span></a>             * ``` 
+<a name="l121"><span class="ln">121  </span></a>             * </span><span class="s2">@</span><span class="s0">since </span><span class="s4">v5.10.0 
+<a name="l122"><span class="ln">122  </span></a>             * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">arrayBuffer </span><span class="s4">An `ArrayBuffer`, `SharedArrayBuffer`, for example the 
+<a name="l123"><span class="ln">123  </span></a>             * `.buffer` property of a `TypedArray`. 
+<a name="l124"><span class="ln">124  </span></a>             * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">byteOffset </span><span class="s4">Index of first byte to expose. **Default:** `0`. 
+<a name="l125"><span class="ln">125  </span></a>             * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">length </span><span class="s4">Number of bytes to expose. **Default:** 
+<a name="l126"><span class="ln">126  </span></a>             * `arrayBuffer.byteLength - byteOffset`. 
+<a name="l127"><span class="ln">127  </span></a>             </span><span class="s2">*/</span>
+<a name="l128"><span class="ln">128  </span></a>            <span class="s5">from</span><span class="s2">(</span>
+<a name="l129"><span class="ln">129  </span></a>                <span class="s2">arrayBuffer: WithImplicitCoercion&lt;ArrayBufferLike&gt;,</span>
+<a name="l130"><span class="ln">130  </span></a>                <span class="s2">byteOffset?: number,</span>
+<a name="l131"><span class="ln">131  </span></a>                <span class="s2">length?: number,</span>
+<a name="l132"><span class="ln">132  </span></a>            <span class="s2">): Buffer;</span>
+<a name="l133"><span class="ln">133  </span></a>            <span class="s2">/**</span>
+<a name="l134"><span class="ln">134  </span></a>             <span class="s4">* Creates a new `Buffer` containing `string`. The `encoding` parameter identifies 
+<a name="l135"><span class="ln">135  </span></a>             * the character encoding to be used when converting `string` into bytes. 
+<a name="l136"><span class="ln">136  </span></a>             * 
+<a name="l137"><span class="ln">137  </span></a>             * ```js 
+<a name="l138"><span class="ln">138  </span></a>             * import { Buffer } from 'node:buffer'; 
+<a name="l139"><span class="ln">139  </span></a>             * 
+<a name="l140"><span class="ln">140  </span></a>             * const buf1 = Buffer.from('this is a tést'); 
+<a name="l141"><span class="ln">141  </span></a>             * const buf2 = Buffer.from('7468697320697320612074c3a97374', 'hex'); 
+<a name="l142"><span class="ln">142  </span></a>             * 
+<a name="l143"><span class="ln">143  </span></a>             * console.log(buf1.toString()); 
+<a name="l144"><span class="ln">144  </span></a>             * // Prints: this is a tést 
+<a name="l145"><span class="ln">145  </span></a>             * console.log(buf2.toString()); 
+<a name="l146"><span class="ln">146  </span></a>             * // Prints: this is a tést 
+<a name="l147"><span class="ln">147  </span></a>             * console.log(buf1.toString('latin1')); 
+<a name="l148"><span class="ln">148  </span></a>             * // Prints: this is a tÃ©st 
+<a name="l149"><span class="ln">149  </span></a>             * ``` 
+<a name="l150"><span class="ln">150  </span></a>             * 
+<a name="l151"><span class="ln">151  </span></a>             * A `TypeError` will be thrown if `string` is not a string or another type 
+<a name="l152"><span class="ln">152  </span></a>             * appropriate for `Buffer.from()` variants. 
+<a name="l153"><span class="ln">153  </span></a>             * 
+<a name="l154"><span class="ln">154  </span></a>             * `Buffer.from(string)` may also use the internal `Buffer` pool like 
+<a name="l155"><span class="ln">155  </span></a>             * `Buffer.allocUnsafe()` does. 
+<a name="l156"><span class="ln">156  </span></a>             * </span><span class="s2">@</span><span class="s0">since </span><span class="s4">v5.10.0 
+<a name="l157"><span class="ln">157  </span></a>             * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">string </span><span class="s4">A string to encode. 
+<a name="l158"><span class="ln">158  </span></a>             * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">encoding </span><span class="s4">The encoding of `string`. **Default:** `'utf8'`. 
+<a name="l159"><span class="ln">159  </span></a>             </span><span class="s2">*/</span>
+<a name="l160"><span class="ln">160  </span></a>            <span class="s5">from</span><span class="s2">(string: WithImplicitCoercion&lt;string&gt;, encoding?: BufferEncoding): Buffer;</span>
+<a name="l161"><span class="ln">161  </span></a>            <span class="s5">from</span><span class="s2">(arrayOrString: WithImplicitCoercion&lt;ArrayLike&lt;number&gt; | string&gt;): Buffer;</span>
+<a name="l162"><span class="ln">162  </span></a>            <span class="s2">/**</span>
+<a name="l163"><span class="ln">163  </span></a>             <span class="s4">* Creates a new Buffer using the passed {data} 
+<a name="l164"><span class="ln">164  </span></a>             * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">values </span><span class="s4">to create a new Buffer 
+<a name="l165"><span class="ln">165  </span></a>             </span><span class="s2">*/</span>
+<a name="l166"><span class="ln">166  </span></a>            <span class="s5">of</span><span class="s2">(...items: number</span><span class="s1">[]</span><span class="s2">): Buffer;</span>
+<a name="l167"><span class="ln">167  </span></a>            <span class="s2">/**</span>
+<a name="l168"><span class="ln">168  </span></a>             <span class="s4">* Returns a new `Buffer` which is the result of concatenating all the `Buffer` instances in the `list` together. 
+<a name="l169"><span class="ln">169  </span></a>             * 
+<a name="l170"><span class="ln">170  </span></a>             * If the list has no items, or if the `totalLength` is 0, then a new zero-length `Buffer` is returned. 
+<a name="l171"><span class="ln">171  </span></a>             * 
+<a name="l172"><span class="ln">172  </span></a>             * If `totalLength` is not provided, it is calculated from the `Buffer` instances 
+<a name="l173"><span class="ln">173  </span></a>             * in `list` by adding their lengths. 
+<a name="l174"><span class="ln">174  </span></a>             * 
+<a name="l175"><span class="ln">175  </span></a>             * If `totalLength` is provided, it is coerced to an unsigned integer. If the 
+<a name="l176"><span class="ln">176  </span></a>             * combined length of the `Buffer`s in `list` exceeds `totalLength`, the result is 
+<a name="l177"><span class="ln">177  </span></a>             * truncated to `totalLength`. 
+<a name="l178"><span class="ln">178  </span></a>             * 
+<a name="l179"><span class="ln">179  </span></a>             * ```js 
+<a name="l180"><span class="ln">180  </span></a>             * import { Buffer } from 'node:buffer'; 
+<a name="l181"><span class="ln">181  </span></a>             * 
+<a name="l182"><span class="ln">182  </span></a>             * // Create a single `Buffer` from a list of three `Buffer` instances. 
+<a name="l183"><span class="ln">183  </span></a>             * 
+<a name="l184"><span class="ln">184  </span></a>             * const buf1 = Buffer.alloc(10); 
+<a name="l185"><span class="ln">185  </span></a>             * const buf2 = Buffer.alloc(14); 
+<a name="l186"><span class="ln">186  </span></a>             * const buf3 = Buffer.alloc(18); 
+<a name="l187"><span class="ln">187  </span></a>             * const totalLength = buf1.length + buf2.length + buf3.length; 
+<a name="l188"><span class="ln">188  </span></a>             * 
+<a name="l189"><span class="ln">189  </span></a>             * console.log(totalLength); 
+<a name="l190"><span class="ln">190  </span></a>             * // Prints: 42 
+<a name="l191"><span class="ln">191  </span></a>             * 
+<a name="l192"><span class="ln">192  </span></a>             * const bufA = Buffer.concat([buf1, buf2, buf3], totalLength); 
+<a name="l193"><span class="ln">193  </span></a>             * 
+<a name="l194"><span class="ln">194  </span></a>             * console.log(bufA); 
+<a name="l195"><span class="ln">195  </span></a>             * // Prints: &lt;Buffer 00 00 00 00 ...&gt; 
+<a name="l196"><span class="ln">196  </span></a>             * console.log(bufA.length); 
+<a name="l197"><span class="ln">197  </span></a>             * // Prints: 42 
+<a name="l198"><span class="ln">198  </span></a>             * ``` 
+<a name="l199"><span class="ln">199  </span></a>             * 
+<a name="l200"><span class="ln">200  </span></a>             * `Buffer.concat()` may also use the internal `Buffer` pool like `Buffer.allocUnsafe()` does. 
+<a name="l201"><span class="ln">201  </span></a>             * </span><span class="s2">@</span><span class="s0">since </span><span class="s4">v0.7.11 
+<a name="l202"><span class="ln">202  </span></a>             * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">list </span><span class="s4">List of `Buffer` or </span><span class="s2">{@</span><span class="s0">link </span><span class="s2">Uint8Array} </span><span class="s4">instances to concatenate. 
+<a name="l203"><span class="ln">203  </span></a>             * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">totalLength </span><span class="s4">Total length of the `Buffer` instances in `list` when concatenated. 
+<a name="l204"><span class="ln">204  </span></a>             </span><span class="s2">*/</span>
+<a name="l205"><span class="ln">205  </span></a>            <span class="s5">concat</span><span class="s2">(list: </span><span class="s0">readonly </span><span class="s2">Uint8Array</span><span class="s1">[]</span><span class="s2">, totalLength?: number): Buffer;</span>
+<a name="l206"><span class="ln">206  </span></a>            <span class="s2">/**</span>
+<a name="l207"><span class="ln">207  </span></a>             <span class="s4">* Copies the underlying memory of `view` into a new `Buffer`. 
+<a name="l208"><span class="ln">208  </span></a>             * 
+<a name="l209"><span class="ln">209  </span></a>             * ```js 
+<a name="l210"><span class="ln">210  </span></a>             * const u16 = new Uint16Array([0, 0xffff]); 
+<a name="l211"><span class="ln">211  </span></a>             * const buf = Buffer.copyBytesFrom(u16, 1, 1); 
+<a name="l212"><span class="ln">212  </span></a>             * u16[1] = 0; 
+<a name="l213"><span class="ln">213  </span></a>             * console.log(buf.length); // 2 
+<a name="l214"><span class="ln">214  </span></a>             * console.log(buf[0]); // 255 
+<a name="l215"><span class="ln">215  </span></a>             * console.log(buf[1]); // 255 
+<a name="l216"><span class="ln">216  </span></a>             * ``` 
+<a name="l217"><span class="ln">217  </span></a>             * </span><span class="s2">@</span><span class="s0">since </span><span class="s4">v19.8.0 
+<a name="l218"><span class="ln">218  </span></a>             * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">view </span><span class="s4">The {TypedArray} to copy. 
+<a name="l219"><span class="ln">219  </span></a>             * </span><span class="s2">@</span><span class="s0">param </span><span class="s4">[offset=0] The starting offset within `view`. 
+<a name="l220"><span class="ln">220  </span></a>             * </span><span class="s2">@</span><span class="s0">param </span><span class="s4">[length=view.length - offset] The number of elements from `view` to copy. 
+<a name="l221"><span class="ln">221  </span></a>             </span><span class="s2">*/</span>
+<a name="l222"><span class="ln">222  </span></a>            <span class="s5">copyBytesFrom</span><span class="s2">(view: NodeJS.TypedArray, offset?: number, length?: number): Buffer;</span>
+<a name="l223"><span class="ln">223  </span></a>            <span class="s2">/**</span>
+<a name="l224"><span class="ln">224  </span></a>             <span class="s4">* Allocates a new `Buffer` of `size` bytes. If `fill` is `undefined`, the`Buffer` will be zero-filled. 
+<a name="l225"><span class="ln">225  </span></a>             * 
+<a name="l226"><span class="ln">226  </span></a>             * ```js 
+<a name="l227"><span class="ln">227  </span></a>             * import { Buffer } from 'node:buffer'; 
+<a name="l228"><span class="ln">228  </span></a>             * 
+<a name="l229"><span class="ln">229  </span></a>             * const buf = Buffer.alloc(5); 
+<a name="l230"><span class="ln">230  </span></a>             * 
+<a name="l231"><span class="ln">231  </span></a>             * console.log(buf); 
+<a name="l232"><span class="ln">232  </span></a>             * // Prints: &lt;Buffer 00 00 00 00 00&gt; 
+<a name="l233"><span class="ln">233  </span></a>             * ``` 
+<a name="l234"><span class="ln">234  </span></a>             * 
+<a name="l235"><span class="ln">235  </span></a>             * If `size` is larger than </span><span class="s2">{@</span><span class="s0">link </span><span class="s2">constants.MAX_LENGTH} </span><span class="s4">or smaller than 0, `ERR_OUT_OF_RANGE` is thrown. 
+<a name="l236"><span class="ln">236  </span></a>             * 
+<a name="l237"><span class="ln">237  </span></a>             * If `fill` is specified, the allocated `Buffer` will be initialized by calling `buf.fill(fill)`. 
+<a name="l238"><span class="ln">238  </span></a>             * 
+<a name="l239"><span class="ln">239  </span></a>             * ```js 
+<a name="l240"><span class="ln">240  </span></a>             * import { Buffer } from 'node:buffer'; 
+<a name="l241"><span class="ln">241  </span></a>             * 
+<a name="l242"><span class="ln">242  </span></a>             * const buf = Buffer.alloc(5, 'a'); 
+<a name="l243"><span class="ln">243  </span></a>             * 
+<a name="l244"><span class="ln">244  </span></a>             * console.log(buf); 
+<a name="l245"><span class="ln">245  </span></a>             * // Prints: &lt;Buffer 61 61 61 61 61&gt; 
+<a name="l246"><span class="ln">246  </span></a>             * ``` 
+<a name="l247"><span class="ln">247  </span></a>             * 
+<a name="l248"><span class="ln">248  </span></a>             * If both `fill` and `encoding` are specified, the allocated `Buffer` will be 
+<a name="l249"><span class="ln">249  </span></a>             * initialized by calling `buf.fill(fill, encoding)`. 
+<a name="l250"><span class="ln">250  </span></a>             * 
+<a name="l251"><span class="ln">251  </span></a>             * ```js 
+<a name="l252"><span class="ln">252  </span></a>             * import { Buffer } from 'node:buffer'; 
+<a name="l253"><span class="ln">253  </span></a>             * 
+<a name="l254"><span class="ln">254  </span></a>             * const buf = Buffer.alloc(11, 'aGVsbG8gd29ybGQ=', 'base64'); 
+<a name="l255"><span class="ln">255  </span></a>             * 
+<a name="l256"><span class="ln">256  </span></a>             * console.log(buf); 
+<a name="l257"><span class="ln">257  </span></a>             * // Prints: &lt;Buffer 68 65 6c 6c 6f 20 77 6f 72 6c 64&gt; 
+<a name="l258"><span class="ln">258  </span></a>             * ``` 
+<a name="l259"><span class="ln">259  </span></a>             * 
+<a name="l260"><span class="ln">260  </span></a>             * Calling `Buffer.alloc()` can be measurably slower than the alternative `Buffer.allocUnsafe()` but ensures that the newly created `Buffer` instance 
+<a name="l261"><span class="ln">261  </span></a>             * contents will never contain sensitive data from previous allocations, including 
+<a name="l262"><span class="ln">262  </span></a>             * data that might not have been allocated for `Buffer`s. 
+<a name="l263"><span class="ln">263  </span></a>             * 
+<a name="l264"><span class="ln">264  </span></a>             * A `TypeError` will be thrown if `size` is not a number. 
+<a name="l265"><span class="ln">265  </span></a>             * </span><span class="s2">@</span><span class="s0">since </span><span class="s4">v5.10.0 
+<a name="l266"><span class="ln">266  </span></a>             * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">size </span><span class="s4">The desired length of the new `Buffer`. 
+<a name="l267"><span class="ln">267  </span></a>             * </span><span class="s2">@</span><span class="s0">param </span><span class="s4">[fill=0] A value to pre-fill the new `Buffer` with. 
+<a name="l268"><span class="ln">268  </span></a>             * </span><span class="s2">@</span><span class="s0">param </span><span class="s4">[encoding='utf8'] If `fill` is a string, this is its encoding. 
+<a name="l269"><span class="ln">269  </span></a>             </span><span class="s2">*/</span>
+<a name="l270"><span class="ln">270  </span></a>            <span class="s5">alloc</span><span class="s2">(size: number, fill?: string | Uint8Array | number, encoding?: BufferEncoding): Buffer;</span>
+<a name="l271"><span class="ln">271  </span></a>            <span class="s2">/**</span>
+<a name="l272"><span class="ln">272  </span></a>             <span class="s4">* Allocates a new `Buffer` of `size` bytes. If `size` is larger than </span><span class="s2">{@</span><span class="s0">link </span><span class="s2">constants.MAX_LENGTH} </span><span class="s4">or smaller than 0, `ERR_OUT_OF_RANGE` is thrown. 
+<a name="l273"><span class="ln">273  </span></a>             * 
+<a name="l274"><span class="ln">274  </span></a>             * The underlying memory for `Buffer` instances created in this way is _not_ 
+<a name="l275"><span class="ln">275  </span></a>             * _initialized_. The contents of the newly created `Buffer` are unknown and _may contain sensitive data_. Use `Buffer.alloc()` instead to initialize`Buffer` instances with zeroes. 
+<a name="l276"><span class="ln">276  </span></a>             * 
+<a name="l277"><span class="ln">277  </span></a>             * ```js 
+<a name="l278"><span class="ln">278  </span></a>             * import { Buffer } from 'node:buffer'; 
+<a name="l279"><span class="ln">279  </span></a>             * 
+<a name="l280"><span class="ln">280  </span></a>             * const buf = Buffer.allocUnsafe(10); 
+<a name="l281"><span class="ln">281  </span></a>             * 
+<a name="l282"><span class="ln">282  </span></a>             * console.log(buf); 
+<a name="l283"><span class="ln">283  </span></a>             * // Prints (contents may vary): &lt;Buffer a0 8b 28 3f 01 00 00 00 50 32&gt; 
+<a name="l284"><span class="ln">284  </span></a>             * 
+<a name="l285"><span class="ln">285  </span></a>             * buf.fill(0); 
+<a name="l286"><span class="ln">286  </span></a>             * 
+<a name="l287"><span class="ln">287  </span></a>             * console.log(buf); 
+<a name="l288"><span class="ln">288  </span></a>             * // Prints: &lt;Buffer 00 00 00 00 00 00 00 00 00 00&gt; 
+<a name="l289"><span class="ln">289  </span></a>             * ``` 
+<a name="l290"><span class="ln">290  </span></a>             * 
+<a name="l291"><span class="ln">291  </span></a>             * A `TypeError` will be thrown if `size` is not a number. 
+<a name="l292"><span class="ln">292  </span></a>             * 
+<a name="l293"><span class="ln">293  </span></a>             * The `Buffer` module pre-allocates an internal `Buffer` instance of 
+<a name="l294"><span class="ln">294  </span></a>             * size `Buffer.poolSize` that is used as a pool for the fast allocation of new `Buffer` instances created using `Buffer.allocUnsafe()`, `Buffer.from(array)`, 
+<a name="l295"><span class="ln">295  </span></a>             * and `Buffer.concat()` only when `size` is less than `Buffer.poolSize &gt;&gt;&gt; 1` (floor of `Buffer.poolSize` divided by two). 
+<a name="l296"><span class="ln">296  </span></a>             * 
+<a name="l297"><span class="ln">297  </span></a>             * Use of this pre-allocated internal memory pool is a key difference between 
+<a name="l298"><span class="ln">298  </span></a>             * calling `Buffer.alloc(size, fill)` vs. `Buffer.allocUnsafe(size).fill(fill)`. 
+<a name="l299"><span class="ln">299  </span></a>             * Specifically, `Buffer.alloc(size, fill)` will _never_ use the internal `Buffer`pool, while `Buffer.allocUnsafe(size).fill(fill)`_will_ use the internal`Buffer` pool if `size` is less 
+<a name="l300"><span class="ln">300  </span></a>             * than or equal to half `Buffer.poolSize`. The 
+<a name="l301"><span class="ln">301  </span></a>             * difference is subtle but can be important when an application requires the 
+<a name="l302"><span class="ln">302  </span></a>             * additional performance that `Buffer.allocUnsafe()` provides. 
+<a name="l303"><span class="ln">303  </span></a>             * </span><span class="s2">@</span><span class="s0">since </span><span class="s4">v5.10.0 
+<a name="l304"><span class="ln">304  </span></a>             * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">size </span><span class="s4">The desired length of the new `Buffer`. 
+<a name="l305"><span class="ln">305  </span></a>             </span><span class="s2">*/</span>
+<a name="l306"><span class="ln">306  </span></a>            <span class="s5">allocUnsafe</span><span class="s2">(size: number): Buffer;</span>
+<a name="l307"><span class="ln">307  </span></a>            <span class="s2">/**</span>
+<a name="l308"><span class="ln">308  </span></a>             <span class="s4">* Allocates a new `Buffer` of `size` bytes. If `size` is larger than </span><span class="s2">{@</span><span class="s0">link </span><span class="s2">constants.MAX_LENGTH} </span><span class="s4">or smaller than 0, `ERR_OUT_OF_RANGE` is thrown. A zero-length `Buffer` is created if 
+<a name="l309"><span class="ln">309  </span></a>             * `size` is 0. 
+<a name="l310"><span class="ln">310  </span></a>             * 
+<a name="l311"><span class="ln">311  </span></a>             * The underlying memory for `Buffer` instances created in this way is _not_ 
+<a name="l312"><span class="ln">312  </span></a>             * _initialized_. The contents of the newly created `Buffer` are unknown and _may contain sensitive data_. Use `buf.fill(0)` to initialize 
+<a name="l313"><span class="ln">313  </span></a>             * such `Buffer` instances with zeroes. 
+<a name="l314"><span class="ln">314  </span></a>             * 
+<a name="l315"><span class="ln">315  </span></a>             * When using `Buffer.allocUnsafe()` to allocate new `Buffer` instances, 
+<a name="l316"><span class="ln">316  </span></a>             * allocations under 4 KiB are sliced from a single pre-allocated `Buffer`. This 
+<a name="l317"><span class="ln">317  </span></a>             * allows applications to avoid the garbage collection overhead of creating many 
+<a name="l318"><span class="ln">318  </span></a>             * individually allocated `Buffer` instances. This approach improves both 
+<a name="l319"><span class="ln">319  </span></a>             * performance and memory usage by eliminating the need to track and clean up as 
+<a name="l320"><span class="ln">320  </span></a>             * many individual `ArrayBuffer` objects. 
+<a name="l321"><span class="ln">321  </span></a>             * 
+<a name="l322"><span class="ln">322  </span></a>             * However, in the case where a developer may need to retain a small chunk of 
+<a name="l323"><span class="ln">323  </span></a>             * memory from a pool for an indeterminate amount of time, it may be appropriate 
+<a name="l324"><span class="ln">324  </span></a>             * to create an un-pooled `Buffer` instance using `Buffer.allocUnsafeSlow()` and 
+<a name="l325"><span class="ln">325  </span></a>             * then copying out the relevant bits. 
+<a name="l326"><span class="ln">326  </span></a>             * 
+<a name="l327"><span class="ln">327  </span></a>             * ```js 
+<a name="l328"><span class="ln">328  </span></a>             * import { Buffer } from 'node:buffer'; 
+<a name="l329"><span class="ln">329  </span></a>             * 
+<a name="l330"><span class="ln">330  </span></a>             * // Need to keep around a few small chunks of memory. 
+<a name="l331"><span class="ln">331  </span></a>             * const store = []; 
+<a name="l332"><span class="ln">332  </span></a>             * 
+<a name="l333"><span class="ln">333  </span></a>             * socket.on('readable', () =&gt; { 
+<a name="l334"><span class="ln">334  </span></a>             *   let data; 
+<a name="l335"><span class="ln">335  </span></a>             *   while (null !== (data = readable.read())) { 
+<a name="l336"><span class="ln">336  </span></a>             *     // Allocate for retained data. 
+<a name="l337"><span class="ln">337  </span></a>             *     const sb = Buffer.allocUnsafeSlow(10); 
+<a name="l338"><span class="ln">338  </span></a>             * 
+<a name="l339"><span class="ln">339  </span></a>             *     // Copy the data into the new allocation. 
+<a name="l340"><span class="ln">340  </span></a>             *     data.copy(sb, 0, 0, 10); 
+<a name="l341"><span class="ln">341  </span></a>             * 
+<a name="l342"><span class="ln">342  </span></a>             *     store.push(sb); 
+<a name="l343"><span class="ln">343  </span></a>             *   } 
+<a name="l344"><span class="ln">344  </span></a>             * }); 
+<a name="l345"><span class="ln">345  </span></a>             * ``` 
+<a name="l346"><span class="ln">346  </span></a>             * 
+<a name="l347"><span class="ln">347  </span></a>             * A `TypeError` will be thrown if `size` is not a number. 
+<a name="l348"><span class="ln">348  </span></a>             * </span><span class="s2">@</span><span class="s0">since </span><span class="s4">v5.12.0 
+<a name="l349"><span class="ln">349  </span></a>             * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">size </span><span class="s4">The desired length of the new `Buffer`. 
+<a name="l350"><span class="ln">350  </span></a>             </span><span class="s2">*/</span>
+<a name="l351"><span class="ln">351  </span></a>            <span class="s5">allocUnsafeSlow</span><span class="s2">(size: number): Buffer;</span>
+<a name="l352"><span class="ln">352  </span></a>        <span class="s2">}</span>
+<a name="l353"><span class="ln">353  </span></a>        <span class="s0">interface </span><span class="s2">Buffer </span><span class="s0">extends </span><span class="s2">Uint8Array {</span>
+<a name="l354"><span class="ln">354  </span></a>            <span class="s2">// </span><span class="s4">see ../buffer.d.ts for implementation shared with all TypeScript versions</span>
+<a name="l355"><span class="ln">355  </span></a>
+<a name="l356"><span class="ln">356  </span></a>            <span class="s2">/**</span>
+<a name="l357"><span class="ln">357  </span></a>             <span class="s4">* Returns a new `Buffer` that references the same memory as the original, but 
+<a name="l358"><span class="ln">358  </span></a>             * offset and cropped by the `start` and `end` indices. 
+<a name="l359"><span class="ln">359  </span></a>             * 
+<a name="l360"><span class="ln">360  </span></a>             * This method is not compatible with the `Uint8Array.prototype.slice()`, 
+<a name="l361"><span class="ln">361  </span></a>             * which is a superclass of `Buffer`. To copy the slice, use`Uint8Array.prototype.slice()`. 
+<a name="l362"><span class="ln">362  </span></a>             * 
+<a name="l363"><span class="ln">363  </span></a>             * ```js 
+<a name="l364"><span class="ln">364  </span></a>             * import { Buffer } from 'node:buffer'; 
+<a name="l365"><span class="ln">365  </span></a>             * 
+<a name="l366"><span class="ln">366  </span></a>             * const buf = Buffer.from('buffer'); 
+<a name="l367"><span class="ln">367  </span></a>             * 
+<a name="l368"><span class="ln">368  </span></a>             * const copiedBuf = Uint8Array.prototype.slice.call(buf); 
+<a name="l369"><span class="ln">369  </span></a>             * copiedBuf[0]++; 
+<a name="l370"><span class="ln">370  </span></a>             * console.log(copiedBuf.toString()); 
+<a name="l371"><span class="ln">371  </span></a>             * // Prints: cuffer 
+<a name="l372"><span class="ln">372  </span></a>             * 
+<a name="l373"><span class="ln">373  </span></a>             * console.log(buf.toString()); 
+<a name="l374"><span class="ln">374  </span></a>             * // Prints: buffer 
+<a name="l375"><span class="ln">375  </span></a>             * 
+<a name="l376"><span class="ln">376  </span></a>             * // With buf.slice(), the original buffer is modified. 
+<a name="l377"><span class="ln">377  </span></a>             * const notReallyCopiedBuf = buf.slice(); 
+<a name="l378"><span class="ln">378  </span></a>             * notReallyCopiedBuf[0]++; 
+<a name="l379"><span class="ln">379  </span></a>             * console.log(notReallyCopiedBuf.toString()); 
+<a name="l380"><span class="ln">380  </span></a>             * // Prints: cuffer 
+<a name="l381"><span class="ln">381  </span></a>             * console.log(buf.toString()); 
+<a name="l382"><span class="ln">382  </span></a>             * // Also prints: cuffer (!) 
+<a name="l383"><span class="ln">383  </span></a>             * ``` 
+<a name="l384"><span class="ln">384  </span></a>             * </span><span class="s2">@</span><span class="s0">since </span><span class="s4">v0.3.0 
+<a name="l385"><span class="ln">385  </span></a>             * </span><span class="s2">@</span><span class="s0">deprecated </span><span class="s4">Use `subarray` instead. 
+<a name="l386"><span class="ln">386  </span></a>             * </span><span class="s2">@</span><span class="s0">param </span><span class="s4">[start=0] Where the new `Buffer` will start. 
+<a name="l387"><span class="ln">387  </span></a>             * </span><span class="s2">@</span><span class="s0">param </span><span class="s4">[end=buf.length] Where the new `Buffer` will end (not inclusive). 
+<a name="l388"><span class="ln">388  </span></a>             </span><span class="s2">*/</span>
+<a name="l389"><span class="ln">389  </span></a>            <span class="s5">slice</span><span class="s2">(start?: number, end?: number): Buffer;</span>
+<a name="l390"><span class="ln">390  </span></a>            <span class="s2">/**</span>
+<a name="l391"><span class="ln">391  </span></a>             <span class="s4">* Returns a new `Buffer` that references the same memory as the original, but 
+<a name="l392"><span class="ln">392  </span></a>             * offset and cropped by the `start` and `end` indices. 
+<a name="l393"><span class="ln">393  </span></a>             * 
+<a name="l394"><span class="ln">394  </span></a>             * Specifying `end` greater than `buf.length` will return the same result as 
+<a name="l395"><span class="ln">395  </span></a>             * that of `end` equal to `buf.length`. 
+<a name="l396"><span class="ln">396  </span></a>             * 
+<a name="l397"><span class="ln">397  </span></a>             * This method is inherited from [`TypedArray.prototype.subarray()`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/TypedArray/subarray). 
+<a name="l398"><span class="ln">398  </span></a>             * 
+<a name="l399"><span class="ln">399  </span></a>             * Modifying the new `Buffer` slice will modify the memory in the original `Buffer`because the allocated memory of the two objects overlap. 
+<a name="l400"><span class="ln">400  </span></a>             * 
+<a name="l401"><span class="ln">401  </span></a>             * ```js 
+<a name="l402"><span class="ln">402  </span></a>             * import { Buffer } from 'node:buffer'; 
+<a name="l403"><span class="ln">403  </span></a>             * 
+<a name="l404"><span class="ln">404  </span></a>             * // Create a `Buffer` with the ASCII alphabet, take a slice, and modify one byte 
+<a name="l405"><span class="ln">405  </span></a>             * // from the original `Buffer`. 
+<a name="l406"><span class="ln">406  </span></a>             * 
+<a name="l407"><span class="ln">407  </span></a>             * const buf1 = Buffer.allocUnsafe(26); 
+<a name="l408"><span class="ln">408  </span></a>             * 
+<a name="l409"><span class="ln">409  </span></a>             * for (let i = 0; i &lt; 26; i++) { 
+<a name="l410"><span class="ln">410  </span></a>             *   // 97 is the decimal ASCII value for 'a'. 
+<a name="l411"><span class="ln">411  </span></a>             *   buf1[i] = i + 97; 
+<a name="l412"><span class="ln">412  </span></a>             * } 
+<a name="l413"><span class="ln">413  </span></a>             * 
+<a name="l414"><span class="ln">414  </span></a>             * const buf2 = buf1.subarray(0, 3); 
+<a name="l415"><span class="ln">415  </span></a>             * 
+<a name="l416"><span class="ln">416  </span></a>             * console.log(buf2.toString('ascii', 0, buf2.length)); 
+<a name="l417"><span class="ln">417  </span></a>             * // Prints: abc 
+<a name="l418"><span class="ln">418  </span></a>             * 
+<a name="l419"><span class="ln">419  </span></a>             * buf1[0] = 33; 
+<a name="l420"><span class="ln">420  </span></a>             * 
+<a name="l421"><span class="ln">421  </span></a>             * console.log(buf2.toString('ascii', 0, buf2.length)); 
+<a name="l422"><span class="ln">422  </span></a>             * // Prints: !bc 
+<a name="l423"><span class="ln">423  </span></a>             * ``` 
+<a name="l424"><span class="ln">424  </span></a>             * 
+<a name="l425"><span class="ln">425  </span></a>             * Specifying negative indexes causes the slice to be generated relative to the 
+<a name="l426"><span class="ln">426  </span></a>             * end of `buf` rather than the beginning. 
+<a name="l427"><span class="ln">427  </span></a>             * 
+<a name="l428"><span class="ln">428  </span></a>             * ```js 
+<a name="l429"><span class="ln">429  </span></a>             * import { Buffer } from 'node:buffer'; 
+<a name="l430"><span class="ln">430  </span></a>             * 
+<a name="l431"><span class="ln">431  </span></a>             * const buf = Buffer.from('buffer'); 
+<a name="l432"><span class="ln">432  </span></a>             * 
+<a name="l433"><span class="ln">433  </span></a>             * console.log(buf.subarray(-6, -1).toString()); 
+<a name="l434"><span class="ln">434  </span></a>             * // Prints: buffe 
+<a name="l435"><span class="ln">435  </span></a>             * // (Equivalent to buf.subarray(0, 5).) 
+<a name="l436"><span class="ln">436  </span></a>             * 
+<a name="l437"><span class="ln">437  </span></a>             * console.log(buf.subarray(-6, -2).toString()); 
+<a name="l438"><span class="ln">438  </span></a>             * // Prints: buff 
+<a name="l439"><span class="ln">439  </span></a>             * // (Equivalent to buf.subarray(0, 4).) 
+<a name="l440"><span class="ln">440  </span></a>             * 
+<a name="l441"><span class="ln">441  </span></a>             * console.log(buf.subarray(-5, -2).toString()); 
+<a name="l442"><span class="ln">442  </span></a>             * // Prints: uff 
+<a name="l443"><span class="ln">443  </span></a>             * // (Equivalent to buf.subarray(1, 4).) 
+<a name="l444"><span class="ln">444  </span></a>             * ``` 
+<a name="l445"><span class="ln">445  </span></a>             * </span><span class="s2">@</span><span class="s0">since </span><span class="s4">v3.0.0 
+<a name="l446"><span class="ln">446  </span></a>             * </span><span class="s2">@</span><span class="s0">param </span><span class="s4">[start=0] Where the new `Buffer` will start. 
+<a name="l447"><span class="ln">447  </span></a>             * </span><span class="s2">@</span><span class="s0">param </span><span class="s4">[end=buf.length] Where the new `Buffer` will end (not inclusive). 
+<a name="l448"><span class="ln">448  </span></a>             </span><span class="s2">*/</span>
+<a name="l449"><span class="ln">449  </span></a>            <span class="s5">subarray</span><span class="s2">(start?: number, end?: number): Buffer;</span>
+<a name="l450"><span class="ln">450  </span></a>        <span class="s2">}</span>
+<a name="l451"><span class="ln">451  </span></a>        <span class="s2">/**</span>
+<a name="l452"><span class="ln">452  </span></a>         <span class="s4">* </span><span class="s2">@</span><span class="s0">deprecated </span><span class="s4">This is intended for internal use, and will be removed once `@types/node` no longer supports 
+<a name="l453"><span class="ln">453  </span></a>         * TypeScript versions earlier than 5.7. 
+<a name="l454"><span class="ln">454  </span></a>         </span><span class="s2">*/</span>
+<a name="l455"><span class="ln">455  </span></a>        <span class="s0">type </span><span class="s2">NonSharedBuffer = Buffer;</span>
+<a name="l456"><span class="ln">456  </span></a>        <span class="s2">/**</span>
+<a name="l457"><span class="ln">457  </span></a>         <span class="s4">* </span><span class="s2">@</span><span class="s0">deprecated </span><span class="s4">This is intended for internal use, and will be removed once `@types/node` no longer supports 
+<a name="l458"><span class="ln">458  </span></a>         * TypeScript versions earlier than 5.7. 
+<a name="l459"><span class="ln">459  </span></a>         </span><span class="s2">*/</span>
+<a name="l460"><span class="ln">460  </span></a>        <span class="s0">type </span><span class="s2">AllowSharedBuffer = Buffer;</span>
+<a name="l461"><span class="ln">461  </span></a>    <span class="s2">}</span>
+<a name="l462"><span class="ln">462  </span></a>    <span class="s2">/** @</span><span class="s0">deprecated </span><span class="s4">Use `Buffer.allocUnsafeSlow()` instead. </span><span class="s2">*/</span>
+<a name="l463"><span class="ln">463  </span></a>    <span class="s0">var </span><span class="s2">SlowBuffer: {</span>
+<a name="l464"><span class="ln">464  </span></a>        <span class="s2">/** @</span><span class="s0">deprecated </span><span class="s4">Use `Buffer.allocUnsafeSlow()` instead. </span><span class="s2">*/</span>
+<a name="l465"><span class="ln">465  </span></a>        <span class="s2">new(size: number): Buffer;</span>
+<a name="l466"><span class="ln">466  </span></a>        <span class="s2">prototype: Buffer;</span>
+<a name="l467"><span class="ln">467  </span></a>    <span class="s2">};</span>
+<a name="l468"><span class="ln">468  </span></a><span class="s2">}</span>
+<a name="l469"><span class="ln">469  </span></a></pre>
+</body>
+</html>

@@ -1,0 +1,474 @@
+<html>
+<head>
+<title>streaming.js</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #6aab73;}
+.s1 { color: #bcbec4;}
+.s2 { color: #7a7e85;}
+.s3 { color: #cf8e6d;}
+.s4 { color: #2aacb8;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+streaming.js</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">&quot;use strict&quot;</span><span class="s1">;</span>
+<a name="l2"><span class="ln">2    </span></a><span class="s2">/** 
+<a name="l3"><span class="ln">3    </span></a> * Copyright 2020 Google LLC 
+<a name="l4"><span class="ln">4    </span></a> * 
+<a name="l5"><span class="ln">5    </span></a> * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;); 
+<a name="l6"><span class="ln">6    </span></a> * you may not use this file except in compliance with the License. 
+<a name="l7"><span class="ln">7    </span></a> * You may obtain a copy of the License at 
+<a name="l8"><span class="ln">8    </span></a> * 
+<a name="l9"><span class="ln">9    </span></a> *      http://www.apache.org/licenses/LICENSE-2.0 
+<a name="l10"><span class="ln">10   </span></a> * 
+<a name="l11"><span class="ln">11   </span></a> * Unless required by applicable law or agreed to in writing, software 
+<a name="l12"><span class="ln">12   </span></a> * distributed under the License is distributed on an &quot;AS IS&quot; BASIS, 
+<a name="l13"><span class="ln">13   </span></a> * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. 
+<a name="l14"><span class="ln">14   </span></a> * See the License for the specific language governing permissions and 
+<a name="l15"><span class="ln">15   </span></a> * limitations under the License. 
+<a name="l16"><span class="ln">16   </span></a> */</span>
+<a name="l17"><span class="ln">17   </span></a><span class="s1">Object.defineProperty(exports, </span><span class="s0">&quot;__esModule&quot;</span><span class="s1">, { value: </span><span class="s3">true </span><span class="s1">});</span>
+<a name="l18"><span class="ln">18   </span></a><span class="s1">exports.StreamProxy = exports.StreamType = </span><span class="s3">void </span><span class="s4">0</span><span class="s1">;</span>
+<a name="l19"><span class="ln">19   </span></a><span class="s1">const gax_1 = require(</span><span class="s0">&quot;../gax&quot;</span><span class="s1">);</span>
+<a name="l20"><span class="ln">20   </span></a><span class="s1">const googleError_1 = require(</span><span class="s0">&quot;../googleError&quot;</span><span class="s1">);</span>
+<a name="l21"><span class="ln">21   </span></a><span class="s1">const status_1 = require(</span><span class="s0">&quot;../status&quot;</span><span class="s1">);</span>
+<a name="l22"><span class="ln">22   </span></a><span class="s1">const stream_1 = require(</span><span class="s0">&quot;stream&quot;</span><span class="s1">);</span>
+<a name="l23"><span class="ln">23   </span></a><span class="s2">// eslint-disable-next-line @typescript-eslint/no-var-requires</span>
+<a name="l24"><span class="ln">24   </span></a><span class="s1">const duplexify = require(</span><span class="s0">'duplexify'</span><span class="s1">);</span>
+<a name="l25"><span class="ln">25   </span></a><span class="s2">// eslint-disable-next-line @typescript-eslint/no-var-requires</span>
+<a name="l26"><span class="ln">26   </span></a><span class="s1">const retryRequest = require(</span><span class="s0">'retry-request'</span><span class="s1">);</span>
+<a name="l27"><span class="ln">27   </span></a><span class="s2">/** 
+<a name="l28"><span class="ln">28   </span></a> * The type of gRPC streaming. 
+<a name="l29"><span class="ln">29   </span></a> * @enum {number} 
+<a name="l30"><span class="ln">30   </span></a> */</span>
+<a name="l31"><span class="ln">31   </span></a><span class="s3">var </span><span class="s1">StreamType;</span>
+<a name="l32"><span class="ln">32   </span></a><span class="s1">(</span><span class="s3">function </span><span class="s1">(StreamType) {</span>
+<a name="l33"><span class="ln">33   </span></a>    <span class="s2">/** Client sends a single request, server streams responses. */</span>
+<a name="l34"><span class="ln">34   </span></a>    <span class="s1">StreamType[StreamType[</span><span class="s0">&quot;SERVER_STREAMING&quot;</span><span class="s1">] = </span><span class="s4">1</span><span class="s1">] = </span><span class="s0">&quot;SERVER_STREAMING&quot;</span><span class="s1">;</span>
+<a name="l35"><span class="ln">35   </span></a>    <span class="s2">/** Client streams requests, server returns a single response. */</span>
+<a name="l36"><span class="ln">36   </span></a>    <span class="s1">StreamType[StreamType[</span><span class="s0">&quot;CLIENT_STREAMING&quot;</span><span class="s1">] = </span><span class="s4">2</span><span class="s1">] = </span><span class="s0">&quot;CLIENT_STREAMING&quot;</span><span class="s1">;</span>
+<a name="l37"><span class="ln">37   </span></a>    <span class="s2">/** Both client and server stream objects. */</span>
+<a name="l38"><span class="ln">38   </span></a>    <span class="s1">StreamType[StreamType[</span><span class="s0">&quot;BIDI_STREAMING&quot;</span><span class="s1">] = </span><span class="s4">3</span><span class="s1">] = </span><span class="s0">&quot;BIDI_STREAMING&quot;</span><span class="s1">;</span>
+<a name="l39"><span class="ln">39   </span></a><span class="s1">})(StreamType || (exports.StreamType = StreamType = {}));</span>
+<a name="l40"><span class="ln">40   </span></a><span class="s2">// In retry-request, you could pass parameters to request using the requestOpts parameter</span>
+<a name="l41"><span class="ln">41   </span></a><span class="s2">// when we called retry-request from gax, we always passed null</span>
+<a name="l42"><span class="ln">42   </span></a><span class="s2">// passing null here removes an unnecessary parameter from this implementation</span>
+<a name="l43"><span class="ln">43   </span></a><span class="s1">const requestOps = </span><span class="s3">null</span><span class="s1">;</span>
+<a name="l44"><span class="ln">44   </span></a><span class="s1">class StreamProxy extends duplexify {</span>
+<a name="l45"><span class="ln">45   </span></a>    <span class="s2">/** 
+<a name="l46"><span class="ln">46   </span></a>     * StreamProxy is a proxy to gRPC-streaming method. 
+<a name="l47"><span class="ln">47   </span></a>     * 
+<a name="l48"><span class="ln">48   </span></a>     * @private 
+<a name="l49"><span class="ln">49   </span></a>     * @constructor 
+<a name="l50"><span class="ln">50   </span></a>     * @param {StreamType} type - the type of gRPC stream. 
+<a name="l51"><span class="ln">51   </span></a>     * @param {ApiCallback} callback - the callback for further API call. 
+<a name="l52"><span class="ln">52   </span></a>     */</span>
+<a name="l53"><span class="ln">53   </span></a>    <span class="s1">constructor(type, callback, rest, gaxServerStreamingRetries) {</span>
+<a name="l54"><span class="ln">54   </span></a>        <span class="s1">super(undefined, undefined, {</span>
+<a name="l55"><span class="ln">55   </span></a>            <span class="s1">objectMode: </span><span class="s3">true</span><span class="s1">,</span>
+<a name="l56"><span class="ln">56   </span></a>            <span class="s1">readable: type !== StreamType.CLIENT_STREAMING,</span>
+<a name="l57"><span class="ln">57   </span></a>            <span class="s1">writable: type !== StreamType.SERVER_STREAMING,</span>
+<a name="l58"><span class="ln">58   </span></a>        <span class="s1">});</span>
+<a name="l59"><span class="ln">59   </span></a>        <span class="s3">this</span><span class="s1">.type = type;</span>
+<a name="l60"><span class="ln">60   </span></a>        <span class="s3">this</span><span class="s1">._callback = callback;</span>
+<a name="l61"><span class="ln">61   </span></a>        <span class="s3">this</span><span class="s1">._isCancelCalled = </span><span class="s3">false</span><span class="s1">;</span>
+<a name="l62"><span class="ln">62   </span></a>        <span class="s3">this</span><span class="s1">._responseHasSent = </span><span class="s3">false</span><span class="s1">;</span>
+<a name="l63"><span class="ln">63   </span></a>        <span class="s3">this</span><span class="s1">.rest = rest;</span>
+<a name="l64"><span class="ln">64   </span></a>        <span class="s3">this</span><span class="s1">.gaxServerStreamingRetries = gaxServerStreamingRetries;</span>
+<a name="l65"><span class="ln">65   </span></a>    <span class="s1">}</span>
+<a name="l66"><span class="ln">66   </span></a>    <span class="s1">shouldRetryRequest(error, retry) {</span>
+<a name="l67"><span class="ln">67   </span></a>        <span class="s1">const e = googleError_1.GoogleError.parseGRPCStatusDetails(error);</span>
+<a name="l68"><span class="ln">68   </span></a>        <span class="s1">let shouldRetry = </span><span class="s3">this</span><span class="s1">.defaultShouldRetry(e, retry);</span>
+<a name="l69"><span class="ln">69   </span></a>        <span class="s3">if </span><span class="s1">(retry.shouldRetryFn) {</span>
+<a name="l70"><span class="ln">70   </span></a>            <span class="s1">shouldRetry = retry.shouldRetryFn(e);</span>
+<a name="l71"><span class="ln">71   </span></a>        <span class="s1">}</span>
+<a name="l72"><span class="ln">72   </span></a>        <span class="s3">return </span><span class="s1">shouldRetry;</span>
+<a name="l73"><span class="ln">73   </span></a>    <span class="s1">}</span>
+<a name="l74"><span class="ln">74   </span></a>    <span class="s1">cancel() {</span>
+<a name="l75"><span class="ln">75   </span></a>        <span class="s3">if </span><span class="s1">(</span><span class="s3">this</span><span class="s1">.stream) {</span>
+<a name="l76"><span class="ln">76   </span></a>            <span class="s3">this</span><span class="s1">.stream.cancel();</span>
+<a name="l77"><span class="ln">77   </span></a>        <span class="s1">}</span>
+<a name="l78"><span class="ln">78   </span></a>        <span class="s3">else </span><span class="s1">{</span>
+<a name="l79"><span class="ln">79   </span></a>            <span class="s3">this</span><span class="s1">._isCancelCalled = </span><span class="s3">true</span><span class="s1">;</span>
+<a name="l80"><span class="ln">80   </span></a>        <span class="s1">}</span>
+<a name="l81"><span class="ln">81   </span></a>    <span class="s1">}</span>
+<a name="l82"><span class="ln">82   </span></a>    <span class="s2">/** 
+<a name="l83"><span class="ln">83   </span></a>     * Helper function to handle total timeout + max retry check for server streaming retries 
+<a name="l84"><span class="ln">84   </span></a>     * @param {number} deadline - the current retry deadline 
+<a name="l85"><span class="ln">85   </span></a>     * @param {number} maxRetries - maximum total number of retries 
+<a name="l86"><span class="ln">86   </span></a>     * @param {number} totalTimeoutMillis - total timeout in milliseconds used in timeout calculation 
+<a name="l87"><span class="ln">87   </span></a>     * @param {GoogleError} originalError - underlying error received by the stream 
+<a name="l88"><span class="ln">88   </span></a>     * @param {originalTimeout} originalTimeout - the original Timeout set in backoff settings 
+<a name="l89"><span class="ln">89   </span></a>     * @param {retries} retries - the number of retries the call has made so far 
+<a name="l90"><span class="ln">90   </span></a>     */</span>
+<a name="l91"><span class="ln">91   </span></a>    <span class="s1">throwIfMaxRetriesOrTotalTimeoutExceeded(deadline, maxRetries, totalTimeoutMillis, originalError, originalTimeout, retries) {</span>
+<a name="l92"><span class="ln">92   </span></a>        <span class="s1">const now = </span><span class="s3">new </span><span class="s1">Date();</span>
+<a name="l93"><span class="ln">93   </span></a>        <span class="s1">const nowTime = now.getTime();</span>
+<a name="l94"><span class="ln">94   </span></a>        <span class="s3">if </span><span class="s1">(originalTimeout &amp;&amp;</span>
+<a name="l95"><span class="ln">95   </span></a>            <span class="s1">(totalTimeoutMillis === </span><span class="s4">0 </span><span class="s1">||</span>
+<a name="l96"><span class="ln">96   </span></a>                <span class="s1">totalTimeoutMillis &lt; </span><span class="s4">0 </span><span class="s1">||</span>
+<a name="l97"><span class="ln">97   </span></a>                <span class="s1">(deadline &amp;&amp; nowTime &gt;= deadline))) {</span>
+<a name="l98"><span class="ln">98   </span></a>            <span class="s1">const error = </span><span class="s3">new </span><span class="s1">googleError_1.GoogleError(`Total timeout of API exceeded ${originalTimeout} milliseconds ${originalError ? `retrying error ${originalError} ` : </span><span class="s0">''</span><span class="s1">} before any response was received.`);</span>
+<a name="l99"><span class="ln">99   </span></a>            <span class="s1">error.code = status_1.Status.DEADLINE_EXCEEDED;</span>
+<a name="l100"><span class="ln">100  </span></a>            <span class="s3">throw </span><span class="s1">error;</span>
+<a name="l101"><span class="ln">101  </span></a>        <span class="s1">}</span>
+<a name="l102"><span class="ln">102  </span></a>        <span class="s3">if </span><span class="s1">(maxRetries === </span><span class="s4">0</span><span class="s1">) {</span>
+<a name="l103"><span class="ln">103  </span></a>            <span class="s1">const error = originalError;</span>
+<a name="l104"><span class="ln">104  </span></a>            <span class="s1">error.note = </span><span class="s0">'Max retries is set to zero.'</span><span class="s1">;</span>
+<a name="l105"><span class="ln">105  </span></a>            <span class="s3">throw </span><span class="s1">error;</span>
+<a name="l106"><span class="ln">106  </span></a>        <span class="s1">}</span>
+<a name="l107"><span class="ln">107  </span></a>        <span class="s3">if </span><span class="s1">(retries &amp;&amp; retries &gt;= maxRetries) {</span>
+<a name="l108"><span class="ln">108  </span></a>            <span class="s1">const error = </span><span class="s3">new </span><span class="s1">googleError_1.GoogleError(</span><span class="s0">'Exceeded maximum number of retries ' </span><span class="s1">+</span>
+<a name="l109"><span class="ln">109  </span></a>                <span class="s1">(originalError ? `retrying error ${originalError} ` : </span><span class="s0">''</span><span class="s1">) +</span>
+<a name="l110"><span class="ln">110  </span></a>                <span class="s0">'before any response was received'</span><span class="s1">);</span>
+<a name="l111"><span class="ln">111  </span></a>            <span class="s1">error.code = status_1.Status.DEADLINE_EXCEEDED;</span>
+<a name="l112"><span class="ln">112  </span></a>            <span class="s3">throw </span><span class="s1">error;</span>
+<a name="l113"><span class="ln">113  </span></a>        <span class="s1">}</span>
+<a name="l114"><span class="ln">114  </span></a>    <span class="s1">}</span>
+<a name="l115"><span class="ln">115  </span></a>    <span class="s2">/** 
+<a name="l116"><span class="ln">116  </span></a>     * Forwards events from an API request stream to the user's stream. 
+<a name="l117"><span class="ln">117  </span></a>     * @param {Stream} stream - The API request stream. 
+<a name="l118"><span class="ln">118  </span></a>     */</span>
+<a name="l119"><span class="ln">119  </span></a>    <span class="s1">eventForwardHelper(stream) {</span>
+<a name="l120"><span class="ln">120  </span></a>        <span class="s1">const eventsToForward = [</span><span class="s0">'metadata'</span><span class="s1">, </span><span class="s0">'response'</span><span class="s1">, </span><span class="s0">'status'</span><span class="s1">];</span>
+<a name="l121"><span class="ln">121  </span></a>        <span class="s1">eventsToForward.forEach(event =&gt; {</span>
+<a name="l122"><span class="ln">122  </span></a>            <span class="s1">stream.on(event, </span><span class="s3">this</span><span class="s1">.emit.bind(</span><span class="s3">this</span><span class="s1">, event));</span>
+<a name="l123"><span class="ln">123  </span></a>        <span class="s1">});</span>
+<a name="l124"><span class="ln">124  </span></a>    <span class="s1">}</span>
+<a name="l125"><span class="ln">125  </span></a>    <span class="s2">/** 
+<a name="l126"><span class="ln">126  </span></a>     * Helper function that emits a response on the stream after either a 'metadata' 
+<a name="l127"><span class="ln">127  </span></a>     * or a 'status' event - this helps streams to behave more like http consumers expect 
+<a name="l128"><span class="ln">128  </span></a>     * @param {Stream} stream - The API request stream. 
+<a name="l129"><span class="ln">129  </span></a>     */</span>
+<a name="l130"><span class="ln">130  </span></a>    <span class="s1">statusMetadataHelper(stream) {</span>
+<a name="l131"><span class="ln">131  </span></a>        <span class="s2">// gRPC is guaranteed emit the 'status' event but not 'metadata', and 'status' is the last event to emit.</span>
+<a name="l132"><span class="ln">132  </span></a>        <span class="s2">// Emit the 'response' event if stream has no 'metadata' event.</span>
+<a name="l133"><span class="ln">133  </span></a>        <span class="s2">// This avoids the stream swallowing the other events, such as 'end'.</span>
+<a name="l134"><span class="ln">134  </span></a>        <span class="s1">stream.on(</span><span class="s0">'status'</span><span class="s1">, () =&gt; {</span>
+<a name="l135"><span class="ln">135  </span></a>            <span class="s3">if </span><span class="s1">(!</span><span class="s3">this</span><span class="s1">._responseHasSent) {</span>
+<a name="l136"><span class="ln">136  </span></a>                <span class="s1">stream.emit(</span><span class="s0">'response'</span><span class="s1">, {</span>
+<a name="l137"><span class="ln">137  </span></a>                    <span class="s1">code: </span><span class="s4">200</span><span class="s1">,</span>
+<a name="l138"><span class="ln">138  </span></a>                    <span class="s1">details: </span><span class="s0">''</span><span class="s1">,</span>
+<a name="l139"><span class="ln">139  </span></a>                    <span class="s1">message: </span><span class="s0">'OK'</span><span class="s1">,</span>
+<a name="l140"><span class="ln">140  </span></a>                <span class="s1">});</span>
+<a name="l141"><span class="ln">141  </span></a>            <span class="s1">}</span>
+<a name="l142"><span class="ln">142  </span></a>        <span class="s1">});</span>
+<a name="l143"><span class="ln">143  </span></a>        <span class="s2">// We also want to supply the status data as 'response' event to support</span>
+<a name="l144"><span class="ln">144  </span></a>        <span class="s2">// the behavior of google-cloud-node expects.</span>
+<a name="l145"><span class="ln">145  </span></a>        <span class="s2">// see:</span>
+<a name="l146"><span class="ln">146  </span></a>        <span class="s2">// https://github.com/GoogleCloudPlatform/google-cloud-node/pull/1775#issuecomment-259141029</span>
+<a name="l147"><span class="ln">147  </span></a>        <span class="s2">// https://github.com/GoogleCloudPlatform/google-cloud-node/blob/116436fa789d8b0f7fc5100b19b424e3ec63e6bf/packages/common/src/grpc-service.js#L355</span>
+<a name="l148"><span class="ln">148  </span></a>        <span class="s1">stream.on(</span><span class="s0">'metadata'</span><span class="s1">, metadata =&gt; {</span>
+<a name="l149"><span class="ln">149  </span></a>            <span class="s2">// Create a response object with succeeds.</span>
+<a name="l150"><span class="ln">150  </span></a>            <span class="s2">// TODO: unify this logic with the decoration of gRPC response when it's</span>
+<a name="l151"><span class="ln">151  </span></a>            <span class="s2">// added. see: https://github.com/googleapis/gax-nodejs/issues/65</span>
+<a name="l152"><span class="ln">152  </span></a>            <span class="s1">stream.emit(</span><span class="s0">'response'</span><span class="s1">, {</span>
+<a name="l153"><span class="ln">153  </span></a>                <span class="s1">code: </span><span class="s4">200</span><span class="s1">,</span>
+<a name="l154"><span class="ln">154  </span></a>                <span class="s1">details: </span><span class="s0">''</span><span class="s1">,</span>
+<a name="l155"><span class="ln">155  </span></a>                <span class="s1">message: </span><span class="s0">'OK'</span><span class="s1">,</span>
+<a name="l156"><span class="ln">156  </span></a>                <span class="s1">metadata,</span>
+<a name="l157"><span class="ln">157  </span></a>            <span class="s1">});</span>
+<a name="l158"><span class="ln">158  </span></a>            <span class="s3">this</span><span class="s1">._responseHasSent = </span><span class="s3">true</span><span class="s1">;</span>
+<a name="l159"><span class="ln">159  </span></a>        <span class="s1">});</span>
+<a name="l160"><span class="ln">160  </span></a>    <span class="s1">}</span>
+<a name="l161"><span class="ln">161  </span></a>    <span class="s2">/** 
+<a name="l162"><span class="ln">162  </span></a>     * Forward events from an API request stream to the user's stream. 
+<a name="l163"><span class="ln">163  </span></a>     * @param {Stream} stream - The API request stream. 
+<a name="l164"><span class="ln">164  </span></a>     * @param {RetryOptions} retry - Configures the exceptions upon which the 
+<a name="l165"><span class="ln">165  </span></a>     *   function should retry, and the parameters to the exponential backoff retry 
+<a name="l166"><span class="ln">166  </span></a>     *   algorithm. 
+<a name="l167"><span class="ln">167  </span></a>     */</span>
+<a name="l168"><span class="ln">168  </span></a>    <span class="s1">forwardEvents(stream) {</span>
+<a name="l169"><span class="ln">169  </span></a>        <span class="s3">this</span><span class="s1">.eventForwardHelper(stream);</span>
+<a name="l170"><span class="ln">170  </span></a>        <span class="s3">this</span><span class="s1">.statusMetadataHelper(stream);</span>
+<a name="l171"><span class="ln">171  </span></a>        <span class="s1">stream.on(</span><span class="s0">'error'</span><span class="s1">, error =&gt; {</span>
+<a name="l172"><span class="ln">172  </span></a>            <span class="s1">googleError_1.GoogleError.parseGRPCStatusDetails(error);</span>
+<a name="l173"><span class="ln">173  </span></a>        <span class="s1">});</span>
+<a name="l174"><span class="ln">174  </span></a>    <span class="s1">}</span>
+<a name="l175"><span class="ln">175  </span></a>    <span class="s2">/** 
+<a name="l176"><span class="ln">176  </span></a>     * Default mechanism for determining whether a streaming call should retry 
+<a name="l177"><span class="ln">177  </span></a>     * If a user passes in a &quot;shouldRetryFn&quot;, this will not be used 
+<a name="l178"><span class="ln">178  </span></a>     * @param {GoogleError} errpr - The error we need to determine is retryable or not 
+<a name="l179"><span class="ln">179  </span></a>     * @param {RetryOptions} retry - Configures the exceptions upon which the 
+<a name="l180"><span class="ln">180  </span></a>     *   function should retry, and the parameters to the exponential backoff retry 
+<a name="l181"><span class="ln">181  </span></a>     *   algorithm. 
+<a name="l182"><span class="ln">182  </span></a>     */</span>
+<a name="l183"><span class="ln">183  </span></a>    <span class="s1">defaultShouldRetry(error, retry) {</span>
+<a name="l184"><span class="ln">184  </span></a>        <span class="s3">if </span><span class="s1">((retry.retryCodes.length &gt; </span><span class="s4">0 </span><span class="s1">&amp;&amp;</span>
+<a name="l185"><span class="ln">185  </span></a>            <span class="s1">retry.retryCodes.indexOf(error.code) &lt; </span><span class="s4">0</span><span class="s1">) ||</span>
+<a name="l186"><span class="ln">186  </span></a>            <span class="s1">retry.retryCodes.length === </span><span class="s4">0</span><span class="s1">) {</span>
+<a name="l187"><span class="ln">187  </span></a>            <span class="s3">return false</span><span class="s1">;</span>
+<a name="l188"><span class="ln">188  </span></a>        <span class="s1">}</span>
+<a name="l189"><span class="ln">189  </span></a>        <span class="s3">return true</span><span class="s1">;</span>
+<a name="l190"><span class="ln">190  </span></a>    <span class="s1">}</span>
+<a name="l191"><span class="ln">191  </span></a>    <span class="s2">/** 
+<a name="l192"><span class="ln">192  </span></a>     * Specifies the target stream. 
+<a name="l193"><span class="ln">193  </span></a>     * @param {ApiCall} apiCall - the API function to be called. 
+<a name="l194"><span class="ln">194  </span></a>     * @param {Object} argument - the argument to be passed to the apiCall. 
+<a name="l195"><span class="ln">195  </span></a>     * @param {RetryOptions} retry - Configures the exceptions upon which the 
+<a name="l196"><span class="ln">196  </span></a>     *   function should retry, and the parameters to the exponential backoff retry 
+<a name="l197"><span class="ln">197  </span></a>     *   algorithm. 
+<a name="l198"><span class="ln">198  </span></a>     */</span>
+<a name="l199"><span class="ln">199  </span></a>    <span class="s1">setStream(apiCall, argument, retryRequestOptions = {}, retry) {</span>
+<a name="l200"><span class="ln">200  </span></a>        <span class="s3">this</span><span class="s1">.apiCall = apiCall;</span>
+<a name="l201"><span class="ln">201  </span></a>        <span class="s3">this</span><span class="s1">.argument = argument;</span>
+<a name="l202"><span class="ln">202  </span></a>        <span class="s3">if </span><span class="s1">(</span><span class="s3">this</span><span class="s1">.type === StreamType.SERVER_STREAMING) {</span>
+<a name="l203"><span class="ln">203  </span></a>            <span class="s3">if </span><span class="s1">(</span><span class="s3">this</span><span class="s1">.rest) {</span>
+<a name="l204"><span class="ln">204  </span></a>                <span class="s1">const stream = apiCall(argument, </span><span class="s3">this</span><span class="s1">._callback);</span>
+<a name="l205"><span class="ln">205  </span></a>                <span class="s3">this</span><span class="s1">.stream = stream;</span>
+<a name="l206"><span class="ln">206  </span></a>                <span class="s3">this</span><span class="s1">.setReadable(stream);</span>
+<a name="l207"><span class="ln">207  </span></a>            <span class="s1">}</span>
+<a name="l208"><span class="ln">208  </span></a>            <span class="s3">else if </span><span class="s1">(</span><span class="s3">this</span><span class="s1">.gaxServerStreamingRetries) {</span>
+<a name="l209"><span class="ln">209  </span></a>                <span class="s1">const request = () =&gt; {</span>
+<a name="l210"><span class="ln">210  </span></a>                    <span class="s3">if </span><span class="s1">(</span><span class="s3">this</span><span class="s1">._isCancelCalled) {</span>
+<a name="l211"><span class="ln">211  </span></a>                        <span class="s3">if </span><span class="s1">(</span><span class="s3">this</span><span class="s1">.stream) {</span>
+<a name="l212"><span class="ln">212  </span></a>                            <span class="s3">this</span><span class="s1">.stream.cancel();</span>
+<a name="l213"><span class="ln">213  </span></a>                        <span class="s1">}</span>
+<a name="l214"><span class="ln">214  </span></a>                        <span class="s3">return</span><span class="s1">;</span>
+<a name="l215"><span class="ln">215  </span></a>                    <span class="s1">}</span>
+<a name="l216"><span class="ln">216  </span></a>                    <span class="s1">const stream = apiCall(argument, </span><span class="s3">this</span><span class="s1">._callback);</span>
+<a name="l217"><span class="ln">217  </span></a>                    <span class="s3">return </span><span class="s1">stream;</span>
+<a name="l218"><span class="ln">218  </span></a>                <span class="s1">};</span>
+<a name="l219"><span class="ln">219  </span></a>                <span class="s1">const retryStream = </span><span class="s3">this</span><span class="s1">.newStreamingRetryRequest({ request, retry });</span>
+<a name="l220"><span class="ln">220  </span></a>                <span class="s3">this</span><span class="s1">.stream = retryStream;</span>
+<a name="l221"><span class="ln">221  </span></a>                <span class="s3">this</span><span class="s1">.eventForwardHelper(retryStream);</span>
+<a name="l222"><span class="ln">222  </span></a>                <span class="s3">this</span><span class="s1">.setReadable(retryStream);</span>
+<a name="l223"><span class="ln">223  </span></a>            <span class="s1">}</span>
+<a name="l224"><span class="ln">224  </span></a>            <span class="s3">else </span><span class="s1">{</span>
+<a name="l225"><span class="ln">225  </span></a>                <span class="s1">const retryStream = retryRequest(</span><span class="s3">null</span><span class="s1">, {</span>
+<a name="l226"><span class="ln">226  </span></a>                    <span class="s1">objectMode: </span><span class="s3">true</span><span class="s1">,</span>
+<a name="l227"><span class="ln">227  </span></a>                    <span class="s1">request: () =&gt; {</span>
+<a name="l228"><span class="ln">228  </span></a>                        <span class="s3">if </span><span class="s1">(</span><span class="s3">this</span><span class="s1">._isCancelCalled) {</span>
+<a name="l229"><span class="ln">229  </span></a>                            <span class="s3">if </span><span class="s1">(</span><span class="s3">this</span><span class="s1">.stream) {</span>
+<a name="l230"><span class="ln">230  </span></a>                                <span class="s3">this</span><span class="s1">.stream.cancel();</span>
+<a name="l231"><span class="ln">231  </span></a>                            <span class="s1">}</span>
+<a name="l232"><span class="ln">232  </span></a>                            <span class="s3">return</span><span class="s1">;</span>
+<a name="l233"><span class="ln">233  </span></a>                        <span class="s1">}</span>
+<a name="l234"><span class="ln">234  </span></a>                        <span class="s1">const stream = apiCall(argument, </span><span class="s3">this</span><span class="s1">._callback);</span>
+<a name="l235"><span class="ln">235  </span></a>                        <span class="s3">this</span><span class="s1">.stream = stream;</span>
+<a name="l236"><span class="ln">236  </span></a>                        <span class="s3">this</span><span class="s1">.forwardEvents(stream);</span>
+<a name="l237"><span class="ln">237  </span></a>                        <span class="s3">return </span><span class="s1">stream;</span>
+<a name="l238"><span class="ln">238  </span></a>                    <span class="s1">},</span>
+<a name="l239"><span class="ln">239  </span></a>                    <span class="s1">retries: retryRequestOptions.retries,</span>
+<a name="l240"><span class="ln">240  </span></a>                    <span class="s1">currentRetryAttempt: retryRequestOptions.currentRetryAttempt,</span>
+<a name="l241"><span class="ln">241  </span></a>                    <span class="s1">noResponseRetries: retryRequestOptions.noResponseRetries,</span>
+<a name="l242"><span class="ln">242  </span></a>                    <span class="s1">shouldRetryFn: retryRequestOptions.shouldRetryFn,</span>
+<a name="l243"><span class="ln">243  </span></a>                <span class="s1">});</span>
+<a name="l244"><span class="ln">244  </span></a>                <span class="s3">this</span><span class="s1">.setReadable(retryStream);</span>
+<a name="l245"><span class="ln">245  </span></a>            <span class="s1">}</span>
+<a name="l246"><span class="ln">246  </span></a>            <span class="s3">return</span><span class="s1">;</span>
+<a name="l247"><span class="ln">247  </span></a>        <span class="s1">}</span>
+<a name="l248"><span class="ln">248  </span></a>        <span class="s1">const stream = apiCall(argument, </span><span class="s3">this</span><span class="s1">._callback);</span>
+<a name="l249"><span class="ln">249  </span></a>        <span class="s3">this</span><span class="s1">.stream = stream;</span>
+<a name="l250"><span class="ln">250  </span></a>        <span class="s3">this</span><span class="s1">.forwardEvents(stream);</span>
+<a name="l251"><span class="ln">251  </span></a>        <span class="s3">if </span><span class="s1">(</span><span class="s3">this</span><span class="s1">.type === StreamType.CLIENT_STREAMING) {</span>
+<a name="l252"><span class="ln">252  </span></a>            <span class="s3">this</span><span class="s1">.setWritable(stream);</span>
+<a name="l253"><span class="ln">253  </span></a>        <span class="s1">}</span>
+<a name="l254"><span class="ln">254  </span></a>        <span class="s3">if </span><span class="s1">(</span><span class="s3">this</span><span class="s1">.type === StreamType.BIDI_STREAMING) {</span>
+<a name="l255"><span class="ln">255  </span></a>            <span class="s3">this</span><span class="s1">.setReadable(stream);</span>
+<a name="l256"><span class="ln">256  </span></a>            <span class="s3">this</span><span class="s1">.setWritable(stream);</span>
+<a name="l257"><span class="ln">257  </span></a>        <span class="s1">}</span>
+<a name="l258"><span class="ln">258  </span></a>        <span class="s3">if </span><span class="s1">(</span><span class="s3">this</span><span class="s1">._isCancelCalled &amp;&amp; </span><span class="s3">this</span><span class="s1">.stream) {</span>
+<a name="l259"><span class="ln">259  </span></a>            <span class="s3">this</span><span class="s1">.stream.cancel();</span>
+<a name="l260"><span class="ln">260  </span></a>        <span class="s1">}</span>
+<a name="l261"><span class="ln">261  </span></a>    <span class="s1">}</span>
+<a name="l262"><span class="ln">262  </span></a>    <span class="s2">/** 
+<a name="l263"><span class="ln">263  </span></a>     * Creates a new retry request stream - 
+<a name="l264"><span class="ln">264  </span></a>     *inner arrow function &quot;newMakeRequest&quot; handles retrying and resumption 
+<a name="l265"><span class="ln">265  </span></a>     * @param {streamingRetryRequestOptions} opts 
+<a name="l266"><span class="ln">266  </span></a>     *   {request} - the request to be made if the stream errors 
+<a name="l267"><span class="ln">267  </span></a>     *   {retry} - the retry options associated with the call 
+<a name="l268"><span class="ln">268  </span></a>     * @returns {CancellableStream} - the stream that handles retry logic 
+<a name="l269"><span class="ln">269  </span></a>     */</span>
+<a name="l270"><span class="ln">270  </span></a>    <span class="s1">newStreamingRetryRequest(opts) {</span>
+<a name="l271"><span class="ln">271  </span></a>        <span class="s3">var </span><span class="s1">_a, _b, _c, _d;</span>
+<a name="l272"><span class="ln">272  </span></a>        <span class="s2">// at this point, it would be unexpected if retry were undefined</span>
+<a name="l273"><span class="ln">273  </span></a>        <span class="s2">// but if it is, provide a logical default so we don't run into trouble</span>
+<a name="l274"><span class="ln">274  </span></a>        <span class="s1">const retry = (_a = opts.retry) !== </span><span class="s3">null </span><span class="s1">&amp;&amp; _a !== </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">? _a : {</span>
+<a name="l275"><span class="ln">275  </span></a>            <span class="s1">retryCodes: [],</span>
+<a name="l276"><span class="ln">276  </span></a>            <span class="s1">backoffSettings: (</span><span class="s4">0</span><span class="s1">, gax_1.createDefaultBackoffSettings)(),</span>
+<a name="l277"><span class="ln">277  </span></a>        <span class="s1">};</span>
+<a name="l278"><span class="ln">278  </span></a>        <span class="s1">let retries = </span><span class="s4">0</span><span class="s1">;</span>
+<a name="l279"><span class="ln">279  </span></a>        <span class="s1">const retryStream = </span><span class="s3">new </span><span class="s1">stream_1.PassThrough({</span>
+<a name="l280"><span class="ln">280  </span></a>            <span class="s1">objectMode: </span><span class="s3">true</span><span class="s1">,</span>
+<a name="l281"><span class="ln">281  </span></a>        <span class="s1">});</span>
+<a name="l282"><span class="ln">282  </span></a>        <span class="s1">const totalTimeout = (_b = retry.backoffSettings.totalTimeoutMillis) !== </span><span class="s3">null </span><span class="s1">&amp;&amp; _b !== </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">? _b : undefined;</span>
+<a name="l283"><span class="ln">283  </span></a>        <span class="s1">const maxRetries = (_c = retry.backoffSettings.maxRetries) !== </span><span class="s3">null </span><span class="s1">&amp;&amp; _c !== </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">? _c : undefined;</span>
+<a name="l284"><span class="ln">284  </span></a>        <span class="s1">let timeout = (_d = retry.backoffSettings.initialRpcTimeoutMillis) !== </span><span class="s3">null </span><span class="s1">&amp;&amp; _d !== </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">? _d : undefined;</span>
+<a name="l285"><span class="ln">285  </span></a>        <span class="s1">let now = </span><span class="s3">new </span><span class="s1">Date();</span>
+<a name="l286"><span class="ln">286  </span></a>        <span class="s1">let deadline = </span><span class="s4">0</span><span class="s1">;</span>
+<a name="l287"><span class="ln">287  </span></a>        <span class="s3">if </span><span class="s1">(totalTimeout) {</span>
+<a name="l288"><span class="ln">288  </span></a>            <span class="s1">deadline = now.getTime() + totalTimeout;</span>
+<a name="l289"><span class="ln">289  </span></a>        <span class="s1">}</span>
+<a name="l290"><span class="ln">290  </span></a>        <span class="s1">const transientErrorHelper = (error, requestStream) =&gt; {</span>
+<a name="l291"><span class="ln">291  </span></a>            <span class="s1">const e = googleError_1.GoogleError.parseGRPCStatusDetails(error);</span>
+<a name="l292"><span class="ln">292  </span></a>            <span class="s1">e.note =</span>
+<a name="l293"><span class="ln">293  </span></a>                <span class="s0">'Exception occurred in retry method that was ' </span><span class="s1">+</span>
+<a name="l294"><span class="ln">294  </span></a>                    <span class="s0">'not classified as transient'</span><span class="s1">;</span>
+<a name="l295"><span class="ln">295  </span></a>            <span class="s2">// clean up the request stream and retryStreams, silently destroy it on the request stream</span>
+<a name="l296"><span class="ln">296  </span></a>            <span class="s2">// but do raise it on destructin of the retryStream so the consumer can see it</span>
+<a name="l297"><span class="ln">297  </span></a>            <span class="s1">requestStream.destroy();</span>
+<a name="l298"><span class="ln">298  </span></a>            <span class="s1">retryStream.destroy(e);</span>
+<a name="l299"><span class="ln">299  </span></a>            <span class="s3">return </span><span class="s1">retryStream;</span>
+<a name="l300"><span class="ln">300  </span></a>        <span class="s1">};</span>
+<a name="l301"><span class="ln">301  </span></a>        <span class="s1">const newMakeRequest = (newopts) =&gt; {</span>
+<a name="l302"><span class="ln">302  </span></a>            <span class="s1">let dataEnd = </span><span class="s3">false</span><span class="s1">;</span>
+<a name="l303"><span class="ln">303  </span></a>            <span class="s1">let statusReceived = </span><span class="s3">false</span><span class="s1">;</span>
+<a name="l304"><span class="ln">304  </span></a>            <span class="s1">let enteredError = </span><span class="s3">false</span><span class="s1">;</span>
+<a name="l305"><span class="ln">305  </span></a>            <span class="s2">// make the request</span>
+<a name="l306"><span class="ln">306  </span></a>            <span class="s1">const requestStream = newopts.request(requestOps);</span>
+<a name="l307"><span class="ln">307  </span></a>            <span class="s1">retryStream.cancel = requestStream.cancel; </span><span class="s2">// make sure the retryStream is also cancellable by the user</span>
+<a name="l308"><span class="ln">308  </span></a>            <span class="s1">const eventsToForward = [</span><span class="s0">'metadata'</span><span class="s1">, </span><span class="s0">'response'</span><span class="s1">, </span><span class="s0">'status'</span><span class="s1">];</span>
+<a name="l309"><span class="ln">309  </span></a>            <span class="s1">eventsToForward.forEach(event =&gt; {</span>
+<a name="l310"><span class="ln">310  </span></a>                <span class="s1">requestStream.on(event, retryStream.emit.bind(retryStream, event));</span>
+<a name="l311"><span class="ln">311  </span></a>            <span class="s1">});</span>
+<a name="l312"><span class="ln">312  </span></a>            <span class="s3">this</span><span class="s1">.statusMetadataHelper(requestStream);</span>
+<a name="l313"><span class="ln">313  </span></a>            <span class="s2">// TODO - b/353262542 address buffer stuff</span>
+<a name="l314"><span class="ln">314  </span></a>            <span class="s1">requestStream.on(</span><span class="s0">'data'</span><span class="s1">, (data) =&gt; {</span>
+<a name="l315"><span class="ln">315  </span></a>                <span class="s1">retries = </span><span class="s4">0</span><span class="s1">;</span>
+<a name="l316"><span class="ln">316  </span></a>                <span class="s3">this</span><span class="s1">.emit.bind(</span><span class="s3">this</span><span class="s1">, </span><span class="s0">'data'</span><span class="s1">)(data);</span>
+<a name="l317"><span class="ln">317  </span></a>            <span class="s1">});</span>
+<a name="l318"><span class="ln">318  </span></a>            <span class="s2">/* in retry-request, which previously handled retries, 
+<a name="l319"><span class="ln">319  </span></a>             * &quot;end&quot; could be emitted on a request stream before other gRPC events. 
+<a name="l320"><span class="ln">320  </span></a>             * To ensure it doesn't reach the consumer stream prematurely, retry-request piped 
+<a name="l321"><span class="ln">321  </span></a>             * two streams together (delayStream and retryStream) 
+<a name="l322"><span class="ln">322  </span></a>             * to ensure that &quot;end&quot; only emitted after a &quot;response&quot; event 
+<a name="l323"><span class="ln">323  </span></a>             * 
+<a name="l324"><span class="ln">324  </span></a>             * We are consciously NOT using pipeline or .pipe as part of similar logic here 
+<a name="l325"><span class="ln">325  </span></a>             * because we want more control over what happens during event handoff and we want to 
+<a name="l326"><span class="ln">326  </span></a>             * avoid the undesired behavior that can happen with error events 
+<a name="l327"><span class="ln">327  </span></a>             * if consumers in client libraries are also using pipes 
+<a name="l328"><span class="ln">328  </span></a>             * 
+<a name="l329"><span class="ln">329  </span></a>             * Since &quot;status&quot; is guaranteed to be the last event emitted by gRPC. 
+<a name="l330"><span class="ln">330  </span></a>             * If we have seen an &quot;end&quot; event, the dataEnd boolean will be true and we can safely 
+<a name="l331"><span class="ln">331  </span></a>             * end the stream. 
+<a name="l332"><span class="ln">332  </span></a>             * 
+<a name="l333"><span class="ln">333  </span></a>             * The &quot;statusReceived&quot; boolean covers the opposite case - that we receive the &quot;status&quot; event before 
+<a name="l334"><span class="ln">334  </span></a>             * a successful stream end event - this signals the .on('end') event handler that it's okay to end the stream 
+<a name="l335"><span class="ln">335  </span></a>             * 
+<a name="l336"><span class="ln">336  </span></a>             * 
+<a name="l337"><span class="ln">337  </span></a>             */</span>
+<a name="l338"><span class="ln">338  </span></a>            <span class="s1">requestStream.on(</span><span class="s0">'status'</span><span class="s1">, () =&gt; {</span>
+<a name="l339"><span class="ln">339  </span></a>                <span class="s1">statusReceived = </span><span class="s3">true</span><span class="s1">;</span>
+<a name="l340"><span class="ln">340  </span></a>                <span class="s3">if </span><span class="s1">(dataEnd) {</span>
+<a name="l341"><span class="ln">341  </span></a>                    <span class="s1">retryStream.end();</span>
+<a name="l342"><span class="ln">342  </span></a>                <span class="s1">}</span>
+<a name="l343"><span class="ln">343  </span></a>                <span class="s3">return </span><span class="s1">retryStream;</span>
+<a name="l344"><span class="ln">344  </span></a>            <span class="s1">});</span>
+<a name="l345"><span class="ln">345  </span></a>            <span class="s1">requestStream.on(</span><span class="s0">'end'</span><span class="s1">, () =&gt; {</span>
+<a name="l346"><span class="ln">346  </span></a>                <span class="s3">if </span><span class="s1">(!enteredError) {</span>
+<a name="l347"><span class="ln">347  </span></a>                    <span class="s1">dataEnd = </span><span class="s3">true</span><span class="s1">;</span>
+<a name="l348"><span class="ln">348  </span></a>                    <span class="s2">// in this case, we've already received &quot;status&quot;</span>
+<a name="l349"><span class="ln">349  </span></a>                    <span class="s2">// which is the last event from gRPC, so it's cool to end the stream</span>
+<a name="l350"><span class="ln">350  </span></a>                    <span class="s3">if </span><span class="s1">(statusReceived) {</span>
+<a name="l351"><span class="ln">351  </span></a>                        <span class="s1">retryStream.end();</span>
+<a name="l352"><span class="ln">352  </span></a>                    <span class="s1">}</span>
+<a name="l353"><span class="ln">353  </span></a>                <span class="s1">}</span>
+<a name="l354"><span class="ln">354  </span></a>                <span class="s3">return </span><span class="s1">retryStream;</span>
+<a name="l355"><span class="ln">355  </span></a>                <span class="s2">// there is no else case because if enteredError</span>
+<a name="l356"><span class="ln">356  </span></a>                <span class="s2">// is true, we will handle stream destruction as part of</span>
+<a name="l357"><span class="ln">357  </span></a>                <span class="s2">// either retrying (where we don't want to end the stream)</span>
+<a name="l358"><span class="ln">358  </span></a>                <span class="s2">// or as part of error handling, which will take care of stream destruction</span>
+<a name="l359"><span class="ln">359  </span></a>            <span class="s1">});</span>
+<a name="l360"><span class="ln">360  </span></a>            <span class="s1">requestStream.on(</span><span class="s0">'error'</span><span class="s1">, (error) =&gt; {</span>
+<a name="l361"><span class="ln">361  </span></a>                <span class="s1">enteredError = </span><span class="s3">true</span><span class="s1">;</span>
+<a name="l362"><span class="ln">362  </span></a>                <span class="s2">// type check for undefined instead of for truthiness in case maxRetries or timeout is equal to zero</span>
+<a name="l363"><span class="ln">363  </span></a>                <span class="s3">if </span><span class="s1">(</span><span class="s3">typeof </span><span class="s1">maxRetries !== undefined ||</span>
+<a name="l364"><span class="ln">364  </span></a>                    <span class="s3">typeof </span><span class="s1">totalTimeout !== undefined) {</span>
+<a name="l365"><span class="ln">365  </span></a>                    <span class="s3">if </span><span class="s1">(</span><span class="s3">this</span><span class="s1">.shouldRetryRequest(error, retry)) {</span>
+<a name="l366"><span class="ln">366  </span></a>                        <span class="s3">if </span><span class="s1">(maxRetries &amp;&amp; totalTimeout) {</span>
+<a name="l367"><span class="ln">367  </span></a>                            <span class="s1">const newError = </span><span class="s3">new </span><span class="s1">googleError_1.GoogleError(</span><span class="s0">'Cannot set both totalTimeoutMillis and maxRetries ' </span><span class="s1">+</span>
+<a name="l368"><span class="ln">368  </span></a>                                <span class="s0">'in backoffSettings.'</span><span class="s1">);</span>
+<a name="l369"><span class="ln">369  </span></a>                            <span class="s1">newError.code = status_1.Status.INVALID_ARGUMENT;</span>
+<a name="l370"><span class="ln">370  </span></a>                            <span class="s2">// clean up the request stream and retryStreams, silently destroy it on the request stream</span>
+<a name="l371"><span class="ln">371  </span></a>                            <span class="s2">// but do raise it on destructin of the retryStream so the consumer can see it</span>
+<a name="l372"><span class="ln">372  </span></a>                            <span class="s1">requestStream.destroy();</span>
+<a name="l373"><span class="ln">373  </span></a>                            <span class="s1">retryStream.destroy(newError);</span>
+<a name="l374"><span class="ln">374  </span></a>                            <span class="s3">return </span><span class="s1">retryStream;</span>
+<a name="l375"><span class="ln">375  </span></a>                        <span class="s1">}</span>
+<a name="l376"><span class="ln">376  </span></a>                        <span class="s3">else </span><span class="s1">{</span>
+<a name="l377"><span class="ln">377  </span></a>                            <span class="s2">// check for exceeding timeout or max retries</span>
+<a name="l378"><span class="ln">378  </span></a>                            <span class="s3">try </span><span class="s1">{</span>
+<a name="l379"><span class="ln">379  </span></a>                                <span class="s3">this</span><span class="s1">.throwIfMaxRetriesOrTotalTimeoutExceeded(deadline, maxRetries, timeout, error, totalTimeout, retries);</span>
+<a name="l380"><span class="ln">380  </span></a>                            <span class="s1">}</span>
+<a name="l381"><span class="ln">381  </span></a>                            <span class="s3">catch </span><span class="s1">(error) {</span>
+<a name="l382"><span class="ln">382  </span></a>                                <span class="s1">const e = googleError_1.GoogleError.parseGRPCStatusDetails(error);</span>
+<a name="l383"><span class="ln">383  </span></a>                                <span class="s2">// clean up the request stream and retryStreams, silently destroy it on the request stream</span>
+<a name="l384"><span class="ln">384  </span></a>                                <span class="s2">// but do raise it on destruction of the retryStream so the consumer can see it</span>
+<a name="l385"><span class="ln">385  </span></a>                                <span class="s1">requestStream.destroy();</span>
+<a name="l386"><span class="ln">386  </span></a>                                <span class="s1">retryStream.destroy(e);</span>
+<a name="l387"><span class="ln">387  </span></a>                                <span class="s3">return </span><span class="s1">retryStream;</span>
+<a name="l388"><span class="ln">388  </span></a>                            <span class="s1">}</span>
+<a name="l389"><span class="ln">389  </span></a>                            <span class="s1">const delayMult = retry.backoffSettings.retryDelayMultiplier;</span>
+<a name="l390"><span class="ln">390  </span></a>                            <span class="s1">const maxDelay = retry.backoffSettings.maxRetryDelayMillis;</span>
+<a name="l391"><span class="ln">391  </span></a>                            <span class="s1">const timeoutMult = retry.backoffSettings.rpcTimeoutMultiplier;</span>
+<a name="l392"><span class="ln">392  </span></a>                            <span class="s1">const maxTimeout = retry.backoffSettings.maxRpcTimeoutMillis;</span>
+<a name="l393"><span class="ln">393  </span></a>                            <span class="s1">let delay = retry.backoffSettings.initialRetryDelayMillis;</span>
+<a name="l394"><span class="ln">394  </span></a>                            <span class="s2">// calculate new deadlines</span>
+<a name="l395"><span class="ln">395  </span></a>                            <span class="s1">const toSleep = Math.random() * delay;</span>
+<a name="l396"><span class="ln">396  </span></a>                            <span class="s1">const calculateTimeoutAndResumptionFunction = () =&gt; {</span>
+<a name="l397"><span class="ln">397  </span></a>                                <span class="s1">setTimeout(() =&gt; {</span>
+<a name="l398"><span class="ln">398  </span></a>                                    <span class="s2">// only do timeout calculations if not using maxRetries</span>
+<a name="l399"><span class="ln">399  </span></a>                                    <span class="s3">if </span><span class="s1">(timeout) {</span>
+<a name="l400"><span class="ln">400  </span></a>                                        <span class="s1">now = </span><span class="s3">new </span><span class="s1">Date();</span>
+<a name="l401"><span class="ln">401  </span></a>                                        <span class="s1">delay = Math.min(delay * delayMult, maxDelay);</span>
+<a name="l402"><span class="ln">402  </span></a>                                        <span class="s1">const timeoutCal = timeout &amp;&amp; timeoutMult ? timeout * timeoutMult : </span><span class="s4">0</span><span class="s1">;</span>
+<a name="l403"><span class="ln">403  </span></a>                                        <span class="s1">const rpcTimeout = maxTimeout ? maxTimeout : </span><span class="s4">0</span><span class="s1">;</span>
+<a name="l404"><span class="ln">404  </span></a>                                        <span class="s1">const newDeadline = deadline ? deadline - now.getTime() : </span><span class="s4">0</span><span class="s1">;</span>
+<a name="l405"><span class="ln">405  </span></a>                                        <span class="s1">timeout = Math.min(timeoutCal, rpcTimeout, newDeadline);</span>
+<a name="l406"><span class="ln">406  </span></a>                                    <span class="s1">}</span>
+<a name="l407"><span class="ln">407  </span></a>                                    <span class="s1">retries++;</span>
+<a name="l408"><span class="ln">408  </span></a>                                    <span class="s1">let retryArgument = </span><span class="s3">this</span><span class="s1">.argument;</span>
+<a name="l409"><span class="ln">409  </span></a>                                    <span class="s2">// if resumption logic is passed, use it to determined the</span>
+<a name="l410"><span class="ln">410  </span></a>                                    <span class="s2">// new argument for the new request made to the server</span>
+<a name="l411"><span class="ln">411  </span></a>                                    <span class="s2">// otherwise, the original argument will be passed</span>
+<a name="l412"><span class="ln">412  </span></a>                                    <span class="s3">if </span><span class="s1">(retry.getResumptionRequestFn !== undefined) {</span>
+<a name="l413"><span class="ln">413  </span></a>                                        <span class="s1">retryArgument = retry.getResumptionRequestFn(retryArgument);</span>
+<a name="l414"><span class="ln">414  </span></a>                                    <span class="s1">}</span>
+<a name="l415"><span class="ln">415  </span></a>                                    <span class="s1">const newRequest = () =&gt; {</span>
+<a name="l416"><span class="ln">416  </span></a>                                        <span class="s3">if </span><span class="s1">(</span><span class="s3">this</span><span class="s1">._isCancelCalled) {</span>
+<a name="l417"><span class="ln">417  </span></a>                                            <span class="s3">if </span><span class="s1">(</span><span class="s3">this</span><span class="s1">.stream) {</span>
+<a name="l418"><span class="ln">418  </span></a>                                                <span class="s3">this</span><span class="s1">.stream.cancel();</span>
+<a name="l419"><span class="ln">419  </span></a>                                            <span class="s1">}</span>
+<a name="l420"><span class="ln">420  </span></a>                                            <span class="s3">return</span><span class="s1">;</span>
+<a name="l421"><span class="ln">421  </span></a>                                        <span class="s1">}</span>
+<a name="l422"><span class="ln">422  </span></a>                                        <span class="s1">const newStream = </span><span class="s3">this</span><span class="s1">.apiCall(retryArgument, </span><span class="s3">this</span><span class="s1">._callback);</span>
+<a name="l423"><span class="ln">423  </span></a>                                        <span class="s3">return </span><span class="s1">newStream;</span>
+<a name="l424"><span class="ln">424  </span></a>                                    <span class="s1">};</span>
+<a name="l425"><span class="ln">425  </span></a>                                    <span class="s1">opts.request = newRequest;</span>
+<a name="l426"><span class="ln">426  </span></a>                                    <span class="s2">// make a request with the updated parameters</span>
+<a name="l427"><span class="ln">427  </span></a>                                    <span class="s2">// based on the resumption strategy</span>
+<a name="l428"><span class="ln">428  </span></a>                                    <span class="s3">return </span><span class="s1">newMakeRequest(opts);</span>
+<a name="l429"><span class="ln">429  </span></a>                                <span class="s1">}, toSleep);</span>
+<a name="l430"><span class="ln">430  </span></a>                            <span class="s1">};</span>
+<a name="l431"><span class="ln">431  </span></a>                            <span class="s3">return </span><span class="s1">calculateTimeoutAndResumptionFunction();</span>
+<a name="l432"><span class="ln">432  </span></a>                        <span class="s1">}</span>
+<a name="l433"><span class="ln">433  </span></a>                    <span class="s1">}</span>
+<a name="l434"><span class="ln">434  </span></a>                    <span class="s3">else </span><span class="s1">{</span>
+<a name="l435"><span class="ln">435  </span></a>                        <span class="s2">// non retryable error</span>
+<a name="l436"><span class="ln">436  </span></a>                        <span class="s3">return </span><span class="s1">transientErrorHelper(error, requestStream);</span>
+<a name="l437"><span class="ln">437  </span></a>                    <span class="s1">}</span>
+<a name="l438"><span class="ln">438  </span></a>                <span class="s1">}</span>
+<a name="l439"><span class="ln">439  </span></a>                <span class="s3">else </span><span class="s1">{</span>
+<a name="l440"><span class="ln">440  </span></a>                    <span class="s2">// neither timeout nor maxRetries are defined, surface the error to the caller</span>
+<a name="l441"><span class="ln">441  </span></a>                    <span class="s3">return </span><span class="s1">transientErrorHelper(error, requestStream);</span>
+<a name="l442"><span class="ln">442  </span></a>                <span class="s1">}</span>
+<a name="l443"><span class="ln">443  </span></a>            <span class="s1">});</span>
+<a name="l444"><span class="ln">444  </span></a>            <span class="s2">// return the stream if we didn't return it as</span>
+<a name="l445"><span class="ln">445  </span></a>            <span class="s2">// part of an error state</span>
+<a name="l446"><span class="ln">446  </span></a>            <span class="s3">return </span><span class="s1">retryStream;</span>
+<a name="l447"><span class="ln">447  </span></a>        <span class="s1">};</span>
+<a name="l448"><span class="ln">448  </span></a>        <span class="s2">// this is the first make request call with the options the user passed in</span>
+<a name="l449"><span class="ln">449  </span></a>        <span class="s3">return </span><span class="s1">newMakeRequest(opts);</span>
+<a name="l450"><span class="ln">450  </span></a>    <span class="s1">}</span>
+<a name="l451"><span class="ln">451  </span></a><span class="s1">}</span>
+<a name="l452"><span class="ln">452  </span></a><span class="s1">exports.StreamProxy = StreamProxy;</span>
+<a name="l453"><span class="ln">453  </span></a><span class="s2">//# sourceMappingURL=streaming.js.map</span></pre>
+</body>
+</html>

@@ -1,0 +1,21 @@
+<html>
+<head>
+<title>unescape.js.map</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4;}
+.s1 { color: #2aacb8; font-style: italic;}
+.s2 { color: #6aab73;}
+.s3 { color: #cf8e6d; font-style: italic;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+unescape.js.map</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">{&quot;version&quot;:</span><span class="s1">3</span><span class="s0">,&quot;file&quot;:&quot;</span><span class="s2">unescape.js</span><span class="s0">&quot;,&quot;sourceRoot&quot;:&quot;&quot;,&quot;sources&quot;:[&quot;</span><span class="s2">../../src/unescape.ts</span><span class="s0">&quot;],&quot;names&quot;:[],&quot;mappings&quot;:&quot;</span><span class="s2">;;;AACA;;;;;;;;;;;;;GAaG;AACI,MAAM,QAAQ,GAAG,CACtB,CAAS,EACT,EACE,oBAAoB,GAAG,KAAK,MACsB,EAAE,EACtD,EAAE;IACF,OAAO,oBAAoB;QACzB,CAAC,CAAC,CAAC,CAAC,OAAO,CAAC,gBAAgB,EAAE,IAAI,CAAC;QACnC,CAAC,CAAC,CAAC,CAAC,OAAO,CAAC,2BAA2B,EAAE,MAAM,CAAC,CAAC,OAAO,CAAC,YAAY,EAAE,IAAI,CAAC,CAAA;AAChF,CAAC,CAAA;AATY,QAAA,QAAQ,YASpB</span><span class="s0">&quot;,&quot;sourcesContent&quot;:[&quot;</span><span class="s2">import { MinimatchOptions } from './index.js'</span><span class="s3">\n</span><span class="s2">/**</span><span class="s3">\n </span><span class="s2">* Un-escape a string that has been escaped with {@link escape}.</span><span class="s3">\n </span><span class="s2">*</span><span class="s3">\n </span><span class="s2">* If the {@link windowsPathsNoEscape} option is used, then square-brace</span><span class="s3">\n </span><span class="s2">* escapes are removed, but not backslash escapes.  For example, it will turn</span><span class="s3">\n </span><span class="s2">* the string `'[*]'` into `*`, but it will not turn `'</span><span class="s3">\\\\</span><span class="s2">*'` into `'*'`,</span><span class="s3">\n </span><span class="s2">* becuase `</span><span class="s3">\\</span><span class="s2">` is a path separator in `windowsPathsNoEscape` mode.</span><span class="s3">\n </span><span class="s2">*</span><span class="s3">\n </span><span class="s2">* When `windowsPathsNoEscape` is not set, then both brace escapes and</span><span class="s3">\n </span><span class="s2">* backslash escapes are removed.</span><span class="s3">\n </span><span class="s2">*</span><span class="s3">\n </span><span class="s2">* Slashes (and backslashes in `windowsPathsNoEscape` mode) cannot be escaped</span><span class="s3">\n </span><span class="s2">* or unescaped.</span><span class="s3">\n </span><span class="s2">*/</span><span class="s3">\n</span><span class="s2">export const unescape = (</span><span class="s3">\n  </span><span class="s2">s: string,</span><span class="s3">\n  </span><span class="s2">{</span><span class="s3">\n    </span><span class="s2">windowsPathsNoEscape = false,</span><span class="s3">\n  </span><span class="s2">}: Pick&lt;MinimatchOptions, 'windowsPathsNoEscape'&gt; = {}</span><span class="s3">\n</span><span class="s2">) =&gt; {</span><span class="s3">\n  </span><span class="s2">return windowsPathsNoEscape</span><span class="s3">\n    </span><span class="s2">? s.replace(/</span><span class="s3">\\</span><span class="s2">[([^</span><span class="s3">\\</span><span class="s2">/</span><span class="s3">\\\\</span><span class="s2">])</span><span class="s3">\\</span><span class="s2">]/g, '$1')</span><span class="s3">\n    </span><span class="s2">: s.replace(/((?!</span><span class="s3">\\\\</span><span class="s2">).|^)</span><span class="s3">\\</span><span class="s2">[([^</span><span class="s3">\\</span><span class="s2">/</span><span class="s3">\\\\</span><span class="s2">])</span><span class="s3">\\</span><span class="s2">]/g, '$1$2').replace(/</span><span class="s3">\\\\</span><span class="s2">([^</span><span class="s3">\\</span><span class="s2">/])/g, '$1')</span><span class="s3">\n</span><span class="s2">}</span><span class="s3">\n</span><span class="s0">&quot;]}</span></pre>
+</body>
+</html>

@@ -1,0 +1,21 @@
+<html>
+<head>
+<title>addComments.js.map</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4;}
+.s1 { color: #2aacb8; font-style: italic;}
+.s2 { color: #6aab73;}
+.s3 { color: #cf8e6d; font-style: italic;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+addComments.js.map</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">{&quot;version&quot;:</span><span class="s1">3</span><span class="s0">,&quot;names&quot;:[&quot;</span><span class="s2">addComments</span><span class="s0">&quot;,&quot;</span><span class="s2">node</span><span class="s0">&quot;,&quot;</span><span class="s2">type</span><span class="s0">&quot;,&quot;</span><span class="s2">comments</span><span class="s0">&quot;,&quot;</span><span class="s2">key</span><span class="s0">&quot;,&quot;</span><span class="s2">concat</span><span class="s0">&quot;,&quot;</span><span class="s2">push</span><span class="s0">&quot;],&quot;sources&quot;:[&quot;</span><span class="s2">../../src/comments/addComments.ts</span><span class="s0">&quot;],&quot;sourcesContent&quot;:[&quot;</span><span class="s2">import type * as t from </span><span class="s3">\&quot;</span><span class="s2">../index.ts</span><span class="s3">\&quot;</span><span class="s2">;</span><span class="s3">\n\n</span><span class="s2">/**</span><span class="s3">\n </span><span class="s2">* Add comments of certain type to a node.</span><span class="s3">\n </span><span class="s2">*/</span><span class="s3">\n</span><span class="s2">export default function addComments&lt;T extends t.Node&gt;(</span><span class="s3">\n  </span><span class="s2">node: T,</span><span class="s3">\n  </span><span class="s2">type: t.CommentTypeShorthand,</span><span class="s3">\n  </span><span class="s2">comments: Array&lt;t.Comment&gt;,</span><span class="s3">\n</span><span class="s2">): T {</span><span class="s3">\n  </span><span class="s2">if (!comments || !node) return node;</span><span class="s3">\n\n  </span><span class="s2">const key = `${type}Comments` as const;</span><span class="s3">\n\n  </span><span class="s2">if (node[key]) {</span><span class="s3">\n    </span><span class="s2">if (type === </span><span class="s3">\&quot;</span><span class="s2">leading</span><span class="s3">\&quot;</span><span class="s2">) {</span><span class="s3">\n      </span><span class="s2">node[key] = comments.concat(node[key]);</span><span class="s3">\n    </span><span class="s2">} else {</span><span class="s3">\n      </span><span class="s2">node[key].push(...comments);</span><span class="s3">\n    </span><span class="s2">}</span><span class="s3">\n  </span><span class="s2">} else {</span><span class="s3">\n    </span><span class="s2">node[key] = comments;</span><span class="s3">\n  </span><span class="s2">}</span><span class="s3">\n\n  </span><span class="s2">return node;</span><span class="s3">\n</span><span class="s2">}</span><span class="s3">\n</span><span class="s0">&quot;],&quot;mappings&quot;:&quot;</span><span class="s2">;;;;;;AAKe,SAASA,WAAWA,CACjCC,IAAO,EACPC,IAA4B,EAC5BC,QAA0B,EACvB;EACH,IAAI,CAACA,QAAQ,IAAI,CAACF,IAAI,EAAE,OAAOA,IAAI;EAEnC,MAAMG,GAAG,GAAG,GAAGF,IAAI,UAAmB;EAEtC,IAAID,IAAI,CAACG,GAAG,CAAC,EAAE;IACb,IAAIF,IAAI,KAAK,SAAS,EAAE;MACtBD,IAAI,CAACG,GAAG,CAAC,GAAGD,QAAQ,CAACE,MAAM,CAACJ,IAAI,CAACG,GAAG,CAAC,CAAC;IACxC,CAAC,MAAM;MACLH,IAAI,CAACG,GAAG,CAAC,CAACE,IAAI,CAAC,GAAGH,QAAQ,CAAC;IAC7B;EACF,CAAC,MAAM;IACLF,IAAI,CAACG,GAAG,CAAC,GAAGD,QAAQ;EACtB;EAEA,OAAOF,IAAI;AACb</span><span class="s0">&quot;,&quot;ignoreList&quot;:[]}</span></pre>
+</body>
+</html>

@@ -1,0 +1,26 @@
+<html>
+<head>
+<title>flags.js</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4;}
+.s1 { color: #6aab73;}
+.s2 { color: #2aacb8;}
+.s3 { color: #cf8e6d;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+flags.js</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">const [major, minor] = process.versions.node.split(</span><span class="s1">'.'</span><span class="s0">).map((str) =&gt; parseInt(str, </span><span class="s2">10</span><span class="s0">));</span>
+<a name="l2"><span class="ln">2    </span></a><span class="s0">export const oneShotCallback = major &gt;= </span><span class="s2">16 </span><span class="s0">|| (major === </span><span class="s2">15 </span><span class="s0">&amp;&amp; minor &gt;= </span><span class="s2">13</span><span class="s0">);</span>
+<a name="l3"><span class="ln">3    </span></a><span class="s0">export const rsaPssParams = !(</span><span class="s1">'electron' </span><span class="s3">in </span><span class="s0">process.versions) &amp;&amp; (major &gt;= </span><span class="s2">17 </span><span class="s0">|| (major === </span><span class="s2">16 </span><span class="s0">&amp;&amp; minor &gt;= </span><span class="s2">9</span><span class="s0">));</span>
+<a name="l4"><span class="ln">4    </span></a><span class="s0">export const jwkExport = major &gt;= </span><span class="s2">16 </span><span class="s0">|| (major === </span><span class="s2">15 </span><span class="s0">&amp;&amp; minor &gt;= </span><span class="s2">9</span><span class="s0">);</span>
+<a name="l5"><span class="ln">5    </span></a><span class="s0">export const jwkImport = major &gt;= </span><span class="s2">16 </span><span class="s0">|| (major === </span><span class="s2">15 </span><span class="s0">&amp;&amp; minor &gt;= </span><span class="s2">12</span><span class="s0">);</span>
+<a name="l6"><span class="ln">6    </span></a></pre>
+</body>
+</html>

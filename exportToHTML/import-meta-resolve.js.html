@@ -1,0 +1,1064 @@
+<html>
+<head>
+<title>import-meta-resolve.js</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #6aab73;}
+.s1 { color: #bcbec4;}
+.s2 { color: #cf8e6d;}
+.s3 { color: #2aacb8;}
+.s4 { color: #7a7e85;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+import-meta-resolve.js</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">&quot;use strict&quot;</span><span class="s1">;</span>
+<a name="l2"><span class="ln">2    </span></a>
+<a name="l3"><span class="ln">3    </span></a><span class="s1">Object.defineProperty(exports, </span><span class="s0">&quot;__esModule&quot;</span><span class="s1">, {</span>
+<a name="l4"><span class="ln">4    </span></a>  <span class="s1">value: </span><span class="s2">true</span>
+<a name="l5"><span class="ln">5    </span></a><span class="s1">});</span>
+<a name="l6"><span class="ln">6    </span></a><span class="s1">exports.moduleResolve = moduleResolve;</span>
+<a name="l7"><span class="ln">7    </span></a><span class="s1">exports.resolve = resolve;</span>
+<a name="l8"><span class="ln">8    </span></a><span class="s2">function </span><span class="s1">_assert() {</span>
+<a name="l9"><span class="ln">9    </span></a>  <span class="s1">const data = require(</span><span class="s0">&quot;assert&quot;</span><span class="s1">);</span>
+<a name="l10"><span class="ln">10   </span></a>  <span class="s1">_assert = </span><span class="s2">function </span><span class="s1">() {</span>
+<a name="l11"><span class="ln">11   </span></a>    <span class="s2">return </span><span class="s1">data;</span>
+<a name="l12"><span class="ln">12   </span></a>  <span class="s1">};</span>
+<a name="l13"><span class="ln">13   </span></a>  <span class="s2">return </span><span class="s1">data;</span>
+<a name="l14"><span class="ln">14   </span></a><span class="s1">}</span>
+<a name="l15"><span class="ln">15   </span></a><span class="s2">function </span><span class="s1">_fs() {</span>
+<a name="l16"><span class="ln">16   </span></a>  <span class="s1">const data = _interopRequireWildcard(require(</span><span class="s0">&quot;fs&quot;</span><span class="s1">), </span><span class="s2">true</span><span class="s1">);</span>
+<a name="l17"><span class="ln">17   </span></a>  <span class="s1">_fs = </span><span class="s2">function </span><span class="s1">() {</span>
+<a name="l18"><span class="ln">18   </span></a>    <span class="s2">return </span><span class="s1">data;</span>
+<a name="l19"><span class="ln">19   </span></a>  <span class="s1">};</span>
+<a name="l20"><span class="ln">20   </span></a>  <span class="s2">return </span><span class="s1">data;</span>
+<a name="l21"><span class="ln">21   </span></a><span class="s1">}</span>
+<a name="l22"><span class="ln">22   </span></a><span class="s2">function </span><span class="s1">_process() {</span>
+<a name="l23"><span class="ln">23   </span></a>  <span class="s1">const data = require(</span><span class="s0">&quot;process&quot;</span><span class="s1">);</span>
+<a name="l24"><span class="ln">24   </span></a>  <span class="s1">_process = </span><span class="s2">function </span><span class="s1">() {</span>
+<a name="l25"><span class="ln">25   </span></a>    <span class="s2">return </span><span class="s1">data;</span>
+<a name="l26"><span class="ln">26   </span></a>  <span class="s1">};</span>
+<a name="l27"><span class="ln">27   </span></a>  <span class="s2">return </span><span class="s1">data;</span>
+<a name="l28"><span class="ln">28   </span></a><span class="s1">}</span>
+<a name="l29"><span class="ln">29   </span></a><span class="s2">function </span><span class="s1">_url() {</span>
+<a name="l30"><span class="ln">30   </span></a>  <span class="s1">const data = require(</span><span class="s0">&quot;url&quot;</span><span class="s1">);</span>
+<a name="l31"><span class="ln">31   </span></a>  <span class="s1">_url = </span><span class="s2">function </span><span class="s1">() {</span>
+<a name="l32"><span class="ln">32   </span></a>    <span class="s2">return </span><span class="s1">data;</span>
+<a name="l33"><span class="ln">33   </span></a>  <span class="s1">};</span>
+<a name="l34"><span class="ln">34   </span></a>  <span class="s2">return </span><span class="s1">data;</span>
+<a name="l35"><span class="ln">35   </span></a><span class="s1">}</span>
+<a name="l36"><span class="ln">36   </span></a><span class="s2">function </span><span class="s1">_path() {</span>
+<a name="l37"><span class="ln">37   </span></a>  <span class="s1">const data = require(</span><span class="s0">&quot;path&quot;</span><span class="s1">);</span>
+<a name="l38"><span class="ln">38   </span></a>  <span class="s1">_path = </span><span class="s2">function </span><span class="s1">() {</span>
+<a name="l39"><span class="ln">39   </span></a>    <span class="s2">return </span><span class="s1">data;</span>
+<a name="l40"><span class="ln">40   </span></a>  <span class="s1">};</span>
+<a name="l41"><span class="ln">41   </span></a>  <span class="s2">return </span><span class="s1">data;</span>
+<a name="l42"><span class="ln">42   </span></a><span class="s1">}</span>
+<a name="l43"><span class="ln">43   </span></a><span class="s2">function </span><span class="s1">_module() {</span>
+<a name="l44"><span class="ln">44   </span></a>  <span class="s1">const data = require(</span><span class="s0">&quot;module&quot;</span><span class="s1">);</span>
+<a name="l45"><span class="ln">45   </span></a>  <span class="s1">_module = </span><span class="s2">function </span><span class="s1">() {</span>
+<a name="l46"><span class="ln">46   </span></a>    <span class="s2">return </span><span class="s1">data;</span>
+<a name="l47"><span class="ln">47   </span></a>  <span class="s1">};</span>
+<a name="l48"><span class="ln">48   </span></a>  <span class="s2">return </span><span class="s1">data;</span>
+<a name="l49"><span class="ln">49   </span></a><span class="s1">}</span>
+<a name="l50"><span class="ln">50   </span></a><span class="s2">function </span><span class="s1">_v() {</span>
+<a name="l51"><span class="ln">51   </span></a>  <span class="s1">const data = require(</span><span class="s0">&quot;v8&quot;</span><span class="s1">);</span>
+<a name="l52"><span class="ln">52   </span></a>  <span class="s1">_v = </span><span class="s2">function </span><span class="s1">() {</span>
+<a name="l53"><span class="ln">53   </span></a>    <span class="s2">return </span><span class="s1">data;</span>
+<a name="l54"><span class="ln">54   </span></a>  <span class="s1">};</span>
+<a name="l55"><span class="ln">55   </span></a>  <span class="s2">return </span><span class="s1">data;</span>
+<a name="l56"><span class="ln">56   </span></a><span class="s1">}</span>
+<a name="l57"><span class="ln">57   </span></a><span class="s2">function </span><span class="s1">_util() {</span>
+<a name="l58"><span class="ln">58   </span></a>  <span class="s1">const data = require(</span><span class="s0">&quot;util&quot;</span><span class="s1">);</span>
+<a name="l59"><span class="ln">59   </span></a>  <span class="s1">_util = </span><span class="s2">function </span><span class="s1">() {</span>
+<a name="l60"><span class="ln">60   </span></a>    <span class="s2">return </span><span class="s1">data;</span>
+<a name="l61"><span class="ln">61   </span></a>  <span class="s1">};</span>
+<a name="l62"><span class="ln">62   </span></a>  <span class="s2">return </span><span class="s1">data;</span>
+<a name="l63"><span class="ln">63   </span></a><span class="s1">}</span>
+<a name="l64"><span class="ln">64   </span></a><span class="s2">function </span><span class="s1">_interopRequireWildcard(e, t) { </span><span class="s2">if </span><span class="s1">(</span><span class="s0">&quot;function&quot; </span><span class="s1">== </span><span class="s2">typeof </span><span class="s1">WeakMap) </span><span class="s2">var </span><span class="s1">r = </span><span class="s2">new </span><span class="s1">WeakMap(), n = </span><span class="s2">new </span><span class="s1">WeakMap(); </span><span class="s2">return </span><span class="s1">(_interopRequireWildcard = </span><span class="s2">function </span><span class="s1">(e, t) { </span><span class="s2">if </span><span class="s1">(!t &amp;&amp; e &amp;&amp; e.__esModule) </span><span class="s2">return </span><span class="s1">e; </span><span class="s2">var </span><span class="s1">o, i, f = { __proto__: </span><span class="s2">null</span><span class="s1">, </span><span class="s2">default</span><span class="s1">: e }; </span><span class="s2">if </span><span class="s1">(</span><span class="s2">null </span><span class="s1">=== e || </span><span class="s0">&quot;object&quot; </span><span class="s1">!= </span><span class="s2">typeof </span><span class="s1">e &amp;&amp; </span><span class="s0">&quot;function&quot; </span><span class="s1">!= </span><span class="s2">typeof </span><span class="s1">e) </span><span class="s2">return </span><span class="s1">f; </span><span class="s2">if </span><span class="s1">(o = t ? n : r) { </span><span class="s2">if </span><span class="s1">(o.has(e)) </span><span class="s2">return </span><span class="s1">o.get(e); o.set(e, f); } </span><span class="s2">for </span><span class="s1">(const t </span><span class="s2">in </span><span class="s1">e) </span><span class="s0">&quot;default&quot; </span><span class="s1">!== t &amp;&amp; {}.hasOwnProperty.call(e, t) &amp;&amp; ((i = (o = Object.defineProperty) &amp;&amp; Object.getOwnPropertyDescriptor(e, t)) &amp;&amp; (i.get || i.set) ? o(f, t, i) : f[t] = e[t]); </span><span class="s2">return </span><span class="s1">f; })(e, t); }</span>
+<a name="l65"><span class="ln">65   </span></a><span class="s1">const own$1 = {}.hasOwnProperty;</span>
+<a name="l66"><span class="ln">66   </span></a><span class="s1">const classRegExp = /^([A-Z][a-z\d]*)+$/;</span>
+<a name="l67"><span class="ln">67   </span></a><span class="s1">const kTypes = </span><span class="s2">new </span><span class="s1">Set([</span><span class="s0">'string'</span><span class="s1">, </span><span class="s0">'function'</span><span class="s1">, </span><span class="s0">'number'</span><span class="s1">, </span><span class="s0">'object'</span><span class="s1">, </span><span class="s0">'Function'</span><span class="s1">, </span><span class="s0">'Object'</span><span class="s1">, </span><span class="s0">'boolean'</span><span class="s1">, </span><span class="s0">'bigint'</span><span class="s1">, </span><span class="s0">'symbol'</span><span class="s1">]);</span>
+<a name="l68"><span class="ln">68   </span></a><span class="s1">const codes = {};</span>
+<a name="l69"><span class="ln">69   </span></a><span class="s2">function </span><span class="s1">formatList(array, type = </span><span class="s0">'and'</span><span class="s1">) {</span>
+<a name="l70"><span class="ln">70   </span></a>  <span class="s2">return </span><span class="s1">array.length &lt; </span><span class="s3">3 </span><span class="s1">? array.join(` ${type} `) : `${array.slice(</span><span class="s3">0</span><span class="s1">, -</span><span class="s3">1</span><span class="s1">).join(</span><span class="s0">', '</span><span class="s1">)}, ${type} ${array[array.length - </span><span class="s3">1</span><span class="s1">]}`;</span>
+<a name="l71"><span class="ln">71   </span></a><span class="s1">}</span>
+<a name="l72"><span class="ln">72   </span></a><span class="s1">const messages = </span><span class="s2">new </span><span class="s1">Map();</span>
+<a name="l73"><span class="ln">73   </span></a><span class="s1">const nodeInternalPrefix = </span><span class="s0">'__node_internal_'</span><span class="s1">;</span>
+<a name="l74"><span class="ln">74   </span></a><span class="s1">let userStackTraceLimit;</span>
+<a name="l75"><span class="ln">75   </span></a><span class="s1">codes.ERR_INVALID_ARG_TYPE = createError(</span><span class="s0">'ERR_INVALID_ARG_TYPE'</span><span class="s1">, (name, expected, actual) =&gt; {</span>
+<a name="l76"><span class="ln">76   </span></a>  <span class="s1">_assert()(</span><span class="s2">typeof </span><span class="s1">name === </span><span class="s0">'string'</span><span class="s1">, </span><span class="s0">&quot;'name' must be a string&quot;</span><span class="s1">);</span>
+<a name="l77"><span class="ln">77   </span></a>  <span class="s2">if </span><span class="s1">(!Array.isArray(expected)) {</span>
+<a name="l78"><span class="ln">78   </span></a>    <span class="s1">expected = [expected];</span>
+<a name="l79"><span class="ln">79   </span></a>  <span class="s1">}</span>
+<a name="l80"><span class="ln">80   </span></a>  <span class="s1">let message = </span><span class="s0">'The '</span><span class="s1">;</span>
+<a name="l81"><span class="ln">81   </span></a>  <span class="s2">if </span><span class="s1">(name.endsWith(</span><span class="s0">' argument'</span><span class="s1">)) {</span>
+<a name="l82"><span class="ln">82   </span></a>    <span class="s1">message += `${name} `;</span>
+<a name="l83"><span class="ln">83   </span></a>  <span class="s1">} </span><span class="s2">else </span><span class="s1">{</span>
+<a name="l84"><span class="ln">84   </span></a>    <span class="s1">const type = name.includes(</span><span class="s0">'.'</span><span class="s1">) ? </span><span class="s0">'property' </span><span class="s1">: </span><span class="s0">'argument'</span><span class="s1">;</span>
+<a name="l85"><span class="ln">85   </span></a>    <span class="s1">message += `</span><span class="s0">&quot;${name}&quot; </span><span class="s1">${type} `;</span>
+<a name="l86"><span class="ln">86   </span></a>  <span class="s1">}</span>
+<a name="l87"><span class="ln">87   </span></a>  <span class="s1">message += </span><span class="s0">'must be '</span><span class="s1">;</span>
+<a name="l88"><span class="ln">88   </span></a>  <span class="s1">const types = [];</span>
+<a name="l89"><span class="ln">89   </span></a>  <span class="s1">const instances = [];</span>
+<a name="l90"><span class="ln">90   </span></a>  <span class="s1">const other = [];</span>
+<a name="l91"><span class="ln">91   </span></a>  <span class="s2">for </span><span class="s1">(const value of expected) {</span>
+<a name="l92"><span class="ln">92   </span></a>    <span class="s1">_assert()(</span><span class="s2">typeof </span><span class="s1">value === </span><span class="s0">'string'</span><span class="s1">, </span><span class="s0">'All expected entries have to be of type string'</span><span class="s1">);</span>
+<a name="l93"><span class="ln">93   </span></a>    <span class="s2">if </span><span class="s1">(kTypes.has(value)) {</span>
+<a name="l94"><span class="ln">94   </span></a>      <span class="s1">types.push(value.toLowerCase());</span>
+<a name="l95"><span class="ln">95   </span></a>    <span class="s1">} </span><span class="s2">else if </span><span class="s1">(classRegExp.exec(value) === </span><span class="s2">null</span><span class="s1">) {</span>
+<a name="l96"><span class="ln">96   </span></a>      <span class="s1">_assert()(value !== </span><span class="s0">'object'</span><span class="s1">, </span><span class="s0">'The value &quot;object&quot; should be written as &quot;Object&quot;'</span><span class="s1">);</span>
+<a name="l97"><span class="ln">97   </span></a>      <span class="s1">other.push(value);</span>
+<a name="l98"><span class="ln">98   </span></a>    <span class="s1">} </span><span class="s2">else </span><span class="s1">{</span>
+<a name="l99"><span class="ln">99   </span></a>      <span class="s1">instances.push(value);</span>
+<a name="l100"><span class="ln">100  </span></a>    <span class="s1">}</span>
+<a name="l101"><span class="ln">101  </span></a>  <span class="s1">}</span>
+<a name="l102"><span class="ln">102  </span></a>  <span class="s2">if </span><span class="s1">(instances.length &gt; </span><span class="s3">0</span><span class="s1">) {</span>
+<a name="l103"><span class="ln">103  </span></a>    <span class="s1">const pos = types.indexOf(</span><span class="s0">'object'</span><span class="s1">);</span>
+<a name="l104"><span class="ln">104  </span></a>    <span class="s2">if </span><span class="s1">(pos !== -</span><span class="s3">1</span><span class="s1">) {</span>
+<a name="l105"><span class="ln">105  </span></a>      <span class="s1">types.slice(pos, </span><span class="s3">1</span><span class="s1">);</span>
+<a name="l106"><span class="ln">106  </span></a>      <span class="s1">instances.push(</span><span class="s0">'Object'</span><span class="s1">);</span>
+<a name="l107"><span class="ln">107  </span></a>    <span class="s1">}</span>
+<a name="l108"><span class="ln">108  </span></a>  <span class="s1">}</span>
+<a name="l109"><span class="ln">109  </span></a>  <span class="s2">if </span><span class="s1">(types.length &gt; </span><span class="s3">0</span><span class="s1">) {</span>
+<a name="l110"><span class="ln">110  </span></a>    <span class="s1">message += `${types.length &gt; </span><span class="s3">1 </span><span class="s1">? </span><span class="s0">'one of type' </span><span class="s1">: </span><span class="s0">'of type'</span><span class="s1">} ${formatList(types, </span><span class="s0">'or'</span><span class="s1">)}`;</span>
+<a name="l111"><span class="ln">111  </span></a>    <span class="s2">if </span><span class="s1">(instances.length &gt; </span><span class="s3">0 </span><span class="s1">|| other.length &gt; </span><span class="s3">0</span><span class="s1">) message += </span><span class="s0">' or '</span><span class="s1">;</span>
+<a name="l112"><span class="ln">112  </span></a>  <span class="s1">}</span>
+<a name="l113"><span class="ln">113  </span></a>  <span class="s2">if </span><span class="s1">(instances.length &gt; </span><span class="s3">0</span><span class="s1">) {</span>
+<a name="l114"><span class="ln">114  </span></a>    <span class="s1">message += `an instance of ${formatList(instances, </span><span class="s0">'or'</span><span class="s1">)}`;</span>
+<a name="l115"><span class="ln">115  </span></a>    <span class="s2">if </span><span class="s1">(other.length &gt; </span><span class="s3">0</span><span class="s1">) message += </span><span class="s0">' or '</span><span class="s1">;</span>
+<a name="l116"><span class="ln">116  </span></a>  <span class="s1">}</span>
+<a name="l117"><span class="ln">117  </span></a>  <span class="s2">if </span><span class="s1">(other.length &gt; </span><span class="s3">0</span><span class="s1">) {</span>
+<a name="l118"><span class="ln">118  </span></a>    <span class="s2">if </span><span class="s1">(other.length &gt; </span><span class="s3">1</span><span class="s1">) {</span>
+<a name="l119"><span class="ln">119  </span></a>      <span class="s1">message += `one of ${formatList(other, </span><span class="s0">'or'</span><span class="s1">)}`;</span>
+<a name="l120"><span class="ln">120  </span></a>    <span class="s1">} </span><span class="s2">else </span><span class="s1">{</span>
+<a name="l121"><span class="ln">121  </span></a>      <span class="s2">if </span><span class="s1">(other[</span><span class="s3">0</span><span class="s1">].toLowerCase() !== other[</span><span class="s3">0</span><span class="s1">]) message += </span><span class="s0">'an '</span><span class="s1">;</span>
+<a name="l122"><span class="ln">122  </span></a>      <span class="s1">message += `${other[</span><span class="s3">0</span><span class="s1">]}`;</span>
+<a name="l123"><span class="ln">123  </span></a>    <span class="s1">}</span>
+<a name="l124"><span class="ln">124  </span></a>  <span class="s1">}</span>
+<a name="l125"><span class="ln">125  </span></a>  <span class="s1">message += `. Received ${determineSpecificType(actual)}`;</span>
+<a name="l126"><span class="ln">126  </span></a>  <span class="s2">return </span><span class="s1">message;</span>
+<a name="l127"><span class="ln">127  </span></a><span class="s1">}, TypeError);</span>
+<a name="l128"><span class="ln">128  </span></a><span class="s1">codes.ERR_INVALID_MODULE_SPECIFIER = createError(</span><span class="s0">'ERR_INVALID_MODULE_SPECIFIER'</span><span class="s1">, (request, reason, base = undefined) =&gt; {</span>
+<a name="l129"><span class="ln">129  </span></a>  <span class="s2">return </span><span class="s1">`Invalid module </span><span class="s0">&quot;${request}&quot; </span><span class="s1">${reason}${base ? ` imported from ${base}` : </span><span class="s0">''</span><span class="s1">}`;</span>
+<a name="l130"><span class="ln">130  </span></a><span class="s1">}, TypeError);</span>
+<a name="l131"><span class="ln">131  </span></a><span class="s1">codes.ERR_INVALID_PACKAGE_CONFIG = createError(</span><span class="s0">'ERR_INVALID_PACKAGE_CONFIG'</span><span class="s1">, (path, base, message) =&gt; {</span>
+<a name="l132"><span class="ln">132  </span></a>  <span class="s2">return </span><span class="s1">`Invalid package config ${path}${base ? ` </span><span class="s2">while </span><span class="s1">importing ${base}` : </span><span class="s0">''</span><span class="s1">}${message ? `. ${message}` : </span><span class="s0">''</span><span class="s1">}`;</span>
+<a name="l133"><span class="ln">133  </span></a><span class="s1">}, Error);</span>
+<a name="l134"><span class="ln">134  </span></a><span class="s1">codes.ERR_INVALID_PACKAGE_TARGET = createError(</span><span class="s0">'ERR_INVALID_PACKAGE_TARGET'</span><span class="s1">, (packagePath, key, target, isImport = </span><span class="s2">false</span><span class="s1">, base = undefined) =&gt; {</span>
+<a name="l135"><span class="ln">135  </span></a>  <span class="s1">const relatedError = </span><span class="s2">typeof </span><span class="s1">target === </span><span class="s0">'string' </span><span class="s1">&amp;&amp; !isImport &amp;&amp; target.length &gt; </span><span class="s3">0 </span><span class="s1">&amp;&amp; !target.startsWith(</span><span class="s0">'./'</span><span class="s1">);</span>
+<a name="l136"><span class="ln">136  </span></a>  <span class="s2">if </span><span class="s1">(key === </span><span class="s0">'.'</span><span class="s1">) {</span>
+<a name="l137"><span class="ln">137  </span></a>    <span class="s1">_assert()(isImport === </span><span class="s2">false</span><span class="s1">);</span>
+<a name="l138"><span class="ln">138  </span></a>    <span class="s2">return </span><span class="s1">`Invalid </span><span class="s0">&quot;exports&quot; </span><span class="s1">main target ${JSON.stringify(target)} defined ` + `</span><span class="s2">in </span><span class="s1">the package config ${packagePath}package.json${base ? ` imported from ${base}` : </span><span class="s0">''</span><span class="s1">}${relatedError ? </span><span class="s0">'; targets must start with &quot;./&quot;' </span><span class="s1">: </span><span class="s0">''</span><span class="s1">}`;</span>
+<a name="l139"><span class="ln">139  </span></a>  <span class="s1">}</span>
+<a name="l140"><span class="ln">140  </span></a>  <span class="s2">return </span><span class="s1">`Invalid </span><span class="s0">&quot;${isImport ? 'imports' : 'exports'}&quot; </span><span class="s1">target ${JSON.stringify(target)} defined </span><span class="s2">for </span><span class="s0">'${key}' </span><span class="s2">in </span><span class="s1">the package config ${packagePath}package.json${base ? ` imported from ${base}` : </span><span class="s0">''</span><span class="s1">}${relatedError ? </span><span class="s0">'; targets must start with &quot;./&quot;' </span><span class="s1">: </span><span class="s0">''</span><span class="s1">}`;</span>
+<a name="l141"><span class="ln">141  </span></a><span class="s1">}, Error);</span>
+<a name="l142"><span class="ln">142  </span></a><span class="s1">codes.ERR_MODULE_NOT_FOUND = createError(</span><span class="s0">'ERR_MODULE_NOT_FOUND'</span><span class="s1">, (path, base, exactUrl = </span><span class="s2">false</span><span class="s1">) =&gt; {</span>
+<a name="l143"><span class="ln">143  </span></a>  <span class="s2">return </span><span class="s1">`Cannot find ${exactUrl ? </span><span class="s0">'module' </span><span class="s1">: </span><span class="s0">'package'</span><span class="s1">} </span><span class="s0">'${path}' </span><span class="s1">imported from ${base}`;</span>
+<a name="l144"><span class="ln">144  </span></a><span class="s1">}, Error);</span>
+<a name="l145"><span class="ln">145  </span></a><span class="s1">codes.ERR_NETWORK_IMPORT_DISALLOWED = createError(</span><span class="s0">'ERR_NETWORK_IMPORT_DISALLOWED'</span><span class="s1">, </span><span class="s0">&quot;import of '%s' by %s is not supported: %s&quot;</span><span class="s1">, Error);</span>
+<a name="l146"><span class="ln">146  </span></a><span class="s1">codes.ERR_PACKAGE_IMPORT_NOT_DEFINED = createError(</span><span class="s0">'ERR_PACKAGE_IMPORT_NOT_DEFINED'</span><span class="s1">, (specifier, packagePath, base) =&gt; {</span>
+<a name="l147"><span class="ln">147  </span></a>  <span class="s2">return </span><span class="s1">`Package import specifier </span><span class="s0">&quot;${specifier}&quot; </span><span class="s1">is not defined${packagePath ? ` </span><span class="s2">in </span><span class="s1">package ${packagePath}package.json` : </span><span class="s0">''</span><span class="s1">} imported from ${base}`;</span>
+<a name="l148"><span class="ln">148  </span></a><span class="s1">}, TypeError);</span>
+<a name="l149"><span class="ln">149  </span></a><span class="s1">codes.ERR_PACKAGE_PATH_NOT_EXPORTED = createError(</span><span class="s0">'ERR_PACKAGE_PATH_NOT_EXPORTED'</span><span class="s1">, (packagePath, subpath, base = undefined) =&gt; {</span>
+<a name="l150"><span class="ln">150  </span></a>  <span class="s2">if </span><span class="s1">(subpath === </span><span class="s0">'.'</span><span class="s1">) </span><span class="s2">return </span><span class="s1">`No </span><span class="s0">&quot;exports&quot; </span><span class="s1">main defined </span><span class="s2">in </span><span class="s1">${packagePath}package.json${base ? ` imported from ${base}` : </span><span class="s0">''</span><span class="s1">}`;</span>
+<a name="l151"><span class="ln">151  </span></a>  <span class="s2">return </span><span class="s1">`Package subpath </span><span class="s0">'${subpath}' </span><span class="s1">is not defined by </span><span class="s0">&quot;exports&quot; </span><span class="s2">in </span><span class="s1">${packagePath}package.json${base ? ` imported from ${base}` : </span><span class="s0">''</span><span class="s1">}`;</span>
+<a name="l152"><span class="ln">152  </span></a><span class="s1">}, Error);</span>
+<a name="l153"><span class="ln">153  </span></a><span class="s1">codes.ERR_UNSUPPORTED_DIR_IMPORT = createError(</span><span class="s0">'ERR_UNSUPPORTED_DIR_IMPORT'</span><span class="s1">, </span><span class="s0">&quot;Directory import '%s' is not supported &quot; </span><span class="s1">+ </span><span class="s0">'resolving ES modules imported from %s'</span><span class="s1">, Error);</span>
+<a name="l154"><span class="ln">154  </span></a><span class="s1">codes.ERR_UNSUPPORTED_RESOLVE_REQUEST = createError(</span><span class="s0">'ERR_UNSUPPORTED_RESOLVE_REQUEST'</span><span class="s1">, </span><span class="s0">'Failed to resolve module specifier &quot;%s&quot; from &quot;%s&quot;: Invalid relative URL or base scheme is not hierarchical.'</span><span class="s1">, TypeError);</span>
+<a name="l155"><span class="ln">155  </span></a><span class="s1">codes.ERR_UNKNOWN_FILE_EXTENSION = createError(</span><span class="s0">'ERR_UNKNOWN_FILE_EXTENSION'</span><span class="s1">, (extension, path) =&gt; {</span>
+<a name="l156"><span class="ln">156  </span></a>  <span class="s2">return </span><span class="s1">`Unknown file extension </span><span class="s0">&quot;${extension}&quot; </span><span class="s2">for </span><span class="s1">${path}`;</span>
+<a name="l157"><span class="ln">157  </span></a><span class="s1">}, TypeError);</span>
+<a name="l158"><span class="ln">158  </span></a><span class="s1">codes.ERR_INVALID_ARG_VALUE = createError(</span><span class="s0">'ERR_INVALID_ARG_VALUE'</span><span class="s1">, (name, value, reason = </span><span class="s0">'is invalid'</span><span class="s1">) =&gt; {</span>
+<a name="l159"><span class="ln">159  </span></a>  <span class="s1">let inspected = (</span><span class="s3">0</span><span class="s1">, _util().inspect)(value);</span>
+<a name="l160"><span class="ln">160  </span></a>  <span class="s2">if </span><span class="s1">(inspected.length &gt; </span><span class="s3">128</span><span class="s1">) {</span>
+<a name="l161"><span class="ln">161  </span></a>    <span class="s1">inspected = `${inspected.slice(</span><span class="s3">0</span><span class="s1">, </span><span class="s3">128</span><span class="s1">)}...`;</span>
+<a name="l162"><span class="ln">162  </span></a>  <span class="s1">}</span>
+<a name="l163"><span class="ln">163  </span></a>  <span class="s1">const type = name.includes(</span><span class="s0">'.'</span><span class="s1">) ? </span><span class="s0">'property' </span><span class="s1">: </span><span class="s0">'argument'</span><span class="s1">;</span>
+<a name="l164"><span class="ln">164  </span></a>  <span class="s2">return </span><span class="s1">`The ${type} </span><span class="s0">'${name}' </span><span class="s1">${reason}. Received ${inspected}`;</span>
+<a name="l165"><span class="ln">165  </span></a><span class="s1">}, TypeError);</span>
+<a name="l166"><span class="ln">166  </span></a><span class="s2">function </span><span class="s1">createError(sym, value, constructor) {</span>
+<a name="l167"><span class="ln">167  </span></a>  <span class="s1">messages.set(sym, value);</span>
+<a name="l168"><span class="ln">168  </span></a>  <span class="s2">return </span><span class="s1">makeNodeErrorWithCode(constructor, sym);</span>
+<a name="l169"><span class="ln">169  </span></a><span class="s1">}</span>
+<a name="l170"><span class="ln">170  </span></a><span class="s2">function </span><span class="s1">makeNodeErrorWithCode(Base, key) {</span>
+<a name="l171"><span class="ln">171  </span></a>  <span class="s2">return </span><span class="s1">NodeError;</span>
+<a name="l172"><span class="ln">172  </span></a>  <span class="s2">function </span><span class="s1">NodeError(...parameters) {</span>
+<a name="l173"><span class="ln">173  </span></a>    <span class="s1">const limit = Error.stackTraceLimit;</span>
+<a name="l174"><span class="ln">174  </span></a>    <span class="s2">if </span><span class="s1">(isErrorStackTraceLimitWritable()) Error.stackTraceLimit = </span><span class="s3">0</span><span class="s1">;</span>
+<a name="l175"><span class="ln">175  </span></a>    <span class="s1">const error = </span><span class="s2">new </span><span class="s1">Base();</span>
+<a name="l176"><span class="ln">176  </span></a>    <span class="s2">if </span><span class="s1">(isErrorStackTraceLimitWritable()) Error.stackTraceLimit = limit;</span>
+<a name="l177"><span class="ln">177  </span></a>    <span class="s1">const message = getMessage(key, parameters, error);</span>
+<a name="l178"><span class="ln">178  </span></a>    <span class="s1">Object.defineProperties(error, {</span>
+<a name="l179"><span class="ln">179  </span></a>      <span class="s1">message: {</span>
+<a name="l180"><span class="ln">180  </span></a>        <span class="s1">value: message,</span>
+<a name="l181"><span class="ln">181  </span></a>        <span class="s1">enumerable: </span><span class="s2">false</span><span class="s1">,</span>
+<a name="l182"><span class="ln">182  </span></a>        <span class="s1">writable: </span><span class="s2">true</span><span class="s1">,</span>
+<a name="l183"><span class="ln">183  </span></a>        <span class="s1">configurable: </span><span class="s2">true</span>
+<a name="l184"><span class="ln">184  </span></a>      <span class="s1">},</span>
+<a name="l185"><span class="ln">185  </span></a>      <span class="s1">toString: {</span>
+<a name="l186"><span class="ln">186  </span></a>        <span class="s1">value() {</span>
+<a name="l187"><span class="ln">187  </span></a>          <span class="s2">return </span><span class="s1">`${</span><span class="s2">this</span><span class="s1">.name} [${key}]: ${</span><span class="s2">this</span><span class="s1">.message}`;</span>
+<a name="l188"><span class="ln">188  </span></a>        <span class="s1">},</span>
+<a name="l189"><span class="ln">189  </span></a>        <span class="s1">enumerable: </span><span class="s2">false</span><span class="s1">,</span>
+<a name="l190"><span class="ln">190  </span></a>        <span class="s1">writable: </span><span class="s2">true</span><span class="s1">,</span>
+<a name="l191"><span class="ln">191  </span></a>        <span class="s1">configurable: </span><span class="s2">true</span>
+<a name="l192"><span class="ln">192  </span></a>      <span class="s1">}</span>
+<a name="l193"><span class="ln">193  </span></a>    <span class="s1">});</span>
+<a name="l194"><span class="ln">194  </span></a>    <span class="s1">captureLargerStackTrace(error);</span>
+<a name="l195"><span class="ln">195  </span></a>    <span class="s1">error.code = key;</span>
+<a name="l196"><span class="ln">196  </span></a>    <span class="s2">return </span><span class="s1">error;</span>
+<a name="l197"><span class="ln">197  </span></a>  <span class="s1">}</span>
+<a name="l198"><span class="ln">198  </span></a><span class="s1">}</span>
+<a name="l199"><span class="ln">199  </span></a><span class="s2">function </span><span class="s1">isErrorStackTraceLimitWritable() {</span>
+<a name="l200"><span class="ln">200  </span></a>  <span class="s2">try </span><span class="s1">{</span>
+<a name="l201"><span class="ln">201  </span></a>    <span class="s2">if </span><span class="s1">(_v().startupSnapshot.isBuildingSnapshot()) {</span>
+<a name="l202"><span class="ln">202  </span></a>      <span class="s2">return false</span><span class="s1">;</span>
+<a name="l203"><span class="ln">203  </span></a>    <span class="s1">}</span>
+<a name="l204"><span class="ln">204  </span></a>  <span class="s1">} </span><span class="s2">catch </span><span class="s1">(_unused) {}</span>
+<a name="l205"><span class="ln">205  </span></a>  <span class="s1">const desc = Object.getOwnPropertyDescriptor(Error, </span><span class="s0">'stackTraceLimit'</span><span class="s1">);</span>
+<a name="l206"><span class="ln">206  </span></a>  <span class="s2">if </span><span class="s1">(desc === undefined) {</span>
+<a name="l207"><span class="ln">207  </span></a>    <span class="s2">return </span><span class="s1">Object.isExtensible(Error);</span>
+<a name="l208"><span class="ln">208  </span></a>  <span class="s1">}</span>
+<a name="l209"><span class="ln">209  </span></a>  <span class="s2">return </span><span class="s1">own$1.call(desc, </span><span class="s0">'writable'</span><span class="s1">) &amp;&amp; desc.writable !== undefined ? desc.writable : desc.set !== undefined;</span>
+<a name="l210"><span class="ln">210  </span></a><span class="s1">}</span>
+<a name="l211"><span class="ln">211  </span></a><span class="s2">function </span><span class="s1">hideStackFrames(wrappedFunction) {</span>
+<a name="l212"><span class="ln">212  </span></a>  <span class="s1">const hidden = nodeInternalPrefix + wrappedFunction.name;</span>
+<a name="l213"><span class="ln">213  </span></a>  <span class="s1">Object.defineProperty(wrappedFunction, </span><span class="s0">'name'</span><span class="s1">, {</span>
+<a name="l214"><span class="ln">214  </span></a>    <span class="s1">value: hidden</span>
+<a name="l215"><span class="ln">215  </span></a>  <span class="s1">});</span>
+<a name="l216"><span class="ln">216  </span></a>  <span class="s2">return </span><span class="s1">wrappedFunction;</span>
+<a name="l217"><span class="ln">217  </span></a><span class="s1">}</span>
+<a name="l218"><span class="ln">218  </span></a><span class="s1">const captureLargerStackTrace = hideStackFrames(</span><span class="s2">function </span><span class="s1">(error) {</span>
+<a name="l219"><span class="ln">219  </span></a>  <span class="s1">const stackTraceLimitIsWritable = isErrorStackTraceLimitWritable();</span>
+<a name="l220"><span class="ln">220  </span></a>  <span class="s2">if </span><span class="s1">(stackTraceLimitIsWritable) {</span>
+<a name="l221"><span class="ln">221  </span></a>    <span class="s1">userStackTraceLimit = Error.stackTraceLimit;</span>
+<a name="l222"><span class="ln">222  </span></a>    <span class="s1">Error.stackTraceLimit = Number.POSITIVE_INFINITY;</span>
+<a name="l223"><span class="ln">223  </span></a>  <span class="s1">}</span>
+<a name="l224"><span class="ln">224  </span></a>  <span class="s1">Error.captureStackTrace(error);</span>
+<a name="l225"><span class="ln">225  </span></a>  <span class="s2">if </span><span class="s1">(stackTraceLimitIsWritable) Error.stackTraceLimit = userStackTraceLimit;</span>
+<a name="l226"><span class="ln">226  </span></a>  <span class="s2">return </span><span class="s1">error;</span>
+<a name="l227"><span class="ln">227  </span></a><span class="s1">});</span>
+<a name="l228"><span class="ln">228  </span></a><span class="s2">function </span><span class="s1">getMessage(key, parameters, self) {</span>
+<a name="l229"><span class="ln">229  </span></a>  <span class="s1">const message = messages.get(key);</span>
+<a name="l230"><span class="ln">230  </span></a>  <span class="s1">_assert()(message !== undefined, </span><span class="s0">'expected `message` to be found'</span><span class="s1">);</span>
+<a name="l231"><span class="ln">231  </span></a>  <span class="s2">if </span><span class="s1">(</span><span class="s2">typeof </span><span class="s1">message === </span><span class="s0">'function'</span><span class="s1">) {</span>
+<a name="l232"><span class="ln">232  </span></a>    <span class="s1">_assert()(message.length &lt;= parameters.length, `Code: ${key}; The provided arguments length (${parameters.length}) does not ` + `match the required ones (${message.length}).`);</span>
+<a name="l233"><span class="ln">233  </span></a>    <span class="s2">return </span><span class="s1">Reflect.apply(message, self, parameters);</span>
+<a name="l234"><span class="ln">234  </span></a>  <span class="s1">}</span>
+<a name="l235"><span class="ln">235  </span></a>  <span class="s1">const regex = /%[dfijoOs]/g;</span>
+<a name="l236"><span class="ln">236  </span></a>  <span class="s1">let expectedLength = </span><span class="s3">0</span><span class="s1">;</span>
+<a name="l237"><span class="ln">237  </span></a>  <span class="s2">while </span><span class="s1">(regex.exec(message) !== </span><span class="s2">null</span><span class="s1">) expectedLength++;</span>
+<a name="l238"><span class="ln">238  </span></a>  <span class="s1">_assert()(expectedLength === parameters.length, `Code: ${key}; The provided arguments length (${parameters.length}) does not ` + `match the required ones (${expectedLength}).`);</span>
+<a name="l239"><span class="ln">239  </span></a>  <span class="s2">if </span><span class="s1">(parameters.length === </span><span class="s3">0</span><span class="s1">) </span><span class="s2">return </span><span class="s1">message;</span>
+<a name="l240"><span class="ln">240  </span></a>  <span class="s1">parameters.unshift(message);</span>
+<a name="l241"><span class="ln">241  </span></a>  <span class="s2">return </span><span class="s1">Reflect.apply(_util().format, </span><span class="s2">null</span><span class="s1">, parameters);</span>
+<a name="l242"><span class="ln">242  </span></a><span class="s1">}</span>
+<a name="l243"><span class="ln">243  </span></a><span class="s2">function </span><span class="s1">determineSpecificType(value) {</span>
+<a name="l244"><span class="ln">244  </span></a>  <span class="s2">if </span><span class="s1">(value === </span><span class="s2">null </span><span class="s1">|| value === undefined) {</span>
+<a name="l245"><span class="ln">245  </span></a>    <span class="s2">return </span><span class="s1">String(value);</span>
+<a name="l246"><span class="ln">246  </span></a>  <span class="s1">}</span>
+<a name="l247"><span class="ln">247  </span></a>  <span class="s2">if </span><span class="s1">(</span><span class="s2">typeof </span><span class="s1">value === </span><span class="s0">'function' </span><span class="s1">&amp;&amp; value.name) {</span>
+<a name="l248"><span class="ln">248  </span></a>    <span class="s2">return </span><span class="s1">`</span><span class="s2">function </span><span class="s1">${value.name}`;</span>
+<a name="l249"><span class="ln">249  </span></a>  <span class="s1">}</span>
+<a name="l250"><span class="ln">250  </span></a>  <span class="s2">if </span><span class="s1">(</span><span class="s2">typeof </span><span class="s1">value === </span><span class="s0">'object'</span><span class="s1">) {</span>
+<a name="l251"><span class="ln">251  </span></a>    <span class="s2">if </span><span class="s1">(value.constructor &amp;&amp; value.constructor.name) {</span>
+<a name="l252"><span class="ln">252  </span></a>      <span class="s2">return </span><span class="s1">`an instance of ${value.constructor.name}`;</span>
+<a name="l253"><span class="ln">253  </span></a>    <span class="s1">}</span>
+<a name="l254"><span class="ln">254  </span></a>    <span class="s2">return </span><span class="s1">`${(</span><span class="s3">0</span><span class="s1">, _util().inspect)(value, {</span>
+<a name="l255"><span class="ln">255  </span></a>      <span class="s1">depth: -</span><span class="s3">1</span>
+<a name="l256"><span class="ln">256  </span></a>    <span class="s1">})}`;</span>
+<a name="l257"><span class="ln">257  </span></a>  <span class="s1">}</span>
+<a name="l258"><span class="ln">258  </span></a>  <span class="s1">let inspected = (</span><span class="s3">0</span><span class="s1">, _util().inspect)(value, {</span>
+<a name="l259"><span class="ln">259  </span></a>    <span class="s1">colors: </span><span class="s2">false</span>
+<a name="l260"><span class="ln">260  </span></a>  <span class="s1">});</span>
+<a name="l261"><span class="ln">261  </span></a>  <span class="s2">if </span><span class="s1">(inspected.length &gt; </span><span class="s3">28</span><span class="s1">) {</span>
+<a name="l262"><span class="ln">262  </span></a>    <span class="s1">inspected = `${inspected.slice(</span><span class="s3">0</span><span class="s1">, </span><span class="s3">25</span><span class="s1">)}...`;</span>
+<a name="l263"><span class="ln">263  </span></a>  <span class="s1">}</span>
+<a name="l264"><span class="ln">264  </span></a>  <span class="s2">return </span><span class="s1">`type ${</span><span class="s2">typeof </span><span class="s1">value} (${inspected})`;</span>
+<a name="l265"><span class="ln">265  </span></a><span class="s1">}</span>
+<a name="l266"><span class="ln">266  </span></a><span class="s1">const hasOwnProperty$1 = {}.hasOwnProperty;</span>
+<a name="l267"><span class="ln">267  </span></a><span class="s1">const {</span>
+<a name="l268"><span class="ln">268  </span></a>  <span class="s1">ERR_INVALID_PACKAGE_CONFIG: ERR_INVALID_PACKAGE_CONFIG$1</span>
+<a name="l269"><span class="ln">269  </span></a><span class="s1">} = codes;</span>
+<a name="l270"><span class="ln">270  </span></a><span class="s1">const cache = </span><span class="s2">new </span><span class="s1">Map();</span>
+<a name="l271"><span class="ln">271  </span></a><span class="s2">function </span><span class="s1">read(jsonPath, {</span>
+<a name="l272"><span class="ln">272  </span></a>  <span class="s1">base,</span>
+<a name="l273"><span class="ln">273  </span></a>  <span class="s1">specifier</span>
+<a name="l274"><span class="ln">274  </span></a><span class="s1">}) {</span>
+<a name="l275"><span class="ln">275  </span></a>  <span class="s1">const existing = cache.get(jsonPath);</span>
+<a name="l276"><span class="ln">276  </span></a>  <span class="s2">if </span><span class="s1">(existing) {</span>
+<a name="l277"><span class="ln">277  </span></a>    <span class="s2">return </span><span class="s1">existing;</span>
+<a name="l278"><span class="ln">278  </span></a>  <span class="s1">}</span>
+<a name="l279"><span class="ln">279  </span></a>  <span class="s1">let string;</span>
+<a name="l280"><span class="ln">280  </span></a>  <span class="s2">try </span><span class="s1">{</span>
+<a name="l281"><span class="ln">281  </span></a>    <span class="s1">string = _fs().</span><span class="s2">default</span><span class="s1">.readFileSync(_path().toNamespacedPath(jsonPath), </span><span class="s0">'utf8'</span><span class="s1">);</span>
+<a name="l282"><span class="ln">282  </span></a>  <span class="s1">} </span><span class="s2">catch </span><span class="s1">(error) {</span>
+<a name="l283"><span class="ln">283  </span></a>    <span class="s1">const exception = error;</span>
+<a name="l284"><span class="ln">284  </span></a>    <span class="s2">if </span><span class="s1">(exception.code !== </span><span class="s0">'ENOENT'</span><span class="s1">) {</span>
+<a name="l285"><span class="ln">285  </span></a>      <span class="s2">throw </span><span class="s1">exception;</span>
+<a name="l286"><span class="ln">286  </span></a>    <span class="s1">}</span>
+<a name="l287"><span class="ln">287  </span></a>  <span class="s1">}</span>
+<a name="l288"><span class="ln">288  </span></a>  <span class="s1">const result = {</span>
+<a name="l289"><span class="ln">289  </span></a>    <span class="s1">exists: </span><span class="s2">false</span><span class="s1">,</span>
+<a name="l290"><span class="ln">290  </span></a>    <span class="s1">pjsonPath: jsonPath,</span>
+<a name="l291"><span class="ln">291  </span></a>    <span class="s1">main: undefined,</span>
+<a name="l292"><span class="ln">292  </span></a>    <span class="s1">name: undefined,</span>
+<a name="l293"><span class="ln">293  </span></a>    <span class="s1">type: </span><span class="s0">'none'</span><span class="s1">,</span>
+<a name="l294"><span class="ln">294  </span></a>    <span class="s1">exports: undefined,</span>
+<a name="l295"><span class="ln">295  </span></a>    <span class="s1">imports: undefined</span>
+<a name="l296"><span class="ln">296  </span></a>  <span class="s1">};</span>
+<a name="l297"><span class="ln">297  </span></a>  <span class="s2">if </span><span class="s1">(string !== undefined) {</span>
+<a name="l298"><span class="ln">298  </span></a>    <span class="s1">let parsed;</span>
+<a name="l299"><span class="ln">299  </span></a>    <span class="s2">try </span><span class="s1">{</span>
+<a name="l300"><span class="ln">300  </span></a>      <span class="s1">parsed = JSON.parse(string);</span>
+<a name="l301"><span class="ln">301  </span></a>    <span class="s1">} </span><span class="s2">catch </span><span class="s1">(error_) {</span>
+<a name="l302"><span class="ln">302  </span></a>      <span class="s1">const cause = error_;</span>
+<a name="l303"><span class="ln">303  </span></a>      <span class="s1">const error = </span><span class="s2">new </span><span class="s1">ERR_INVALID_PACKAGE_CONFIG$1(jsonPath, (base ? `</span><span class="s0">&quot;${specifier}&quot; </span><span class="s1">from ` : </span><span class="s0">''</span><span class="s1">) + (</span><span class="s3">0</span><span class="s1">, _url().fileURLToPath)(base || specifier), cause.message);</span>
+<a name="l304"><span class="ln">304  </span></a>      <span class="s1">error.cause = cause;</span>
+<a name="l305"><span class="ln">305  </span></a>      <span class="s2">throw </span><span class="s1">error;</span>
+<a name="l306"><span class="ln">306  </span></a>    <span class="s1">}</span>
+<a name="l307"><span class="ln">307  </span></a>    <span class="s1">result.exists = </span><span class="s2">true</span><span class="s1">;</span>
+<a name="l308"><span class="ln">308  </span></a>    <span class="s2">if </span><span class="s1">(hasOwnProperty$1.call(parsed, </span><span class="s0">'name'</span><span class="s1">) &amp;&amp; </span><span class="s2">typeof </span><span class="s1">parsed.name === </span><span class="s0">'string'</span><span class="s1">) {</span>
+<a name="l309"><span class="ln">309  </span></a>      <span class="s1">result.name = parsed.name;</span>
+<a name="l310"><span class="ln">310  </span></a>    <span class="s1">}</span>
+<a name="l311"><span class="ln">311  </span></a>    <span class="s2">if </span><span class="s1">(hasOwnProperty$1.call(parsed, </span><span class="s0">'main'</span><span class="s1">) &amp;&amp; </span><span class="s2">typeof </span><span class="s1">parsed.main === </span><span class="s0">'string'</span><span class="s1">) {</span>
+<a name="l312"><span class="ln">312  </span></a>      <span class="s1">result.main = parsed.main;</span>
+<a name="l313"><span class="ln">313  </span></a>    <span class="s1">}</span>
+<a name="l314"><span class="ln">314  </span></a>    <span class="s2">if </span><span class="s1">(hasOwnProperty$1.call(parsed, </span><span class="s0">'exports'</span><span class="s1">)) {</span>
+<a name="l315"><span class="ln">315  </span></a>      <span class="s1">result.exports = parsed.exports;</span>
+<a name="l316"><span class="ln">316  </span></a>    <span class="s1">}</span>
+<a name="l317"><span class="ln">317  </span></a>    <span class="s2">if </span><span class="s1">(hasOwnProperty$1.call(parsed, </span><span class="s0">'imports'</span><span class="s1">)) {</span>
+<a name="l318"><span class="ln">318  </span></a>      <span class="s1">result.imports = parsed.imports;</span>
+<a name="l319"><span class="ln">319  </span></a>    <span class="s1">}</span>
+<a name="l320"><span class="ln">320  </span></a>    <span class="s2">if </span><span class="s1">(hasOwnProperty$1.call(parsed, </span><span class="s0">'type'</span><span class="s1">) &amp;&amp; (parsed.type === </span><span class="s0">'commonjs' </span><span class="s1">|| parsed.type === </span><span class="s0">'module'</span><span class="s1">)) {</span>
+<a name="l321"><span class="ln">321  </span></a>      <span class="s1">result.type = parsed.type;</span>
+<a name="l322"><span class="ln">322  </span></a>    <span class="s1">}</span>
+<a name="l323"><span class="ln">323  </span></a>  <span class="s1">}</span>
+<a name="l324"><span class="ln">324  </span></a>  <span class="s1">cache.set(jsonPath, result);</span>
+<a name="l325"><span class="ln">325  </span></a>  <span class="s2">return </span><span class="s1">result;</span>
+<a name="l326"><span class="ln">326  </span></a><span class="s1">}</span>
+<a name="l327"><span class="ln">327  </span></a><span class="s2">function </span><span class="s1">getPackageScopeConfig(resolved) {</span>
+<a name="l328"><span class="ln">328  </span></a>  <span class="s1">let packageJSONUrl = </span><span class="s2">new </span><span class="s1">URL(</span><span class="s0">'package.json'</span><span class="s1">, resolved);</span>
+<a name="l329"><span class="ln">329  </span></a>  <span class="s2">while </span><span class="s1">(</span><span class="s2">true</span><span class="s1">) {</span>
+<a name="l330"><span class="ln">330  </span></a>    <span class="s1">const packageJSONPath = packageJSONUrl.pathname;</span>
+<a name="l331"><span class="ln">331  </span></a>    <span class="s2">if </span><span class="s1">(packageJSONPath.endsWith(</span><span class="s0">'node_modules/package.json'</span><span class="s1">)) {</span>
+<a name="l332"><span class="ln">332  </span></a>      <span class="s2">break</span><span class="s1">;</span>
+<a name="l333"><span class="ln">333  </span></a>    <span class="s1">}</span>
+<a name="l334"><span class="ln">334  </span></a>    <span class="s1">const packageConfig = read((</span><span class="s3">0</span><span class="s1">, _url().fileURLToPath)(packageJSONUrl), {</span>
+<a name="l335"><span class="ln">335  </span></a>      <span class="s1">specifier: resolved</span>
+<a name="l336"><span class="ln">336  </span></a>    <span class="s1">});</span>
+<a name="l337"><span class="ln">337  </span></a>    <span class="s2">if </span><span class="s1">(packageConfig.exists) {</span>
+<a name="l338"><span class="ln">338  </span></a>      <span class="s2">return </span><span class="s1">packageConfig;</span>
+<a name="l339"><span class="ln">339  </span></a>    <span class="s1">}</span>
+<a name="l340"><span class="ln">340  </span></a>    <span class="s1">const lastPackageJSONUrl = packageJSONUrl;</span>
+<a name="l341"><span class="ln">341  </span></a>    <span class="s1">packageJSONUrl = </span><span class="s2">new </span><span class="s1">URL(</span><span class="s0">'../package.json'</span><span class="s1">, packageJSONUrl);</span>
+<a name="l342"><span class="ln">342  </span></a>    <span class="s2">if </span><span class="s1">(packageJSONUrl.pathname === lastPackageJSONUrl.pathname) {</span>
+<a name="l343"><span class="ln">343  </span></a>      <span class="s2">break</span><span class="s1">;</span>
+<a name="l344"><span class="ln">344  </span></a>    <span class="s1">}</span>
+<a name="l345"><span class="ln">345  </span></a>  <span class="s1">}</span>
+<a name="l346"><span class="ln">346  </span></a>  <span class="s1">const packageJSONPath = (</span><span class="s3">0</span><span class="s1">, _url().fileURLToPath)(packageJSONUrl);</span>
+<a name="l347"><span class="ln">347  </span></a>  <span class="s2">return </span><span class="s1">{</span>
+<a name="l348"><span class="ln">348  </span></a>    <span class="s1">pjsonPath: packageJSONPath,</span>
+<a name="l349"><span class="ln">349  </span></a>    <span class="s1">exists: </span><span class="s2">false</span><span class="s1">,</span>
+<a name="l350"><span class="ln">350  </span></a>    <span class="s1">type: </span><span class="s0">'none'</span>
+<a name="l351"><span class="ln">351  </span></a>  <span class="s1">};</span>
+<a name="l352"><span class="ln">352  </span></a><span class="s1">}</span>
+<a name="l353"><span class="ln">353  </span></a><span class="s2">function </span><span class="s1">getPackageType(url) {</span>
+<a name="l354"><span class="ln">354  </span></a>  <span class="s2">return </span><span class="s1">getPackageScopeConfig(url).type;</span>
+<a name="l355"><span class="ln">355  </span></a><span class="s1">}</span>
+<a name="l356"><span class="ln">356  </span></a><span class="s1">const {</span>
+<a name="l357"><span class="ln">357  </span></a>  <span class="s1">ERR_UNKNOWN_FILE_EXTENSION</span>
+<a name="l358"><span class="ln">358  </span></a><span class="s1">} = codes;</span>
+<a name="l359"><span class="ln">359  </span></a><span class="s1">const hasOwnProperty = {}.hasOwnProperty;</span>
+<a name="l360"><span class="ln">360  </span></a><span class="s1">const extensionFormatMap = {</span>
+<a name="l361"><span class="ln">361  </span></a>  <span class="s1">__proto__: </span><span class="s2">null</span><span class="s1">,</span>
+<a name="l362"><span class="ln">362  </span></a>  <span class="s0">'.cjs'</span><span class="s1">: </span><span class="s0">'commonjs'</span><span class="s1">,</span>
+<a name="l363"><span class="ln">363  </span></a>  <span class="s0">'.js'</span><span class="s1">: </span><span class="s0">'module'</span><span class="s1">,</span>
+<a name="l364"><span class="ln">364  </span></a>  <span class="s0">'.json'</span><span class="s1">: </span><span class="s0">'json'</span><span class="s1">,</span>
+<a name="l365"><span class="ln">365  </span></a>  <span class="s0">'.mjs'</span><span class="s1">: </span><span class="s0">'module'</span>
+<a name="l366"><span class="ln">366  </span></a><span class="s1">};</span>
+<a name="l367"><span class="ln">367  </span></a><span class="s2">function </span><span class="s1">mimeToFormat(mime) {</span>
+<a name="l368"><span class="ln">368  </span></a>  <span class="s2">if </span><span class="s1">(mime &amp;&amp; /\s*(text|application)\/javascript\s*(;\s*charset=utf-?</span><span class="s3">8</span><span class="s1">\s*)?/i.test(mime)) </span><span class="s2">return </span><span class="s0">'module'</span><span class="s1">;</span>
+<a name="l369"><span class="ln">369  </span></a>  <span class="s2">if </span><span class="s1">(mime === </span><span class="s0">'application/json'</span><span class="s1">) </span><span class="s2">return </span><span class="s0">'json'</span><span class="s1">;</span>
+<a name="l370"><span class="ln">370  </span></a>  <span class="s2">return null</span><span class="s1">;</span>
+<a name="l371"><span class="ln">371  </span></a><span class="s1">}</span>
+<a name="l372"><span class="ln">372  </span></a><span class="s1">const protocolHandlers = {</span>
+<a name="l373"><span class="ln">373  </span></a>  <span class="s1">__proto__: </span><span class="s2">null</span><span class="s1">,</span>
+<a name="l374"><span class="ln">374  </span></a>  <span class="s0">'data:'</span><span class="s1">: getDataProtocolModuleFormat,</span>
+<a name="l375"><span class="ln">375  </span></a>  <span class="s0">'file:'</span><span class="s1">: getFileProtocolModuleFormat,</span>
+<a name="l376"><span class="ln">376  </span></a>  <span class="s0">'http:'</span><span class="s1">: getHttpProtocolModuleFormat,</span>
+<a name="l377"><span class="ln">377  </span></a>  <span class="s0">'https:'</span><span class="s1">: getHttpProtocolModuleFormat,</span>
+<a name="l378"><span class="ln">378  </span></a>  <span class="s0">'node:'</span><span class="s1">() {</span>
+<a name="l379"><span class="ln">379  </span></a>    <span class="s2">return </span><span class="s0">'builtin'</span><span class="s1">;</span>
+<a name="l380"><span class="ln">380  </span></a>  <span class="s1">}</span>
+<a name="l381"><span class="ln">381  </span></a><span class="s1">};</span>
+<a name="l382"><span class="ln">382  </span></a><span class="s2">function </span><span class="s1">getDataProtocolModuleFormat(parsed) {</span>
+<a name="l383"><span class="ln">383  </span></a>  <span class="s1">const {</span>
+<a name="l384"><span class="ln">384  </span></a>    <span class="s3">1</span><span class="s1">: mime</span>
+<a name="l385"><span class="ln">385  </span></a>  <span class="s1">} = /^([^/]+\/[^;,]+)[^,]*?(;base64)?,/.exec(parsed.pathname) || [</span><span class="s2">null</span><span class="s1">, </span><span class="s2">null</span><span class="s1">, </span><span class="s2">null</span><span class="s1">];</span>
+<a name="l386"><span class="ln">386  </span></a>  <span class="s2">return </span><span class="s1">mimeToFormat(mime);</span>
+<a name="l387"><span class="ln">387  </span></a><span class="s1">}</span>
+<a name="l388"><span class="ln">388  </span></a><span class="s2">function </span><span class="s1">extname(url) {</span>
+<a name="l389"><span class="ln">389  </span></a>  <span class="s1">const pathname = url.pathname;</span>
+<a name="l390"><span class="ln">390  </span></a>  <span class="s1">let index = pathname.length;</span>
+<a name="l391"><span class="ln">391  </span></a>  <span class="s2">while </span><span class="s1">(index--) {</span>
+<a name="l392"><span class="ln">392  </span></a>    <span class="s1">const code = pathname.codePointAt(index);</span>
+<a name="l393"><span class="ln">393  </span></a>    <span class="s2">if </span><span class="s1">(code === </span><span class="s3">47</span><span class="s1">) {</span>
+<a name="l394"><span class="ln">394  </span></a>      <span class="s2">return </span><span class="s0">''</span><span class="s1">;</span>
+<a name="l395"><span class="ln">395  </span></a>    <span class="s1">}</span>
+<a name="l396"><span class="ln">396  </span></a>    <span class="s2">if </span><span class="s1">(code === </span><span class="s3">46</span><span class="s1">) {</span>
+<a name="l397"><span class="ln">397  </span></a>      <span class="s2">return </span><span class="s1">pathname.codePointAt(index - </span><span class="s3">1</span><span class="s1">) === </span><span class="s3">47 </span><span class="s1">? </span><span class="s0">'' </span><span class="s1">: pathname.slice(index);</span>
+<a name="l398"><span class="ln">398  </span></a>    <span class="s1">}</span>
+<a name="l399"><span class="ln">399  </span></a>  <span class="s1">}</span>
+<a name="l400"><span class="ln">400  </span></a>  <span class="s2">return </span><span class="s0">''</span><span class="s1">;</span>
+<a name="l401"><span class="ln">401  </span></a><span class="s1">}</span>
+<a name="l402"><span class="ln">402  </span></a><span class="s2">function </span><span class="s1">getFileProtocolModuleFormat(url, _context, ignoreErrors) {</span>
+<a name="l403"><span class="ln">403  </span></a>  <span class="s1">const value = extname(url);</span>
+<a name="l404"><span class="ln">404  </span></a>  <span class="s2">if </span><span class="s1">(value === </span><span class="s0">'.js'</span><span class="s1">) {</span>
+<a name="l405"><span class="ln">405  </span></a>    <span class="s1">const packageType = getPackageType(url);</span>
+<a name="l406"><span class="ln">406  </span></a>    <span class="s2">if </span><span class="s1">(packageType !== </span><span class="s0">'none'</span><span class="s1">) {</span>
+<a name="l407"><span class="ln">407  </span></a>      <span class="s2">return </span><span class="s1">packageType;</span>
+<a name="l408"><span class="ln">408  </span></a>    <span class="s1">}</span>
+<a name="l409"><span class="ln">409  </span></a>    <span class="s2">return </span><span class="s0">'commonjs'</span><span class="s1">;</span>
+<a name="l410"><span class="ln">410  </span></a>  <span class="s1">}</span>
+<a name="l411"><span class="ln">411  </span></a>  <span class="s2">if </span><span class="s1">(value === </span><span class="s0">''</span><span class="s1">) {</span>
+<a name="l412"><span class="ln">412  </span></a>    <span class="s1">const packageType = getPackageType(url);</span>
+<a name="l413"><span class="ln">413  </span></a>    <span class="s2">if </span><span class="s1">(packageType === </span><span class="s0">'none' </span><span class="s1">|| packageType === </span><span class="s0">'commonjs'</span><span class="s1">) {</span>
+<a name="l414"><span class="ln">414  </span></a>      <span class="s2">return </span><span class="s0">'commonjs'</span><span class="s1">;</span>
+<a name="l415"><span class="ln">415  </span></a>    <span class="s1">}</span>
+<a name="l416"><span class="ln">416  </span></a>    <span class="s2">return </span><span class="s0">'module'</span><span class="s1">;</span>
+<a name="l417"><span class="ln">417  </span></a>  <span class="s1">}</span>
+<a name="l418"><span class="ln">418  </span></a>  <span class="s1">const format = extensionFormatMap[value];</span>
+<a name="l419"><span class="ln">419  </span></a>  <span class="s2">if </span><span class="s1">(format) </span><span class="s2">return </span><span class="s1">format;</span>
+<a name="l420"><span class="ln">420  </span></a>  <span class="s2">if </span><span class="s1">(ignoreErrors) {</span>
+<a name="l421"><span class="ln">421  </span></a>    <span class="s2">return </span><span class="s1">undefined;</span>
+<a name="l422"><span class="ln">422  </span></a>  <span class="s1">}</span>
+<a name="l423"><span class="ln">423  </span></a>  <span class="s1">const filepath = (</span><span class="s3">0</span><span class="s1">, _url().fileURLToPath)(url);</span>
+<a name="l424"><span class="ln">424  </span></a>  <span class="s2">throw new </span><span class="s1">ERR_UNKNOWN_FILE_EXTENSION(value, filepath);</span>
+<a name="l425"><span class="ln">425  </span></a><span class="s1">}</span>
+<a name="l426"><span class="ln">426  </span></a><span class="s2">function </span><span class="s1">getHttpProtocolModuleFormat() {}</span>
+<a name="l427"><span class="ln">427  </span></a><span class="s2">function </span><span class="s1">defaultGetFormatWithoutErrors(url, context) {</span>
+<a name="l428"><span class="ln">428  </span></a>  <span class="s1">const protocol = url.protocol;</span>
+<a name="l429"><span class="ln">429  </span></a>  <span class="s2">if </span><span class="s1">(!hasOwnProperty.call(protocolHandlers, protocol)) {</span>
+<a name="l430"><span class="ln">430  </span></a>    <span class="s2">return null</span><span class="s1">;</span>
+<a name="l431"><span class="ln">431  </span></a>  <span class="s1">}</span>
+<a name="l432"><span class="ln">432  </span></a>  <span class="s2">return </span><span class="s1">protocolHandlers[protocol](url, context, </span><span class="s2">true</span><span class="s1">) || </span><span class="s2">null</span><span class="s1">;</span>
+<a name="l433"><span class="ln">433  </span></a><span class="s1">}</span>
+<a name="l434"><span class="ln">434  </span></a><span class="s1">const {</span>
+<a name="l435"><span class="ln">435  </span></a>  <span class="s1">ERR_INVALID_ARG_VALUE</span>
+<a name="l436"><span class="ln">436  </span></a><span class="s1">} = codes;</span>
+<a name="l437"><span class="ln">437  </span></a><span class="s1">const DEFAULT_CONDITIONS = Object.freeze([</span><span class="s0">'node'</span><span class="s1">, </span><span class="s0">'import'</span><span class="s1">]);</span>
+<a name="l438"><span class="ln">438  </span></a><span class="s1">const DEFAULT_CONDITIONS_SET = </span><span class="s2">new </span><span class="s1">Set(DEFAULT_CONDITIONS);</span>
+<a name="l439"><span class="ln">439  </span></a><span class="s2">function </span><span class="s1">getDefaultConditions() {</span>
+<a name="l440"><span class="ln">440  </span></a>  <span class="s2">return </span><span class="s1">DEFAULT_CONDITIONS;</span>
+<a name="l441"><span class="ln">441  </span></a><span class="s1">}</span>
+<a name="l442"><span class="ln">442  </span></a><span class="s2">function </span><span class="s1">getDefaultConditionsSet() {</span>
+<a name="l443"><span class="ln">443  </span></a>  <span class="s2">return </span><span class="s1">DEFAULT_CONDITIONS_SET;</span>
+<a name="l444"><span class="ln">444  </span></a><span class="s1">}</span>
+<a name="l445"><span class="ln">445  </span></a><span class="s2">function </span><span class="s1">getConditionsSet(conditions) {</span>
+<a name="l446"><span class="ln">446  </span></a>  <span class="s2">if </span><span class="s1">(conditions !== undefined &amp;&amp; conditions !== getDefaultConditions()) {</span>
+<a name="l447"><span class="ln">447  </span></a>    <span class="s2">if </span><span class="s1">(!Array.isArray(conditions)) {</span>
+<a name="l448"><span class="ln">448  </span></a>      <span class="s2">throw new </span><span class="s1">ERR_INVALID_ARG_VALUE(</span><span class="s0">'conditions'</span><span class="s1">, conditions, </span><span class="s0">'expected an array'</span><span class="s1">);</span>
+<a name="l449"><span class="ln">449  </span></a>    <span class="s1">}</span>
+<a name="l450"><span class="ln">450  </span></a>    <span class="s2">return new </span><span class="s1">Set(conditions);</span>
+<a name="l451"><span class="ln">451  </span></a>  <span class="s1">}</span>
+<a name="l452"><span class="ln">452  </span></a>  <span class="s2">return </span><span class="s1">getDefaultConditionsSet();</span>
+<a name="l453"><span class="ln">453  </span></a><span class="s1">}</span>
+<a name="l454"><span class="ln">454  </span></a><span class="s1">const RegExpPrototypeSymbolReplace = RegExp.prototype[Symbol.replace];</span>
+<a name="l455"><span class="ln">455  </span></a><span class="s1">const {</span>
+<a name="l456"><span class="ln">456  </span></a>  <span class="s1">ERR_NETWORK_IMPORT_DISALLOWED,</span>
+<a name="l457"><span class="ln">457  </span></a>  <span class="s1">ERR_INVALID_MODULE_SPECIFIER,</span>
+<a name="l458"><span class="ln">458  </span></a>  <span class="s1">ERR_INVALID_PACKAGE_CONFIG,</span>
+<a name="l459"><span class="ln">459  </span></a>  <span class="s1">ERR_INVALID_PACKAGE_TARGET,</span>
+<a name="l460"><span class="ln">460  </span></a>  <span class="s1">ERR_MODULE_NOT_FOUND,</span>
+<a name="l461"><span class="ln">461  </span></a>  <span class="s1">ERR_PACKAGE_IMPORT_NOT_DEFINED,</span>
+<a name="l462"><span class="ln">462  </span></a>  <span class="s1">ERR_PACKAGE_PATH_NOT_EXPORTED,</span>
+<a name="l463"><span class="ln">463  </span></a>  <span class="s1">ERR_UNSUPPORTED_DIR_IMPORT,</span>
+<a name="l464"><span class="ln">464  </span></a>  <span class="s1">ERR_UNSUPPORTED_RESOLVE_REQUEST</span>
+<a name="l465"><span class="ln">465  </span></a><span class="s1">} = codes;</span>
+<a name="l466"><span class="ln">466  </span></a><span class="s1">const own = {}.hasOwnProperty;</span>
+<a name="l467"><span class="ln">467  </span></a><span class="s1">const invalidSegmentRegEx = /(^|\\|\/)((\.|%</span><span class="s3">2</span><span class="s1">e)(\.|%</span><span class="s3">2</span><span class="s1">e)?|(n|%</span><span class="s3">6</span><span class="s1">e|%</span><span class="s3">4</span><span class="s1">e)(o|%</span><span class="s3">6</span><span class="s1">f|%</span><span class="s3">4</span><span class="s1">f)(d|%</span><span class="s3">64</span><span class="s1">|%</span><span class="s3">44</span><span class="s1">)(e|%</span><span class="s3">65</span><span class="s1">|%</span><span class="s3">45</span><span class="s1">)(_|%</span><span class="s3">5</span><span class="s1">f)(m|%</span><span class="s3">6</span><span class="s1">d|%</span><span class="s3">4</span><span class="s1">d)(o|%</span><span class="s3">6</span><span class="s1">f|%</span><span class="s3">4</span><span class="s1">f)(d|%</span><span class="s3">64</span><span class="s1">|%</span><span class="s3">44</span><span class="s1">)(u|%</span><span class="s3">75</span><span class="s1">|%</span><span class="s3">55</span><span class="s1">)(l|%</span><span class="s3">6</span><span class="s1">c|%</span><span class="s3">4</span><span class="s1">c)(e|%</span><span class="s3">65</span><span class="s1">|%</span><span class="s3">45</span><span class="s1">)(s|%</span><span class="s3">73</span><span class="s1">|%</span><span class="s3">53</span><span class="s1">))?(\\|\/|$)/i;</span>
+<a name="l468"><span class="ln">468  </span></a><span class="s1">const deprecatedInvalidSegmentRegEx = /(^|\\|\/)((\.|%</span><span class="s3">2</span><span class="s1">e)(\.|%</span><span class="s3">2</span><span class="s1">e)?|(n|%</span><span class="s3">6</span><span class="s1">e|%</span><span class="s3">4</span><span class="s1">e)(o|%</span><span class="s3">6</span><span class="s1">f|%</span><span class="s3">4</span><span class="s1">f)(d|%</span><span class="s3">64</span><span class="s1">|%</span><span class="s3">44</span><span class="s1">)(e|%</span><span class="s3">65</span><span class="s1">|%</span><span class="s3">45</span><span class="s1">)(_|%</span><span class="s3">5</span><span class="s1">f)(m|%</span><span class="s3">6</span><span class="s1">d|%</span><span class="s3">4</span><span class="s1">d)(o|%</span><span class="s3">6</span><span class="s1">f|%</span><span class="s3">4</span><span class="s1">f)(d|%</span><span class="s3">64</span><span class="s1">|%</span><span class="s3">44</span><span class="s1">)(u|%</span><span class="s3">75</span><span class="s1">|%</span><span class="s3">55</span><span class="s1">)(l|%</span><span class="s3">6</span><span class="s1">c|%</span><span class="s3">4</span><span class="s1">c)(e|%</span><span class="s3">65</span><span class="s1">|%</span><span class="s3">45</span><span class="s1">)(s|%</span><span class="s3">73</span><span class="s1">|%</span><span class="s3">53</span><span class="s1">))(\\|\/|$)/i;</span>
+<a name="l469"><span class="ln">469  </span></a><span class="s1">const invalidPackageNameRegEx = /^\.|%|\\/;</span>
+<a name="l470"><span class="ln">470  </span></a><span class="s1">const patternRegEx = /\*/g;</span>
+<a name="l471"><span class="ln">471  </span></a><span class="s1">const encodedSeparatorRegEx = /%</span><span class="s3">2</span><span class="s1">f|%</span><span class="s3">5</span><span class="s1">c/i;</span>
+<a name="l472"><span class="ln">472  </span></a><span class="s1">const emittedPackageWarnings = </span><span class="s2">new </span><span class="s1">Set();</span>
+<a name="l473"><span class="ln">473  </span></a><span class="s1">const doubleSlashRegEx = /[/\\]{</span><span class="s3">2</span><span class="s1">}/;</span>
+<a name="l474"><span class="ln">474  </span></a><span class="s2">function </span><span class="s1">emitInvalidSegmentDeprecation(target, request, match, packageJsonUrl, internal, base, isTarget) {</span>
+<a name="l475"><span class="ln">475  </span></a>  <span class="s2">if </span><span class="s1">(_process().noDeprecation) {</span>
+<a name="l476"><span class="ln">476  </span></a>    <span class="s2">return</span><span class="s1">;</span>
+<a name="l477"><span class="ln">477  </span></a>  <span class="s1">}</span>
+<a name="l478"><span class="ln">478  </span></a>  <span class="s1">const pjsonPath = (</span><span class="s3">0</span><span class="s1">, _url().fileURLToPath)(packageJsonUrl);</span>
+<a name="l479"><span class="ln">479  </span></a>  <span class="s1">const double = doubleSlashRegEx.exec(isTarget ? target : request) !== </span><span class="s2">null</span><span class="s1">;</span>
+<a name="l480"><span class="ln">480  </span></a>  <span class="s1">_process().emitWarning(`Use of deprecated ${double ? </span><span class="s0">'double slash' </span><span class="s1">: </span><span class="s0">'leading or trailing slash matching'</span><span class="s1">} resolving </span><span class="s0">&quot;${target}&quot; </span><span class="s2">for </span><span class="s1">module ` + `request </span><span class="s0">&quot;${request}&quot; </span><span class="s1">${request === match ? </span><span class="s0">'' </span><span class="s1">: `matched to </span><span class="s0">&quot;${match}&quot; </span><span class="s1">`}</span><span class="s2">in </span><span class="s1">the </span><span class="s0">&quot;${internal ? 'imports' : 'exports'}&quot; </span><span class="s1">field module resolution of the package at ${pjsonPath}${base ? ` imported from ${(</span><span class="s3">0</span><span class="s1">, _url().fileURLToPath)(base)}` : </span><span class="s0">''</span><span class="s1">}.`, </span><span class="s0">'DeprecationWarning'</span><span class="s1">, </span><span class="s0">'DEP0166'</span><span class="s1">);</span>
+<a name="l481"><span class="ln">481  </span></a><span class="s1">}</span>
+<a name="l482"><span class="ln">482  </span></a><span class="s2">function </span><span class="s1">emitLegacyIndexDeprecation(url, packageJsonUrl, base, main) {</span>
+<a name="l483"><span class="ln">483  </span></a>  <span class="s2">if </span><span class="s1">(_process().noDeprecation) {</span>
+<a name="l484"><span class="ln">484  </span></a>    <span class="s2">return</span><span class="s1">;</span>
+<a name="l485"><span class="ln">485  </span></a>  <span class="s1">}</span>
+<a name="l486"><span class="ln">486  </span></a>  <span class="s1">const format = defaultGetFormatWithoutErrors(url, {</span>
+<a name="l487"><span class="ln">487  </span></a>    <span class="s1">parentURL: base.href</span>
+<a name="l488"><span class="ln">488  </span></a>  <span class="s1">});</span>
+<a name="l489"><span class="ln">489  </span></a>  <span class="s2">if </span><span class="s1">(format !== </span><span class="s0">'module'</span><span class="s1">) </span><span class="s2">return</span><span class="s1">;</span>
+<a name="l490"><span class="ln">490  </span></a>  <span class="s1">const urlPath = (</span><span class="s3">0</span><span class="s1">, _url().fileURLToPath)(url.href);</span>
+<a name="l491"><span class="ln">491  </span></a>  <span class="s1">const packagePath = (</span><span class="s3">0</span><span class="s1">, _url().fileURLToPath)(</span><span class="s2">new </span><span class="s1">(_url().URL)(</span><span class="s0">'.'</span><span class="s1">, packageJsonUrl));</span>
+<a name="l492"><span class="ln">492  </span></a>  <span class="s1">const basePath = (</span><span class="s3">0</span><span class="s1">, _url().fileURLToPath)(base);</span>
+<a name="l493"><span class="ln">493  </span></a>  <span class="s2">if </span><span class="s1">(!main) {</span>
+<a name="l494"><span class="ln">494  </span></a>    <span class="s1">_process().emitWarning(`No </span><span class="s0">&quot;main&quot; </span><span class="s1">or </span><span class="s0">&quot;exports&quot; </span><span class="s1">field defined </span><span class="s2">in </span><span class="s1">the package.json </span><span class="s2">for </span><span class="s1">${packagePath} resolving the main entry point </span><span class="s0">&quot;${urlPath.slice(packagePath.length)}&quot;</span><span class="s1">, imported from ${basePath}.\nDefault </span><span class="s0">&quot;index&quot; </span><span class="s1">lookups </span><span class="s2">for </span><span class="s1">the main are deprecated </span><span class="s2">for </span><span class="s1">ES modules.`, </span><span class="s0">'DeprecationWarning'</span><span class="s1">, </span><span class="s0">'DEP0151'</span><span class="s1">);</span>
+<a name="l495"><span class="ln">495  </span></a>  <span class="s1">} </span><span class="s2">else if </span><span class="s1">(_path().resolve(packagePath, main) !== urlPath) {</span>
+<a name="l496"><span class="ln">496  </span></a>    <span class="s1">_process().emitWarning(`Package ${packagePath} has a </span><span class="s0">&quot;main&quot; </span><span class="s1">field set to </span><span class="s0">&quot;${main}&quot;</span><span class="s1">, ` + `excluding the full filename and extension to the resolved file at </span><span class="s0">&quot;${urlPath.slice(packagePath.length)}&quot;</span><span class="s1">, imported from ${basePath}.\n Automatic extension resolution of the </span><span class="s0">&quot;main&quot; </span><span class="s1">field is ` + </span><span class="s0">'deprecated for ES modules.'</span><span class="s1">, </span><span class="s0">'DeprecationWarning'</span><span class="s1">, </span><span class="s0">'DEP0151'</span><span class="s1">);</span>
+<a name="l497"><span class="ln">497  </span></a>  <span class="s1">}</span>
+<a name="l498"><span class="ln">498  </span></a><span class="s1">}</span>
+<a name="l499"><span class="ln">499  </span></a><span class="s2">function </span><span class="s1">tryStatSync(path) {</span>
+<a name="l500"><span class="ln">500  </span></a>  <span class="s2">try </span><span class="s1">{</span>
+<a name="l501"><span class="ln">501  </span></a>    <span class="s2">return </span><span class="s1">(</span><span class="s3">0</span><span class="s1">, _fs().statSync)(path);</span>
+<a name="l502"><span class="ln">502  </span></a>  <span class="s1">} </span><span class="s2">catch </span><span class="s1">(_unused2) {}</span>
+<a name="l503"><span class="ln">503  </span></a><span class="s1">}</span>
+<a name="l504"><span class="ln">504  </span></a><span class="s2">function </span><span class="s1">fileExists(url) {</span>
+<a name="l505"><span class="ln">505  </span></a>  <span class="s1">const stats = (</span><span class="s3">0</span><span class="s1">, _fs().statSync)(url, {</span>
+<a name="l506"><span class="ln">506  </span></a>    <span class="s1">throwIfNoEntry: </span><span class="s2">false</span>
+<a name="l507"><span class="ln">507  </span></a>  <span class="s1">});</span>
+<a name="l508"><span class="ln">508  </span></a>  <span class="s1">const isFile = stats ? stats.isFile() : undefined;</span>
+<a name="l509"><span class="ln">509  </span></a>  <span class="s2">return </span><span class="s1">isFile === </span><span class="s2">null </span><span class="s1">|| isFile === undefined ? </span><span class="s2">false </span><span class="s1">: isFile;</span>
+<a name="l510"><span class="ln">510  </span></a><span class="s1">}</span>
+<a name="l511"><span class="ln">511  </span></a><span class="s2">function </span><span class="s1">legacyMainResolve(packageJsonUrl, packageConfig, base) {</span>
+<a name="l512"><span class="ln">512  </span></a>  <span class="s1">let guess;</span>
+<a name="l513"><span class="ln">513  </span></a>  <span class="s2">if </span><span class="s1">(packageConfig.main !== undefined) {</span>
+<a name="l514"><span class="ln">514  </span></a>    <span class="s1">guess = </span><span class="s2">new </span><span class="s1">(_url().URL)(packageConfig.main, packageJsonUrl);</span>
+<a name="l515"><span class="ln">515  </span></a>    <span class="s2">if </span><span class="s1">(fileExists(guess)) </span><span class="s2">return </span><span class="s1">guess;</span>
+<a name="l516"><span class="ln">516  </span></a>    <span class="s1">const tries = [`./${packageConfig.main}.js`, `./${packageConfig.main}.json`, `./${packageConfig.main}.node`, `./${packageConfig.main}/index.js`, `./${packageConfig.main}/index.json`, `./${packageConfig.main}/index.node`];</span>
+<a name="l517"><span class="ln">517  </span></a>    <span class="s1">let i = -</span><span class="s3">1</span><span class="s1">;</span>
+<a name="l518"><span class="ln">518  </span></a>    <span class="s2">while </span><span class="s1">(++i &lt; tries.length) {</span>
+<a name="l519"><span class="ln">519  </span></a>      <span class="s1">guess = </span><span class="s2">new </span><span class="s1">(_url().URL)(tries[i], packageJsonUrl);</span>
+<a name="l520"><span class="ln">520  </span></a>      <span class="s2">if </span><span class="s1">(fileExists(guess)) </span><span class="s2">break</span><span class="s1">;</span>
+<a name="l521"><span class="ln">521  </span></a>      <span class="s1">guess = undefined;</span>
+<a name="l522"><span class="ln">522  </span></a>    <span class="s1">}</span>
+<a name="l523"><span class="ln">523  </span></a>    <span class="s2">if </span><span class="s1">(guess) {</span>
+<a name="l524"><span class="ln">524  </span></a>      <span class="s1">emitLegacyIndexDeprecation(guess, packageJsonUrl, base, packageConfig.main);</span>
+<a name="l525"><span class="ln">525  </span></a>      <span class="s2">return </span><span class="s1">guess;</span>
+<a name="l526"><span class="ln">526  </span></a>    <span class="s1">}</span>
+<a name="l527"><span class="ln">527  </span></a>  <span class="s1">}</span>
+<a name="l528"><span class="ln">528  </span></a>  <span class="s1">const tries = [</span><span class="s0">'./index.js'</span><span class="s1">, </span><span class="s0">'./index.json'</span><span class="s1">, </span><span class="s0">'./index.node'</span><span class="s1">];</span>
+<a name="l529"><span class="ln">529  </span></a>  <span class="s1">let i = -</span><span class="s3">1</span><span class="s1">;</span>
+<a name="l530"><span class="ln">530  </span></a>  <span class="s2">while </span><span class="s1">(++i &lt; tries.length) {</span>
+<a name="l531"><span class="ln">531  </span></a>    <span class="s1">guess = </span><span class="s2">new </span><span class="s1">(_url().URL)(tries[i], packageJsonUrl);</span>
+<a name="l532"><span class="ln">532  </span></a>    <span class="s2">if </span><span class="s1">(fileExists(guess)) </span><span class="s2">break</span><span class="s1">;</span>
+<a name="l533"><span class="ln">533  </span></a>    <span class="s1">guess = undefined;</span>
+<a name="l534"><span class="ln">534  </span></a>  <span class="s1">}</span>
+<a name="l535"><span class="ln">535  </span></a>  <span class="s2">if </span><span class="s1">(guess) {</span>
+<a name="l536"><span class="ln">536  </span></a>    <span class="s1">emitLegacyIndexDeprecation(guess, packageJsonUrl, base, packageConfig.main);</span>
+<a name="l537"><span class="ln">537  </span></a>    <span class="s2">return </span><span class="s1">guess;</span>
+<a name="l538"><span class="ln">538  </span></a>  <span class="s1">}</span>
+<a name="l539"><span class="ln">539  </span></a>  <span class="s2">throw new </span><span class="s1">ERR_MODULE_NOT_FOUND((</span><span class="s3">0</span><span class="s1">, _url().fileURLToPath)(</span><span class="s2">new </span><span class="s1">(_url().URL)(</span><span class="s0">'.'</span><span class="s1">, packageJsonUrl)), (</span><span class="s3">0</span><span class="s1">, _url().fileURLToPath)(base));</span>
+<a name="l540"><span class="ln">540  </span></a><span class="s1">}</span>
+<a name="l541"><span class="ln">541  </span></a><span class="s2">function </span><span class="s1">finalizeResolution(resolved, base, preserveSymlinks) {</span>
+<a name="l542"><span class="ln">542  </span></a>  <span class="s2">if </span><span class="s1">(encodedSeparatorRegEx.exec(resolved.pathname) !== </span><span class="s2">null</span><span class="s1">) {</span>
+<a name="l543"><span class="ln">543  </span></a>    <span class="s2">throw new </span><span class="s1">ERR_INVALID_MODULE_SPECIFIER(resolved.pathname, </span><span class="s0">'must not include encoded &quot;/&quot; or &quot;</span><span class="s2">\\</span><span class="s0">&quot; characters'</span><span class="s1">, (</span><span class="s3">0</span><span class="s1">, _url().fileURLToPath)(base));</span>
+<a name="l544"><span class="ln">544  </span></a>  <span class="s1">}</span>
+<a name="l545"><span class="ln">545  </span></a>  <span class="s1">let filePath;</span>
+<a name="l546"><span class="ln">546  </span></a>  <span class="s2">try </span><span class="s1">{</span>
+<a name="l547"><span class="ln">547  </span></a>    <span class="s1">filePath = (</span><span class="s3">0</span><span class="s1">, _url().fileURLToPath)(resolved);</span>
+<a name="l548"><span class="ln">548  </span></a>  <span class="s1">} </span><span class="s2">catch </span><span class="s1">(error) {</span>
+<a name="l549"><span class="ln">549  </span></a>    <span class="s1">const cause = error;</span>
+<a name="l550"><span class="ln">550  </span></a>    <span class="s1">Object.defineProperty(cause, </span><span class="s0">'input'</span><span class="s1">, {</span>
+<a name="l551"><span class="ln">551  </span></a>      <span class="s1">value: String(resolved)</span>
+<a name="l552"><span class="ln">552  </span></a>    <span class="s1">});</span>
+<a name="l553"><span class="ln">553  </span></a>    <span class="s1">Object.defineProperty(cause, </span><span class="s0">'module'</span><span class="s1">, {</span>
+<a name="l554"><span class="ln">554  </span></a>      <span class="s1">value: String(base)</span>
+<a name="l555"><span class="ln">555  </span></a>    <span class="s1">});</span>
+<a name="l556"><span class="ln">556  </span></a>    <span class="s2">throw </span><span class="s1">cause;</span>
+<a name="l557"><span class="ln">557  </span></a>  <span class="s1">}</span>
+<a name="l558"><span class="ln">558  </span></a>  <span class="s1">const stats = tryStatSync(filePath.endsWith(</span><span class="s0">'/'</span><span class="s1">) ? filePath.slice(-</span><span class="s3">1</span><span class="s1">) : filePath);</span>
+<a name="l559"><span class="ln">559  </span></a>  <span class="s2">if </span><span class="s1">(stats &amp;&amp; stats.isDirectory()) {</span>
+<a name="l560"><span class="ln">560  </span></a>    <span class="s1">const error = </span><span class="s2">new </span><span class="s1">ERR_UNSUPPORTED_DIR_IMPORT(filePath, (</span><span class="s3">0</span><span class="s1">, _url().fileURLToPath)(base));</span>
+<a name="l561"><span class="ln">561  </span></a>    <span class="s1">error.url = String(resolved);</span>
+<a name="l562"><span class="ln">562  </span></a>    <span class="s2">throw </span><span class="s1">error;</span>
+<a name="l563"><span class="ln">563  </span></a>  <span class="s1">}</span>
+<a name="l564"><span class="ln">564  </span></a>  <span class="s2">if </span><span class="s1">(!stats || !stats.isFile()) {</span>
+<a name="l565"><span class="ln">565  </span></a>    <span class="s1">const error = </span><span class="s2">new </span><span class="s1">ERR_MODULE_NOT_FOUND(filePath || resolved.pathname, base &amp;&amp; (</span><span class="s3">0</span><span class="s1">, _url().fileURLToPath)(base), </span><span class="s2">true</span><span class="s1">);</span>
+<a name="l566"><span class="ln">566  </span></a>    <span class="s1">error.url = String(resolved);</span>
+<a name="l567"><span class="ln">567  </span></a>    <span class="s2">throw </span><span class="s1">error;</span>
+<a name="l568"><span class="ln">568  </span></a>  <span class="s1">}</span>
+<a name="l569"><span class="ln">569  </span></a>  <span class="s2">if </span><span class="s1">(!preserveSymlinks) {</span>
+<a name="l570"><span class="ln">570  </span></a>    <span class="s1">const real = (</span><span class="s3">0</span><span class="s1">, _fs().realpathSync)(filePath);</span>
+<a name="l571"><span class="ln">571  </span></a>    <span class="s1">const {</span>
+<a name="l572"><span class="ln">572  </span></a>      <span class="s1">search,</span>
+<a name="l573"><span class="ln">573  </span></a>      <span class="s1">hash</span>
+<a name="l574"><span class="ln">574  </span></a>    <span class="s1">} = resolved;</span>
+<a name="l575"><span class="ln">575  </span></a>    <span class="s1">resolved = (</span><span class="s3">0</span><span class="s1">, _url().pathToFileURL)(real + (filePath.endsWith(_path().sep) ? </span><span class="s0">'/' </span><span class="s1">: </span><span class="s0">''</span><span class="s1">));</span>
+<a name="l576"><span class="ln">576  </span></a>    <span class="s1">resolved.search = search;</span>
+<a name="l577"><span class="ln">577  </span></a>    <span class="s1">resolved.hash = hash;</span>
+<a name="l578"><span class="ln">578  </span></a>  <span class="s1">}</span>
+<a name="l579"><span class="ln">579  </span></a>  <span class="s2">return </span><span class="s1">resolved;</span>
+<a name="l580"><span class="ln">580  </span></a><span class="s1">}</span>
+<a name="l581"><span class="ln">581  </span></a><span class="s2">function </span><span class="s1">importNotDefined(specifier, packageJsonUrl, base) {</span>
+<a name="l582"><span class="ln">582  </span></a>  <span class="s2">return new </span><span class="s1">ERR_PACKAGE_IMPORT_NOT_DEFINED(specifier, packageJsonUrl &amp;&amp; (</span><span class="s3">0</span><span class="s1">, _url().fileURLToPath)(</span><span class="s2">new </span><span class="s1">(_url().URL)(</span><span class="s0">'.'</span><span class="s1">, packageJsonUrl)), (</span><span class="s3">0</span><span class="s1">, _url().fileURLToPath)(base));</span>
+<a name="l583"><span class="ln">583  </span></a><span class="s1">}</span>
+<a name="l584"><span class="ln">584  </span></a><span class="s2">function </span><span class="s1">exportsNotFound(subpath, packageJsonUrl, base) {</span>
+<a name="l585"><span class="ln">585  </span></a>  <span class="s2">return new </span><span class="s1">ERR_PACKAGE_PATH_NOT_EXPORTED((</span><span class="s3">0</span><span class="s1">, _url().fileURLToPath)(</span><span class="s2">new </span><span class="s1">(_url().URL)(</span><span class="s0">'.'</span><span class="s1">, packageJsonUrl)), subpath, base &amp;&amp; (</span><span class="s3">0</span><span class="s1">, _url().fileURLToPath)(base));</span>
+<a name="l586"><span class="ln">586  </span></a><span class="s1">}</span>
+<a name="l587"><span class="ln">587  </span></a><span class="s2">function </span><span class="s1">throwInvalidSubpath(request, match, packageJsonUrl, internal, base) {</span>
+<a name="l588"><span class="ln">588  </span></a>  <span class="s1">const reason = `request is not a valid match </span><span class="s2">in </span><span class="s1">pattern </span><span class="s0">&quot;${match}&quot; </span><span class="s2">for </span><span class="s1">the </span><span class="s0">&quot;${internal ? 'imports' : 'exports'}&quot; </span><span class="s1">resolution of ${(</span><span class="s3">0</span><span class="s1">, _url().fileURLToPath)(packageJsonUrl)}`;</span>
+<a name="l589"><span class="ln">589  </span></a>  <span class="s2">throw new </span><span class="s1">ERR_INVALID_MODULE_SPECIFIER(request, reason, base &amp;&amp; (</span><span class="s3">0</span><span class="s1">, _url().fileURLToPath)(base));</span>
+<a name="l590"><span class="ln">590  </span></a><span class="s1">}</span>
+<a name="l591"><span class="ln">591  </span></a><span class="s2">function </span><span class="s1">invalidPackageTarget(subpath, target, packageJsonUrl, internal, base) {</span>
+<a name="l592"><span class="ln">592  </span></a>  <span class="s1">target = </span><span class="s2">typeof </span><span class="s1">target === </span><span class="s0">'object' </span><span class="s1">&amp;&amp; target !== </span><span class="s2">null </span><span class="s1">? JSON.stringify(target, </span><span class="s2">null</span><span class="s1">, </span><span class="s0">''</span><span class="s1">) : `${target}`;</span>
+<a name="l593"><span class="ln">593  </span></a>  <span class="s2">return new </span><span class="s1">ERR_INVALID_PACKAGE_TARGET((</span><span class="s3">0</span><span class="s1">, _url().fileURLToPath)(</span><span class="s2">new </span><span class="s1">(_url().URL)(</span><span class="s0">'.'</span><span class="s1">, packageJsonUrl)), subpath, target, internal, base &amp;&amp; (</span><span class="s3">0</span><span class="s1">, _url().fileURLToPath)(base));</span>
+<a name="l594"><span class="ln">594  </span></a><span class="s1">}</span>
+<a name="l595"><span class="ln">595  </span></a><span class="s2">function </span><span class="s1">resolvePackageTargetString(target, subpath, match, packageJsonUrl, base, pattern, internal, isPathMap, conditions) {</span>
+<a name="l596"><span class="ln">596  </span></a>  <span class="s2">if </span><span class="s1">(subpath !== </span><span class="s0">'' </span><span class="s1">&amp;&amp; !pattern &amp;&amp; target[target.length - </span><span class="s3">1</span><span class="s1">] !== </span><span class="s0">'/'</span><span class="s1">) </span><span class="s2">throw </span><span class="s1">invalidPackageTarget(match, target, packageJsonUrl, internal, base);</span>
+<a name="l597"><span class="ln">597  </span></a>  <span class="s2">if </span><span class="s1">(!target.startsWith(</span><span class="s0">'./'</span><span class="s1">)) {</span>
+<a name="l598"><span class="ln">598  </span></a>    <span class="s2">if </span><span class="s1">(internal &amp;&amp; !target.startsWith(</span><span class="s0">'../'</span><span class="s1">) &amp;&amp; !target.startsWith(</span><span class="s0">'/'</span><span class="s1">)) {</span>
+<a name="l599"><span class="ln">599  </span></a>      <span class="s1">let isURL = </span><span class="s2">false</span><span class="s1">;</span>
+<a name="l600"><span class="ln">600  </span></a>      <span class="s2">try </span><span class="s1">{</span>
+<a name="l601"><span class="ln">601  </span></a>        <span class="s2">new </span><span class="s1">(_url().URL)(target);</span>
+<a name="l602"><span class="ln">602  </span></a>        <span class="s1">isURL = </span><span class="s2">true</span><span class="s1">;</span>
+<a name="l603"><span class="ln">603  </span></a>      <span class="s1">} </span><span class="s2">catch </span><span class="s1">(_unused3) {}</span>
+<a name="l604"><span class="ln">604  </span></a>      <span class="s2">if </span><span class="s1">(!isURL) {</span>
+<a name="l605"><span class="ln">605  </span></a>        <span class="s1">const exportTarget = pattern ? RegExpPrototypeSymbolReplace.call(patternRegEx, target, () =&gt; subpath) : target + subpath;</span>
+<a name="l606"><span class="ln">606  </span></a>        <span class="s2">return </span><span class="s1">packageResolve(exportTarget, packageJsonUrl, conditions);</span>
+<a name="l607"><span class="ln">607  </span></a>      <span class="s1">}</span>
+<a name="l608"><span class="ln">608  </span></a>    <span class="s1">}</span>
+<a name="l609"><span class="ln">609  </span></a>    <span class="s2">throw </span><span class="s1">invalidPackageTarget(match, target, packageJsonUrl, internal, base);</span>
+<a name="l610"><span class="ln">610  </span></a>  <span class="s1">}</span>
+<a name="l611"><span class="ln">611  </span></a>  <span class="s2">if </span><span class="s1">(invalidSegmentRegEx.exec(target.slice(</span><span class="s3">2</span><span class="s1">)) !== </span><span class="s2">null</span><span class="s1">) {</span>
+<a name="l612"><span class="ln">612  </span></a>    <span class="s2">if </span><span class="s1">(deprecatedInvalidSegmentRegEx.exec(target.slice(</span><span class="s3">2</span><span class="s1">)) === </span><span class="s2">null</span><span class="s1">) {</span>
+<a name="l613"><span class="ln">613  </span></a>      <span class="s2">if </span><span class="s1">(!isPathMap) {</span>
+<a name="l614"><span class="ln">614  </span></a>        <span class="s1">const request = pattern ? match.replace(</span><span class="s0">'*'</span><span class="s1">, () =&gt; subpath) : match + subpath;</span>
+<a name="l615"><span class="ln">615  </span></a>        <span class="s1">const resolvedTarget = pattern ? RegExpPrototypeSymbolReplace.call(patternRegEx, target, () =&gt; subpath) : target;</span>
+<a name="l616"><span class="ln">616  </span></a>        <span class="s1">emitInvalidSegmentDeprecation(resolvedTarget, request, match, packageJsonUrl, internal, base, </span><span class="s2">true</span><span class="s1">);</span>
+<a name="l617"><span class="ln">617  </span></a>      <span class="s1">}</span>
+<a name="l618"><span class="ln">618  </span></a>    <span class="s1">} </span><span class="s2">else </span><span class="s1">{</span>
+<a name="l619"><span class="ln">619  </span></a>      <span class="s2">throw </span><span class="s1">invalidPackageTarget(match, target, packageJsonUrl, internal, base);</span>
+<a name="l620"><span class="ln">620  </span></a>    <span class="s1">}</span>
+<a name="l621"><span class="ln">621  </span></a>  <span class="s1">}</span>
+<a name="l622"><span class="ln">622  </span></a>  <span class="s1">const resolved = </span><span class="s2">new </span><span class="s1">(_url().URL)(target, packageJsonUrl);</span>
+<a name="l623"><span class="ln">623  </span></a>  <span class="s1">const resolvedPath = resolved.pathname;</span>
+<a name="l624"><span class="ln">624  </span></a>  <span class="s1">const packagePath = </span><span class="s2">new </span><span class="s1">(_url().URL)(</span><span class="s0">'.'</span><span class="s1">, packageJsonUrl).pathname;</span>
+<a name="l625"><span class="ln">625  </span></a>  <span class="s2">if </span><span class="s1">(!resolvedPath.startsWith(packagePath)) </span><span class="s2">throw </span><span class="s1">invalidPackageTarget(match, target, packageJsonUrl, internal, base);</span>
+<a name="l626"><span class="ln">626  </span></a>  <span class="s2">if </span><span class="s1">(subpath === </span><span class="s0">''</span><span class="s1">) </span><span class="s2">return </span><span class="s1">resolved;</span>
+<a name="l627"><span class="ln">627  </span></a>  <span class="s2">if </span><span class="s1">(invalidSegmentRegEx.exec(subpath) !== </span><span class="s2">null</span><span class="s1">) {</span>
+<a name="l628"><span class="ln">628  </span></a>    <span class="s1">const request = pattern ? match.replace(</span><span class="s0">'*'</span><span class="s1">, () =&gt; subpath) : match + subpath;</span>
+<a name="l629"><span class="ln">629  </span></a>    <span class="s2">if </span><span class="s1">(deprecatedInvalidSegmentRegEx.exec(subpath) === </span><span class="s2">null</span><span class="s1">) {</span>
+<a name="l630"><span class="ln">630  </span></a>      <span class="s2">if </span><span class="s1">(!isPathMap) {</span>
+<a name="l631"><span class="ln">631  </span></a>        <span class="s1">const resolvedTarget = pattern ? RegExpPrototypeSymbolReplace.call(patternRegEx, target, () =&gt; subpath) : target;</span>
+<a name="l632"><span class="ln">632  </span></a>        <span class="s1">emitInvalidSegmentDeprecation(resolvedTarget, request, match, packageJsonUrl, internal, base, </span><span class="s2">false</span><span class="s1">);</span>
+<a name="l633"><span class="ln">633  </span></a>      <span class="s1">}</span>
+<a name="l634"><span class="ln">634  </span></a>    <span class="s1">} </span><span class="s2">else </span><span class="s1">{</span>
+<a name="l635"><span class="ln">635  </span></a>      <span class="s1">throwInvalidSubpath(request, match, packageJsonUrl, internal, base);</span>
+<a name="l636"><span class="ln">636  </span></a>    <span class="s1">}</span>
+<a name="l637"><span class="ln">637  </span></a>  <span class="s1">}</span>
+<a name="l638"><span class="ln">638  </span></a>  <span class="s2">if </span><span class="s1">(pattern) {</span>
+<a name="l639"><span class="ln">639  </span></a>    <span class="s2">return new </span><span class="s1">(_url().URL)(RegExpPrototypeSymbolReplace.call(patternRegEx, resolved.href, () =&gt; subpath));</span>
+<a name="l640"><span class="ln">640  </span></a>  <span class="s1">}</span>
+<a name="l641"><span class="ln">641  </span></a>  <span class="s2">return new </span><span class="s1">(_url().URL)(subpath, resolved);</span>
+<a name="l642"><span class="ln">642  </span></a><span class="s1">}</span>
+<a name="l643"><span class="ln">643  </span></a><span class="s2">function </span><span class="s1">isArrayIndex(key) {</span>
+<a name="l644"><span class="ln">644  </span></a>  <span class="s1">const keyNumber = Number(key);</span>
+<a name="l645"><span class="ln">645  </span></a>  <span class="s2">if </span><span class="s1">(`${keyNumber}` !== key) </span><span class="s2">return false</span><span class="s1">;</span>
+<a name="l646"><span class="ln">646  </span></a>  <span class="s2">return </span><span class="s1">keyNumber &gt;= </span><span class="s3">0 </span><span class="s1">&amp;&amp; keyNumber &lt; </span><span class="s3">0</span><span class="s1">xffffffff;</span>
+<a name="l647"><span class="ln">647  </span></a><span class="s1">}</span>
+<a name="l648"><span class="ln">648  </span></a><span class="s2">function </span><span class="s1">resolvePackageTarget(packageJsonUrl, target, subpath, packageSubpath, base, pattern, internal, isPathMap, conditions) {</span>
+<a name="l649"><span class="ln">649  </span></a>  <span class="s2">if </span><span class="s1">(</span><span class="s2">typeof </span><span class="s1">target === </span><span class="s0">'string'</span><span class="s1">) {</span>
+<a name="l650"><span class="ln">650  </span></a>    <span class="s2">return </span><span class="s1">resolvePackageTargetString(target, subpath, packageSubpath, packageJsonUrl, base, pattern, internal, isPathMap, conditions);</span>
+<a name="l651"><span class="ln">651  </span></a>  <span class="s1">}</span>
+<a name="l652"><span class="ln">652  </span></a>  <span class="s2">if </span><span class="s1">(Array.isArray(target)) {</span>
+<a name="l653"><span class="ln">653  </span></a>    <span class="s1">const targetList = target;</span>
+<a name="l654"><span class="ln">654  </span></a>    <span class="s2">if </span><span class="s1">(targetList.length === </span><span class="s3">0</span><span class="s1">) </span><span class="s2">return null</span><span class="s1">;</span>
+<a name="l655"><span class="ln">655  </span></a>    <span class="s1">let lastException;</span>
+<a name="l656"><span class="ln">656  </span></a>    <span class="s1">let i = -</span><span class="s3">1</span><span class="s1">;</span>
+<a name="l657"><span class="ln">657  </span></a>    <span class="s2">while </span><span class="s1">(++i &lt; targetList.length) {</span>
+<a name="l658"><span class="ln">658  </span></a>      <span class="s1">const targetItem = targetList[i];</span>
+<a name="l659"><span class="ln">659  </span></a>      <span class="s1">let resolveResult;</span>
+<a name="l660"><span class="ln">660  </span></a>      <span class="s2">try </span><span class="s1">{</span>
+<a name="l661"><span class="ln">661  </span></a>        <span class="s1">resolveResult = resolvePackageTarget(packageJsonUrl, targetItem, subpath, packageSubpath, base, pattern, internal, isPathMap, conditions);</span>
+<a name="l662"><span class="ln">662  </span></a>      <span class="s1">} </span><span class="s2">catch </span><span class="s1">(error) {</span>
+<a name="l663"><span class="ln">663  </span></a>        <span class="s1">const exception = error;</span>
+<a name="l664"><span class="ln">664  </span></a>        <span class="s1">lastException = exception;</span>
+<a name="l665"><span class="ln">665  </span></a>        <span class="s2">if </span><span class="s1">(exception.code === </span><span class="s0">'ERR_INVALID_PACKAGE_TARGET'</span><span class="s1">) </span><span class="s2">continue</span><span class="s1">;</span>
+<a name="l666"><span class="ln">666  </span></a>        <span class="s2">throw </span><span class="s1">error;</span>
+<a name="l667"><span class="ln">667  </span></a>      <span class="s1">}</span>
+<a name="l668"><span class="ln">668  </span></a>      <span class="s2">if </span><span class="s1">(resolveResult === undefined) </span><span class="s2">continue</span><span class="s1">;</span>
+<a name="l669"><span class="ln">669  </span></a>      <span class="s2">if </span><span class="s1">(resolveResult === </span><span class="s2">null</span><span class="s1">) {</span>
+<a name="l670"><span class="ln">670  </span></a>        <span class="s1">lastException = </span><span class="s2">null</span><span class="s1">;</span>
+<a name="l671"><span class="ln">671  </span></a>        <span class="s2">continue</span><span class="s1">;</span>
+<a name="l672"><span class="ln">672  </span></a>      <span class="s1">}</span>
+<a name="l673"><span class="ln">673  </span></a>      <span class="s2">return </span><span class="s1">resolveResult;</span>
+<a name="l674"><span class="ln">674  </span></a>    <span class="s1">}</span>
+<a name="l675"><span class="ln">675  </span></a>    <span class="s2">if </span><span class="s1">(lastException === undefined || lastException === </span><span class="s2">null</span><span class="s1">) {</span>
+<a name="l676"><span class="ln">676  </span></a>      <span class="s2">return null</span><span class="s1">;</span>
+<a name="l677"><span class="ln">677  </span></a>    <span class="s1">}</span>
+<a name="l678"><span class="ln">678  </span></a>    <span class="s2">throw </span><span class="s1">lastException;</span>
+<a name="l679"><span class="ln">679  </span></a>  <span class="s1">}</span>
+<a name="l680"><span class="ln">680  </span></a>  <span class="s2">if </span><span class="s1">(</span><span class="s2">typeof </span><span class="s1">target === </span><span class="s0">'object' </span><span class="s1">&amp;&amp; target !== </span><span class="s2">null</span><span class="s1">) {</span>
+<a name="l681"><span class="ln">681  </span></a>    <span class="s1">const keys = Object.getOwnPropertyNames(target);</span>
+<a name="l682"><span class="ln">682  </span></a>    <span class="s1">let i = -</span><span class="s3">1</span><span class="s1">;</span>
+<a name="l683"><span class="ln">683  </span></a>    <span class="s2">while </span><span class="s1">(++i &lt; keys.length) {</span>
+<a name="l684"><span class="ln">684  </span></a>      <span class="s1">const key = keys[i];</span>
+<a name="l685"><span class="ln">685  </span></a>      <span class="s2">if </span><span class="s1">(isArrayIndex(key)) {</span>
+<a name="l686"><span class="ln">686  </span></a>        <span class="s2">throw new </span><span class="s1">ERR_INVALID_PACKAGE_CONFIG((</span><span class="s3">0</span><span class="s1">, _url().fileURLToPath)(packageJsonUrl), base, </span><span class="s0">'&quot;exports&quot; cannot contain numeric property keys.'</span><span class="s1">);</span>
+<a name="l687"><span class="ln">687  </span></a>      <span class="s1">}</span>
+<a name="l688"><span class="ln">688  </span></a>    <span class="s1">}</span>
+<a name="l689"><span class="ln">689  </span></a>    <span class="s1">i = -</span><span class="s3">1</span><span class="s1">;</span>
+<a name="l690"><span class="ln">690  </span></a>    <span class="s2">while </span><span class="s1">(++i &lt; keys.length) {</span>
+<a name="l691"><span class="ln">691  </span></a>      <span class="s1">const key = keys[i];</span>
+<a name="l692"><span class="ln">692  </span></a>      <span class="s2">if </span><span class="s1">(key === </span><span class="s0">'default' </span><span class="s1">|| conditions &amp;&amp; conditions.has(key)) {</span>
+<a name="l693"><span class="ln">693  </span></a>        <span class="s1">const conditionalTarget = target[key];</span>
+<a name="l694"><span class="ln">694  </span></a>        <span class="s1">const resolveResult = resolvePackageTarget(packageJsonUrl, conditionalTarget, subpath, packageSubpath, base, pattern, internal, isPathMap, conditions);</span>
+<a name="l695"><span class="ln">695  </span></a>        <span class="s2">if </span><span class="s1">(resolveResult === undefined) </span><span class="s2">continue</span><span class="s1">;</span>
+<a name="l696"><span class="ln">696  </span></a>        <span class="s2">return </span><span class="s1">resolveResult;</span>
+<a name="l697"><span class="ln">697  </span></a>      <span class="s1">}</span>
+<a name="l698"><span class="ln">698  </span></a>    <span class="s1">}</span>
+<a name="l699"><span class="ln">699  </span></a>    <span class="s2">return null</span><span class="s1">;</span>
+<a name="l700"><span class="ln">700  </span></a>  <span class="s1">}</span>
+<a name="l701"><span class="ln">701  </span></a>  <span class="s2">if </span><span class="s1">(target === </span><span class="s2">null</span><span class="s1">) {</span>
+<a name="l702"><span class="ln">702  </span></a>    <span class="s2">return null</span><span class="s1">;</span>
+<a name="l703"><span class="ln">703  </span></a>  <span class="s1">}</span>
+<a name="l704"><span class="ln">704  </span></a>  <span class="s2">throw </span><span class="s1">invalidPackageTarget(packageSubpath, target, packageJsonUrl, internal, base);</span>
+<a name="l705"><span class="ln">705  </span></a><span class="s1">}</span>
+<a name="l706"><span class="ln">706  </span></a><span class="s2">function </span><span class="s1">isConditionalExportsMainSugar(exports, packageJsonUrl, base) {</span>
+<a name="l707"><span class="ln">707  </span></a>  <span class="s2">if </span><span class="s1">(</span><span class="s2">typeof </span><span class="s1">exports === </span><span class="s0">'string' </span><span class="s1">|| Array.isArray(exports)) </span><span class="s2">return true</span><span class="s1">;</span>
+<a name="l708"><span class="ln">708  </span></a>  <span class="s2">if </span><span class="s1">(</span><span class="s2">typeof </span><span class="s1">exports !== </span><span class="s0">'object' </span><span class="s1">|| exports === </span><span class="s2">null</span><span class="s1">) </span><span class="s2">return false</span><span class="s1">;</span>
+<a name="l709"><span class="ln">709  </span></a>  <span class="s1">const keys = Object.getOwnPropertyNames(exports);</span>
+<a name="l710"><span class="ln">710  </span></a>  <span class="s1">let isConditionalSugar = </span><span class="s2">false</span><span class="s1">;</span>
+<a name="l711"><span class="ln">711  </span></a>  <span class="s1">let i = </span><span class="s3">0</span><span class="s1">;</span>
+<a name="l712"><span class="ln">712  </span></a>  <span class="s1">let keyIndex = -</span><span class="s3">1</span><span class="s1">;</span>
+<a name="l713"><span class="ln">713  </span></a>  <span class="s2">while </span><span class="s1">(++keyIndex &lt; keys.length) {</span>
+<a name="l714"><span class="ln">714  </span></a>    <span class="s1">const key = keys[keyIndex];</span>
+<a name="l715"><span class="ln">715  </span></a>    <span class="s1">const currentIsConditionalSugar = key === </span><span class="s0">'' </span><span class="s1">|| key[</span><span class="s3">0</span><span class="s1">] !== </span><span class="s0">'.'</span><span class="s1">;</span>
+<a name="l716"><span class="ln">716  </span></a>    <span class="s2">if </span><span class="s1">(i++ === </span><span class="s3">0</span><span class="s1">) {</span>
+<a name="l717"><span class="ln">717  </span></a>      <span class="s1">isConditionalSugar = currentIsConditionalSugar;</span>
+<a name="l718"><span class="ln">718  </span></a>    <span class="s1">} </span><span class="s2">else if </span><span class="s1">(isConditionalSugar !== currentIsConditionalSugar) {</span>
+<a name="l719"><span class="ln">719  </span></a>      <span class="s2">throw new </span><span class="s1">ERR_INVALID_PACKAGE_CONFIG((</span><span class="s3">0</span><span class="s1">, _url().fileURLToPath)(packageJsonUrl), base, </span><span class="s0">'&quot;exports&quot; cannot contain some keys starting with </span><span class="s2">\'</span><span class="s0">.</span><span class="s2">\' </span><span class="s0">and some not.' </span><span class="s1">+ </span><span class="s0">' The exports object must either be an object of package subpath keys' </span><span class="s1">+ </span><span class="s0">' or an object of main entry condition name keys only.'</span><span class="s1">);</span>
+<a name="l720"><span class="ln">720  </span></a>    <span class="s1">}</span>
+<a name="l721"><span class="ln">721  </span></a>  <span class="s1">}</span>
+<a name="l722"><span class="ln">722  </span></a>  <span class="s2">return </span><span class="s1">isConditionalSugar;</span>
+<a name="l723"><span class="ln">723  </span></a><span class="s1">}</span>
+<a name="l724"><span class="ln">724  </span></a><span class="s2">function </span><span class="s1">emitTrailingSlashPatternDeprecation(match, pjsonUrl, base) {</span>
+<a name="l725"><span class="ln">725  </span></a>  <span class="s2">if </span><span class="s1">(_process().noDeprecation) {</span>
+<a name="l726"><span class="ln">726  </span></a>    <span class="s2">return</span><span class="s1">;</span>
+<a name="l727"><span class="ln">727  </span></a>  <span class="s1">}</span>
+<a name="l728"><span class="ln">728  </span></a>  <span class="s1">const pjsonPath = (</span><span class="s3">0</span><span class="s1">, _url().fileURLToPath)(pjsonUrl);</span>
+<a name="l729"><span class="ln">729  </span></a>  <span class="s2">if </span><span class="s1">(emittedPackageWarnings.has(pjsonPath + </span><span class="s0">'|' </span><span class="s1">+ match)) </span><span class="s2">return</span><span class="s1">;</span>
+<a name="l730"><span class="ln">730  </span></a>  <span class="s1">emittedPackageWarnings.add(pjsonPath + </span><span class="s0">'|' </span><span class="s1">+ match);</span>
+<a name="l731"><span class="ln">731  </span></a>  <span class="s1">_process().emitWarning(`Use of deprecated trailing slash pattern mapping </span><span class="s0">&quot;${match}&quot; </span><span class="s2">in </span><span class="s1">the ` + `</span><span class="s0">&quot;exports&quot; </span><span class="s1">field module resolution of the package at ${pjsonPath}${base ? ` imported from ${(</span><span class="s3">0</span><span class="s1">, _url().fileURLToPath)(base)}` : </span><span class="s0">''</span><span class="s1">}. Mapping specifiers ending </span><span class="s2">in </span><span class="s0">&quot;/&quot; </span><span class="s1">is no longer supported.`, </span><span class="s0">'DeprecationWarning'</span><span class="s1">, </span><span class="s0">'DEP0155'</span><span class="s1">);</span>
+<a name="l732"><span class="ln">732  </span></a><span class="s1">}</span>
+<a name="l733"><span class="ln">733  </span></a><span class="s2">function </span><span class="s1">packageExportsResolve(packageJsonUrl, packageSubpath, packageConfig, base, conditions) {</span>
+<a name="l734"><span class="ln">734  </span></a>  <span class="s1">let exports = packageConfig.exports;</span>
+<a name="l735"><span class="ln">735  </span></a>  <span class="s2">if </span><span class="s1">(isConditionalExportsMainSugar(exports, packageJsonUrl, base)) {</span>
+<a name="l736"><span class="ln">736  </span></a>    <span class="s1">exports = {</span>
+<a name="l737"><span class="ln">737  </span></a>      <span class="s0">'.'</span><span class="s1">: exports</span>
+<a name="l738"><span class="ln">738  </span></a>    <span class="s1">};</span>
+<a name="l739"><span class="ln">739  </span></a>  <span class="s1">}</span>
+<a name="l740"><span class="ln">740  </span></a>  <span class="s2">if </span><span class="s1">(own.call(exports, packageSubpath) &amp;&amp; !packageSubpath.includes(</span><span class="s0">'*'</span><span class="s1">) &amp;&amp; !packageSubpath.endsWith(</span><span class="s0">'/'</span><span class="s1">)) {</span>
+<a name="l741"><span class="ln">741  </span></a>    <span class="s1">const target = exports[packageSubpath];</span>
+<a name="l742"><span class="ln">742  </span></a>    <span class="s1">const resolveResult = resolvePackageTarget(packageJsonUrl, target, </span><span class="s0">''</span><span class="s1">, packageSubpath, base, </span><span class="s2">false</span><span class="s1">, </span><span class="s2">false</span><span class="s1">, </span><span class="s2">false</span><span class="s1">, conditions);</span>
+<a name="l743"><span class="ln">743  </span></a>    <span class="s2">if </span><span class="s1">(resolveResult === </span><span class="s2">null </span><span class="s1">|| resolveResult === undefined) {</span>
+<a name="l744"><span class="ln">744  </span></a>      <span class="s2">throw </span><span class="s1">exportsNotFound(packageSubpath, packageJsonUrl, base);</span>
+<a name="l745"><span class="ln">745  </span></a>    <span class="s1">}</span>
+<a name="l746"><span class="ln">746  </span></a>    <span class="s2">return </span><span class="s1">resolveResult;</span>
+<a name="l747"><span class="ln">747  </span></a>  <span class="s1">}</span>
+<a name="l748"><span class="ln">748  </span></a>  <span class="s1">let bestMatch = </span><span class="s0">''</span><span class="s1">;</span>
+<a name="l749"><span class="ln">749  </span></a>  <span class="s1">let bestMatchSubpath = </span><span class="s0">''</span><span class="s1">;</span>
+<a name="l750"><span class="ln">750  </span></a>  <span class="s1">const keys = Object.getOwnPropertyNames(exports);</span>
+<a name="l751"><span class="ln">751  </span></a>  <span class="s1">let i = -</span><span class="s3">1</span><span class="s1">;</span>
+<a name="l752"><span class="ln">752  </span></a>  <span class="s2">while </span><span class="s1">(++i &lt; keys.length) {</span>
+<a name="l753"><span class="ln">753  </span></a>    <span class="s1">const key = keys[i];</span>
+<a name="l754"><span class="ln">754  </span></a>    <span class="s1">const patternIndex = key.indexOf(</span><span class="s0">'*'</span><span class="s1">);</span>
+<a name="l755"><span class="ln">755  </span></a>    <span class="s2">if </span><span class="s1">(patternIndex !== -</span><span class="s3">1 </span><span class="s1">&amp;&amp; packageSubpath.startsWith(key.slice(</span><span class="s3">0</span><span class="s1">, patternIndex))) {</span>
+<a name="l756"><span class="ln">756  </span></a>      <span class="s2">if </span><span class="s1">(packageSubpath.endsWith(</span><span class="s0">'/'</span><span class="s1">)) {</span>
+<a name="l757"><span class="ln">757  </span></a>        <span class="s1">emitTrailingSlashPatternDeprecation(packageSubpath, packageJsonUrl, base);</span>
+<a name="l758"><span class="ln">758  </span></a>      <span class="s1">}</span>
+<a name="l759"><span class="ln">759  </span></a>      <span class="s1">const patternTrailer = key.slice(patternIndex + </span><span class="s3">1</span><span class="s1">);</span>
+<a name="l760"><span class="ln">760  </span></a>      <span class="s2">if </span><span class="s1">(packageSubpath.length &gt;= key.length &amp;&amp; packageSubpath.endsWith(patternTrailer) &amp;&amp; patternKeyCompare(bestMatch, key) === </span><span class="s3">1 </span><span class="s1">&amp;&amp; key.lastIndexOf(</span><span class="s0">'*'</span><span class="s1">) === patternIndex) {</span>
+<a name="l761"><span class="ln">761  </span></a>        <span class="s1">bestMatch = key;</span>
+<a name="l762"><span class="ln">762  </span></a>        <span class="s1">bestMatchSubpath = packageSubpath.slice(patternIndex, packageSubpath.length - patternTrailer.length);</span>
+<a name="l763"><span class="ln">763  </span></a>      <span class="s1">}</span>
+<a name="l764"><span class="ln">764  </span></a>    <span class="s1">}</span>
+<a name="l765"><span class="ln">765  </span></a>  <span class="s1">}</span>
+<a name="l766"><span class="ln">766  </span></a>  <span class="s2">if </span><span class="s1">(bestMatch) {</span>
+<a name="l767"><span class="ln">767  </span></a>    <span class="s1">const target = exports[bestMatch];</span>
+<a name="l768"><span class="ln">768  </span></a>    <span class="s1">const resolveResult = resolvePackageTarget(packageJsonUrl, target, bestMatchSubpath, bestMatch, base, </span><span class="s2">true</span><span class="s1">, </span><span class="s2">false</span><span class="s1">, packageSubpath.endsWith(</span><span class="s0">'/'</span><span class="s1">), conditions);</span>
+<a name="l769"><span class="ln">769  </span></a>    <span class="s2">if </span><span class="s1">(resolveResult === </span><span class="s2">null </span><span class="s1">|| resolveResult === undefined) {</span>
+<a name="l770"><span class="ln">770  </span></a>      <span class="s2">throw </span><span class="s1">exportsNotFound(packageSubpath, packageJsonUrl, base);</span>
+<a name="l771"><span class="ln">771  </span></a>    <span class="s1">}</span>
+<a name="l772"><span class="ln">772  </span></a>    <span class="s2">return </span><span class="s1">resolveResult;</span>
+<a name="l773"><span class="ln">773  </span></a>  <span class="s1">}</span>
+<a name="l774"><span class="ln">774  </span></a>  <span class="s2">throw </span><span class="s1">exportsNotFound(packageSubpath, packageJsonUrl, base);</span>
+<a name="l775"><span class="ln">775  </span></a><span class="s1">}</span>
+<a name="l776"><span class="ln">776  </span></a><span class="s2">function </span><span class="s1">patternKeyCompare(a, b) {</span>
+<a name="l777"><span class="ln">777  </span></a>  <span class="s1">const aPatternIndex = a.indexOf(</span><span class="s0">'*'</span><span class="s1">);</span>
+<a name="l778"><span class="ln">778  </span></a>  <span class="s1">const bPatternIndex = b.indexOf(</span><span class="s0">'*'</span><span class="s1">);</span>
+<a name="l779"><span class="ln">779  </span></a>  <span class="s1">const baseLengthA = aPatternIndex === -</span><span class="s3">1 </span><span class="s1">? a.length : aPatternIndex + </span><span class="s3">1</span><span class="s1">;</span>
+<a name="l780"><span class="ln">780  </span></a>  <span class="s1">const baseLengthB = bPatternIndex === -</span><span class="s3">1 </span><span class="s1">? b.length : bPatternIndex + </span><span class="s3">1</span><span class="s1">;</span>
+<a name="l781"><span class="ln">781  </span></a>  <span class="s2">if </span><span class="s1">(baseLengthA &gt; baseLengthB) </span><span class="s2">return </span><span class="s1">-</span><span class="s3">1</span><span class="s1">;</span>
+<a name="l782"><span class="ln">782  </span></a>  <span class="s2">if </span><span class="s1">(baseLengthB &gt; baseLengthA) </span><span class="s2">return </span><span class="s3">1</span><span class="s1">;</span>
+<a name="l783"><span class="ln">783  </span></a>  <span class="s2">if </span><span class="s1">(aPatternIndex === -</span><span class="s3">1</span><span class="s1">) </span><span class="s2">return </span><span class="s3">1</span><span class="s1">;</span>
+<a name="l784"><span class="ln">784  </span></a>  <span class="s2">if </span><span class="s1">(bPatternIndex === -</span><span class="s3">1</span><span class="s1">) </span><span class="s2">return </span><span class="s1">-</span><span class="s3">1</span><span class="s1">;</span>
+<a name="l785"><span class="ln">785  </span></a>  <span class="s2">if </span><span class="s1">(a.length &gt; b.length) </span><span class="s2">return </span><span class="s1">-</span><span class="s3">1</span><span class="s1">;</span>
+<a name="l786"><span class="ln">786  </span></a>  <span class="s2">if </span><span class="s1">(b.length &gt; a.length) </span><span class="s2">return </span><span class="s3">1</span><span class="s1">;</span>
+<a name="l787"><span class="ln">787  </span></a>  <span class="s2">return </span><span class="s3">0</span><span class="s1">;</span>
+<a name="l788"><span class="ln">788  </span></a><span class="s1">}</span>
+<a name="l789"><span class="ln">789  </span></a><span class="s2">function </span><span class="s1">packageImportsResolve(name, base, conditions) {</span>
+<a name="l790"><span class="ln">790  </span></a>  <span class="s2">if </span><span class="s1">(name === </span><span class="s0">'#' </span><span class="s1">|| name.startsWith(</span><span class="s0">'#/'</span><span class="s1">) || name.endsWith(</span><span class="s0">'/'</span><span class="s1">)) {</span>
+<a name="l791"><span class="ln">791  </span></a>    <span class="s1">const reason = </span><span class="s0">'is not a valid internal imports specifier name'</span><span class="s1">;</span>
+<a name="l792"><span class="ln">792  </span></a>    <span class="s2">throw new </span><span class="s1">ERR_INVALID_MODULE_SPECIFIER(name, reason, (</span><span class="s3">0</span><span class="s1">, _url().fileURLToPath)(base));</span>
+<a name="l793"><span class="ln">793  </span></a>  <span class="s1">}</span>
+<a name="l794"><span class="ln">794  </span></a>  <span class="s1">let packageJsonUrl;</span>
+<a name="l795"><span class="ln">795  </span></a>  <span class="s1">const packageConfig = getPackageScopeConfig(base);</span>
+<a name="l796"><span class="ln">796  </span></a>  <span class="s2">if </span><span class="s1">(packageConfig.exists) {</span>
+<a name="l797"><span class="ln">797  </span></a>    <span class="s1">packageJsonUrl = (</span><span class="s3">0</span><span class="s1">, _url().pathToFileURL)(packageConfig.pjsonPath);</span>
+<a name="l798"><span class="ln">798  </span></a>    <span class="s1">const imports = packageConfig.imports;</span>
+<a name="l799"><span class="ln">799  </span></a>    <span class="s2">if </span><span class="s1">(imports) {</span>
+<a name="l800"><span class="ln">800  </span></a>      <span class="s2">if </span><span class="s1">(own.call(imports, name) &amp;&amp; !name.includes(</span><span class="s0">'*'</span><span class="s1">)) {</span>
+<a name="l801"><span class="ln">801  </span></a>        <span class="s1">const resolveResult = resolvePackageTarget(packageJsonUrl, imports[name], </span><span class="s0">''</span><span class="s1">, name, base, </span><span class="s2">false</span><span class="s1">, </span><span class="s2">true</span><span class="s1">, </span><span class="s2">false</span><span class="s1">, conditions);</span>
+<a name="l802"><span class="ln">802  </span></a>        <span class="s2">if </span><span class="s1">(resolveResult !== </span><span class="s2">null </span><span class="s1">&amp;&amp; resolveResult !== undefined) {</span>
+<a name="l803"><span class="ln">803  </span></a>          <span class="s2">return </span><span class="s1">resolveResult;</span>
+<a name="l804"><span class="ln">804  </span></a>        <span class="s1">}</span>
+<a name="l805"><span class="ln">805  </span></a>      <span class="s1">} </span><span class="s2">else </span><span class="s1">{</span>
+<a name="l806"><span class="ln">806  </span></a>        <span class="s1">let bestMatch = </span><span class="s0">''</span><span class="s1">;</span>
+<a name="l807"><span class="ln">807  </span></a>        <span class="s1">let bestMatchSubpath = </span><span class="s0">''</span><span class="s1">;</span>
+<a name="l808"><span class="ln">808  </span></a>        <span class="s1">const keys = Object.getOwnPropertyNames(imports);</span>
+<a name="l809"><span class="ln">809  </span></a>        <span class="s1">let i = -</span><span class="s3">1</span><span class="s1">;</span>
+<a name="l810"><span class="ln">810  </span></a>        <span class="s2">while </span><span class="s1">(++i &lt; keys.length) {</span>
+<a name="l811"><span class="ln">811  </span></a>          <span class="s1">const key = keys[i];</span>
+<a name="l812"><span class="ln">812  </span></a>          <span class="s1">const patternIndex = key.indexOf(</span><span class="s0">'*'</span><span class="s1">);</span>
+<a name="l813"><span class="ln">813  </span></a>          <span class="s2">if </span><span class="s1">(patternIndex !== -</span><span class="s3">1 </span><span class="s1">&amp;&amp; name.startsWith(key.slice(</span><span class="s3">0</span><span class="s1">, -</span><span class="s3">1</span><span class="s1">))) {</span>
+<a name="l814"><span class="ln">814  </span></a>            <span class="s1">const patternTrailer = key.slice(patternIndex + </span><span class="s3">1</span><span class="s1">);</span>
+<a name="l815"><span class="ln">815  </span></a>            <span class="s2">if </span><span class="s1">(name.length &gt;= key.length &amp;&amp; name.endsWith(patternTrailer) &amp;&amp; patternKeyCompare(bestMatch, key) === </span><span class="s3">1 </span><span class="s1">&amp;&amp; key.lastIndexOf(</span><span class="s0">'*'</span><span class="s1">) === patternIndex) {</span>
+<a name="l816"><span class="ln">816  </span></a>              <span class="s1">bestMatch = key;</span>
+<a name="l817"><span class="ln">817  </span></a>              <span class="s1">bestMatchSubpath = name.slice(patternIndex, name.length - patternTrailer.length);</span>
+<a name="l818"><span class="ln">818  </span></a>            <span class="s1">}</span>
+<a name="l819"><span class="ln">819  </span></a>          <span class="s1">}</span>
+<a name="l820"><span class="ln">820  </span></a>        <span class="s1">}</span>
+<a name="l821"><span class="ln">821  </span></a>        <span class="s2">if </span><span class="s1">(bestMatch) {</span>
+<a name="l822"><span class="ln">822  </span></a>          <span class="s1">const target = imports[bestMatch];</span>
+<a name="l823"><span class="ln">823  </span></a>          <span class="s1">const resolveResult = resolvePackageTarget(packageJsonUrl, target, bestMatchSubpath, bestMatch, base, </span><span class="s2">true</span><span class="s1">, </span><span class="s2">true</span><span class="s1">, </span><span class="s2">false</span><span class="s1">, conditions);</span>
+<a name="l824"><span class="ln">824  </span></a>          <span class="s2">if </span><span class="s1">(resolveResult !== </span><span class="s2">null </span><span class="s1">&amp;&amp; resolveResult !== undefined) {</span>
+<a name="l825"><span class="ln">825  </span></a>            <span class="s2">return </span><span class="s1">resolveResult;</span>
+<a name="l826"><span class="ln">826  </span></a>          <span class="s1">}</span>
+<a name="l827"><span class="ln">827  </span></a>        <span class="s1">}</span>
+<a name="l828"><span class="ln">828  </span></a>      <span class="s1">}</span>
+<a name="l829"><span class="ln">829  </span></a>    <span class="s1">}</span>
+<a name="l830"><span class="ln">830  </span></a>  <span class="s1">}</span>
+<a name="l831"><span class="ln">831  </span></a>  <span class="s2">throw </span><span class="s1">importNotDefined(name, packageJsonUrl, base);</span>
+<a name="l832"><span class="ln">832  </span></a><span class="s1">}</span>
+<a name="l833"><span class="ln">833  </span></a><span class="s2">function </span><span class="s1">parsePackageName(specifier, base) {</span>
+<a name="l834"><span class="ln">834  </span></a>  <span class="s1">let separatorIndex = specifier.indexOf(</span><span class="s0">'/'</span><span class="s1">);</span>
+<a name="l835"><span class="ln">835  </span></a>  <span class="s1">let validPackageName = </span><span class="s2">true</span><span class="s1">;</span>
+<a name="l836"><span class="ln">836  </span></a>  <span class="s1">let isScoped = </span><span class="s2">false</span><span class="s1">;</span>
+<a name="l837"><span class="ln">837  </span></a>  <span class="s2">if </span><span class="s1">(specifier[</span><span class="s3">0</span><span class="s1">] === </span><span class="s0">'@'</span><span class="s1">) {</span>
+<a name="l838"><span class="ln">838  </span></a>    <span class="s1">isScoped = </span><span class="s2">true</span><span class="s1">;</span>
+<a name="l839"><span class="ln">839  </span></a>    <span class="s2">if </span><span class="s1">(separatorIndex === -</span><span class="s3">1 </span><span class="s1">|| specifier.length === </span><span class="s3">0</span><span class="s1">) {</span>
+<a name="l840"><span class="ln">840  </span></a>      <span class="s1">validPackageName = </span><span class="s2">false</span><span class="s1">;</span>
+<a name="l841"><span class="ln">841  </span></a>    <span class="s1">} </span><span class="s2">else </span><span class="s1">{</span>
+<a name="l842"><span class="ln">842  </span></a>      <span class="s1">separatorIndex = specifier.indexOf(</span><span class="s0">'/'</span><span class="s1">, separatorIndex + </span><span class="s3">1</span><span class="s1">);</span>
+<a name="l843"><span class="ln">843  </span></a>    <span class="s1">}</span>
+<a name="l844"><span class="ln">844  </span></a>  <span class="s1">}</span>
+<a name="l845"><span class="ln">845  </span></a>  <span class="s1">const packageName = separatorIndex === -</span><span class="s3">1 </span><span class="s1">? specifier : specifier.slice(</span><span class="s3">0</span><span class="s1">, separatorIndex);</span>
+<a name="l846"><span class="ln">846  </span></a>  <span class="s2">if </span><span class="s1">(invalidPackageNameRegEx.exec(packageName) !== </span><span class="s2">null</span><span class="s1">) {</span>
+<a name="l847"><span class="ln">847  </span></a>    <span class="s1">validPackageName = </span><span class="s2">false</span><span class="s1">;</span>
+<a name="l848"><span class="ln">848  </span></a>  <span class="s1">}</span>
+<a name="l849"><span class="ln">849  </span></a>  <span class="s2">if </span><span class="s1">(!validPackageName) {</span>
+<a name="l850"><span class="ln">850  </span></a>    <span class="s2">throw new </span><span class="s1">ERR_INVALID_MODULE_SPECIFIER(specifier, </span><span class="s0">'is not a valid package name'</span><span class="s1">, (</span><span class="s3">0</span><span class="s1">, _url().fileURLToPath)(base));</span>
+<a name="l851"><span class="ln">851  </span></a>  <span class="s1">}</span>
+<a name="l852"><span class="ln">852  </span></a>  <span class="s1">const packageSubpath = </span><span class="s0">'.' </span><span class="s1">+ (separatorIndex === -</span><span class="s3">1 </span><span class="s1">? </span><span class="s0">'' </span><span class="s1">: specifier.slice(separatorIndex));</span>
+<a name="l853"><span class="ln">853  </span></a>  <span class="s2">return </span><span class="s1">{</span>
+<a name="l854"><span class="ln">854  </span></a>    <span class="s1">packageName,</span>
+<a name="l855"><span class="ln">855  </span></a>    <span class="s1">packageSubpath,</span>
+<a name="l856"><span class="ln">856  </span></a>    <span class="s1">isScoped</span>
+<a name="l857"><span class="ln">857  </span></a>  <span class="s1">};</span>
+<a name="l858"><span class="ln">858  </span></a><span class="s1">}</span>
+<a name="l859"><span class="ln">859  </span></a><span class="s2">function </span><span class="s1">packageResolve(specifier, base, conditions) {</span>
+<a name="l860"><span class="ln">860  </span></a>  <span class="s2">if </span><span class="s1">(_module().builtinModules.includes(specifier)) {</span>
+<a name="l861"><span class="ln">861  </span></a>    <span class="s2">return new </span><span class="s1">(_url().URL)(</span><span class="s0">'node:' </span><span class="s1">+ specifier);</span>
+<a name="l862"><span class="ln">862  </span></a>  <span class="s1">}</span>
+<a name="l863"><span class="ln">863  </span></a>  <span class="s1">const {</span>
+<a name="l864"><span class="ln">864  </span></a>    <span class="s1">packageName,</span>
+<a name="l865"><span class="ln">865  </span></a>    <span class="s1">packageSubpath,</span>
+<a name="l866"><span class="ln">866  </span></a>    <span class="s1">isScoped</span>
+<a name="l867"><span class="ln">867  </span></a>  <span class="s1">} = parsePackageName(specifier, base);</span>
+<a name="l868"><span class="ln">868  </span></a>  <span class="s1">const packageConfig = getPackageScopeConfig(base);</span>
+<a name="l869"><span class="ln">869  </span></a>  <span class="s2">if </span><span class="s1">(packageConfig.exists) {</span>
+<a name="l870"><span class="ln">870  </span></a>    <span class="s1">const packageJsonUrl = (</span><span class="s3">0</span><span class="s1">, _url().pathToFileURL)(packageConfig.pjsonPath);</span>
+<a name="l871"><span class="ln">871  </span></a>    <span class="s2">if </span><span class="s1">(packageConfig.name === packageName &amp;&amp; packageConfig.exports !== undefined &amp;&amp; packageConfig.exports !== </span><span class="s2">null</span><span class="s1">) {</span>
+<a name="l872"><span class="ln">872  </span></a>      <span class="s2">return </span><span class="s1">packageExportsResolve(packageJsonUrl, packageSubpath, packageConfig, base, conditions);</span>
+<a name="l873"><span class="ln">873  </span></a>    <span class="s1">}</span>
+<a name="l874"><span class="ln">874  </span></a>  <span class="s1">}</span>
+<a name="l875"><span class="ln">875  </span></a>  <span class="s1">let packageJsonUrl = </span><span class="s2">new </span><span class="s1">(_url().URL)(</span><span class="s0">'./node_modules/' </span><span class="s1">+ packageName + </span><span class="s0">'/package.json'</span><span class="s1">, base);</span>
+<a name="l876"><span class="ln">876  </span></a>  <span class="s1">let packageJsonPath = (</span><span class="s3">0</span><span class="s1">, _url().fileURLToPath)(packageJsonUrl);</span>
+<a name="l877"><span class="ln">877  </span></a>  <span class="s1">let lastPath;</span>
+<a name="l878"><span class="ln">878  </span></a>  <span class="s2">do </span><span class="s1">{</span>
+<a name="l879"><span class="ln">879  </span></a>    <span class="s1">const stat = tryStatSync(packageJsonPath.slice(</span><span class="s3">0</span><span class="s1">, -</span><span class="s3">13</span><span class="s1">));</span>
+<a name="l880"><span class="ln">880  </span></a>    <span class="s2">if </span><span class="s1">(!stat || !stat.isDirectory()) {</span>
+<a name="l881"><span class="ln">881  </span></a>      <span class="s1">lastPath = packageJsonPath;</span>
+<a name="l882"><span class="ln">882  </span></a>      <span class="s1">packageJsonUrl = </span><span class="s2">new </span><span class="s1">(_url().URL)((isScoped ? </span><span class="s0">'../../../../node_modules/' </span><span class="s1">: </span><span class="s0">'../../../node_modules/'</span><span class="s1">) + packageName + </span><span class="s0">'/package.json'</span><span class="s1">, packageJsonUrl);</span>
+<a name="l883"><span class="ln">883  </span></a>      <span class="s1">packageJsonPath = (</span><span class="s3">0</span><span class="s1">, _url().fileURLToPath)(packageJsonUrl);</span>
+<a name="l884"><span class="ln">884  </span></a>      <span class="s2">continue</span><span class="s1">;</span>
+<a name="l885"><span class="ln">885  </span></a>    <span class="s1">}</span>
+<a name="l886"><span class="ln">886  </span></a>    <span class="s1">const packageConfig = read(packageJsonPath, {</span>
+<a name="l887"><span class="ln">887  </span></a>      <span class="s1">base,</span>
+<a name="l888"><span class="ln">888  </span></a>      <span class="s1">specifier</span>
+<a name="l889"><span class="ln">889  </span></a>    <span class="s1">});</span>
+<a name="l890"><span class="ln">890  </span></a>    <span class="s2">if </span><span class="s1">(packageConfig.exports !== undefined &amp;&amp; packageConfig.exports !== </span><span class="s2">null</span><span class="s1">) {</span>
+<a name="l891"><span class="ln">891  </span></a>      <span class="s2">return </span><span class="s1">packageExportsResolve(packageJsonUrl, packageSubpath, packageConfig, base, conditions);</span>
+<a name="l892"><span class="ln">892  </span></a>    <span class="s1">}</span>
+<a name="l893"><span class="ln">893  </span></a>    <span class="s2">if </span><span class="s1">(packageSubpath === </span><span class="s0">'.'</span><span class="s1">) {</span>
+<a name="l894"><span class="ln">894  </span></a>      <span class="s2">return </span><span class="s1">legacyMainResolve(packageJsonUrl, packageConfig, base);</span>
+<a name="l895"><span class="ln">895  </span></a>    <span class="s1">}</span>
+<a name="l896"><span class="ln">896  </span></a>    <span class="s2">return new </span><span class="s1">(_url().URL)(packageSubpath, packageJsonUrl);</span>
+<a name="l897"><span class="ln">897  </span></a>  <span class="s1">} </span><span class="s2">while </span><span class="s1">(packageJsonPath.length !== lastPath.length);</span>
+<a name="l898"><span class="ln">898  </span></a>  <span class="s2">throw new </span><span class="s1">ERR_MODULE_NOT_FOUND(packageName, (</span><span class="s3">0</span><span class="s1">, _url().fileURLToPath)(base), </span><span class="s2">false</span><span class="s1">);</span>
+<a name="l899"><span class="ln">899  </span></a><span class="s1">}</span>
+<a name="l900"><span class="ln">900  </span></a><span class="s2">function </span><span class="s1">isRelativeSpecifier(specifier) {</span>
+<a name="l901"><span class="ln">901  </span></a>  <span class="s2">if </span><span class="s1">(specifier[</span><span class="s3">0</span><span class="s1">] === </span><span class="s0">'.'</span><span class="s1">) {</span>
+<a name="l902"><span class="ln">902  </span></a>    <span class="s2">if </span><span class="s1">(specifier.length === </span><span class="s3">1 </span><span class="s1">|| specifier[</span><span class="s3">1</span><span class="s1">] === </span><span class="s0">'/'</span><span class="s1">) </span><span class="s2">return true</span><span class="s1">;</span>
+<a name="l903"><span class="ln">903  </span></a>    <span class="s2">if </span><span class="s1">(specifier[</span><span class="s3">1</span><span class="s1">] === </span><span class="s0">'.' </span><span class="s1">&amp;&amp; (specifier.length === </span><span class="s3">2 </span><span class="s1">|| specifier[</span><span class="s3">2</span><span class="s1">] === </span><span class="s0">'/'</span><span class="s1">)) {</span>
+<a name="l904"><span class="ln">904  </span></a>      <span class="s2">return true</span><span class="s1">;</span>
+<a name="l905"><span class="ln">905  </span></a>    <span class="s1">}</span>
+<a name="l906"><span class="ln">906  </span></a>  <span class="s1">}</span>
+<a name="l907"><span class="ln">907  </span></a>  <span class="s2">return false</span><span class="s1">;</span>
+<a name="l908"><span class="ln">908  </span></a><span class="s1">}</span>
+<a name="l909"><span class="ln">909  </span></a><span class="s2">function </span><span class="s1">shouldBeTreatedAsRelativeOrAbsolutePath(specifier) {</span>
+<a name="l910"><span class="ln">910  </span></a>  <span class="s2">if </span><span class="s1">(specifier === </span><span class="s0">''</span><span class="s1">) </span><span class="s2">return false</span><span class="s1">;</span>
+<a name="l911"><span class="ln">911  </span></a>  <span class="s2">if </span><span class="s1">(specifier[</span><span class="s3">0</span><span class="s1">] === </span><span class="s0">'/'</span><span class="s1">) </span><span class="s2">return true</span><span class="s1">;</span>
+<a name="l912"><span class="ln">912  </span></a>  <span class="s2">return </span><span class="s1">isRelativeSpecifier(specifier);</span>
+<a name="l913"><span class="ln">913  </span></a><span class="s1">}</span>
+<a name="l914"><span class="ln">914  </span></a><span class="s2">function </span><span class="s1">moduleResolve(specifier, base, conditions, preserveSymlinks) {</span>
+<a name="l915"><span class="ln">915  </span></a>  <span class="s1">const protocol = base.protocol;</span>
+<a name="l916"><span class="ln">916  </span></a>  <span class="s1">const isData = protocol === </span><span class="s0">'data:'</span><span class="s1">;</span>
+<a name="l917"><span class="ln">917  </span></a>  <span class="s1">const isRemote = isData || protocol === </span><span class="s0">'http:' </span><span class="s1">|| protocol === </span><span class="s0">'https:'</span><span class="s1">;</span>
+<a name="l918"><span class="ln">918  </span></a>  <span class="s1">let resolved;</span>
+<a name="l919"><span class="ln">919  </span></a>  <span class="s2">if </span><span class="s1">(shouldBeTreatedAsRelativeOrAbsolutePath(specifier)) {</span>
+<a name="l920"><span class="ln">920  </span></a>    <span class="s2">try </span><span class="s1">{</span>
+<a name="l921"><span class="ln">921  </span></a>      <span class="s1">resolved = </span><span class="s2">new </span><span class="s1">(_url().URL)(specifier, base);</span>
+<a name="l922"><span class="ln">922  </span></a>    <span class="s1">} </span><span class="s2">catch </span><span class="s1">(error_) {</span>
+<a name="l923"><span class="ln">923  </span></a>      <span class="s1">const error = </span><span class="s2">new </span><span class="s1">ERR_UNSUPPORTED_RESOLVE_REQUEST(specifier, base);</span>
+<a name="l924"><span class="ln">924  </span></a>      <span class="s1">error.cause = error_;</span>
+<a name="l925"><span class="ln">925  </span></a>      <span class="s2">throw </span><span class="s1">error;</span>
+<a name="l926"><span class="ln">926  </span></a>    <span class="s1">}</span>
+<a name="l927"><span class="ln">927  </span></a>  <span class="s1">} </span><span class="s2">else if </span><span class="s1">(protocol === </span><span class="s0">'file:' </span><span class="s1">&amp;&amp; specifier[</span><span class="s3">0</span><span class="s1">] === </span><span class="s0">'#'</span><span class="s1">) {</span>
+<a name="l928"><span class="ln">928  </span></a>    <span class="s1">resolved = packageImportsResolve(specifier, base, conditions);</span>
+<a name="l929"><span class="ln">929  </span></a>  <span class="s1">} </span><span class="s2">else </span><span class="s1">{</span>
+<a name="l930"><span class="ln">930  </span></a>    <span class="s2">try </span><span class="s1">{</span>
+<a name="l931"><span class="ln">931  </span></a>      <span class="s1">resolved = </span><span class="s2">new </span><span class="s1">(_url().URL)(specifier);</span>
+<a name="l932"><span class="ln">932  </span></a>    <span class="s1">} </span><span class="s2">catch </span><span class="s1">(error_) {</span>
+<a name="l933"><span class="ln">933  </span></a>      <span class="s2">if </span><span class="s1">(isRemote &amp;&amp; !_module().builtinModules.includes(specifier)) {</span>
+<a name="l934"><span class="ln">934  </span></a>        <span class="s1">const error = </span><span class="s2">new </span><span class="s1">ERR_UNSUPPORTED_RESOLVE_REQUEST(specifier, base);</span>
+<a name="l935"><span class="ln">935  </span></a>        <span class="s1">error.cause = error_;</span>
+<a name="l936"><span class="ln">936  </span></a>        <span class="s2">throw </span><span class="s1">error;</span>
+<a name="l937"><span class="ln">937  </span></a>      <span class="s1">}</span>
+<a name="l938"><span class="ln">938  </span></a>      <span class="s1">resolved = packageResolve(specifier, base, conditions);</span>
+<a name="l939"><span class="ln">939  </span></a>    <span class="s1">}</span>
+<a name="l940"><span class="ln">940  </span></a>  <span class="s1">}</span>
+<a name="l941"><span class="ln">941  </span></a>  <span class="s1">_assert()(resolved !== undefined, </span><span class="s0">'expected to be defined'</span><span class="s1">);</span>
+<a name="l942"><span class="ln">942  </span></a>  <span class="s2">if </span><span class="s1">(resolved.protocol !== </span><span class="s0">'file:'</span><span class="s1">) {</span>
+<a name="l943"><span class="ln">943  </span></a>    <span class="s2">return </span><span class="s1">resolved;</span>
+<a name="l944"><span class="ln">944  </span></a>  <span class="s1">}</span>
+<a name="l945"><span class="ln">945  </span></a>  <span class="s2">return </span><span class="s1">finalizeResolution(resolved, base, preserveSymlinks);</span>
+<a name="l946"><span class="ln">946  </span></a><span class="s1">}</span>
+<a name="l947"><span class="ln">947  </span></a><span class="s2">function </span><span class="s1">checkIfDisallowedImport(specifier, parsed, parsedParentURL) {</span>
+<a name="l948"><span class="ln">948  </span></a>  <span class="s2">if </span><span class="s1">(parsedParentURL) {</span>
+<a name="l949"><span class="ln">949  </span></a>    <span class="s1">const parentProtocol = parsedParentURL.protocol;</span>
+<a name="l950"><span class="ln">950  </span></a>    <span class="s2">if </span><span class="s1">(parentProtocol === </span><span class="s0">'http:' </span><span class="s1">|| parentProtocol === </span><span class="s0">'https:'</span><span class="s1">) {</span>
+<a name="l951"><span class="ln">951  </span></a>      <span class="s2">if </span><span class="s1">(shouldBeTreatedAsRelativeOrAbsolutePath(specifier)) {</span>
+<a name="l952"><span class="ln">952  </span></a>        <span class="s1">const parsedProtocol = parsed == </span><span class="s2">null </span><span class="s1">? </span><span class="s2">void </span><span class="s3">0 </span><span class="s1">: parsed.protocol;</span>
+<a name="l953"><span class="ln">953  </span></a>        <span class="s2">if </span><span class="s1">(parsedProtocol &amp;&amp; parsedProtocol !== </span><span class="s0">'https:' </span><span class="s1">&amp;&amp; parsedProtocol !== </span><span class="s0">'http:'</span><span class="s1">) {</span>
+<a name="l954"><span class="ln">954  </span></a>          <span class="s2">throw new </span><span class="s1">ERR_NETWORK_IMPORT_DISALLOWED(specifier, parsedParentURL, </span><span class="s0">'remote imports cannot import from a local location.'</span><span class="s1">);</span>
+<a name="l955"><span class="ln">955  </span></a>        <span class="s1">}</span>
+<a name="l956"><span class="ln">956  </span></a>        <span class="s2">return </span><span class="s1">{</span>
+<a name="l957"><span class="ln">957  </span></a>          <span class="s1">url: (parsed == </span><span class="s2">null </span><span class="s1">? </span><span class="s2">void </span><span class="s3">0 </span><span class="s1">: parsed.href) || </span><span class="s0">''</span>
+<a name="l958"><span class="ln">958  </span></a>        <span class="s1">};</span>
+<a name="l959"><span class="ln">959  </span></a>      <span class="s1">}</span>
+<a name="l960"><span class="ln">960  </span></a>      <span class="s2">if </span><span class="s1">(_module().builtinModules.includes(specifier)) {</span>
+<a name="l961"><span class="ln">961  </span></a>        <span class="s2">throw new </span><span class="s1">ERR_NETWORK_IMPORT_DISALLOWED(specifier, parsedParentURL, </span><span class="s0">'remote imports cannot import from a local location.'</span><span class="s1">);</span>
+<a name="l962"><span class="ln">962  </span></a>      <span class="s1">}</span>
+<a name="l963"><span class="ln">963  </span></a>      <span class="s2">throw new </span><span class="s1">ERR_NETWORK_IMPORT_DISALLOWED(specifier, parsedParentURL, </span><span class="s0">'only relative and absolute specifiers are supported.'</span><span class="s1">);</span>
+<a name="l964"><span class="ln">964  </span></a>    <span class="s1">}</span>
+<a name="l965"><span class="ln">965  </span></a>  <span class="s1">}</span>
+<a name="l966"><span class="ln">966  </span></a><span class="s1">}</span>
+<a name="l967"><span class="ln">967  </span></a><span class="s2">function </span><span class="s1">isURL(self) {</span>
+<a name="l968"><span class="ln">968  </span></a>  <span class="s2">return </span><span class="s1">Boolean(self &amp;&amp; </span><span class="s2">typeof </span><span class="s1">self === </span><span class="s0">'object' </span><span class="s1">&amp;&amp; </span><span class="s0">'href' </span><span class="s2">in </span><span class="s1">self &amp;&amp; </span><span class="s2">typeof </span><span class="s1">self.href === </span><span class="s0">'string' </span><span class="s1">&amp;&amp; </span><span class="s0">'protocol' </span><span class="s2">in </span><span class="s1">self &amp;&amp; </span><span class="s2">typeof </span><span class="s1">self.protocol === </span><span class="s0">'string' </span><span class="s1">&amp;&amp; self.href &amp;&amp; self.protocol);</span>
+<a name="l969"><span class="ln">969  </span></a><span class="s1">}</span>
+<a name="l970"><span class="ln">970  </span></a><span class="s2">function </span><span class="s1">throwIfInvalidParentURL(parentURL) {</span>
+<a name="l971"><span class="ln">971  </span></a>  <span class="s2">if </span><span class="s1">(parentURL === undefined) {</span>
+<a name="l972"><span class="ln">972  </span></a>    <span class="s2">return</span><span class="s1">;</span>
+<a name="l973"><span class="ln">973  </span></a>  <span class="s1">}</span>
+<a name="l974"><span class="ln">974  </span></a>  <span class="s2">if </span><span class="s1">(</span><span class="s2">typeof </span><span class="s1">parentURL !== </span><span class="s0">'string' </span><span class="s1">&amp;&amp; !isURL(parentURL)) {</span>
+<a name="l975"><span class="ln">975  </span></a>    <span class="s2">throw new </span><span class="s1">codes.ERR_INVALID_ARG_TYPE(</span><span class="s0">'parentURL'</span><span class="s1">, [</span><span class="s0">'string'</span><span class="s1">, </span><span class="s0">'URL'</span><span class="s1">], parentURL);</span>
+<a name="l976"><span class="ln">976  </span></a>  <span class="s1">}</span>
+<a name="l977"><span class="ln">977  </span></a><span class="s1">}</span>
+<a name="l978"><span class="ln">978  </span></a><span class="s2">function </span><span class="s1">defaultResolve(specifier, context = {}) {</span>
+<a name="l979"><span class="ln">979  </span></a>  <span class="s1">const {</span>
+<a name="l980"><span class="ln">980  </span></a>    <span class="s1">parentURL</span>
+<a name="l981"><span class="ln">981  </span></a>  <span class="s1">} = context;</span>
+<a name="l982"><span class="ln">982  </span></a>  <span class="s1">_assert()(parentURL !== undefined, </span><span class="s0">'expected `parentURL` to be defined'</span><span class="s1">);</span>
+<a name="l983"><span class="ln">983  </span></a>  <span class="s1">throwIfInvalidParentURL(parentURL);</span>
+<a name="l984"><span class="ln">984  </span></a>  <span class="s1">let parsedParentURL;</span>
+<a name="l985"><span class="ln">985  </span></a>  <span class="s2">if </span><span class="s1">(parentURL) {</span>
+<a name="l986"><span class="ln">986  </span></a>    <span class="s2">try </span><span class="s1">{</span>
+<a name="l987"><span class="ln">987  </span></a>      <span class="s1">parsedParentURL = </span><span class="s2">new </span><span class="s1">(_url().URL)(parentURL);</span>
+<a name="l988"><span class="ln">988  </span></a>    <span class="s1">} </span><span class="s2">catch </span><span class="s1">(_unused4) {}</span>
+<a name="l989"><span class="ln">989  </span></a>  <span class="s1">}</span>
+<a name="l990"><span class="ln">990  </span></a>  <span class="s1">let parsed;</span>
+<a name="l991"><span class="ln">991  </span></a>  <span class="s1">let protocol;</span>
+<a name="l992"><span class="ln">992  </span></a>  <span class="s2">try </span><span class="s1">{</span>
+<a name="l993"><span class="ln">993  </span></a>    <span class="s1">parsed = shouldBeTreatedAsRelativeOrAbsolutePath(specifier) ? </span><span class="s2">new </span><span class="s1">(_url().URL)(specifier, parsedParentURL) : </span><span class="s2">new </span><span class="s1">(_url().URL)(specifier);</span>
+<a name="l994"><span class="ln">994  </span></a>    <span class="s1">protocol = parsed.protocol;</span>
+<a name="l995"><span class="ln">995  </span></a>    <span class="s2">if </span><span class="s1">(protocol === </span><span class="s0">'data:'</span><span class="s1">) {</span>
+<a name="l996"><span class="ln">996  </span></a>      <span class="s2">return </span><span class="s1">{</span>
+<a name="l997"><span class="ln">997  </span></a>        <span class="s1">url: parsed.href,</span>
+<a name="l998"><span class="ln">998  </span></a>        <span class="s1">format: </span><span class="s2">null</span>
+<a name="l999"><span class="ln">999  </span></a>      <span class="s1">};</span>
+<a name="l1000"><span class="ln">1000 </span></a>    <span class="s1">}</span>
+<a name="l1001"><span class="ln">1001 </span></a>  <span class="s1">} </span><span class="s2">catch </span><span class="s1">(_unused5) {}</span>
+<a name="l1002"><span class="ln">1002 </span></a>  <span class="s1">const maybeReturn = checkIfDisallowedImport(specifier, parsed, parsedParentURL);</span>
+<a name="l1003"><span class="ln">1003 </span></a>  <span class="s2">if </span><span class="s1">(maybeReturn) </span><span class="s2">return </span><span class="s1">maybeReturn;</span>
+<a name="l1004"><span class="ln">1004 </span></a>  <span class="s2">if </span><span class="s1">(protocol === undefined &amp;&amp; parsed) {</span>
+<a name="l1005"><span class="ln">1005 </span></a>    <span class="s1">protocol = parsed.protocol;</span>
+<a name="l1006"><span class="ln">1006 </span></a>  <span class="s1">}</span>
+<a name="l1007"><span class="ln">1007 </span></a>  <span class="s2">if </span><span class="s1">(protocol === </span><span class="s0">'node:'</span><span class="s1">) {</span>
+<a name="l1008"><span class="ln">1008 </span></a>    <span class="s2">return </span><span class="s1">{</span>
+<a name="l1009"><span class="ln">1009 </span></a>      <span class="s1">url: specifier</span>
+<a name="l1010"><span class="ln">1010 </span></a>    <span class="s1">};</span>
+<a name="l1011"><span class="ln">1011 </span></a>  <span class="s1">}</span>
+<a name="l1012"><span class="ln">1012 </span></a>  <span class="s2">if </span><span class="s1">(parsed &amp;&amp; parsed.protocol === </span><span class="s0">'node:'</span><span class="s1">) </span><span class="s2">return </span><span class="s1">{</span>
+<a name="l1013"><span class="ln">1013 </span></a>    <span class="s1">url: specifier</span>
+<a name="l1014"><span class="ln">1014 </span></a>  <span class="s1">};</span>
+<a name="l1015"><span class="ln">1015 </span></a>  <span class="s1">const conditions = getConditionsSet(context.conditions);</span>
+<a name="l1016"><span class="ln">1016 </span></a>  <span class="s1">const url = moduleResolve(specifier, </span><span class="s2">new </span><span class="s1">(_url().URL)(parentURL), conditions, </span><span class="s2">false</span><span class="s1">);</span>
+<a name="l1017"><span class="ln">1017 </span></a>  <span class="s2">return </span><span class="s1">{</span>
+<a name="l1018"><span class="ln">1018 </span></a>    <span class="s1">url: url.href,</span>
+<a name="l1019"><span class="ln">1019 </span></a>    <span class="s1">format: defaultGetFormatWithoutErrors(url, {</span>
+<a name="l1020"><span class="ln">1020 </span></a>      <span class="s1">parentURL</span>
+<a name="l1021"><span class="ln">1021 </span></a>    <span class="s1">})</span>
+<a name="l1022"><span class="ln">1022 </span></a>  <span class="s1">};</span>
+<a name="l1023"><span class="ln">1023 </span></a><span class="s1">}</span>
+<a name="l1024"><span class="ln">1024 </span></a><span class="s2">function </span><span class="s1">resolve(specifier, parent) {</span>
+<a name="l1025"><span class="ln">1025 </span></a>  <span class="s2">if </span><span class="s1">(!parent) {</span>
+<a name="l1026"><span class="ln">1026 </span></a>    <span class="s2">throw new </span><span class="s1">Error(</span><span class="s0">'Please pass `parent`: `import-meta-resolve` cannot ponyfill that'</span><span class="s1">);</span>
+<a name="l1027"><span class="ln">1027 </span></a>  <span class="s1">}</span>
+<a name="l1028"><span class="ln">1028 </span></a>  <span class="s2">try </span><span class="s1">{</span>
+<a name="l1029"><span class="ln">1029 </span></a>    <span class="s2">return </span><span class="s1">defaultResolve(specifier, {</span>
+<a name="l1030"><span class="ln">1030 </span></a>      <span class="s1">parentURL: parent</span>
+<a name="l1031"><span class="ln">1031 </span></a>    <span class="s1">}).url;</span>
+<a name="l1032"><span class="ln">1032 </span></a>  <span class="s1">} </span><span class="s2">catch </span><span class="s1">(error) {</span>
+<a name="l1033"><span class="ln">1033 </span></a>    <span class="s1">const exception = error;</span>
+<a name="l1034"><span class="ln">1034 </span></a>    <span class="s2">if </span><span class="s1">((exception.code === </span><span class="s0">'ERR_UNSUPPORTED_DIR_IMPORT' </span><span class="s1">|| exception.code === </span><span class="s0">'ERR_MODULE_NOT_FOUND'</span><span class="s1">) &amp;&amp; </span><span class="s2">typeof </span><span class="s1">exception.url === </span><span class="s0">'string'</span><span class="s1">) {</span>
+<a name="l1035"><span class="ln">1035 </span></a>      <span class="s2">return </span><span class="s1">exception.url;</span>
+<a name="l1036"><span class="ln">1036 </span></a>    <span class="s1">}</span>
+<a name="l1037"><span class="ln">1037 </span></a>    <span class="s2">throw </span><span class="s1">error;</span>
+<a name="l1038"><span class="ln">1038 </span></a>  <span class="s1">}</span>
+<a name="l1039"><span class="ln">1039 </span></a><span class="s1">}</span>
+<a name="l1040"><span class="ln">1040 </span></a><span class="s3">0 </span><span class="s1">&amp;&amp; </span><span class="s3">0</span><span class="s1">;</span>
+<a name="l1041"><span class="ln">1041 </span></a>
+<a name="l1042"><span class="ln">1042 </span></a><span class="s4">//# sourceMappingURL=import-meta-resolve.js.map</span>
+<a name="l1043"><span class="ln">1043 </span></a></pre>
+</body>
+</html>

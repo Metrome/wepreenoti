@@ -1,0 +1,169 @@
+<html>
+<head>
+<title>tenant-manager.d.ts</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4;}
+.s1 { color: #7a7e85;}
+.s2 { color: #bcbec4;}
+.s3 { color: #cf8e6d;}
+.s4 { color: #6aab73;}
+.s5 { color: #56a8f5;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+tenant-manager.d.ts</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">/*</span><span class="s1">! firebase-admin v13.6.0 </span><span class="s0">*/</span>
+<a name="l2"><span class="ln">2    </span></a><span class="s0">/*</span><span class="s1">! 
+<a name="l3"><span class="ln">3    </span></a> * Copyright 2019 Google LLC 
+<a name="l4"><span class="ln">4    </span></a> * 
+<a name="l5"><span class="ln">5    </span></a> * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;); 
+<a name="l6"><span class="ln">6    </span></a> * you may not use this file except in compliance with the License. 
+<a name="l7"><span class="ln">7    </span></a> * You may obtain a copy of the License at 
+<a name="l8"><span class="ln">8    </span></a> * 
+<a name="l9"><span class="ln">9    </span></a> *   http://www.apache.org/licenses/LICENSE-2.0 
+<a name="l10"><span class="ln">10   </span></a> * 
+<a name="l11"><span class="ln">11   </span></a> * Unless required by applicable law or agreed to in writing, software 
+<a name="l12"><span class="ln">12   </span></a> * distributed under the License is distributed on an &quot;AS IS&quot; BASIS, 
+<a name="l13"><span class="ln">13   </span></a> * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. 
+<a name="l14"><span class="ln">14   </span></a> * See the License for the specific language governing permissions and 
+<a name="l15"><span class="ln">15   </span></a> * limitations under the License. 
+<a name="l16"><span class="ln">16   </span></a> </span><span class="s0">*/</span>
+<a name="l17"><span class="ln">17   </span></a><span class="s3">import </span><span class="s0">{ BaseAuth, SessionCookieOptions } </span><span class="s3">from </span><span class="s0">'</span><span class="s4">./base-auth</span><span class="s0">';</span>
+<a name="l18"><span class="ln">18   </span></a><span class="s3">import </span><span class="s0">{ Tenant, CreateTenantRequest, UpdateTenantRequest } </span><span class="s3">from </span><span class="s0">'</span><span class="s4">./tenant</span><span class="s0">';</span>
+<a name="l19"><span class="ln">19   </span></a><span class="s3">import </span><span class="s0">{ DecodedIdToken } </span><span class="s3">from </span><span class="s0">'</span><span class="s4">./token-verifier</span><span class="s0">';</span>
+<a name="l20"><span class="ln">20   </span></a><span class="s0">/**</span>
+<a name="l21"><span class="ln">21   </span></a> <span class="s1">* Interface representing the object returned from a 
+<a name="l22"><span class="ln">22   </span></a> * </span><span class="s0">{@</span><span class="s3">link </span><span class="s0">TenantManager.listTenants}</span>
+<a name="l23"><span class="ln">23   </span></a> <span class="s1">* operation. 
+<a name="l24"><span class="ln">24   </span></a> * Contains the list of tenants for the current batch and the next page token if available. 
+<a name="l25"><span class="ln">25   </span></a> </span><span class="s0">*/</span>
+<a name="l26"><span class="ln">26   </span></a><span class="s3">export interface </span><span class="s0">ListTenantsResult {</span>
+<a name="l27"><span class="ln">27   </span></a>    <span class="s0">/**</span>
+<a name="l28"><span class="ln">28   </span></a>     <span class="s1">* The list of </span><span class="s0">{@</span><span class="s3">link </span><span class="s0">Tenant} </span><span class="s1">objects for the downloaded batch. 
+<a name="l29"><span class="ln">29   </span></a>     </span><span class="s0">*/</span>
+<a name="l30"><span class="ln">30   </span></a>    <span class="s0">tenants: Tenant</span><span class="s2">[]</span><span class="s0">;</span>
+<a name="l31"><span class="ln">31   </span></a>    <span class="s0">/**</span>
+<a name="l32"><span class="ln">32   </span></a>     <span class="s1">* The next page token if available. This is needed for the next batch download. 
+<a name="l33"><span class="ln">33   </span></a>     </span><span class="s0">*/</span>
+<a name="l34"><span class="ln">34   </span></a>    <span class="s0">pageToken?: string;</span>
+<a name="l35"><span class="ln">35   </span></a><span class="s0">}</span>
+<a name="l36"><span class="ln">36   </span></a><span class="s0">/**</span>
+<a name="l37"><span class="ln">37   </span></a> <span class="s1">* Tenant-aware `Auth` interface used for managing users, configuring SAML/OIDC providers, 
+<a name="l38"><span class="ln">38   </span></a> * generating email links for password reset, email verification, etc for specific tenants. 
+<a name="l39"><span class="ln">39   </span></a> * 
+<a name="l40"><span class="ln">40   </span></a> * Multi-tenancy support requires Google Cloud's Identity Platform 
+<a name="l41"><span class="ln">41   </span></a> * (GCIP). To learn more about GCIP, including pricing and features, 
+<a name="l42"><span class="ln">42   </span></a> * see the </span><span class="s0">{@</span><span class="s3">link </span><span class="s0">https://cloud.google.com/identity-platform | GCIP documentation}</span><span class="s1">. 
+<a name="l43"><span class="ln">43   </span></a> * 
+<a name="l44"><span class="ln">44   </span></a> * Each tenant contains its own identity providers, settings and sets of users. 
+<a name="l45"><span class="ln">45   </span></a> * Using `TenantAwareAuth`, users for a specific tenant and corresponding OIDC/SAML 
+<a name="l46"><span class="ln">46   </span></a> * configurations can also be managed, ID tokens for users signed in to a specific tenant 
+<a name="l47"><span class="ln">47   </span></a> * can be verified, and email action links can also be generated for users belonging to the 
+<a name="l48"><span class="ln">48   </span></a> * tenant. 
+<a name="l49"><span class="ln">49   </span></a> * 
+<a name="l50"><span class="ln">50   </span></a> * `TenantAwareAuth` instances for a specific `tenantId` can be instantiated by calling 
+<a name="l51"><span class="ln">51   </span></a> * </span><span class="s0">{@</span><span class="s3">link </span><span class="s0">TenantManager.authForTenant}</span><span class="s1">. 
+<a name="l52"><span class="ln">52   </span></a> </span><span class="s0">*/</span>
+<a name="l53"><span class="ln">53   </span></a><span class="s3">export declare class </span><span class="s0">TenantAwareAuth </span><span class="s3">extends </span><span class="s0">BaseAuth {</span>
+<a name="l54"><span class="ln">54   </span></a>    <span class="s0">/**</span>
+<a name="l55"><span class="ln">55   </span></a>     <span class="s1">* The tenant identifier corresponding to this `TenantAwareAuth` instance. 
+<a name="l56"><span class="ln">56   </span></a>     * All calls to the user management APIs, OIDC/SAML provider management APIs, email link 
+<a name="l57"><span class="ln">57   </span></a>     * generation APIs, etc will only be applied within the scope of this tenant. 
+<a name="l58"><span class="ln">58   </span></a>     </span><span class="s0">*/</span>
+<a name="l59"><span class="ln">59   </span></a>    <span class="s3">readonly </span><span class="s0">tenantId: string;</span>
+<a name="l60"><span class="ln">60   </span></a>    <span class="s0">/**</span>
+<a name="l61"><span class="ln">61   </span></a>     <span class="s1">* {</span><span class="s0">@</span><span class="s3">inheritdoc </span><span class="s1">BaseAuth.verifyIdToken} 
+<a name="l62"><span class="ln">62   </span></a>     </span><span class="s0">*/</span>
+<a name="l63"><span class="ln">63   </span></a>    <span class="s5">verifyIdToken</span><span class="s0">(idToken: string, checkRevoked?: boolean): Promise&lt;DecodedIdToken&gt;;</span>
+<a name="l64"><span class="ln">64   </span></a>    <span class="s0">/**</span>
+<a name="l65"><span class="ln">65   </span></a>     <span class="s1">* {</span><span class="s0">@</span><span class="s3">inheritdoc </span><span class="s1">BaseAuth.createSessionCookie} 
+<a name="l66"><span class="ln">66   </span></a>     </span><span class="s0">*/</span>
+<a name="l67"><span class="ln">67   </span></a>    <span class="s5">createSessionCookie</span><span class="s0">(idToken: string, sessionCookieOptions: SessionCookieOptions): Promise&lt;string&gt;;</span>
+<a name="l68"><span class="ln">68   </span></a>    <span class="s0">/**</span>
+<a name="l69"><span class="ln">69   </span></a>     <span class="s1">* {</span><span class="s0">@</span><span class="s3">inheritdoc </span><span class="s1">BaseAuth.verifySessionCookie} 
+<a name="l70"><span class="ln">70   </span></a>     </span><span class="s0">*/</span>
+<a name="l71"><span class="ln">71   </span></a>    <span class="s5">verifySessionCookie</span><span class="s0">(sessionCookie: string, checkRevoked?: boolean): Promise&lt;DecodedIdToken&gt;;</span>
+<a name="l72"><span class="ln">72   </span></a><span class="s0">}</span>
+<a name="l73"><span class="ln">73   </span></a><span class="s0">/**</span>
+<a name="l74"><span class="ln">74   </span></a> <span class="s1">* Defines the tenant manager used to help manage tenant related operations. 
+<a name="l75"><span class="ln">75   </span></a> * This includes: 
+<a name="l76"><span class="ln">76   </span></a> * &lt;ul&gt; 
+<a name="l77"><span class="ln">77   </span></a> * &lt;li&gt;The ability to create, update, list, get and delete tenants for the underlying 
+<a name="l78"><span class="ln">78   </span></a> *     project.&lt;/li&gt; 
+<a name="l79"><span class="ln">79   </span></a> * &lt;li&gt;Getting a `TenantAwareAuth` instance for running Auth related operations 
+<a name="l80"><span class="ln">80   </span></a> *     (user management, provider configuration management, token verification, 
+<a name="l81"><span class="ln">81   </span></a> *     email link generation, etc) in the context of a specified tenant.&lt;/li&gt; 
+<a name="l82"><span class="ln">82   </span></a> * &lt;/ul&gt; 
+<a name="l83"><span class="ln">83   </span></a> </span><span class="s0">*/</span>
+<a name="l84"><span class="ln">84   </span></a><span class="s3">export declare class </span><span class="s0">TenantManager {</span>
+<a name="l85"><span class="ln">85   </span></a>    <span class="s3">private readonly </span><span class="s0">app;</span>
+<a name="l86"><span class="ln">86   </span></a>    <span class="s3">private readonly </span><span class="s0">authRequestHandler;</span>
+<a name="l87"><span class="ln">87   </span></a>    <span class="s3">private readonly </span><span class="s0">tenantsMap;</span>
+<a name="l88"><span class="ln">88   </span></a>    <span class="s0">/**</span>
+<a name="l89"><span class="ln">89   </span></a>     <span class="s1">* Returns a `TenantAwareAuth` instance bound to the given tenant ID. 
+<a name="l90"><span class="ln">90   </span></a>     * 
+<a name="l91"><span class="ln">91   </span></a>     * </span><span class="s0">@</span><span class="s3">param </span><span class="s0">tenantId </span><span class="s1">- The tenant ID whose `TenantAwareAuth` instance is to be returned. 
+<a name="l92"><span class="ln">92   </span></a>     * 
+<a name="l93"><span class="ln">93   </span></a>     * </span><span class="s0">@</span><span class="s3">returns </span><span class="s1">The `TenantAwareAuth` instance corresponding to this tenant identifier. 
+<a name="l94"><span class="ln">94   </span></a>     </span><span class="s0">*/</span>
+<a name="l95"><span class="ln">95   </span></a>    <span class="s5">authForTenant</span><span class="s0">(tenantId: string): TenantAwareAuth;</span>
+<a name="l96"><span class="ln">96   </span></a>    <span class="s0">/**</span>
+<a name="l97"><span class="ln">97   </span></a>     <span class="s1">* Gets the tenant configuration for the tenant corresponding to a given `tenantId`. 
+<a name="l98"><span class="ln">98   </span></a>     * 
+<a name="l99"><span class="ln">99   </span></a>     * </span><span class="s0">@</span><span class="s3">param </span><span class="s0">tenantId </span><span class="s1">- The tenant identifier corresponding to the tenant whose data to fetch. 
+<a name="l100"><span class="ln">100  </span></a>     * 
+<a name="l101"><span class="ln">101  </span></a>     * </span><span class="s0">@</span><span class="s3">returns </span><span class="s1">A promise fulfilled with the tenant configuration to the provided `tenantId`. 
+<a name="l102"><span class="ln">102  </span></a>     </span><span class="s0">*/</span>
+<a name="l103"><span class="ln">103  </span></a>    <span class="s5">getTenant</span><span class="s0">(tenantId: string): Promise&lt;Tenant&gt;;</span>
+<a name="l104"><span class="ln">104  </span></a>    <span class="s0">/**</span>
+<a name="l105"><span class="ln">105  </span></a>     <span class="s1">* Retrieves a list of tenants (single batch only) with a size of `maxResults` 
+<a name="l106"><span class="ln">106  </span></a>     * starting from the offset as specified by `pageToken`. This is used to 
+<a name="l107"><span class="ln">107  </span></a>     * retrieve all the tenants of a specified project in batches. 
+<a name="l108"><span class="ln">108  </span></a>     * 
+<a name="l109"><span class="ln">109  </span></a>     * </span><span class="s0">@</span><span class="s3">param </span><span class="s0">maxResults </span><span class="s1">- The page size, 1000 if undefined. This is also 
+<a name="l110"><span class="ln">110  </span></a>     *   the maximum allowed limit. 
+<a name="l111"><span class="ln">111  </span></a>     * </span><span class="s0">@</span><span class="s3">param </span><span class="s0">pageToken </span><span class="s1">- The next page token. If not specified, returns 
+<a name="l112"><span class="ln">112  </span></a>     *   tenants starting without any offset. 
+<a name="l113"><span class="ln">113  </span></a>     * 
+<a name="l114"><span class="ln">114  </span></a>     * </span><span class="s0">@</span><span class="s3">returns </span><span class="s1">A promise that resolves with 
+<a name="l115"><span class="ln">115  </span></a>     *   a batch of downloaded tenants and the next page token. 
+<a name="l116"><span class="ln">116  </span></a>     </span><span class="s0">*/</span>
+<a name="l117"><span class="ln">117  </span></a>    <span class="s5">listTenants</span><span class="s0">(maxResults?: number, pageToken?: string): Promise&lt;ListTenantsResult&gt;;</span>
+<a name="l118"><span class="ln">118  </span></a>    <span class="s0">/**</span>
+<a name="l119"><span class="ln">119  </span></a>     <span class="s1">* Deletes an existing tenant. 
+<a name="l120"><span class="ln">120  </span></a>     * 
+<a name="l121"><span class="ln">121  </span></a>     * </span><span class="s0">@</span><span class="s3">param </span><span class="s0">tenantId </span><span class="s1">- The `tenantId` corresponding to the tenant to delete. 
+<a name="l122"><span class="ln">122  </span></a>     * 
+<a name="l123"><span class="ln">123  </span></a>     * </span><span class="s0">@</span><span class="s3">returns </span><span class="s1">An empty promise fulfilled once the tenant has been deleted. 
+<a name="l124"><span class="ln">124  </span></a>     </span><span class="s0">*/</span>
+<a name="l125"><span class="ln">125  </span></a>    <span class="s5">deleteTenant</span><span class="s0">(tenantId: string): Promise&lt;void&gt;;</span>
+<a name="l126"><span class="ln">126  </span></a>    <span class="s0">/**</span>
+<a name="l127"><span class="ln">127  </span></a>     <span class="s1">* Creates a new tenant. 
+<a name="l128"><span class="ln">128  </span></a>     * When creating new tenants, tenants that use separate billing and quota will require their 
+<a name="l129"><span class="ln">129  </span></a>     * own project and must be defined as `full_service`. 
+<a name="l130"><span class="ln">130  </span></a>     * 
+<a name="l131"><span class="ln">131  </span></a>     * </span><span class="s0">@</span><span class="s3">param </span><span class="s0">tenantOptions </span><span class="s1">- The properties to set on the new tenant configuration to be created. 
+<a name="l132"><span class="ln">132  </span></a>     * 
+<a name="l133"><span class="ln">133  </span></a>     * </span><span class="s0">@</span><span class="s3">returns </span><span class="s1">A promise fulfilled with the tenant configuration corresponding to the newly 
+<a name="l134"><span class="ln">134  </span></a>     *   created tenant. 
+<a name="l135"><span class="ln">135  </span></a>     </span><span class="s0">*/</span>
+<a name="l136"><span class="ln">136  </span></a>    <span class="s5">createTenant</span><span class="s0">(tenantOptions: CreateTenantRequest): Promise&lt;Tenant&gt;;</span>
+<a name="l137"><span class="ln">137  </span></a>    <span class="s0">/**</span>
+<a name="l138"><span class="ln">138  </span></a>     <span class="s1">* Updates an existing tenant configuration. 
+<a name="l139"><span class="ln">139  </span></a>     * 
+<a name="l140"><span class="ln">140  </span></a>     * </span><span class="s0">@</span><span class="s3">param </span><span class="s0">tenantId </span><span class="s1">- The `tenantId` corresponding to the tenant to delete. 
+<a name="l141"><span class="ln">141  </span></a>     * </span><span class="s0">@</span><span class="s3">param </span><span class="s0">tenantOptions </span><span class="s1">- The properties to update on the provided tenant. 
+<a name="l142"><span class="ln">142  </span></a>     * 
+<a name="l143"><span class="ln">143  </span></a>     * </span><span class="s0">@</span><span class="s3">returns </span><span class="s1">A promise fulfilled with the update tenant data. 
+<a name="l144"><span class="ln">144  </span></a>     </span><span class="s0">*/</span>
+<a name="l145"><span class="ln">145  </span></a>    <span class="s5">updateTenant</span><span class="s0">(tenantId: string, tenantOptions: UpdateTenantRequest): Promise&lt;Tenant&gt;;</span>
+<a name="l146"><span class="ln">146  </span></a><span class="s0">}</span>
+<a name="l147"><span class="ln">147  </span></a></pre>
+</body>
+</html>

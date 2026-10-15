@@ -1,0 +1,21 @@
+<html>
+<head>
+<title>escape.js.map</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4;}
+.s1 { color: #2aacb8; font-style: italic;}
+.s2 { color: #6aab73;}
+.s3 { color: #cf8e6d; font-style: italic;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+escape.js.map</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">{&quot;version&quot;:</span><span class="s1">3</span><span class="s0">,&quot;file&quot;:&quot;</span><span class="s2">escape.js</span><span class="s0">&quot;,&quot;sourceRoot&quot;:&quot;&quot;,&quot;sources&quot;:[&quot;</span><span class="s2">../../src/escape.ts</span><span class="s0">&quot;],&quot;names&quot;:[],&quot;mappings&quot;:&quot;</span><span class="s2">;;;AACA;;;;;;;;GAQG;AACI,MAAM,MAAM,GAAG,CACpB,CAAS,EACT,EACE,oBAAoB,GAAG,KAAK,MACsB,EAAE,EACtD,EAAE;IACF,wDAAwD;IACxD,4DAA4D;IAC5D,sDAAsD;IACtD,OAAO,oBAAoB;QACzB,CAAC,CAAC,CAAC,CAAC,OAAO,CAAC,YAAY,EAAE,MAAM,CAAC;QACjC,CAAC,CAAC,CAAC,CAAC,OAAO,CAAC,cAAc,EAAE,MAAM,CAAC,CAAA;AACvC,CAAC,CAAA;AAZY,QAAA,MAAM,UAYlB</span><span class="s0">&quot;,&quot;sourcesContent&quot;:[&quot;</span><span class="s2">import { MinimatchOptions } from './index.js'</span><span class="s3">\n</span><span class="s2">/**</span><span class="s3">\n </span><span class="s2">* Escape all magic characters in a glob pattern.</span><span class="s3">\n </span><span class="s2">*</span><span class="s3">\n </span><span class="s2">* If the {@link windowsPathsNoEscape | GlobOptions.windowsPathsNoEscape}</span><span class="s3">\n </span><span class="s2">* option is used, then characters are escaped by wrapping in `[]`, because</span><span class="s3">\n </span><span class="s2">* a magic character wrapped in a character class can only be satisfied by</span><span class="s3">\n </span><span class="s2">* that exact character.  In this mode, `</span><span class="s3">\\</span><span class="s2">` is _not_ escaped, because it is</span><span class="s3">\n </span><span class="s2">* not interpreted as a magic character, but instead as a path separator.</span><span class="s3">\n </span><span class="s2">*/</span><span class="s3">\n</span><span class="s2">export const escape = (</span><span class="s3">\n  </span><span class="s2">s: string,</span><span class="s3">\n  </span><span class="s2">{</span><span class="s3">\n    </span><span class="s2">windowsPathsNoEscape = false,</span><span class="s3">\n  </span><span class="s2">}: Pick&lt;MinimatchOptions, 'windowsPathsNoEscape'&gt; = {}</span><span class="s3">\n</span><span class="s2">) =&gt; {</span><span class="s3">\n  </span><span class="s2">// don't need to escape +@! because we escape the parens</span><span class="s3">\n  </span><span class="s2">// that make those magic, and escaping ! as [!] isn't valid,</span><span class="s3">\n  </span><span class="s2">// because [!]] is a valid glob class meaning not ']'.</span><span class="s3">\n  </span><span class="s2">return windowsPathsNoEscape</span><span class="s3">\n    </span><span class="s2">? s.replace(/[?*()[</span><span class="s3">\\</span><span class="s2">]]/g, '[$&amp;]')</span><span class="s3">\n    </span><span class="s2">: s.replace(/[?*()[</span><span class="s3">\\</span><span class="s2">]</span><span class="s3">\\\\</span><span class="s2">]/g, '</span><span class="s3">\\\\</span><span class="s2">$&amp;')</span><span class="s3">\n</span><span class="s2">}</span><span class="s3">\n</span><span class="s0">&quot;]}</span></pre>
+</body>
+</html>

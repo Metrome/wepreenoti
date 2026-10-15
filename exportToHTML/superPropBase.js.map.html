@@ -1,0 +1,21 @@
+<html>
+<head>
+<title>superPropBase.js.map</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4;}
+.s1 { color: #2aacb8; font-style: italic;}
+.s2 { color: #6aab73;}
+.s3 { color: #cf8e6d; font-style: italic;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+superPropBase.js.map</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">{&quot;version&quot;:</span><span class="s1">3</span><span class="s0">,&quot;names&quot;:[&quot;</span><span class="s2">_getPrototypeOf</span><span class="s0">&quot;,&quot;</span><span class="s2">require</span><span class="s0">&quot;,&quot;</span><span class="s2">_superPropBase</span><span class="s0">&quot;,&quot;</span><span class="s2">object</span><span class="s0">&quot;,&quot;</span><span class="s2">property</span><span class="s0">&quot;,&quot;</span><span class="s2">Object</span><span class="s0">&quot;,&quot;</span><span class="s2">prototype</span><span class="s0">&quot;,&quot;</span><span class="s2">hasOwnProperty</span><span class="s0">&quot;,&quot;</span><span class="s2">call</span><span class="s0">&quot;,&quot;</span><span class="s2">getPrototypeOf</span><span class="s0">&quot;],&quot;sources&quot;:[&quot;</span><span class="s2">../../src/helpers/superPropBase.ts</span><span class="s0">&quot;],&quot;sourcesContent&quot;:[&quot;</span><span class="s2">/* @minVersion 7.0.0-beta.0 */</span><span class="s3">\n\n</span><span class="s2">import getPrototypeOf from </span><span class="s3">\&quot;</span><span class="s2">./getPrototypeOf.ts</span><span class="s3">\&quot;</span><span class="s2">;</span><span class="s3">\n\n</span><span class="s2">export default function _superPropBase(object: object, property: PropertyKey) {</span><span class="s3">\n  </span><span class="s2">// Yes, this throws if object is null to being with, that's on purpose.</span><span class="s3">\n  </span><span class="s2">while (!Object.prototype.hasOwnProperty.call(object, property)) {</span><span class="s3">\n    </span><span class="s2">object = getPrototypeOf(object);</span><span class="s3">\n    </span><span class="s2">if (object === null) break;</span><span class="s3">\n  </span><span class="s2">}</span><span class="s3">\n  </span><span class="s2">return object;</span><span class="s3">\n</span><span class="s2">}</span><span class="s3">\n</span><span class="s0">&quot;],&quot;mappings&quot;:&quot;</span><span class="s2">;;;;;;AAEA,IAAAA,eAAA,GAAAC,OAAA;AAEe,SAASC,cAAcA,CAACC,MAAc,EAAEC,QAAqB,EAAE;EAE5E,OAAO,CAACC,MAAM,CAACC,SAAS,CAACC,cAAc,CAACC,IAAI,CAACL,MAAM,EAAEC,QAAQ,CAAC,EAAE;IAC9DD,MAAM,GAAG,IAAAM,uBAAc,EAACN,MAAM,CAAC;IAC/B,IAAIA,MAAM,KAAK,IAAI,EAAE;EACvB;EACA,OAAOA,MAAM;AACf</span><span class="s0">&quot;,&quot;ignoreList&quot;:[]}</span></pre>
+</body>
+</html>

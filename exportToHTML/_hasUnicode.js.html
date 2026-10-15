@@ -1,0 +1,47 @@
+<html>
+<head>
+<title>_hasUnicode.js</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #7a7e85;}
+.s1 { color: #bcbec4;}
+.s2 { color: #cf8e6d;}
+.s3 { color: #6aab73;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+_hasUnicode.js</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">/** Used to compose unicode character classes. */</span>
+<a name="l2"><span class="ln">2    </span></a><span class="s2">var </span><span class="s1">rsAstralRange = </span><span class="s3">'</span><span class="s2">\\</span><span class="s3">ud800-</span><span class="s2">\\</span><span class="s3">udfff'</span><span class="s1">,</span>
+<a name="l3"><span class="ln">3    </span></a>    <span class="s1">rsComboMarksRange = </span><span class="s3">'</span><span class="s2">\\</span><span class="s3">u0300-</span><span class="s2">\\</span><span class="s3">u036f'</span><span class="s1">,</span>
+<a name="l4"><span class="ln">4    </span></a>    <span class="s1">reComboHalfMarksRange = </span><span class="s3">'</span><span class="s2">\\</span><span class="s3">ufe20-</span><span class="s2">\\</span><span class="s3">ufe2f'</span><span class="s1">,</span>
+<a name="l5"><span class="ln">5    </span></a>    <span class="s1">rsComboSymbolsRange = </span><span class="s3">'</span><span class="s2">\\</span><span class="s3">u20d0-</span><span class="s2">\\</span><span class="s3">u20ff'</span><span class="s1">,</span>
+<a name="l6"><span class="ln">6    </span></a>    <span class="s1">rsComboRange = rsComboMarksRange + reComboHalfMarksRange + rsComboSymbolsRange,</span>
+<a name="l7"><span class="ln">7    </span></a>    <span class="s1">rsVarRange = </span><span class="s3">'</span><span class="s2">\\</span><span class="s3">ufe0e</span><span class="s2">\\</span><span class="s3">ufe0f'</span><span class="s1">;</span>
+<a name="l8"><span class="ln">8    </span></a>
+<a name="l9"><span class="ln">9    </span></a><span class="s0">/** Used to compose unicode capture groups. */</span>
+<a name="l10"><span class="ln">10   </span></a><span class="s2">var </span><span class="s1">rsZWJ = </span><span class="s3">'</span><span class="s2">\\</span><span class="s3">u200d'</span><span class="s1">;</span>
+<a name="l11"><span class="ln">11   </span></a>
+<a name="l12"><span class="ln">12   </span></a><span class="s0">/** Used to detect strings with [zero-width joiners or code points from the astral planes](http://eev.ee/blog/2015/09/12/dark-corners-of-unicode/). */</span>
+<a name="l13"><span class="ln">13   </span></a><span class="s2">var </span><span class="s1">reHasUnicode = RegExp(</span><span class="s3">'[' </span><span class="s1">+ rsZWJ + rsAstralRange  + rsComboRange + rsVarRange + </span><span class="s3">']'</span><span class="s1">);</span>
+<a name="l14"><span class="ln">14   </span></a>
+<a name="l15"><span class="ln">15   </span></a><span class="s0">/** 
+<a name="l16"><span class="ln">16   </span></a> * Checks if `string` contains Unicode symbols. 
+<a name="l17"><span class="ln">17   </span></a> * 
+<a name="l18"><span class="ln">18   </span></a> * @private 
+<a name="l19"><span class="ln">19   </span></a> * @param {string} string The string to inspect. 
+<a name="l20"><span class="ln">20   </span></a> * @returns {boolean} Returns `true` if a symbol is found, else `false`. 
+<a name="l21"><span class="ln">21   </span></a> */</span>
+<a name="l22"><span class="ln">22   </span></a><span class="s2">function </span><span class="s1">hasUnicode(string) {</span>
+<a name="l23"><span class="ln">23   </span></a>  <span class="s2">return </span><span class="s1">reHasUnicode.test(string);</span>
+<a name="l24"><span class="ln">24   </span></a><span class="s1">}</span>
+<a name="l25"><span class="ln">25   </span></a>
+<a name="l26"><span class="ln">26   </span></a><span class="s1">module.exports = hasUnicode;</span>
+<a name="l27"><span class="ln">27   </span></a></pre>
+</body>
+</html>

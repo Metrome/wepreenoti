@@ -1,0 +1,21 @@
+<html>
+<head>
+<title>isValidIdentifier.js.map</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4;}
+.s1 { color: #2aacb8; font-style: italic;}
+.s2 { color: #6aab73;}
+.s3 { color: #cf8e6d; font-style: italic;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+isValidIdentifier.js.map</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">{&quot;version&quot;:</span><span class="s1">3</span><span class="s0">,&quot;names&quot;:[&quot;</span><span class="s2">_helperValidatorIdentifier</span><span class="s0">&quot;,&quot;</span><span class="s2">require</span><span class="s0">&quot;,&quot;</span><span class="s2">isValidIdentifier</span><span class="s0">&quot;,&quot;</span><span class="s2">name</span><span class="s0">&quot;,&quot;</span><span class="s2">reserved</span><span class="s0">&quot;,&quot;</span><span class="s2">isKeyword</span><span class="s0">&quot;,&quot;</span><span class="s2">isStrictReservedWord</span><span class="s0">&quot;,&quot;</span><span class="s2">isIdentifierName</span><span class="s0">&quot;],&quot;sources&quot;:[&quot;</span><span class="s2">../../src/validators/isValidIdentifier.ts</span><span class="s0">&quot;],&quot;sourcesContent&quot;:[&quot;</span><span class="s2">import {</span><span class="s3">\n  </span><span class="s2">isIdentifierName,</span><span class="s3">\n  </span><span class="s2">isStrictReservedWord,</span><span class="s3">\n  </span><span class="s2">isKeyword,</span><span class="s3">\n</span><span class="s2">} from </span><span class="s3">\&quot;</span><span class="s2">@babel/helper-validator-identifier</span><span class="s3">\&quot;</span><span class="s2">;</span><span class="s3">\n\n</span><span class="s2">/**</span><span class="s3">\n </span><span class="s2">* Check if the input `name` is a valid identifier name</span><span class="s3">\n </span><span class="s2">* and isn't a reserved word.</span><span class="s3">\n </span><span class="s2">*/</span><span class="s3">\n</span><span class="s2">export default function isValidIdentifier(</span><span class="s3">\n  </span><span class="s2">name: string,</span><span class="s3">\n  </span><span class="s2">reserved: boolean = true,</span><span class="s3">\n</span><span class="s2">): boolean {</span><span class="s3">\n  </span><span class="s2">if (typeof name !== </span><span class="s3">\&quot;</span><span class="s2">string</span><span class="s3">\&quot;</span><span class="s2">) return false;</span><span class="s3">\n\n  </span><span class="s2">if (reserved) {</span><span class="s3">\n    </span><span class="s2">// </span><span class="s3">\&quot;</span><span class="s2">await</span><span class="s3">\&quot; </span><span class="s2">is invalid in module, valid in script; better be safe (see #4952)</span><span class="s3">\n    </span><span class="s2">if (isKeyword(name) || isStrictReservedWord(name, true)) {</span><span class="s3">\n      </span><span class="s2">return false;</span><span class="s3">\n    </span><span class="s2">}</span><span class="s3">\n  </span><span class="s2">}</span><span class="s3">\n\n  </span><span class="s2">return isIdentifierName(name);</span><span class="s3">\n</span><span class="s2">}</span><span class="s3">\n</span><span class="s0">&quot;],&quot;mappings&quot;:&quot;</span><span class="s2">;;;;;;AAAA,IAAAA,0BAAA,GAAAC,OAAA;AAUe,SAASC,iBAAiBA,CACvCC,IAAY,EACZC,QAAiB,GAAG,IAAI,EACf;EACT,IAAI,OAAOD,IAAI,KAAK,QAAQ,EAAE,OAAO,KAAK;EAE1C,IAAIC,QAAQ,EAAE;IAEZ,IAAI,IAAAC,oCAAS,EAACF,IAAI,CAAC,IAAI,IAAAG,+CAAoB,EAACH,IAAI,EAAE,IAAI,CAAC,EAAE;MACvD,OAAO,KAAK;IACd;EACF;EAEA,OAAO,IAAAI,2CAAgB,EAACJ,IAAI,CAAC;AAC/B</span><span class="s0">&quot;,&quot;ignoreList&quot;:[]}</span></pre>
+</body>
+</html>

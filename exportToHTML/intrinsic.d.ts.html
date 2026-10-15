@@ -1,0 +1,39 @@
+<html>
+<head>
+<title>intrinsic.d.ts</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #cf8e6d;}
+.s1 { color: #bcbec4;}
+.s2 { color: #bcbec4;}
+.s3 { color: #6aab73;}
+.s4 { color: #7a7e85;}
+.s5 { color: #56a8f5;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+intrinsic.d.ts</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">import type </span><span class="s2">{ TSchema, SchemaOptions } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">../schema/index</span><span class="s2">';</span>
+<a name="l2"><span class="ln">2    </span></a><span class="s0">import </span><span class="s2">{ </span><span class="s0">type </span><span class="s2">TTemplateLiteral, </span><span class="s0">type </span><span class="s2">TTemplateLiteralKind } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">../template-literal/index</span><span class="s2">';</span>
+<a name="l3"><span class="ln">3    </span></a><span class="s0">import </span><span class="s2">{ </span><span class="s0">type </span><span class="s2">TIntrinsicFromMappedKey } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">./intrinsic-from-mapped-key</span><span class="s2">';</span>
+<a name="l4"><span class="ln">4    </span></a><span class="s0">import </span><span class="s2">{ </span><span class="s0">type </span><span class="s2">TLiteral } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">../literal/index</span><span class="s2">';</span>
+<a name="l5"><span class="ln">5    </span></a><span class="s0">import </span><span class="s2">{ </span><span class="s0">type </span><span class="s2">TUnion } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">../union/index</span><span class="s2">';</span>
+<a name="l6"><span class="ln">6    </span></a><span class="s0">import </span><span class="s2">{ </span><span class="s0">type </span><span class="s2">TMappedKey } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">../mapped/index</span><span class="s2">';</span>
+<a name="l7"><span class="ln">7    </span></a><span class="s0">export type </span><span class="s2">IntrinsicMode = '</span><span class="s3">Uppercase</span><span class="s2">' | '</span><span class="s3">Lowercase</span><span class="s2">' | '</span><span class="s3">Capitalize</span><span class="s2">' | '</span><span class="s3">Uncapitalize</span><span class="s2">';</span>
+<a name="l8"><span class="ln">8    </span></a><span class="s0">type </span><span class="s2">TFromTemplateLiteral&lt;T </span><span class="s0">extends </span><span class="s2">TTemplateLiteralKind</span><span class="s1">[]</span><span class="s2">, M </span><span class="s0">extends </span><span class="s2">IntrinsicMode&gt; = M </span><span class="s0">extends </span><span class="s2">IntrinsicMode ? T </span><span class="s0">extends </span><span class="s1">[</span><span class="s2">infer L extends TTemplateLiteralKind, ...infer R extends TTemplateLiteralKind</span><span class="s1">[]] </span><span class="s2">? </span><span class="s1">[</span><span class="s2">TIntrinsic&lt;L, M&gt;, ...TFromTemplateLiteral&lt;R, M&gt;</span><span class="s1">] </span><span class="s2">: T : T;</span>
+<a name="l9"><span class="ln">9    </span></a><span class="s0">type </span><span class="s2">TFromLiteralValue&lt;T, M </span><span class="s0">extends </span><span class="s2">IntrinsicMode&gt; = </span><span class="s1">(</span><span class="s2">T </span><span class="s0">extends </span><span class="s2">string ? M </span><span class="s0">extends </span><span class="s2">'</span><span class="s3">Uncapitalize</span><span class="s2">' ? Uncapitalize&lt;T&gt; : M </span><span class="s0">extends </span><span class="s2">'</span><span class="s3">Capitalize</span><span class="s2">' ? Capitalize&lt;T&gt; : M </span><span class="s0">extends </span><span class="s2">'</span><span class="s3">Uppercase</span><span class="s2">' ? Uppercase&lt;T&gt; : M </span><span class="s0">extends </span><span class="s2">'</span><span class="s3">Lowercase</span><span class="s2">' ? Lowercase&lt;T&gt; : string : T</span><span class="s1">)</span><span class="s2">;</span>
+<a name="l10"><span class="ln">10   </span></a><span class="s0">type </span><span class="s2">TFromRest&lt;T </span><span class="s0">extends </span><span class="s2">TSchema</span><span class="s1">[]</span><span class="s2">, M </span><span class="s0">extends </span><span class="s2">IntrinsicMode, Acc </span><span class="s0">extends </span><span class="s2">TSchema</span><span class="s1">[] </span><span class="s2">= </span><span class="s1">[]</span><span class="s2">&gt; = T </span><span class="s0">extends </span><span class="s1">[</span><span class="s2">infer L extends TSchema, ...infer R extends TSchema</span><span class="s1">[]] </span><span class="s2">? TFromRest&lt;R, M, </span><span class="s1">[</span><span class="s2">...Acc, TIntrinsic&lt;L, M&gt;</span><span class="s1">]</span><span class="s2">&gt; : Acc;</span>
+<a name="l11"><span class="ln">11   </span></a><span class="s0">export type </span><span class="s2">TIntrinsic&lt;T </span><span class="s0">extends </span><span class="s2">TSchema, M </span><span class="s0">extends </span><span class="s2">IntrinsicMode&gt; = T </span><span class="s0">extends </span><span class="s2">TMappedKey ? TIntrinsicFromMappedKey&lt;T, M&gt; : T </span><span class="s0">extends </span><span class="s2">TTemplateLiteral&lt;infer S&gt; ? TTemplateLiteral&lt;TFromTemplateLiteral&lt;S, M&gt;&gt; : T </span><span class="s0">extends </span><span class="s2">TUnion&lt;infer S&gt; ? TUnion&lt;TFromRest&lt;S, M&gt;&gt; : T </span><span class="s0">extends </span><span class="s2">TLiteral&lt;infer S&gt; ? TLiteral&lt;TFromLiteralValue&lt;S, M&gt;&gt; : T;</span>
+<a name="l12"><span class="ln">12   </span></a><span class="s2">/** </span><span class="s4">Applies an intrinsic string manipulation to the given type. </span><span class="s2">*/</span>
+<a name="l13"><span class="ln">13   </span></a><span class="s0">export declare function </span><span class="s5">Intrinsic</span><span class="s2">&lt;T </span><span class="s0">extends </span><span class="s2">TMappedKey, M </span><span class="s0">extends </span><span class="s2">IntrinsicMode&gt;(schema: T, mode: M, options?: SchemaOptions): TIntrinsicFromMappedKey&lt;T, M&gt;;</span>
+<a name="l14"><span class="ln">14   </span></a><span class="s2">/** </span><span class="s4">Applies an intrinsic string manipulation to the given type. </span><span class="s2">*/</span>
+<a name="l15"><span class="ln">15   </span></a><span class="s0">export declare function </span><span class="s5">Intrinsic</span><span class="s2">&lt;T </span><span class="s0">extends </span><span class="s2">TSchema, M </span><span class="s0">extends </span><span class="s2">IntrinsicMode&gt;(schema: T, mode: M, options?: SchemaOptions): TIntrinsic&lt;T, M&gt;;</span>
+<a name="l16"><span class="ln">16   </span></a><span class="s0">export </span><span class="s2">{};</span>
+<a name="l17"><span class="ln">17   </span></a></pre>
+</body>
+</html>

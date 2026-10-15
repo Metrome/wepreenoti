@@ -1,0 +1,129 @@
+<html>
+<head>
+<title>identitypoolclient.js</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #6aab73;}
+.s1 { color: #bcbec4;}
+.s2 { color: #7a7e85;}
+.s3 { color: #cf8e6d;}
+.s4 { color: #2aacb8;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+identitypoolclient.js</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">&quot;use strict&quot;</span><span class="s1">;</span>
+<a name="l2"><span class="ln">2    </span></a><span class="s2">// Copyright 2021 Google LLC</span>
+<a name="l3"><span class="ln">3    </span></a><span class="s2">//</span>
+<a name="l4"><span class="ln">4    </span></a><span class="s2">// Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);</span>
+<a name="l5"><span class="ln">5    </span></a><span class="s2">// you may not use this file except in compliance with the License.</span>
+<a name="l6"><span class="ln">6    </span></a><span class="s2">// You may obtain a copy of the License at</span>
+<a name="l7"><span class="ln">7    </span></a><span class="s2">//</span>
+<a name="l8"><span class="ln">8    </span></a><span class="s2">//      http://www.apache.org/licenses/LICENSE-2.0</span>
+<a name="l9"><span class="ln">9    </span></a><span class="s2">//</span>
+<a name="l10"><span class="ln">10   </span></a><span class="s2">// Unless required by applicable law or agreed to in writing, software</span>
+<a name="l11"><span class="ln">11   </span></a><span class="s2">// distributed under the License is distributed on an &quot;AS IS&quot; BASIS,</span>
+<a name="l12"><span class="ln">12   </span></a><span class="s2">// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.</span>
+<a name="l13"><span class="ln">13   </span></a><span class="s2">// See the License for the specific language governing permissions and</span>
+<a name="l14"><span class="ln">14   </span></a><span class="s2">// limitations under the License.</span>
+<a name="l15"><span class="ln">15   </span></a><span class="s1">Object.defineProperty(exports, </span><span class="s0">&quot;__esModule&quot;</span><span class="s1">, { value: </span><span class="s3">true </span><span class="s1">});</span>
+<a name="l16"><span class="ln">16   </span></a><span class="s1">exports.IdentityPoolClient = </span><span class="s3">void </span><span class="s4">0</span><span class="s1">;</span>
+<a name="l17"><span class="ln">17   </span></a><span class="s1">const baseexternalclient_1 = require(</span><span class="s0">&quot;./baseexternalclient&quot;</span><span class="s1">);</span>
+<a name="l18"><span class="ln">18   </span></a><span class="s1">const util_1 = require(</span><span class="s0">&quot;../util&quot;</span><span class="s1">);</span>
+<a name="l19"><span class="ln">19   </span></a><span class="s1">const filesubjecttokensupplier_1 = require(</span><span class="s0">&quot;./filesubjecttokensupplier&quot;</span><span class="s1">);</span>
+<a name="l20"><span class="ln">20   </span></a><span class="s1">const urlsubjecttokensupplier_1 = require(</span><span class="s0">&quot;./urlsubjecttokensupplier&quot;</span><span class="s1">);</span>
+<a name="l21"><span class="ln">21   </span></a><span class="s2">/** 
+<a name="l22"><span class="ln">22   </span></a> * Defines the Url-sourced and file-sourced external account clients mainly 
+<a name="l23"><span class="ln">23   </span></a> * used for K8s and Azure workloads. 
+<a name="l24"><span class="ln">24   </span></a> */</span>
+<a name="l25"><span class="ln">25   </span></a><span class="s1">class IdentityPoolClient extends baseexternalclient_1.BaseExternalAccountClient {</span>
+<a name="l26"><span class="ln">26   </span></a>    <span class="s2">/** 
+<a name="l27"><span class="ln">27   </span></a>     * Instantiate an IdentityPoolClient instance using the provided JSON 
+<a name="l28"><span class="ln">28   </span></a>     * object loaded from an external account credentials file. 
+<a name="l29"><span class="ln">29   </span></a>     * An error is thrown if the credential is not a valid file-sourced or 
+<a name="l30"><span class="ln">30   </span></a>     * url-sourced credential or a workforce pool user project is provided 
+<a name="l31"><span class="ln">31   </span></a>     * with a non workforce audience. 
+<a name="l32"><span class="ln">32   </span></a>     * @param options The external account options object typically loaded 
+<a name="l33"><span class="ln">33   </span></a>     *   from the external account JSON credential file. The camelCased options 
+<a name="l34"><span class="ln">34   </span></a>     *   are aliases for the snake_cased options. 
+<a name="l35"><span class="ln">35   </span></a>     * @param additionalOptions **DEPRECATED, all options are available in the 
+<a name="l36"><span class="ln">36   </span></a>     *   `options` parameter.** Optional additional behavior customization options. 
+<a name="l37"><span class="ln">37   </span></a>     *   These currently customize expiration threshold time and whether to retry 
+<a name="l38"><span class="ln">38   </span></a>     *   on 401/403 API request errors. 
+<a name="l39"><span class="ln">39   </span></a>     */</span>
+<a name="l40"><span class="ln">40   </span></a>    <span class="s1">constructor(options, additionalOptions) {</span>
+<a name="l41"><span class="ln">41   </span></a>        <span class="s1">super(options, additionalOptions);</span>
+<a name="l42"><span class="ln">42   </span></a>        <span class="s1">const opts = (</span><span class="s4">0</span><span class="s1">, util_1.originalOrCamelOptions)(options);</span>
+<a name="l43"><span class="ln">43   </span></a>        <span class="s1">const credentialSource = opts.get(</span><span class="s0">'credential_source'</span><span class="s1">);</span>
+<a name="l44"><span class="ln">44   </span></a>        <span class="s1">const subjectTokenSupplier = opts.get(</span><span class="s0">'subject_token_supplier'</span><span class="s1">);</span>
+<a name="l45"><span class="ln">45   </span></a>        <span class="s2">// Validate credential sourcing configuration.</span>
+<a name="l46"><span class="ln">46   </span></a>        <span class="s3">if </span><span class="s1">(!credentialSource &amp;&amp; !subjectTokenSupplier) {</span>
+<a name="l47"><span class="ln">47   </span></a>            <span class="s3">throw new </span><span class="s1">Error(</span><span class="s0">'A credential source or subject token supplier must be specified.'</span><span class="s1">);</span>
+<a name="l48"><span class="ln">48   </span></a>        <span class="s1">}</span>
+<a name="l49"><span class="ln">49   </span></a>        <span class="s3">if </span><span class="s1">(credentialSource &amp;&amp; subjectTokenSupplier) {</span>
+<a name="l50"><span class="ln">50   </span></a>            <span class="s3">throw new </span><span class="s1">Error(</span><span class="s0">'Only one of credential source or subject token supplier can be specified.'</span><span class="s1">);</span>
+<a name="l51"><span class="ln">51   </span></a>        <span class="s1">}</span>
+<a name="l52"><span class="ln">52   </span></a>        <span class="s3">if </span><span class="s1">(subjectTokenSupplier) {</span>
+<a name="l53"><span class="ln">53   </span></a>            <span class="s3">this</span><span class="s1">.subjectTokenSupplier = subjectTokenSupplier;</span>
+<a name="l54"><span class="ln">54   </span></a>            <span class="s3">this</span><span class="s1">.credentialSourceType = </span><span class="s0">'programmatic'</span><span class="s1">;</span>
+<a name="l55"><span class="ln">55   </span></a>        <span class="s1">}</span>
+<a name="l56"><span class="ln">56   </span></a>        <span class="s3">else </span><span class="s1">{</span>
+<a name="l57"><span class="ln">57   </span></a>            <span class="s1">const credentialSourceOpts = (</span><span class="s4">0</span><span class="s1">, util_1.originalOrCamelOptions)(credentialSource);</span>
+<a name="l58"><span class="ln">58   </span></a>            <span class="s1">const formatOpts = (</span><span class="s4">0</span><span class="s1">, util_1.originalOrCamelOptions)(credentialSourceOpts.get(</span><span class="s0">'format'</span><span class="s1">));</span>
+<a name="l59"><span class="ln">59   </span></a>            <span class="s2">// Text is the default format type.</span>
+<a name="l60"><span class="ln">60   </span></a>            <span class="s1">const formatType = formatOpts.get(</span><span class="s0">'type'</span><span class="s1">) || </span><span class="s0">'text'</span><span class="s1">;</span>
+<a name="l61"><span class="ln">61   </span></a>            <span class="s1">const formatSubjectTokenFieldName = formatOpts.get(</span><span class="s0">'subject_token_field_name'</span><span class="s1">);</span>
+<a name="l62"><span class="ln">62   </span></a>            <span class="s3">if </span><span class="s1">(formatType !== </span><span class="s0">'json' </span><span class="s1">&amp;&amp; formatType !== </span><span class="s0">'text'</span><span class="s1">) {</span>
+<a name="l63"><span class="ln">63   </span></a>                <span class="s3">throw new </span><span class="s1">Error(`Invalid credential_source format </span><span class="s0">&quot;${formatType}&quot;</span><span class="s1">`);</span>
+<a name="l64"><span class="ln">64   </span></a>            <span class="s1">}</span>
+<a name="l65"><span class="ln">65   </span></a>            <span class="s3">if </span><span class="s1">(formatType === </span><span class="s0">'json' </span><span class="s1">&amp;&amp; !formatSubjectTokenFieldName) {</span>
+<a name="l66"><span class="ln">66   </span></a>                <span class="s3">throw new </span><span class="s1">Error(</span><span class="s0">'Missing subject_token_field_name for JSON credential_source format'</span><span class="s1">);</span>
+<a name="l67"><span class="ln">67   </span></a>            <span class="s1">}</span>
+<a name="l68"><span class="ln">68   </span></a>            <span class="s1">const file = credentialSourceOpts.get(</span><span class="s0">'file'</span><span class="s1">);</span>
+<a name="l69"><span class="ln">69   </span></a>            <span class="s1">const url = credentialSourceOpts.get(</span><span class="s0">'url'</span><span class="s1">);</span>
+<a name="l70"><span class="ln">70   </span></a>            <span class="s1">const headers = credentialSourceOpts.get(</span><span class="s0">'headers'</span><span class="s1">);</span>
+<a name="l71"><span class="ln">71   </span></a>            <span class="s3">if </span><span class="s1">(file &amp;&amp; url) {</span>
+<a name="l72"><span class="ln">72   </span></a>                <span class="s3">throw new </span><span class="s1">Error(</span><span class="s0">'No valid Identity Pool &quot;credential_source&quot; provided, must be either file or url.'</span><span class="s1">);</span>
+<a name="l73"><span class="ln">73   </span></a>            <span class="s1">}</span>
+<a name="l74"><span class="ln">74   </span></a>            <span class="s3">else if </span><span class="s1">(file &amp;&amp; !url) {</span>
+<a name="l75"><span class="ln">75   </span></a>                <span class="s3">this</span><span class="s1">.credentialSourceType = </span><span class="s0">'file'</span><span class="s1">;</span>
+<a name="l76"><span class="ln">76   </span></a>                <span class="s3">this</span><span class="s1">.subjectTokenSupplier = </span><span class="s3">new </span><span class="s1">filesubjecttokensupplier_1.FileSubjectTokenSupplier({</span>
+<a name="l77"><span class="ln">77   </span></a>                    <span class="s1">filePath: file,</span>
+<a name="l78"><span class="ln">78   </span></a>                    <span class="s1">formatType: formatType,</span>
+<a name="l79"><span class="ln">79   </span></a>                    <span class="s1">subjectTokenFieldName: formatSubjectTokenFieldName,</span>
+<a name="l80"><span class="ln">80   </span></a>                <span class="s1">});</span>
+<a name="l81"><span class="ln">81   </span></a>            <span class="s1">}</span>
+<a name="l82"><span class="ln">82   </span></a>            <span class="s3">else if </span><span class="s1">(!file &amp;&amp; url) {</span>
+<a name="l83"><span class="ln">83   </span></a>                <span class="s3">this</span><span class="s1">.credentialSourceType = </span><span class="s0">'url'</span><span class="s1">;</span>
+<a name="l84"><span class="ln">84   </span></a>                <span class="s3">this</span><span class="s1">.subjectTokenSupplier = </span><span class="s3">new </span><span class="s1">urlsubjecttokensupplier_1.UrlSubjectTokenSupplier({</span>
+<a name="l85"><span class="ln">85   </span></a>                    <span class="s1">url: url,</span>
+<a name="l86"><span class="ln">86   </span></a>                    <span class="s1">formatType: formatType,</span>
+<a name="l87"><span class="ln">87   </span></a>                    <span class="s1">subjectTokenFieldName: formatSubjectTokenFieldName,</span>
+<a name="l88"><span class="ln">88   </span></a>                    <span class="s1">headers: headers,</span>
+<a name="l89"><span class="ln">89   </span></a>                    <span class="s1">additionalGaxiosOptions: IdentityPoolClient.RETRY_CONFIG,</span>
+<a name="l90"><span class="ln">90   </span></a>                <span class="s1">});</span>
+<a name="l91"><span class="ln">91   </span></a>            <span class="s1">}</span>
+<a name="l92"><span class="ln">92   </span></a>            <span class="s3">else </span><span class="s1">{</span>
+<a name="l93"><span class="ln">93   </span></a>                <span class="s3">throw new </span><span class="s1">Error(</span><span class="s0">'No valid Identity Pool &quot;credential_source&quot; provided, must be either file or url.'</span><span class="s1">);</span>
+<a name="l94"><span class="ln">94   </span></a>            <span class="s1">}</span>
+<a name="l95"><span class="ln">95   </span></a>        <span class="s1">}</span>
+<a name="l96"><span class="ln">96   </span></a>    <span class="s1">}</span>
+<a name="l97"><span class="ln">97   </span></a>    <span class="s2">/** 
+<a name="l98"><span class="ln">98   </span></a>     * Triggered when a external subject token is needed to be exchanged for a GCP 
+<a name="l99"><span class="ln">99   </span></a>     * access token via GCP STS endpoint. Gets a subject token by calling 
+<a name="l100"><span class="ln">100  </span></a>     * the configured {@link SubjectTokenSupplier} 
+<a name="l101"><span class="ln">101  </span></a>     * @return A promise that resolves with the external subject token. 
+<a name="l102"><span class="ln">102  </span></a>     */</span>
+<a name="l103"><span class="ln">103  </span></a>    <span class="s1">async retrieveSubjectToken() {</span>
+<a name="l104"><span class="ln">104  </span></a>        <span class="s3">return this</span><span class="s1">.subjectTokenSupplier.getSubjectToken(</span><span class="s3">this</span><span class="s1">.supplierContext);</span>
+<a name="l105"><span class="ln">105  </span></a>    <span class="s1">}</span>
+<a name="l106"><span class="ln">106  </span></a><span class="s1">}</span>
+<a name="l107"><span class="ln">107  </span></a><span class="s1">exports.IdentityPoolClient = IdentityPoolClient;</span>
+<a name="l108"><span class="ln">108  </span></a></pre>
+</body>
+</html>

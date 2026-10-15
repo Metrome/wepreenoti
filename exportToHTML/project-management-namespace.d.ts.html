@@ -1,0 +1,105 @@
+<html>
+<head>
+<title>project-management-namespace.d.ts</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4;}
+.s1 { color: #7a7e85;}
+.s2 { color: #bcbec4;}
+.s3 { color: #cf8e6d;}
+.s4 { color: #6aab73;}
+.s5 { color: #56a8f5;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+project-management-namespace.d.ts</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">/*</span><span class="s1">! firebase-admin v13.6.0 </span><span class="s0">*/</span>
+<a name="l2"><span class="ln">2    </span></a><span class="s0">/*</span><span class="s1">! 
+<a name="l3"><span class="ln">3    </span></a> * Copyright 2021 Google LLC 
+<a name="l4"><span class="ln">4    </span></a> * 
+<a name="l5"><span class="ln">5    </span></a> * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;); 
+<a name="l6"><span class="ln">6    </span></a> * you may not use this file except in compliance with the License. 
+<a name="l7"><span class="ln">7    </span></a> * You may obtain a copy of the License at 
+<a name="l8"><span class="ln">8    </span></a> * 
+<a name="l9"><span class="ln">9    </span></a> *   http://www.apache.org/licenses/LICENSE-2.0 
+<a name="l10"><span class="ln">10   </span></a> * 
+<a name="l11"><span class="ln">11   </span></a> * Unless required by applicable law or agreed to in writing, software 
+<a name="l12"><span class="ln">12   </span></a> * distributed under the License is distributed on an &quot;AS IS&quot; BASIS, 
+<a name="l13"><span class="ln">13   </span></a> * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. 
+<a name="l14"><span class="ln">14   </span></a> * See the License for the specific language governing permissions and 
+<a name="l15"><span class="ln">15   </span></a> * limitations under the License. 
+<a name="l16"><span class="ln">16   </span></a> </span><span class="s0">*/</span>
+<a name="l17"><span class="ln">17   </span></a><span class="s3">import </span><span class="s0">{ App } </span><span class="s3">from </span><span class="s0">'</span><span class="s4">../app</span><span class="s0">';</span>
+<a name="l18"><span class="ln">18   </span></a><span class="s3">import </span><span class="s0">{ AppMetadata </span><span class="s3">as </span><span class="s0">TAppMetadata, AppPlatform </span><span class="s3">as </span><span class="s0">TAppPlatform } </span><span class="s3">from </span><span class="s0">'</span><span class="s4">./app-metadata</span><span class="s0">';</span>
+<a name="l19"><span class="ln">19   </span></a><span class="s3">import </span><span class="s0">{ ProjectManagement </span><span class="s3">as </span><span class="s0">TProjectManagement } </span><span class="s3">from </span><span class="s0">'</span><span class="s4">./project-management</span><span class="s0">';</span>
+<a name="l20"><span class="ln">20   </span></a><span class="s3">import </span><span class="s0">{ AndroidApp </span><span class="s3">as </span><span class="s0">TAndroidApp, AndroidAppMetadata </span><span class="s3">as </span><span class="s0">TAndroidAppMetadata, ShaCertificate </span><span class="s3">as </span><span class="s0">TShaCertificate } </span><span class="s3">from </span><span class="s0">'</span><span class="s4">./android-app</span><span class="s0">';</span>
+<a name="l21"><span class="ln">21   </span></a><span class="s3">import </span><span class="s0">{ IosApp </span><span class="s3">as </span><span class="s0">TIosApp, IosAppMetadata </span><span class="s3">as </span><span class="s0">TIosAppMetadata } </span><span class="s3">from </span><span class="s0">'</span><span class="s4">./ios-app</span><span class="s0">';</span>
+<a name="l22"><span class="ln">22   </span></a><span class="s0">/**</span>
+<a name="l23"><span class="ln">23   </span></a>  <span class="s1">* Gets the </span><span class="s0">{@</span><span class="s3">link </span><span class="s0">firebase-admin.project-management#ProjectManagement} </span><span class="s1">service for the 
+<a name="l24"><span class="ln">24   </span></a>  * default app or a given app. 
+<a name="l25"><span class="ln">25   </span></a>  * 
+<a name="l26"><span class="ln">26   </span></a>  * `admin.projectManagement()` can be called with no arguments to access the 
+<a name="l27"><span class="ln">27   </span></a>  * default app's `ProjectManagement` service, or as `admin.projectManagement(app)` to access 
+<a name="l28"><span class="ln">28   </span></a>  * the `ProjectManagement` service associated with a specific app. 
+<a name="l29"><span class="ln">29   </span></a>  * 
+<a name="l30"><span class="ln">30   </span></a>  * </span><span class="s0">@</span><span class="s3">example</span>
+<a name="l31"><span class="ln">31   </span></a>  <span class="s1">* </span><span class="s2">```javascript 
+<a name="l32"><span class="ln">32   </span></a>  </span><span class="s1">* </span><span class="s2">// Get the ProjectManagement service for the default app 
+<a name="l33"><span class="ln">33   </span></a>  </span><span class="s1">* </span><span class="s2">var defaultProjectManagement = admin.projectManagement(); 
+<a name="l34"><span class="ln">34   </span></a>  </span><span class="s1">* </span><span class="s2">``` 
+<a name="l35"><span class="ln">35   </span></a>  </span><span class="s1">* 
+<a name="l36"><span class="ln">36   </span></a>  * </span><span class="s0">@</span><span class="s3">example</span>
+<a name="l37"><span class="ln">37   </span></a>  <span class="s1">* </span><span class="s2">```javascript 
+<a name="l38"><span class="ln">38   </span></a>  </span><span class="s1">* </span><span class="s2">// Get the ProjectManagement service for a given app 
+<a name="l39"><span class="ln">39   </span></a>  </span><span class="s1">* </span><span class="s2">var otherProjectManagement = admin.projectManagement(otherApp); 
+<a name="l40"><span class="ln">40   </span></a>  </span><span class="s1">* </span><span class="s2">``` 
+<a name="l41"><span class="ln">41   </span></a>  </span><span class="s1">* 
+<a name="l42"><span class="ln">42   </span></a>  * </span><span class="s0">@</span><span class="s3">param </span><span class="s0">app </span><span class="s1">- Optional app whose `ProjectManagement` service 
+<a name="l43"><span class="ln">43   </span></a>  *     to return. If not provided, the default `ProjectManagement` service will 
+<a name="l44"><span class="ln">44   </span></a>  *     be returned. * 
+<a name="l45"><span class="ln">45   </span></a>  * </span><span class="s0">@</span><span class="s3">returns </span><span class="s1">The default `ProjectManagement` service if no app is provided or the 
+<a name="l46"><span class="ln">46   </span></a>  *   `ProjectManagement` service associated with the provided app. 
+<a name="l47"><span class="ln">47   </span></a>  </span><span class="s0">*/</span>
+<a name="l48"><span class="ln">48   </span></a><span class="s3">export declare function </span><span class="s5">projectManagement</span><span class="s0">(app?: App): projectManagement.ProjectManagement;</span>
+<a name="l49"><span class="ln">49   </span></a><span class="s3">export declare namespace </span><span class="s0">projectManagement {</span>
+<a name="l50"><span class="ln">50   </span></a>    <span class="s0">/**</span>
+<a name="l51"><span class="ln">51   </span></a>     <span class="s1">* Type alias to </span><span class="s0">{@</span><span class="s3">link </span><span class="s0">firebase-admin.project-management#AppMetadata}</span><span class="s1">. 
+<a name="l52"><span class="ln">52   </span></a>     </span><span class="s0">*/</span>
+<a name="l53"><span class="ln">53   </span></a>    <span class="s3">type </span><span class="s0">AppMetadata = TAppMetadata;</span>
+<a name="l54"><span class="ln">54   </span></a>    <span class="s0">/**</span>
+<a name="l55"><span class="ln">55   </span></a>     <span class="s1">* Type alias to </span><span class="s0">{@</span><span class="s3">link </span><span class="s0">firebase-admin.project-management#AppPlatform}</span><span class="s1">. 
+<a name="l56"><span class="ln">56   </span></a>     </span><span class="s0">*/</span>
+<a name="l57"><span class="ln">57   </span></a>    <span class="s3">type </span><span class="s0">AppPlatform = TAppPlatform;</span>
+<a name="l58"><span class="ln">58   </span></a>    <span class="s0">/**</span>
+<a name="l59"><span class="ln">59   </span></a>     <span class="s1">* Type alias to </span><span class="s0">{@</span><span class="s3">link </span><span class="s0">firebase-admin.project-management#ProjectManagement}</span><span class="s1">. 
+<a name="l60"><span class="ln">60   </span></a>     </span><span class="s0">*/</span>
+<a name="l61"><span class="ln">61   </span></a>    <span class="s3">type </span><span class="s0">ProjectManagement = TProjectManagement;</span>
+<a name="l62"><span class="ln">62   </span></a>    <span class="s0">/**</span>
+<a name="l63"><span class="ln">63   </span></a>     <span class="s1">* Type alias to </span><span class="s0">{@</span><span class="s3">link </span><span class="s0">firebase-admin.project-management#IosApp}</span><span class="s1">. 
+<a name="l64"><span class="ln">64   </span></a>     </span><span class="s0">*/</span>
+<a name="l65"><span class="ln">65   </span></a>    <span class="s3">type </span><span class="s0">IosApp = TIosApp;</span>
+<a name="l66"><span class="ln">66   </span></a>    <span class="s0">/**</span>
+<a name="l67"><span class="ln">67   </span></a>     <span class="s1">* Type alias to </span><span class="s0">{@</span><span class="s3">link </span><span class="s0">firebase-admin.project-management#IosAppMetadata}</span><span class="s1">. 
+<a name="l68"><span class="ln">68   </span></a>     </span><span class="s0">*/</span>
+<a name="l69"><span class="ln">69   </span></a>    <span class="s3">type </span><span class="s0">IosAppMetadata = TIosAppMetadata;</span>
+<a name="l70"><span class="ln">70   </span></a>    <span class="s0">/**</span>
+<a name="l71"><span class="ln">71   </span></a>     <span class="s1">* Type alias to </span><span class="s0">{@</span><span class="s3">link </span><span class="s0">firebase-admin.project-management#AndroidApp}</span><span class="s1">. 
+<a name="l72"><span class="ln">72   </span></a>     </span><span class="s0">*/</span>
+<a name="l73"><span class="ln">73   </span></a>    <span class="s3">type </span><span class="s0">AndroidApp = TAndroidApp;</span>
+<a name="l74"><span class="ln">74   </span></a>    <span class="s0">/**</span>
+<a name="l75"><span class="ln">75   </span></a>     <span class="s1">* Type alias to </span><span class="s0">{@</span><span class="s3">link </span><span class="s0">firebase-admin.project-management#AndroidAppMetadata}</span><span class="s1">. 
+<a name="l76"><span class="ln">76   </span></a>     </span><span class="s0">*/</span>
+<a name="l77"><span class="ln">77   </span></a>    <span class="s3">type </span><span class="s0">AndroidAppMetadata = TAndroidAppMetadata;</span>
+<a name="l78"><span class="ln">78   </span></a>    <span class="s0">/**</span>
+<a name="l79"><span class="ln">79   </span></a>     <span class="s1">* Type alias to </span><span class="s0">{@</span><span class="s3">link </span><span class="s0">firebase-admin.project-management#ShaCertificate}</span><span class="s1">. 
+<a name="l80"><span class="ln">80   </span></a>     </span><span class="s0">*/</span>
+<a name="l81"><span class="ln">81   </span></a>    <span class="s3">type </span><span class="s0">ShaCertificate = TShaCertificate;</span>
+<a name="l82"><span class="ln">82   </span></a><span class="s0">}</span>
+<a name="l83"><span class="ln">83   </span></a></pre>
+</body>
+</html>

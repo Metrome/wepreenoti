@@ -1,0 +1,47 @@
+<html>
+<head>
+<title>link.d.ts</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #cf8e6d;}
+.s1 { color: #bcbec4;}
+.s2 { color: #bcbec4;}
+.s3 { color: #6aab73;}
+.s4 { color: #7a7e85;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+link.d.ts</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">import </span><span class="s2">{ SpanAttributes } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">./attributes</span><span class="s2">';</span>
+<a name="l2"><span class="ln">2    </span></a><span class="s0">import </span><span class="s2">{ SpanContext } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">./span_context</span><span class="s2">';</span>
+<a name="l3"><span class="ln">3    </span></a><span class="s2">/**</span>
+<a name="l4"><span class="ln">4    </span></a> <span class="s4">* A pointer from the current </span><span class="s2">{@</span><span class="s0">link </span><span class="s2">Span} </span><span class="s4">to another span in the same trace or 
+<a name="l5"><span class="ln">5    </span></a> * in a different trace. 
+<a name="l6"><span class="ln">6    </span></a> * Few examples of Link usage. 
+<a name="l7"><span class="ln">7    </span></a> * 1. Batch Processing: A batch of elements may contain elements associated 
+<a name="l8"><span class="ln">8    </span></a> *    with one or more traces/spans. Since there can only be one parent 
+<a name="l9"><span class="ln">9    </span></a> *    SpanContext, Link is used to keep reference to SpanContext of all 
+<a name="l10"><span class="ln">10   </span></a> *    elements in the batch. 
+<a name="l11"><span class="ln">11   </span></a> * 2. Public Endpoint: A SpanContext in incoming client request on a public 
+<a name="l12"><span class="ln">12   </span></a> *    endpoint is untrusted from service provider perspective. In such case it 
+<a name="l13"><span class="ln">13   </span></a> *    is advisable to start a new trace with appropriate sampling decision. 
+<a name="l14"><span class="ln">14   </span></a> *    However, it is desirable to associate incoming SpanContext to new trace 
+<a name="l15"><span class="ln">15   </span></a> *    initiated on service provider side so two traces (from Client and from 
+<a name="l16"><span class="ln">16   </span></a> *    Service Provider) can be correlated. 
+<a name="l17"><span class="ln">17   </span></a> </span><span class="s2">*/</span>
+<a name="l18"><span class="ln">18   </span></a><span class="s0">export interface </span><span class="s2">Link {</span>
+<a name="l19"><span class="ln">19   </span></a>    <span class="s2">/** </span><span class="s4">The </span><span class="s2">{@</span><span class="s0">link </span><span class="s2">SpanContext} </span><span class="s4">of a linked span. </span><span class="s2">*/</span>
+<a name="l20"><span class="ln">20   </span></a>    <span class="s2">context: SpanContext;</span>
+<a name="l21"><span class="ln">21   </span></a>    <span class="s2">/** </span><span class="s4">A set of </span><span class="s2">{@</span><span class="s0">link </span><span class="s2">SpanAttributes} </span><span class="s4">on the link. </span><span class="s2">*/</span>
+<a name="l22"><span class="ln">22   </span></a>    <span class="s2">attributes?: SpanAttributes;</span>
+<a name="l23"><span class="ln">23   </span></a>    <span class="s2">/** </span><span class="s4">Count of attributes of the link that were dropped due to collection limits </span><span class="s2">*/</span>
+<a name="l24"><span class="ln">24   </span></a>    <span class="s2">droppedAttributesCount?: number;</span>
+<a name="l25"><span class="ln">25   </span></a><span class="s2">}</span>
+<a name="l26"><span class="ln">26   </span></a><span class="s2">//</span><span class="s4"># sourceMappingURL=link.d.ts.map</span></pre>
+</body>
+</html>

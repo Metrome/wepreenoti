@@ -1,0 +1,31 @@
+<html>
+<head>
+<title>validate_algorithms.js</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4;}
+.s1 { color: #cf8e6d;}
+.s2 { color: #6aab73;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+validate_algorithms.js</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">const validateAlgorithms = (option, algorithms) =&gt; {</span>
+<a name="l2"><span class="ln">2    </span></a>    <span class="s1">if </span><span class="s0">(algorithms !== undefined &amp;&amp;</span>
+<a name="l3"><span class="ln">3    </span></a>        <span class="s0">(!Array.isArray(algorithms) || algorithms.some((s) =&gt; </span><span class="s1">typeof </span><span class="s0">s !== </span><span class="s2">'string'</span><span class="s0">))) {</span>
+<a name="l4"><span class="ln">4    </span></a>        <span class="s1">throw new </span><span class="s0">TypeError(`</span><span class="s2">&quot;${option}&quot; </span><span class="s0">option must be an array of strings`);</span>
+<a name="l5"><span class="ln">5    </span></a>    <span class="s0">}</span>
+<a name="l6"><span class="ln">6    </span></a>    <span class="s1">if </span><span class="s0">(!algorithms) {</span>
+<a name="l7"><span class="ln">7    </span></a>        <span class="s1">return </span><span class="s0">undefined;</span>
+<a name="l8"><span class="ln">8    </span></a>    <span class="s0">}</span>
+<a name="l9"><span class="ln">9    </span></a>    <span class="s1">return new </span><span class="s0">Set(algorithms);</span>
+<a name="l10"><span class="ln">10   </span></a><span class="s0">};</span>
+<a name="l11"><span class="ln">11   </span></a><span class="s0">export </span><span class="s1">default </span><span class="s0">validateAlgorithms;</span>
+<a name="l12"><span class="ln">12   </span></a></pre>
+</body>
+</html>

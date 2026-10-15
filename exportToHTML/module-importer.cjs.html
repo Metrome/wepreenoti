@@ -1,0 +1,46 @@
+<html>
+<head>
+<title>module-importer.cjs</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4;}
+.s1 { color: #6aab73;}
+.s2 { color: #bcbec4;}
+.s3 { color: #56a8f5;}
+.s4 { color: #c77dbb; font-style: italic;}
+.s5 { color: #cf8e6d;}
+.s6 { color: #7a7e85;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+module-importer.cjs</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">'</span><span class="s1">use strict</span><span class="s0">';</span>
+<a name="l2"><span class="ln">2    </span></a>
+<a name="l3"><span class="ln">3    </span></a><span class="s0">Object.</span><span class="s3">defineProperty</span><span class="s2">(</span><span class="s0">exports, '</span><span class="s1">__esModule</span><span class="s0">', { </span><span class="s2">value</span><span class="s0">: </span><span class="s4">true </span><span class="s0">}</span><span class="s2">)</span><span class="s0">;</span>
+<a name="l4"><span class="ln">4    </span></a>
+<a name="l5"><span class="ln">5    </span></a><span class="s5">var </span><span class="s0">module$1 = </span><span class="s3">require</span><span class="s2">(</span><span class="s0">'</span><span class="s1">module</span><span class="s0">'</span><span class="s2">)</span><span class="s0">;</span>
+<a name="l6"><span class="ln">6    </span></a><span class="s5">var </span><span class="s0">url = </span><span class="s3">require</span><span class="s2">(</span><span class="s0">'</span><span class="s1">url</span><span class="s0">'</span><span class="s2">)</span><span class="s0">;</span>
+<a name="l7"><span class="ln">7    </span></a><span class="s5">var </span><span class="s0">path = </span><span class="s3">require</span><span class="s2">(</span><span class="s0">'</span><span class="s1">path</span><span class="s0">'</span><span class="s2">)</span><span class="s0">;</span>
+<a name="l8"><span class="ln">8    </span></a>
+<a name="l9"><span class="ln">9    </span></a><span class="s0">/**</span>
+<a name="l10"><span class="ln">10   </span></a> <span class="s6">* </span><span class="s0">@</span><span class="s5">fileoverview </span><span class="s6">Universal module importer 
+<a name="l11"><span class="ln">11   </span></a> </span><span class="s0">*/</span>
+<a name="l12"><span class="ln">12   </span></a>
+<a name="l13"><span class="ln">13   </span></a><span class="s0">//</span><span class="s6">-----------------------------------------------------------------------------</span>
+<a name="l14"><span class="ln">14   </span></a><span class="s0">// </span><span class="s6">Helpers</span>
+<a name="l15"><span class="ln">15   </span></a><span class="s0">//</span><span class="s6">-----------------------------------------------------------------------------</span>
+<a name="l16"><span class="ln">16   </span></a>
+<a name="l17"><span class="ln">17   </span></a><span class="s5">const </span><span class="s0">__filename$1 = url.</span><span class="s3">fileURLToPath</span><span class="s2">((</span><span class="s0">typeof document === '</span><span class="s1">undefined</span><span class="s0">' ? new </span><span class="s2">(</span><span class="s3">require</span><span class="s2">(</span><span class="s0">'</span><span class="s1">u</span><span class="s0">' + '</span><span class="s1">rl</span><span class="s0">'</span><span class="s2">)</span><span class="s0">.URL</span><span class="s2">)(</span><span class="s0">'</span><span class="s1">file:</span><span class="s0">' + __filename</span><span class="s2">)</span><span class="s0">.href : </span><span class="s2">(</span><span class="s0">document.currentScript &amp;&amp; document.currentScript.src || new </span><span class="s3">URL</span><span class="s2">(</span><span class="s0">'</span><span class="s1">module-importer.cjs</span><span class="s0">', document.baseURI</span><span class="s2">)</span><span class="s0">.href</span><span class="s2">)))</span><span class="s0">;</span>
+<a name="l18"><span class="ln">18   </span></a><span class="s5">const </span><span class="s0">__dirname$1 = path.</span><span class="s3">dirname</span><span class="s2">(</span><span class="s0">__filename$1</span><span class="s2">)</span><span class="s0">;</span>
+<a name="l19"><span class="ln">19   </span></a><span class="s5">const </span><span class="s0">require$1 = module$1.</span><span class="s3">createRequire</span><span class="s2">(</span><span class="s0">__dirname$1 + &quot;</span><span class="s1">/</span><span class="s0">&quot;</span><span class="s2">)</span><span class="s0">;</span>
+<a name="l20"><span class="ln">20   </span></a><span class="s5">const </span><span class="s0">{ ModuleImporter } = </span><span class="s3">require$1</span><span class="s2">(</span><span class="s0">&quot;</span><span class="s1">./module-importer.cjs</span><span class="s0">&quot;</span><span class="s2">)</span><span class="s0">;</span>
+<a name="l21"><span class="ln">21   </span></a>
+<a name="l22"><span class="ln">22   </span></a><span class="s0">exports.ModuleImporter = ModuleImporter;</span>
+<a name="l23"><span class="ln">23   </span></a></pre>
+</body>
+</html>

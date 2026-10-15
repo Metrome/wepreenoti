@@ -1,0 +1,1181 @@
+<html>
+<head>
+<title>flat-eslint.js</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #7a7e85;}
+.s1 { color: #bcbec4;}
+.s2 { color: #6aab73;}
+.s3 { color: #cf8e6d;}
+.s4 { color: #2aacb8;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+flat-eslint.js</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">/** 
+<a name="l2"><span class="ln">2    </span></a> * @fileoverview Main class using flat config 
+<a name="l3"><span class="ln">3    </span></a> * @author Nicholas C. Zakas 
+<a name="l4"><span class="ln">4    </span></a> */</span>
+<a name="l5"><span class="ln">5    </span></a>
+<a name="l6"><span class="ln">6    </span></a><span class="s2">&quot;use strict&quot;</span><span class="s1">;</span>
+<a name="l7"><span class="ln">7    </span></a>
+<a name="l8"><span class="ln">8    </span></a><span class="s0">//------------------------------------------------------------------------------</span>
+<a name="l9"><span class="ln">9    </span></a><span class="s0">// Requirements</span>
+<a name="l10"><span class="ln">10   </span></a><span class="s0">//------------------------------------------------------------------------------</span>
+<a name="l11"><span class="ln">11   </span></a>
+<a name="l12"><span class="ln">12   </span></a><span class="s0">// Note: Node.js 12 does not support fs/promises.</span>
+<a name="l13"><span class="ln">13   </span></a><span class="s1">const fs = require(</span><span class="s2">&quot;fs&quot;</span><span class="s1">).promises;</span>
+<a name="l14"><span class="ln">14   </span></a><span class="s1">const { existsSync } = require(</span><span class="s2">&quot;fs&quot;</span><span class="s1">);</span>
+<a name="l15"><span class="ln">15   </span></a><span class="s1">const path = require(</span><span class="s2">&quot;path&quot;</span><span class="s1">);</span>
+<a name="l16"><span class="ln">16   </span></a><span class="s1">const findUp = require(</span><span class="s2">&quot;find-up&quot;</span><span class="s1">);</span>
+<a name="l17"><span class="ln">17   </span></a><span class="s1">const { version } = require(</span><span class="s2">&quot;../../package.json&quot;</span><span class="s1">);</span>
+<a name="l18"><span class="ln">18   </span></a><span class="s1">const { Linter } = require(</span><span class="s2">&quot;../linter&quot;</span><span class="s1">);</span>
+<a name="l19"><span class="ln">19   </span></a><span class="s1">const { getRuleFromConfig } = require(</span><span class="s2">&quot;../config/flat-config-helpers&quot;</span><span class="s1">);</span>
+<a name="l20"><span class="ln">20   </span></a><span class="s1">const {</span>
+<a name="l21"><span class="ln">21   </span></a>    <span class="s1">Legacy: {</span>
+<a name="l22"><span class="ln">22   </span></a>        <span class="s1">ConfigOps: {</span>
+<a name="l23"><span class="ln">23   </span></a>            <span class="s1">getRuleSeverity</span>
+<a name="l24"><span class="ln">24   </span></a>        <span class="s1">},</span>
+<a name="l25"><span class="ln">25   </span></a>        <span class="s1">ModuleResolver,</span>
+<a name="l26"><span class="ln">26   </span></a>        <span class="s1">naming</span>
+<a name="l27"><span class="ln">27   </span></a>    <span class="s1">}</span>
+<a name="l28"><span class="ln">28   </span></a><span class="s1">} = require(</span><span class="s2">&quot;@eslint/eslintrc&quot;</span><span class="s1">);</span>
+<a name="l29"><span class="ln">29   </span></a>
+<a name="l30"><span class="ln">30   </span></a><span class="s1">const {</span>
+<a name="l31"><span class="ln">31   </span></a>    <span class="s1">findFiles,</span>
+<a name="l32"><span class="ln">32   </span></a>    <span class="s1">getCacheFile,</span>
+<a name="l33"><span class="ln">33   </span></a>
+<a name="l34"><span class="ln">34   </span></a>    <span class="s1">isNonEmptyString,</span>
+<a name="l35"><span class="ln">35   </span></a>    <span class="s1">isArrayOfNonEmptyString,</span>
+<a name="l36"><span class="ln">36   </span></a>
+<a name="l37"><span class="ln">37   </span></a>    <span class="s1">createIgnoreResult,</span>
+<a name="l38"><span class="ln">38   </span></a>    <span class="s1">isErrorMessage,</span>
+<a name="l39"><span class="ln">39   </span></a>
+<a name="l40"><span class="ln">40   </span></a>    <span class="s1">processOptions</span>
+<a name="l41"><span class="ln">41   </span></a><span class="s1">} = require(</span><span class="s2">&quot;./eslint-helpers&quot;</span><span class="s1">);</span>
+<a name="l42"><span class="ln">42   </span></a><span class="s1">const { pathToFileURL } = require(</span><span class="s2">&quot;url&quot;</span><span class="s1">);</span>
+<a name="l43"><span class="ln">43   </span></a><span class="s1">const { FlatConfigArray } = require(</span><span class="s2">&quot;../config/flat-config-array&quot;</span><span class="s1">);</span>
+<a name="l44"><span class="ln">44   </span></a><span class="s1">const LintResultCache = require(</span><span class="s2">&quot;../cli-engine/lint-result-cache&quot;</span><span class="s1">);</span>
+<a name="l45"><span class="ln">45   </span></a>
+<a name="l46"><span class="ln">46   </span></a><span class="s0">/* 
+<a name="l47"><span class="ln">47   </span></a> * This is necessary to allow overwriting writeFile for testing purposes. 
+<a name="l48"><span class="ln">48   </span></a> * We can just use fs/promises once we drop Node.js 12 support. 
+<a name="l49"><span class="ln">49   </span></a> */</span>
+<a name="l50"><span class="ln">50   </span></a>
+<a name="l51"><span class="ln">51   </span></a><span class="s0">//------------------------------------------------------------------------------</span>
+<a name="l52"><span class="ln">52   </span></a><span class="s0">// Typedefs</span>
+<a name="l53"><span class="ln">53   </span></a><span class="s0">//------------------------------------------------------------------------------</span>
+<a name="l54"><span class="ln">54   </span></a>
+<a name="l55"><span class="ln">55   </span></a><span class="s0">// For VSCode IntelliSense</span>
+<a name="l56"><span class="ln">56   </span></a><span class="s0">/** @typedef {import(&quot;../shared/types&quot;).ConfigData} ConfigData */</span>
+<a name="l57"><span class="ln">57   </span></a><span class="s0">/** @typedef {import(&quot;../shared/types&quot;).DeprecatedRuleInfo} DeprecatedRuleInfo */</span>
+<a name="l58"><span class="ln">58   </span></a><span class="s0">/** @typedef {import(&quot;../shared/types&quot;).LintMessage} LintMessage */</span>
+<a name="l59"><span class="ln">59   </span></a><span class="s0">/** @typedef {import(&quot;../shared/types&quot;).LintResult} LintResult */</span>
+<a name="l60"><span class="ln">60   </span></a><span class="s0">/** @typedef {import(&quot;../shared/types&quot;).ParserOptions} ParserOptions */</span>
+<a name="l61"><span class="ln">61   </span></a><span class="s0">/** @typedef {import(&quot;../shared/types&quot;).Plugin} Plugin */</span>
+<a name="l62"><span class="ln">62   </span></a><span class="s0">/** @typedef {import(&quot;../shared/types&quot;).ResultsMeta} ResultsMeta */</span>
+<a name="l63"><span class="ln">63   </span></a><span class="s0">/** @typedef {import(&quot;../shared/types&quot;).RuleConf} RuleConf */</span>
+<a name="l64"><span class="ln">64   </span></a><span class="s0">/** @typedef {import(&quot;../shared/types&quot;).Rule} Rule */</span>
+<a name="l65"><span class="ln">65   </span></a><span class="s0">/** @typedef {ReturnType&lt;ConfigArray.extractConfig&gt;} ExtractedConfig */</span>
+<a name="l66"><span class="ln">66   </span></a>
+<a name="l67"><span class="ln">67   </span></a><span class="s0">/** 
+<a name="l68"><span class="ln">68   </span></a> * The options with which to configure the ESLint instance. 
+<a name="l69"><span class="ln">69   </span></a> * @typedef {Object} FlatESLintOptions 
+<a name="l70"><span class="ln">70   </span></a> * @property {boolean} [allowInlineConfig] Enable or disable inline configuration comments. 
+<a name="l71"><span class="ln">71   </span></a> * @property {ConfigData} [baseConfig] Base config object, extended by all configs used with this instance 
+<a name="l72"><span class="ln">72   </span></a> * @property {boolean} [cache] Enable result caching. 
+<a name="l73"><span class="ln">73   </span></a> * @property {string} [cacheLocation] The cache file to use instead of .eslintcache. 
+<a name="l74"><span class="ln">74   </span></a> * @property {&quot;metadata&quot; | &quot;content&quot;} [cacheStrategy] The strategy used to detect changed files. 
+<a name="l75"><span class="ln">75   </span></a> * @property {string} [cwd] The value to use for the current working directory. 
+<a name="l76"><span class="ln">76   </span></a> * @property {boolean} [errorOnUnmatchedPattern] If `false` then `ESLint#lintFiles()` doesn't throw even if no target files found. Defaults to `true`. 
+<a name="l77"><span class="ln">77   </span></a> * @property {boolean|Function} [fix] Execute in autofix mode. If a function, should return a boolean. 
+<a name="l78"><span class="ln">78   </span></a> * @property {string[]} [fixTypes] Array of rule types to apply fixes for. 
+<a name="l79"><span class="ln">79   </span></a> * @property {boolean} [globInputPaths] Set to false to skip glob resolution of input file paths to lint (default: true). If false, each input file paths is assumed to be a non-glob path to an existing file. 
+<a name="l80"><span class="ln">80   </span></a> * @property {boolean} [ignore] False disables all ignore patterns except for the default ones. 
+<a name="l81"><span class="ln">81   </span></a> * @property {string[]} [ignorePatterns] Ignore file patterns to use in addition to config ignores. These patterns are relative to `cwd`. 
+<a name="l82"><span class="ln">82   </span></a> * @property {ConfigData} [overrideConfig] Override config object, overrides all configs used with this instance 
+<a name="l83"><span class="ln">83   </span></a> * @property {boolean|string} [overrideConfigFile] Searches for default config file when falsy; 
+<a name="l84"><span class="ln">84   </span></a> *      doesn't do any config file lookup when `true`; considered to be a config filename 
+<a name="l85"><span class="ln">85   </span></a> *      when a string. 
+<a name="l86"><span class="ln">86   </span></a> * @property {Record&lt;string,Plugin&gt;} [plugins] An array of plugin implementations. 
+<a name="l87"><span class="ln">87   </span></a> * @property {boolean} warnIgnored Show warnings when the file list includes ignored files 
+<a name="l88"><span class="ln">88   </span></a> */</span>
+<a name="l89"><span class="ln">89   </span></a>
+<a name="l90"><span class="ln">90   </span></a><span class="s0">//------------------------------------------------------------------------------</span>
+<a name="l91"><span class="ln">91   </span></a><span class="s0">// Helpers</span>
+<a name="l92"><span class="ln">92   </span></a><span class="s0">//------------------------------------------------------------------------------</span>
+<a name="l93"><span class="ln">93   </span></a>
+<a name="l94"><span class="ln">94   </span></a><span class="s1">const FLAT_CONFIG_FILENAMES = [</span>
+<a name="l95"><span class="ln">95   </span></a>    <span class="s2">&quot;eslint.config.js&quot;</span><span class="s1">,</span>
+<a name="l96"><span class="ln">96   </span></a>    <span class="s2">&quot;eslint.config.mjs&quot;</span><span class="s1">,</span>
+<a name="l97"><span class="ln">97   </span></a>    <span class="s2">&quot;eslint.config.cjs&quot;</span>
+<a name="l98"><span class="ln">98   </span></a><span class="s1">];</span>
+<a name="l99"><span class="ln">99   </span></a><span class="s1">const debug = require(</span><span class="s2">&quot;debug&quot;</span><span class="s1">)(</span><span class="s2">&quot;eslint:flat-eslint&quot;</span><span class="s1">);</span>
+<a name="l100"><span class="ln">100  </span></a><span class="s1">const removedFormatters = </span><span class="s3">new </span><span class="s1">Set([</span><span class="s2">&quot;table&quot;</span><span class="s1">, </span><span class="s2">&quot;codeframe&quot;</span><span class="s1">]);</span>
+<a name="l101"><span class="ln">101  </span></a><span class="s1">const privateMembers = </span><span class="s3">new </span><span class="s1">WeakMap();</span>
+<a name="l102"><span class="ln">102  </span></a><span class="s1">const importedConfigFileModificationTime = </span><span class="s3">new </span><span class="s1">Map();</span>
+<a name="l103"><span class="ln">103  </span></a>
+<a name="l104"><span class="ln">104  </span></a><span class="s0">/** 
+<a name="l105"><span class="ln">105  </span></a> * It will calculate the error and warning count for collection of messages per file 
+<a name="l106"><span class="ln">106  </span></a> * @param {LintMessage[]} messages Collection of messages 
+<a name="l107"><span class="ln">107  </span></a> * @returns {Object} Contains the stats 
+<a name="l108"><span class="ln">108  </span></a> * @private 
+<a name="l109"><span class="ln">109  </span></a> */</span>
+<a name="l110"><span class="ln">110  </span></a><span class="s3">function </span><span class="s1">calculateStatsPerFile(messages) {</span>
+<a name="l111"><span class="ln">111  </span></a>    <span class="s1">const stat = {</span>
+<a name="l112"><span class="ln">112  </span></a>        <span class="s1">errorCount: </span><span class="s4">0</span><span class="s1">,</span>
+<a name="l113"><span class="ln">113  </span></a>        <span class="s1">fatalErrorCount: </span><span class="s4">0</span><span class="s1">,</span>
+<a name="l114"><span class="ln">114  </span></a>        <span class="s1">warningCount: </span><span class="s4">0</span><span class="s1">,</span>
+<a name="l115"><span class="ln">115  </span></a>        <span class="s1">fixableErrorCount: </span><span class="s4">0</span><span class="s1">,</span>
+<a name="l116"><span class="ln">116  </span></a>        <span class="s1">fixableWarningCount: </span><span class="s4">0</span>
+<a name="l117"><span class="ln">117  </span></a>    <span class="s1">};</span>
+<a name="l118"><span class="ln">118  </span></a>
+<a name="l119"><span class="ln">119  </span></a>    <span class="s3">for </span><span class="s1">(let i = </span><span class="s4">0</span><span class="s1">; i &lt; messages.length; i++) {</span>
+<a name="l120"><span class="ln">120  </span></a>        <span class="s1">const message = messages[i];</span>
+<a name="l121"><span class="ln">121  </span></a>
+<a name="l122"><span class="ln">122  </span></a>        <span class="s3">if </span><span class="s1">(message.fatal || message.severity === </span><span class="s4">2</span><span class="s1">) {</span>
+<a name="l123"><span class="ln">123  </span></a>            <span class="s1">stat.errorCount++;</span>
+<a name="l124"><span class="ln">124  </span></a>            <span class="s3">if </span><span class="s1">(message.fatal) {</span>
+<a name="l125"><span class="ln">125  </span></a>                <span class="s1">stat.fatalErrorCount++;</span>
+<a name="l126"><span class="ln">126  </span></a>            <span class="s1">}</span>
+<a name="l127"><span class="ln">127  </span></a>            <span class="s3">if </span><span class="s1">(message.fix) {</span>
+<a name="l128"><span class="ln">128  </span></a>                <span class="s1">stat.fixableErrorCount++;</span>
+<a name="l129"><span class="ln">129  </span></a>            <span class="s1">}</span>
+<a name="l130"><span class="ln">130  </span></a>        <span class="s1">} </span><span class="s3">else </span><span class="s1">{</span>
+<a name="l131"><span class="ln">131  </span></a>            <span class="s1">stat.warningCount++;</span>
+<a name="l132"><span class="ln">132  </span></a>            <span class="s3">if </span><span class="s1">(message.fix) {</span>
+<a name="l133"><span class="ln">133  </span></a>                <span class="s1">stat.fixableWarningCount++;</span>
+<a name="l134"><span class="ln">134  </span></a>            <span class="s1">}</span>
+<a name="l135"><span class="ln">135  </span></a>        <span class="s1">}</span>
+<a name="l136"><span class="ln">136  </span></a>    <span class="s1">}</span>
+<a name="l137"><span class="ln">137  </span></a>    <span class="s3">return </span><span class="s1">stat;</span>
+<a name="l138"><span class="ln">138  </span></a><span class="s1">}</span>
+<a name="l139"><span class="ln">139  </span></a>
+<a name="l140"><span class="ln">140  </span></a><span class="s0">/** 
+<a name="l141"><span class="ln">141  </span></a> * Create rulesMeta object. 
+<a name="l142"><span class="ln">142  </span></a> * @param {Map&lt;string,Rule&gt;} rules a map of rules from which to generate the object. 
+<a name="l143"><span class="ln">143  </span></a> * @returns {Object} metadata for all enabled rules. 
+<a name="l144"><span class="ln">144  </span></a> */</span>
+<a name="l145"><span class="ln">145  </span></a><span class="s3">function </span><span class="s1">createRulesMeta(rules) {</span>
+<a name="l146"><span class="ln">146  </span></a>    <span class="s3">return </span><span class="s1">Array.from(rules).reduce((retVal, [id, rule]) =&gt; {</span>
+<a name="l147"><span class="ln">147  </span></a>        <span class="s1">retVal[id] = rule.meta;</span>
+<a name="l148"><span class="ln">148  </span></a>        <span class="s3">return </span><span class="s1">retVal;</span>
+<a name="l149"><span class="ln">149  </span></a>    <span class="s1">}, {});</span>
+<a name="l150"><span class="ln">150  </span></a><span class="s1">}</span>
+<a name="l151"><span class="ln">151  </span></a>
+<a name="l152"><span class="ln">152  </span></a><span class="s0">/** 
+<a name="l153"><span class="ln">153  </span></a> * Return the absolute path of a file named `&quot;__placeholder__.js&quot;` in a given directory. 
+<a name="l154"><span class="ln">154  </span></a> * This is used as a replacement for a missing file path. 
+<a name="l155"><span class="ln">155  </span></a> * @param {string} cwd An absolute directory path. 
+<a name="l156"><span class="ln">156  </span></a> * @returns {string} The absolute path of a file named `&quot;__placeholder__.js&quot;` in the given directory. 
+<a name="l157"><span class="ln">157  </span></a> */</span>
+<a name="l158"><span class="ln">158  </span></a><span class="s3">function </span><span class="s1">getPlaceholderPath(cwd) {</span>
+<a name="l159"><span class="ln">159  </span></a>    <span class="s3">return </span><span class="s1">path.join(cwd, </span><span class="s2">&quot;__placeholder__.js&quot;</span><span class="s1">);</span>
+<a name="l160"><span class="ln">160  </span></a><span class="s1">}</span>
+<a name="l161"><span class="ln">161  </span></a>
+<a name="l162"><span class="ln">162  </span></a><span class="s0">/** @type {WeakMap&lt;ExtractedConfig, DeprecatedRuleInfo[]&gt;} */</span>
+<a name="l163"><span class="ln">163  </span></a><span class="s1">const usedDeprecatedRulesCache = </span><span class="s3">new </span><span class="s1">WeakMap();</span>
+<a name="l164"><span class="ln">164  </span></a>
+<a name="l165"><span class="ln">165  </span></a><span class="s0">/** 
+<a name="l166"><span class="ln">166  </span></a> * Create used deprecated rule list. 
+<a name="l167"><span class="ln">167  </span></a> * @param {CLIEngine} eslint The CLIEngine instance. 
+<a name="l168"><span class="ln">168  </span></a> * @param {string} maybeFilePath The absolute path to a lint target file or `&quot;&lt;text&gt;&quot;`. 
+<a name="l169"><span class="ln">169  </span></a> * @returns {DeprecatedRuleInfo[]} The used deprecated rule list. 
+<a name="l170"><span class="ln">170  </span></a> */</span>
+<a name="l171"><span class="ln">171  </span></a><span class="s3">function </span><span class="s1">getOrFindUsedDeprecatedRules(eslint, maybeFilePath) {</span>
+<a name="l172"><span class="ln">172  </span></a>    <span class="s1">const {</span>
+<a name="l173"><span class="ln">173  </span></a>        <span class="s1">configs,</span>
+<a name="l174"><span class="ln">174  </span></a>        <span class="s1">options: { cwd }</span>
+<a name="l175"><span class="ln">175  </span></a>    <span class="s1">} = privateMembers.get(eslint);</span>
+<a name="l176"><span class="ln">176  </span></a>    <span class="s1">const filePath = path.isAbsolute(maybeFilePath)</span>
+<a name="l177"><span class="ln">177  </span></a>        <span class="s1">? maybeFilePath</span>
+<a name="l178"><span class="ln">178  </span></a>        <span class="s1">: getPlaceholderPath(cwd);</span>
+<a name="l179"><span class="ln">179  </span></a>    <span class="s1">const config = configs.getConfig(filePath);</span>
+<a name="l180"><span class="ln">180  </span></a>
+<a name="l181"><span class="ln">181  </span></a>    <span class="s0">// Most files use the same config, so cache it.</span>
+<a name="l182"><span class="ln">182  </span></a>    <span class="s3">if </span><span class="s1">(config &amp;&amp; !usedDeprecatedRulesCache.has(config)) {</span>
+<a name="l183"><span class="ln">183  </span></a>        <span class="s1">const retv = [];</span>
+<a name="l184"><span class="ln">184  </span></a>
+<a name="l185"><span class="ln">185  </span></a>        <span class="s3">if </span><span class="s1">(config.rules) {</span>
+<a name="l186"><span class="ln">186  </span></a>            <span class="s3">for </span><span class="s1">(const [ruleId, ruleConf] of Object.entries(config.rules)) {</span>
+<a name="l187"><span class="ln">187  </span></a>                <span class="s3">if </span><span class="s1">(getRuleSeverity(ruleConf) === </span><span class="s4">0</span><span class="s1">) {</span>
+<a name="l188"><span class="ln">188  </span></a>                    <span class="s3">continue</span><span class="s1">;</span>
+<a name="l189"><span class="ln">189  </span></a>                <span class="s1">}</span>
+<a name="l190"><span class="ln">190  </span></a>                <span class="s1">const rule = getRuleFromConfig(ruleId, config);</span>
+<a name="l191"><span class="ln">191  </span></a>                <span class="s1">const meta = rule &amp;&amp; rule.meta;</span>
+<a name="l192"><span class="ln">192  </span></a>
+<a name="l193"><span class="ln">193  </span></a>                <span class="s3">if </span><span class="s1">(meta &amp;&amp; meta.deprecated) {</span>
+<a name="l194"><span class="ln">194  </span></a>                    <span class="s1">retv.push({ ruleId, replacedBy: meta.replacedBy || [] });</span>
+<a name="l195"><span class="ln">195  </span></a>                <span class="s1">}</span>
+<a name="l196"><span class="ln">196  </span></a>            <span class="s1">}</span>
+<a name="l197"><span class="ln">197  </span></a>        <span class="s1">}</span>
+<a name="l198"><span class="ln">198  </span></a>
+<a name="l199"><span class="ln">199  </span></a>
+<a name="l200"><span class="ln">200  </span></a>        <span class="s1">usedDeprecatedRulesCache.set(config, Object.freeze(retv));</span>
+<a name="l201"><span class="ln">201  </span></a>    <span class="s1">}</span>
+<a name="l202"><span class="ln">202  </span></a>
+<a name="l203"><span class="ln">203  </span></a>    <span class="s3">return </span><span class="s1">config ? usedDeprecatedRulesCache.get(config) : Object.freeze([]);</span>
+<a name="l204"><span class="ln">204  </span></a><span class="s1">}</span>
+<a name="l205"><span class="ln">205  </span></a>
+<a name="l206"><span class="ln">206  </span></a><span class="s0">/** 
+<a name="l207"><span class="ln">207  </span></a> * Processes the linting results generated by a CLIEngine linting report to 
+<a name="l208"><span class="ln">208  </span></a> * match the ESLint class's API. 
+<a name="l209"><span class="ln">209  </span></a> * @param {CLIEngine} eslint The CLIEngine instance. 
+<a name="l210"><span class="ln">210  </span></a> * @param {CLIEngineLintReport} report The CLIEngine linting report to process. 
+<a name="l211"><span class="ln">211  </span></a> * @returns {LintResult[]} The processed linting results. 
+<a name="l212"><span class="ln">212  </span></a> */</span>
+<a name="l213"><span class="ln">213  </span></a><span class="s3">function </span><span class="s1">processLintReport(eslint, { results }) {</span>
+<a name="l214"><span class="ln">214  </span></a>    <span class="s1">const descriptor = {</span>
+<a name="l215"><span class="ln">215  </span></a>        <span class="s1">configurable: </span><span class="s3">true</span><span class="s1">,</span>
+<a name="l216"><span class="ln">216  </span></a>        <span class="s1">enumerable: </span><span class="s3">true</span><span class="s1">,</span>
+<a name="l217"><span class="ln">217  </span></a>        <span class="s1">get() {</span>
+<a name="l218"><span class="ln">218  </span></a>            <span class="s3">return </span><span class="s1">getOrFindUsedDeprecatedRules(eslint, </span><span class="s3">this</span><span class="s1">.filePath);</span>
+<a name="l219"><span class="ln">219  </span></a>        <span class="s1">}</span>
+<a name="l220"><span class="ln">220  </span></a>    <span class="s1">};</span>
+<a name="l221"><span class="ln">221  </span></a>
+<a name="l222"><span class="ln">222  </span></a>    <span class="s3">for </span><span class="s1">(const result of results) {</span>
+<a name="l223"><span class="ln">223  </span></a>        <span class="s1">Object.defineProperty(result, </span><span class="s2">&quot;usedDeprecatedRules&quot;</span><span class="s1">, descriptor);</span>
+<a name="l224"><span class="ln">224  </span></a>    <span class="s1">}</span>
+<a name="l225"><span class="ln">225  </span></a>
+<a name="l226"><span class="ln">226  </span></a>    <span class="s3">return </span><span class="s1">results;</span>
+<a name="l227"><span class="ln">227  </span></a><span class="s1">}</span>
+<a name="l228"><span class="ln">228  </span></a>
+<a name="l229"><span class="ln">229  </span></a><span class="s0">/** 
+<a name="l230"><span class="ln">230  </span></a> * An Array.prototype.sort() compatible compare function to order results by their file path. 
+<a name="l231"><span class="ln">231  </span></a> * @param {LintResult} a The first lint result. 
+<a name="l232"><span class="ln">232  </span></a> * @param {LintResult} b The second lint result. 
+<a name="l233"><span class="ln">233  </span></a> * @returns {number} An integer representing the order in which the two results should occur. 
+<a name="l234"><span class="ln">234  </span></a> */</span>
+<a name="l235"><span class="ln">235  </span></a><span class="s3">function </span><span class="s1">compareResultsByFilePath(a, b) {</span>
+<a name="l236"><span class="ln">236  </span></a>    <span class="s3">if </span><span class="s1">(a.filePath &lt; b.filePath) {</span>
+<a name="l237"><span class="ln">237  </span></a>        <span class="s3">return </span><span class="s1">-</span><span class="s4">1</span><span class="s1">;</span>
+<a name="l238"><span class="ln">238  </span></a>    <span class="s1">}</span>
+<a name="l239"><span class="ln">239  </span></a>
+<a name="l240"><span class="ln">240  </span></a>    <span class="s3">if </span><span class="s1">(a.filePath &gt; b.filePath) {</span>
+<a name="l241"><span class="ln">241  </span></a>        <span class="s3">return </span><span class="s4">1</span><span class="s1">;</span>
+<a name="l242"><span class="ln">242  </span></a>    <span class="s1">}</span>
+<a name="l243"><span class="ln">243  </span></a>
+<a name="l244"><span class="ln">244  </span></a>    <span class="s3">return </span><span class="s4">0</span><span class="s1">;</span>
+<a name="l245"><span class="ln">245  </span></a><span class="s1">}</span>
+<a name="l246"><span class="ln">246  </span></a>
+<a name="l247"><span class="ln">247  </span></a><span class="s0">/** 
+<a name="l248"><span class="ln">248  </span></a> * Searches from the current working directory up until finding the 
+<a name="l249"><span class="ln">249  </span></a> * given flat config filename. 
+<a name="l250"><span class="ln">250  </span></a> * @param {string} cwd The current working directory to search from. 
+<a name="l251"><span class="ln">251  </span></a> * @returns {Promise&lt;string|undefined&gt;} The filename if found or `undefined` if not. 
+<a name="l252"><span class="ln">252  </span></a> */</span>
+<a name="l253"><span class="ln">253  </span></a><span class="s3">function </span><span class="s1">findFlatConfigFile(cwd) {</span>
+<a name="l254"><span class="ln">254  </span></a>    <span class="s3">return </span><span class="s1">findUp(</span>
+<a name="l255"><span class="ln">255  </span></a>        <span class="s1">FLAT_CONFIG_FILENAMES,</span>
+<a name="l256"><span class="ln">256  </span></a>        <span class="s1">{ cwd }</span>
+<a name="l257"><span class="ln">257  </span></a>    <span class="s1">);</span>
+<a name="l258"><span class="ln">258  </span></a><span class="s1">}</span>
+<a name="l259"><span class="ln">259  </span></a>
+<a name="l260"><span class="ln">260  </span></a><span class="s0">/** 
+<a name="l261"><span class="ln">261  </span></a> * Load the config array from the given filename. 
+<a name="l262"><span class="ln">262  </span></a> * @param {string} filePath The filename to load from. 
+<a name="l263"><span class="ln">263  </span></a> * @returns {Promise&lt;any&gt;} The config loaded from the config file. 
+<a name="l264"><span class="ln">264  </span></a> */</span>
+<a name="l265"><span class="ln">265  </span></a><span class="s1">async </span><span class="s3">function </span><span class="s1">loadFlatConfigFile(filePath) {</span>
+<a name="l266"><span class="ln">266  </span></a>    <span class="s1">debug(`Loading config from ${filePath}`);</span>
+<a name="l267"><span class="ln">267  </span></a>
+<a name="l268"><span class="ln">268  </span></a>    <span class="s1">const fileURL = pathToFileURL(filePath);</span>
+<a name="l269"><span class="ln">269  </span></a>
+<a name="l270"><span class="ln">270  </span></a>    <span class="s1">debug(`Config file URL is ${fileURL}`);</span>
+<a name="l271"><span class="ln">271  </span></a>
+<a name="l272"><span class="ln">272  </span></a>    <span class="s1">const mtime = (await fs.stat(filePath)).mtime.getTime();</span>
+<a name="l273"><span class="ln">273  </span></a>
+<a name="l274"><span class="ln">274  </span></a>    <span class="s0">/* 
+<a name="l275"><span class="ln">275  </span></a>     * Append a query with the config file's modification time (`mtime`) in order 
+<a name="l276"><span class="ln">276  </span></a>     * to import the current version of the config file. Without the query, `import()` would 
+<a name="l277"><span class="ln">277  </span></a>     * cache the config file module by the pathname only, and then always return 
+<a name="l278"><span class="ln">278  </span></a>     * the same version (the one that was actual when the module was imported for the first time). 
+<a name="l279"><span class="ln">279  </span></a>     * 
+<a name="l280"><span class="ln">280  </span></a>     * This ensures that the config file module is loaded and executed again 
+<a name="l281"><span class="ln">281  </span></a>     * if it has been changed since the last time it was imported. 
+<a name="l282"><span class="ln">282  </span></a>     * If it hasn't been changed, `import()` will just return the cached version. 
+<a name="l283"><span class="ln">283  </span></a>     * 
+<a name="l284"><span class="ln">284  </span></a>     * Note that we should not overuse queries (e.g., by appending the current time 
+<a name="l285"><span class="ln">285  </span></a>     * to always reload the config file module) as that could cause memory leaks 
+<a name="l286"><span class="ln">286  </span></a>     * because entries are never removed from the import cache. 
+<a name="l287"><span class="ln">287  </span></a>     */</span>
+<a name="l288"><span class="ln">288  </span></a>    <span class="s1">fileURL.searchParams.append(</span><span class="s2">&quot;mtime&quot;</span><span class="s1">, mtime);</span>
+<a name="l289"><span class="ln">289  </span></a>
+<a name="l290"><span class="ln">290  </span></a>    <span class="s0">/* 
+<a name="l291"><span class="ln">291  </span></a>     * With queries, we can bypass the import cache. However, when import-ing a CJS module, 
+<a name="l292"><span class="ln">292  </span></a>     * Node.js uses the require infrastructure under the hood. That includes the require cache, 
+<a name="l293"><span class="ln">293  </span></a>     * which caches the config file module by its file path (queries have no effect). 
+<a name="l294"><span class="ln">294  </span></a>     * Therefore, we also need to clear the require cache before importing the config file module. 
+<a name="l295"><span class="ln">295  </span></a>     * In order to get the same behavior with ESM and CJS config files, in particular - to reload 
+<a name="l296"><span class="ln">296  </span></a>     * the config file only if it has been changed, we track file modification times and clear 
+<a name="l297"><span class="ln">297  </span></a>     * the require cache only if the file has been changed. 
+<a name="l298"><span class="ln">298  </span></a>     */</span>
+<a name="l299"><span class="ln">299  </span></a>    <span class="s3">if </span><span class="s1">(importedConfigFileModificationTime.get(filePath) !== mtime) {</span>
+<a name="l300"><span class="ln">300  </span></a>        <span class="s3">delete </span><span class="s1">require.cache[filePath];</span>
+<a name="l301"><span class="ln">301  </span></a>    <span class="s1">}</span>
+<a name="l302"><span class="ln">302  </span></a>
+<a name="l303"><span class="ln">303  </span></a>    <span class="s1">const config = (await import(fileURL)).</span><span class="s3">default</span><span class="s1">;</span>
+<a name="l304"><span class="ln">304  </span></a>
+<a name="l305"><span class="ln">305  </span></a>    <span class="s1">importedConfigFileModificationTime.set(filePath, mtime);</span>
+<a name="l306"><span class="ln">306  </span></a>
+<a name="l307"><span class="ln">307  </span></a>    <span class="s3">return </span><span class="s1">config;</span>
+<a name="l308"><span class="ln">308  </span></a><span class="s1">}</span>
+<a name="l309"><span class="ln">309  </span></a>
+<a name="l310"><span class="ln">310  </span></a><span class="s0">/** 
+<a name="l311"><span class="ln">311  </span></a> * Determines which config file to use. This is determined by seeing if an 
+<a name="l312"><span class="ln">312  </span></a> * override config file was passed, and if so, using it; otherwise, as long 
+<a name="l313"><span class="ln">313  </span></a> * as override config file is not explicitly set to `false`, it will search 
+<a name="l314"><span class="ln">314  </span></a> * upwards from the cwd for a file named `eslint.config.js`. 
+<a name="l315"><span class="ln">315  </span></a> * @param {import(&quot;./eslint&quot;).ESLintOptions} options The ESLint instance options. 
+<a name="l316"><span class="ln">316  </span></a> * @returns {{configFilePath:string|undefined,basePath:string,error:Error|null}} Location information for 
+<a name="l317"><span class="ln">317  </span></a> *      the config file. 
+<a name="l318"><span class="ln">318  </span></a> */</span>
+<a name="l319"><span class="ln">319  </span></a><span class="s1">async </span><span class="s3">function </span><span class="s1">locateConfigFileToUse({ configFile, cwd }) {</span>
+<a name="l320"><span class="ln">320  </span></a>
+<a name="l321"><span class="ln">321  </span></a>    <span class="s0">// determine where to load config file from</span>
+<a name="l322"><span class="ln">322  </span></a>    <span class="s1">let configFilePath;</span>
+<a name="l323"><span class="ln">323  </span></a>    <span class="s1">let basePath = cwd;</span>
+<a name="l324"><span class="ln">324  </span></a>    <span class="s1">let error = </span><span class="s3">null</span><span class="s1">;</span>
+<a name="l325"><span class="ln">325  </span></a>
+<a name="l326"><span class="ln">326  </span></a>    <span class="s3">if </span><span class="s1">(</span><span class="s3">typeof </span><span class="s1">configFile === </span><span class="s2">&quot;string&quot;</span><span class="s1">) {</span>
+<a name="l327"><span class="ln">327  </span></a>        <span class="s1">debug(`Override config file path is ${configFile}`);</span>
+<a name="l328"><span class="ln">328  </span></a>        <span class="s1">configFilePath = path.resolve(cwd, configFile);</span>
+<a name="l329"><span class="ln">329  </span></a>    <span class="s1">} </span><span class="s3">else if </span><span class="s1">(configFile !== </span><span class="s3">false</span><span class="s1">) {</span>
+<a name="l330"><span class="ln">330  </span></a>        <span class="s1">debug(</span><span class="s2">&quot;Searching for eslint.config.js&quot;</span><span class="s1">);</span>
+<a name="l331"><span class="ln">331  </span></a>        <span class="s1">configFilePath = await findFlatConfigFile(cwd);</span>
+<a name="l332"><span class="ln">332  </span></a>
+<a name="l333"><span class="ln">333  </span></a>        <span class="s3">if </span><span class="s1">(configFilePath) {</span>
+<a name="l334"><span class="ln">334  </span></a>            <span class="s1">basePath = path.resolve(path.dirname(configFilePath));</span>
+<a name="l335"><span class="ln">335  </span></a>        <span class="s1">} </span><span class="s3">else </span><span class="s1">{</span>
+<a name="l336"><span class="ln">336  </span></a>            <span class="s1">error = </span><span class="s3">new </span><span class="s1">Error(</span><span class="s2">&quot;Could not find config file.&quot;</span><span class="s1">);</span>
+<a name="l337"><span class="ln">337  </span></a>        <span class="s1">}</span>
+<a name="l338"><span class="ln">338  </span></a>
+<a name="l339"><span class="ln">339  </span></a>    <span class="s1">}</span>
+<a name="l340"><span class="ln">340  </span></a>
+<a name="l341"><span class="ln">341  </span></a>    <span class="s3">return </span><span class="s1">{</span>
+<a name="l342"><span class="ln">342  </span></a>        <span class="s1">configFilePath,</span>
+<a name="l343"><span class="ln">343  </span></a>        <span class="s1">basePath,</span>
+<a name="l344"><span class="ln">344  </span></a>        <span class="s1">error</span>
+<a name="l345"><span class="ln">345  </span></a>    <span class="s1">};</span>
+<a name="l346"><span class="ln">346  </span></a>
+<a name="l347"><span class="ln">347  </span></a><span class="s1">}</span>
+<a name="l348"><span class="ln">348  </span></a>
+<a name="l349"><span class="ln">349  </span></a><span class="s0">/** 
+<a name="l350"><span class="ln">350  </span></a> * Calculates the config array for this run based on inputs. 
+<a name="l351"><span class="ln">351  </span></a> * @param {FlatESLint} eslint The instance to create the config array for. 
+<a name="l352"><span class="ln">352  </span></a> * @param {import(&quot;./eslint&quot;).ESLintOptions} options The ESLint instance options. 
+<a name="l353"><span class="ln">353  </span></a> * @returns {FlatConfigArray} The config array for `eslint``. 
+<a name="l354"><span class="ln">354  </span></a> */</span>
+<a name="l355"><span class="ln">355  </span></a><span class="s1">async </span><span class="s3">function </span><span class="s1">calculateConfigArray(eslint, {</span>
+<a name="l356"><span class="ln">356  </span></a>    <span class="s1">cwd,</span>
+<a name="l357"><span class="ln">357  </span></a>    <span class="s1">baseConfig,</span>
+<a name="l358"><span class="ln">358  </span></a>    <span class="s1">overrideConfig,</span>
+<a name="l359"><span class="ln">359  </span></a>    <span class="s1">configFile,</span>
+<a name="l360"><span class="ln">360  </span></a>    <span class="s1">ignore: shouldIgnore,</span>
+<a name="l361"><span class="ln">361  </span></a>    <span class="s1">ignorePatterns</span>
+<a name="l362"><span class="ln">362  </span></a><span class="s1">}) {</span>
+<a name="l363"><span class="ln">363  </span></a>
+<a name="l364"><span class="ln">364  </span></a>    <span class="s0">// check for cached instance</span>
+<a name="l365"><span class="ln">365  </span></a>    <span class="s1">const slots = privateMembers.get(eslint);</span>
+<a name="l366"><span class="ln">366  </span></a>
+<a name="l367"><span class="ln">367  </span></a>    <span class="s3">if </span><span class="s1">(slots.configs) {</span>
+<a name="l368"><span class="ln">368  </span></a>        <span class="s3">return </span><span class="s1">slots.configs;</span>
+<a name="l369"><span class="ln">369  </span></a>    <span class="s1">}</span>
+<a name="l370"><span class="ln">370  </span></a>
+<a name="l371"><span class="ln">371  </span></a>    <span class="s1">const { configFilePath, basePath, error } = await locateConfigFileToUse({ configFile, cwd });</span>
+<a name="l372"><span class="ln">372  </span></a>
+<a name="l373"><span class="ln">373  </span></a>    <span class="s0">// config file is required to calculate config</span>
+<a name="l374"><span class="ln">374  </span></a>    <span class="s3">if </span><span class="s1">(error) {</span>
+<a name="l375"><span class="ln">375  </span></a>        <span class="s3">throw </span><span class="s1">error;</span>
+<a name="l376"><span class="ln">376  </span></a>    <span class="s1">}</span>
+<a name="l377"><span class="ln">377  </span></a>
+<a name="l378"><span class="ln">378  </span></a>    <span class="s1">const configs = </span><span class="s3">new </span><span class="s1">FlatConfigArray(baseConfig || [], { basePath, shouldIgnore });</span>
+<a name="l379"><span class="ln">379  </span></a>
+<a name="l380"><span class="ln">380  </span></a>    <span class="s0">// load config file</span>
+<a name="l381"><span class="ln">381  </span></a>    <span class="s3">if </span><span class="s1">(configFilePath) {</span>
+<a name="l382"><span class="ln">382  </span></a>        <span class="s1">const fileConfig = await loadFlatConfigFile(configFilePath);</span>
+<a name="l383"><span class="ln">383  </span></a>
+<a name="l384"><span class="ln">384  </span></a>        <span class="s3">if </span><span class="s1">(Array.isArray(fileConfig)) {</span>
+<a name="l385"><span class="ln">385  </span></a>            <span class="s1">configs.push(...fileConfig);</span>
+<a name="l386"><span class="ln">386  </span></a>        <span class="s1">} </span><span class="s3">else </span><span class="s1">{</span>
+<a name="l387"><span class="ln">387  </span></a>            <span class="s1">configs.push(fileConfig);</span>
+<a name="l388"><span class="ln">388  </span></a>        <span class="s1">}</span>
+<a name="l389"><span class="ln">389  </span></a>    <span class="s1">}</span>
+<a name="l390"><span class="ln">390  </span></a>
+<a name="l391"><span class="ln">391  </span></a>    <span class="s0">// add in any configured defaults</span>
+<a name="l392"><span class="ln">392  </span></a>    <span class="s1">configs.push(...slots.defaultConfigs);</span>
+<a name="l393"><span class="ln">393  </span></a>
+<a name="l394"><span class="ln">394  </span></a>    <span class="s0">// append command line ignore patterns</span>
+<a name="l395"><span class="ln">395  </span></a>    <span class="s3">if </span><span class="s1">(ignorePatterns &amp;&amp; ignorePatterns.length &gt; </span><span class="s4">0</span><span class="s1">) {</span>
+<a name="l396"><span class="ln">396  </span></a>
+<a name="l397"><span class="ln">397  </span></a>        <span class="s1">let relativeIgnorePatterns;</span>
+<a name="l398"><span class="ln">398  </span></a>
+<a name="l399"><span class="ln">399  </span></a>        <span class="s0">/* 
+<a name="l400"><span class="ln">400  </span></a>         * If the config file basePath is different than the cwd, then 
+<a name="l401"><span class="ln">401  </span></a>         * the ignore patterns won't work correctly. Here, we adjust the 
+<a name="l402"><span class="ln">402  </span></a>         * ignore pattern to include the correct relative path. Patterns 
+<a name="l403"><span class="ln">403  </span></a>         * passed as `ignorePatterns` are relative to the cwd, whereas 
+<a name="l404"><span class="ln">404  </span></a>         * the config file basePath can be an ancestor of the cwd. 
+<a name="l405"><span class="ln">405  </span></a>         */</span>
+<a name="l406"><span class="ln">406  </span></a>        <span class="s3">if </span><span class="s1">(basePath === cwd) {</span>
+<a name="l407"><span class="ln">407  </span></a>            <span class="s1">relativeIgnorePatterns = ignorePatterns;</span>
+<a name="l408"><span class="ln">408  </span></a>        <span class="s1">} </span><span class="s3">else </span><span class="s1">{</span>
+<a name="l409"><span class="ln">409  </span></a>
+<a name="l410"><span class="ln">410  </span></a>            <span class="s1">const relativeIgnorePath = path.relative(basePath, cwd);</span>
+<a name="l411"><span class="ln">411  </span></a>
+<a name="l412"><span class="ln">412  </span></a>            <span class="s1">relativeIgnorePatterns = ignorePatterns.map(pattern =&gt; {</span>
+<a name="l413"><span class="ln">413  </span></a>                <span class="s1">const negated = pattern.startsWith(</span><span class="s2">&quot;!&quot;</span><span class="s1">);</span>
+<a name="l414"><span class="ln">414  </span></a>                <span class="s1">const basePattern = negated ? pattern.slice(</span><span class="s4">1</span><span class="s1">) : pattern;</span>
+<a name="l415"><span class="ln">415  </span></a>
+<a name="l416"><span class="ln">416  </span></a>                <span class="s3">return </span><span class="s1">(negated ? </span><span class="s2">&quot;!&quot; </span><span class="s1">: </span><span class="s2">&quot;&quot;</span><span class="s1">) +</span>
+<a name="l417"><span class="ln">417  </span></a>                <span class="s1">path.posix.join(relativeIgnorePath, basePattern);</span>
+<a name="l418"><span class="ln">418  </span></a>            <span class="s1">});</span>
+<a name="l419"><span class="ln">419  </span></a>        <span class="s1">}</span>
+<a name="l420"><span class="ln">420  </span></a>
+<a name="l421"><span class="ln">421  </span></a>        <span class="s0">/* 
+<a name="l422"><span class="ln">422  </span></a>         * Ignore patterns are added to the end of the config array 
+<a name="l423"><span class="ln">423  </span></a>         * so they can override default ignores. 
+<a name="l424"><span class="ln">424  </span></a>         */</span>
+<a name="l425"><span class="ln">425  </span></a>        <span class="s1">configs.push({</span>
+<a name="l426"><span class="ln">426  </span></a>            <span class="s1">ignores: relativeIgnorePatterns</span>
+<a name="l427"><span class="ln">427  </span></a>        <span class="s1">});</span>
+<a name="l428"><span class="ln">428  </span></a>    <span class="s1">}</span>
+<a name="l429"><span class="ln">429  </span></a>
+<a name="l430"><span class="ln">430  </span></a>    <span class="s3">if </span><span class="s1">(overrideConfig) {</span>
+<a name="l431"><span class="ln">431  </span></a>        <span class="s3">if </span><span class="s1">(Array.isArray(overrideConfig)) {</span>
+<a name="l432"><span class="ln">432  </span></a>            <span class="s1">configs.push(...overrideConfig);</span>
+<a name="l433"><span class="ln">433  </span></a>        <span class="s1">} </span><span class="s3">else </span><span class="s1">{</span>
+<a name="l434"><span class="ln">434  </span></a>            <span class="s1">configs.push(overrideConfig);</span>
+<a name="l435"><span class="ln">435  </span></a>        <span class="s1">}</span>
+<a name="l436"><span class="ln">436  </span></a>    <span class="s1">}</span>
+<a name="l437"><span class="ln">437  </span></a>
+<a name="l438"><span class="ln">438  </span></a>    <span class="s1">await configs.normalize();</span>
+<a name="l439"><span class="ln">439  </span></a>
+<a name="l440"><span class="ln">440  </span></a>    <span class="s0">// cache the config array for this instance</span>
+<a name="l441"><span class="ln">441  </span></a>    <span class="s1">slots.configs = configs;</span>
+<a name="l442"><span class="ln">442  </span></a>
+<a name="l443"><span class="ln">443  </span></a>    <span class="s3">return </span><span class="s1">configs;</span>
+<a name="l444"><span class="ln">444  </span></a><span class="s1">}</span>
+<a name="l445"><span class="ln">445  </span></a>
+<a name="l446"><span class="ln">446  </span></a><span class="s0">/** 
+<a name="l447"><span class="ln">447  </span></a> * Processes an source code using ESLint. 
+<a name="l448"><span class="ln">448  </span></a> * @param {Object} config The config object. 
+<a name="l449"><span class="ln">449  </span></a> * @param {string} config.text The source code to verify. 
+<a name="l450"><span class="ln">450  </span></a> * @param {string} config.cwd The path to the current working directory. 
+<a name="l451"><span class="ln">451  </span></a> * @param {string|undefined} config.filePath The path to the file of `text`. If this is undefined, it uses `&lt;text&gt;`. 
+<a name="l452"><span class="ln">452  </span></a> * @param {FlatConfigArray} config.configs The config. 
+<a name="l453"><span class="ln">453  </span></a> * @param {boolean} config.fix If `true` then it does fix. 
+<a name="l454"><span class="ln">454  </span></a> * @param {boolean} config.allowInlineConfig If `true` then it uses directive comments. 
+<a name="l455"><span class="ln">455  </span></a> * @param {Linter} config.linter The linter instance to verify. 
+<a name="l456"><span class="ln">456  </span></a> * @returns {LintResult} The result of linting. 
+<a name="l457"><span class="ln">457  </span></a> * @private 
+<a name="l458"><span class="ln">458  </span></a> */</span>
+<a name="l459"><span class="ln">459  </span></a><span class="s3">function </span><span class="s1">verifyText({</span>
+<a name="l460"><span class="ln">460  </span></a>    <span class="s1">text,</span>
+<a name="l461"><span class="ln">461  </span></a>    <span class="s1">cwd,</span>
+<a name="l462"><span class="ln">462  </span></a>    <span class="s1">filePath: providedFilePath,</span>
+<a name="l463"><span class="ln">463  </span></a>    <span class="s1">configs,</span>
+<a name="l464"><span class="ln">464  </span></a>    <span class="s1">fix,</span>
+<a name="l465"><span class="ln">465  </span></a>    <span class="s1">allowInlineConfig,</span>
+<a name="l466"><span class="ln">466  </span></a>    <span class="s1">linter</span>
+<a name="l467"><span class="ln">467  </span></a><span class="s1">}) {</span>
+<a name="l468"><span class="ln">468  </span></a>    <span class="s1">const filePath = providedFilePath || </span><span class="s2">&quot;&lt;text&gt;&quot;</span><span class="s1">;</span>
+<a name="l469"><span class="ln">469  </span></a>
+<a name="l470"><span class="ln">470  </span></a>    <span class="s1">debug(`Lint ${filePath}`);</span>
+<a name="l471"><span class="ln">471  </span></a>
+<a name="l472"><span class="ln">472  </span></a>    <span class="s0">/* 
+<a name="l473"><span class="ln">473  </span></a>     * Verify. 
+<a name="l474"><span class="ln">474  </span></a>     * `config.extractConfig(filePath)` requires an absolute path, but `linter` 
+<a name="l475"><span class="ln">475  </span></a>     * doesn't know CWD, so it gives `linter` an absolute path always. 
+<a name="l476"><span class="ln">476  </span></a>     */</span>
+<a name="l477"><span class="ln">477  </span></a>    <span class="s1">const filePathToVerify = filePath === </span><span class="s2">&quot;&lt;text&gt;&quot; </span><span class="s1">? getPlaceholderPath(cwd) : filePath;</span>
+<a name="l478"><span class="ln">478  </span></a>    <span class="s1">const { fixed, messages, output } = linter.verifyAndFix(</span>
+<a name="l479"><span class="ln">479  </span></a>        <span class="s1">text,</span>
+<a name="l480"><span class="ln">480  </span></a>        <span class="s1">configs,</span>
+<a name="l481"><span class="ln">481  </span></a>        <span class="s1">{</span>
+<a name="l482"><span class="ln">482  </span></a>            <span class="s1">allowInlineConfig,</span>
+<a name="l483"><span class="ln">483  </span></a>            <span class="s1">filename: filePathToVerify,</span>
+<a name="l484"><span class="ln">484  </span></a>            <span class="s1">fix,</span>
+<a name="l485"><span class="ln">485  </span></a>
+<a name="l486"><span class="ln">486  </span></a>            <span class="s0">/** 
+<a name="l487"><span class="ln">487  </span></a>             * Check if the linter should adopt a given code block or not. 
+<a name="l488"><span class="ln">488  </span></a>             * @param {string} blockFilename The virtual filename of a code block. 
+<a name="l489"><span class="ln">489  </span></a>             * @returns {boolean} `true` if the linter should adopt the code block. 
+<a name="l490"><span class="ln">490  </span></a>             */</span>
+<a name="l491"><span class="ln">491  </span></a>            <span class="s1">filterCodeBlock(blockFilename) {</span>
+<a name="l492"><span class="ln">492  </span></a>                <span class="s3">return </span><span class="s1">configs.getConfig(blockFilename) !== </span><span class="s3">void </span><span class="s4">0</span><span class="s1">;</span>
+<a name="l493"><span class="ln">493  </span></a>            <span class="s1">}</span>
+<a name="l494"><span class="ln">494  </span></a>        <span class="s1">}</span>
+<a name="l495"><span class="ln">495  </span></a>    <span class="s1">);</span>
+<a name="l496"><span class="ln">496  </span></a>
+<a name="l497"><span class="ln">497  </span></a>    <span class="s0">// Tweak and return.</span>
+<a name="l498"><span class="ln">498  </span></a>    <span class="s1">const result = {</span>
+<a name="l499"><span class="ln">499  </span></a>        <span class="s1">filePath: filePath === </span><span class="s2">&quot;&lt;text&gt;&quot; </span><span class="s1">? filePath : path.resolve(filePath),</span>
+<a name="l500"><span class="ln">500  </span></a>        <span class="s1">messages,</span>
+<a name="l501"><span class="ln">501  </span></a>        <span class="s1">suppressedMessages: linter.getSuppressedMessages(),</span>
+<a name="l502"><span class="ln">502  </span></a>        <span class="s1">...calculateStatsPerFile(messages)</span>
+<a name="l503"><span class="ln">503  </span></a>    <span class="s1">};</span>
+<a name="l504"><span class="ln">504  </span></a>
+<a name="l505"><span class="ln">505  </span></a>    <span class="s3">if </span><span class="s1">(fixed) {</span>
+<a name="l506"><span class="ln">506  </span></a>        <span class="s1">result.output = output;</span>
+<a name="l507"><span class="ln">507  </span></a>    <span class="s1">}</span>
+<a name="l508"><span class="ln">508  </span></a>
+<a name="l509"><span class="ln">509  </span></a>    <span class="s3">if </span><span class="s1">(</span>
+<a name="l510"><span class="ln">510  </span></a>        <span class="s1">result.errorCount + result.warningCount &gt; </span><span class="s4">0 </span><span class="s1">&amp;&amp;</span>
+<a name="l511"><span class="ln">511  </span></a>        <span class="s3">typeof </span><span class="s1">result.output === </span><span class="s2">&quot;undefined&quot;</span>
+<a name="l512"><span class="ln">512  </span></a>    <span class="s1">) {</span>
+<a name="l513"><span class="ln">513  </span></a>        <span class="s1">result.source = text;</span>
+<a name="l514"><span class="ln">514  </span></a>    <span class="s1">}</span>
+<a name="l515"><span class="ln">515  </span></a>
+<a name="l516"><span class="ln">516  </span></a>    <span class="s3">return </span><span class="s1">result;</span>
+<a name="l517"><span class="ln">517  </span></a><span class="s1">}</span>
+<a name="l518"><span class="ln">518  </span></a>
+<a name="l519"><span class="ln">519  </span></a><span class="s0">/** 
+<a name="l520"><span class="ln">520  </span></a> * Checks whether a message's rule type should be fixed. 
+<a name="l521"><span class="ln">521  </span></a> * @param {LintMessage} message The message to check. 
+<a name="l522"><span class="ln">522  </span></a> * @param {FlatConfig} config The config for the file that generated the message. 
+<a name="l523"><span class="ln">523  </span></a> * @param {string[]} fixTypes An array of fix types to check. 
+<a name="l524"><span class="ln">524  </span></a> * @returns {boolean} Whether the message should be fixed. 
+<a name="l525"><span class="ln">525  </span></a> */</span>
+<a name="l526"><span class="ln">526  </span></a><span class="s3">function </span><span class="s1">shouldMessageBeFixed(message, config, fixTypes) {</span>
+<a name="l527"><span class="ln">527  </span></a>    <span class="s3">if </span><span class="s1">(!message.ruleId) {</span>
+<a name="l528"><span class="ln">528  </span></a>        <span class="s3">return </span><span class="s1">fixTypes.has(</span><span class="s2">&quot;directive&quot;</span><span class="s1">);</span>
+<a name="l529"><span class="ln">529  </span></a>    <span class="s1">}</span>
+<a name="l530"><span class="ln">530  </span></a>
+<a name="l531"><span class="ln">531  </span></a>    <span class="s1">const rule = message.ruleId &amp;&amp; getRuleFromConfig(message.ruleId, config);</span>
+<a name="l532"><span class="ln">532  </span></a>
+<a name="l533"><span class="ln">533  </span></a>    <span class="s3">return </span><span class="s1">Boolean(rule &amp;&amp; rule.meta &amp;&amp; fixTypes.has(rule.meta.type));</span>
+<a name="l534"><span class="ln">534  </span></a><span class="s1">}</span>
+<a name="l535"><span class="ln">535  </span></a>
+<a name="l536"><span class="ln">536  </span></a><span class="s0">/** 
+<a name="l537"><span class="ln">537  </span></a> * Creates an error to be thrown when an array of results passed to `getRulesMetaForResults` was not created by the current engine. 
+<a name="l538"><span class="ln">538  </span></a> * @returns {TypeError} An error object. 
+<a name="l539"><span class="ln">539  </span></a> */</span>
+<a name="l540"><span class="ln">540  </span></a><span class="s3">function </span><span class="s1">createExtraneousResultsError() {</span>
+<a name="l541"><span class="ln">541  </span></a>    <span class="s3">return new </span><span class="s1">TypeError(</span><span class="s2">&quot;Results object was not created from this ESLint instance.&quot;</span><span class="s1">);</span>
+<a name="l542"><span class="ln">542  </span></a><span class="s1">}</span>
+<a name="l543"><span class="ln">543  </span></a>
+<a name="l544"><span class="ln">544  </span></a><span class="s0">/** 
+<a name="l545"><span class="ln">545  </span></a> * Creates a fixer function based on the provided fix, fixTypesSet, and config. 
+<a name="l546"><span class="ln">546  </span></a> * @param {Function|boolean} fix The original fix option. 
+<a name="l547"><span class="ln">547  </span></a> * @param {Set&lt;string&gt;} fixTypesSet A set of fix types to filter messages for fixing. 
+<a name="l548"><span class="ln">548  </span></a> * @param {FlatConfig} config The config for the file that generated the message. 
+<a name="l549"><span class="ln">549  </span></a> * @returns {Function|boolean} The fixer function or the original fix value. 
+<a name="l550"><span class="ln">550  </span></a> */</span>
+<a name="l551"><span class="ln">551  </span></a><span class="s3">function </span><span class="s1">getFixerForFixTypes(fix, fixTypesSet, config) {</span>
+<a name="l552"><span class="ln">552  </span></a>    <span class="s3">if </span><span class="s1">(!fix || !fixTypesSet) {</span>
+<a name="l553"><span class="ln">553  </span></a>        <span class="s3">return </span><span class="s1">fix;</span>
+<a name="l554"><span class="ln">554  </span></a>    <span class="s1">}</span>
+<a name="l555"><span class="ln">555  </span></a>
+<a name="l556"><span class="ln">556  </span></a>    <span class="s1">const originalFix = (</span><span class="s3">typeof </span><span class="s1">fix === </span><span class="s2">&quot;function&quot;</span><span class="s1">) ? fix : () =&gt; </span><span class="s3">true</span><span class="s1">;</span>
+<a name="l557"><span class="ln">557  </span></a>
+<a name="l558"><span class="ln">558  </span></a>    <span class="s3">return </span><span class="s1">message =&gt; shouldMessageBeFixed(message, config, fixTypesSet) &amp;&amp; originalFix(message);</span>
+<a name="l559"><span class="ln">559  </span></a><span class="s1">}</span>
+<a name="l560"><span class="ln">560  </span></a>
+<a name="l561"><span class="ln">561  </span></a><span class="s0">//-----------------------------------------------------------------------------</span>
+<a name="l562"><span class="ln">562  </span></a><span class="s0">// Main API</span>
+<a name="l563"><span class="ln">563  </span></a><span class="s0">//-----------------------------------------------------------------------------</span>
+<a name="l564"><span class="ln">564  </span></a>
+<a name="l565"><span class="ln">565  </span></a><span class="s0">/** 
+<a name="l566"><span class="ln">566  </span></a> * Primary Node.js API for ESLint. 
+<a name="l567"><span class="ln">567  </span></a> */</span>
+<a name="l568"><span class="ln">568  </span></a><span class="s1">class FlatESLint {</span>
+<a name="l569"><span class="ln">569  </span></a>
+<a name="l570"><span class="ln">570  </span></a>    <span class="s0">/** 
+<a name="l571"><span class="ln">571  </span></a>     * Creates a new instance of the main ESLint API. 
+<a name="l572"><span class="ln">572  </span></a>     * @param {FlatESLintOptions} options The options for this instance. 
+<a name="l573"><span class="ln">573  </span></a>     */</span>
+<a name="l574"><span class="ln">574  </span></a>    <span class="s1">constructor(options = {}) {</span>
+<a name="l575"><span class="ln">575  </span></a>
+<a name="l576"><span class="ln">576  </span></a>        <span class="s1">const defaultConfigs = [];</span>
+<a name="l577"><span class="ln">577  </span></a>        <span class="s1">const processedOptions = processOptions(options);</span>
+<a name="l578"><span class="ln">578  </span></a>        <span class="s1">const linter = </span><span class="s3">new </span><span class="s1">Linter({</span>
+<a name="l579"><span class="ln">579  </span></a>            <span class="s1">cwd: processedOptions.cwd,</span>
+<a name="l580"><span class="ln">580  </span></a>            <span class="s1">configType: </span><span class="s2">&quot;flat&quot;</span>
+<a name="l581"><span class="ln">581  </span></a>        <span class="s1">});</span>
+<a name="l582"><span class="ln">582  </span></a>
+<a name="l583"><span class="ln">583  </span></a>        <span class="s1">const cacheFilePath = getCacheFile(</span>
+<a name="l584"><span class="ln">584  </span></a>            <span class="s1">processedOptions.cacheLocation,</span>
+<a name="l585"><span class="ln">585  </span></a>            <span class="s1">processedOptions.cwd</span>
+<a name="l586"><span class="ln">586  </span></a>        <span class="s1">);</span>
+<a name="l587"><span class="ln">587  </span></a>
+<a name="l588"><span class="ln">588  </span></a>        <span class="s1">const lintResultCache = processedOptions.cache</span>
+<a name="l589"><span class="ln">589  </span></a>            <span class="s1">? </span><span class="s3">new </span><span class="s1">LintResultCache(cacheFilePath, processedOptions.cacheStrategy)</span>
+<a name="l590"><span class="ln">590  </span></a>            <span class="s1">: </span><span class="s3">null</span><span class="s1">;</span>
+<a name="l591"><span class="ln">591  </span></a>
+<a name="l592"><span class="ln">592  </span></a>        <span class="s1">privateMembers.set(</span><span class="s3">this</span><span class="s1">, {</span>
+<a name="l593"><span class="ln">593  </span></a>            <span class="s1">options: processedOptions,</span>
+<a name="l594"><span class="ln">594  </span></a>            <span class="s1">linter,</span>
+<a name="l595"><span class="ln">595  </span></a>            <span class="s1">cacheFilePath,</span>
+<a name="l596"><span class="ln">596  </span></a>            <span class="s1">lintResultCache,</span>
+<a name="l597"><span class="ln">597  </span></a>            <span class="s1">defaultConfigs,</span>
+<a name="l598"><span class="ln">598  </span></a>            <span class="s1">configs: </span><span class="s3">null</span>
+<a name="l599"><span class="ln">599  </span></a>        <span class="s1">});</span>
+<a name="l600"><span class="ln">600  </span></a>
+<a name="l601"><span class="ln">601  </span></a>        <span class="s0">/** 
+<a name="l602"><span class="ln">602  </span></a>         * If additional plugins are passed in, add that to the default 
+<a name="l603"><span class="ln">603  </span></a>         * configs for this instance. 
+<a name="l604"><span class="ln">604  </span></a>         */</span>
+<a name="l605"><span class="ln">605  </span></a>        <span class="s3">if </span><span class="s1">(options.plugins) {</span>
+<a name="l606"><span class="ln">606  </span></a>
+<a name="l607"><span class="ln">607  </span></a>            <span class="s1">const plugins = {};</span>
+<a name="l608"><span class="ln">608  </span></a>
+<a name="l609"><span class="ln">609  </span></a>            <span class="s3">for </span><span class="s1">(const [pluginName, plugin] of Object.entries(options.plugins)) {</span>
+<a name="l610"><span class="ln">610  </span></a>                <span class="s1">plugins[naming.getShorthandName(pluginName, </span><span class="s2">&quot;eslint-plugin&quot;</span><span class="s1">)] = plugin;</span>
+<a name="l611"><span class="ln">611  </span></a>            <span class="s1">}</span>
+<a name="l612"><span class="ln">612  </span></a>
+<a name="l613"><span class="ln">613  </span></a>            <span class="s1">defaultConfigs.push({</span>
+<a name="l614"><span class="ln">614  </span></a>                <span class="s1">plugins</span>
+<a name="l615"><span class="ln">615  </span></a>            <span class="s1">});</span>
+<a name="l616"><span class="ln">616  </span></a>        <span class="s1">}</span>
+<a name="l617"><span class="ln">617  </span></a>
+<a name="l618"><span class="ln">618  </span></a>    <span class="s1">}</span>
+<a name="l619"><span class="ln">619  </span></a>
+<a name="l620"><span class="ln">620  </span></a>    <span class="s0">/** 
+<a name="l621"><span class="ln">621  </span></a>     * The version text. 
+<a name="l622"><span class="ln">622  </span></a>     * @type {string} 
+<a name="l623"><span class="ln">623  </span></a>     */</span>
+<a name="l624"><span class="ln">624  </span></a>    <span class="s1">static get version() {</span>
+<a name="l625"><span class="ln">625  </span></a>        <span class="s3">return </span><span class="s1">version;</span>
+<a name="l626"><span class="ln">626  </span></a>    <span class="s1">}</span>
+<a name="l627"><span class="ln">627  </span></a>
+<a name="l628"><span class="ln">628  </span></a>    <span class="s0">/** 
+<a name="l629"><span class="ln">629  </span></a>     * Outputs fixes from the given results to files. 
+<a name="l630"><span class="ln">630  </span></a>     * @param {LintResult[]} results The lint results. 
+<a name="l631"><span class="ln">631  </span></a>     * @returns {Promise&lt;void&gt;} Returns a promise that is used to track side effects. 
+<a name="l632"><span class="ln">632  </span></a>     */</span>
+<a name="l633"><span class="ln">633  </span></a>    <span class="s1">static async outputFixes(results) {</span>
+<a name="l634"><span class="ln">634  </span></a>        <span class="s3">if </span><span class="s1">(!Array.isArray(results)) {</span>
+<a name="l635"><span class="ln">635  </span></a>            <span class="s3">throw new </span><span class="s1">Error(</span><span class="s2">&quot;'results' must be an array&quot;</span><span class="s1">);</span>
+<a name="l636"><span class="ln">636  </span></a>        <span class="s1">}</span>
+<a name="l637"><span class="ln">637  </span></a>
+<a name="l638"><span class="ln">638  </span></a>        <span class="s1">await Promise.all(</span>
+<a name="l639"><span class="ln">639  </span></a>            <span class="s1">results</span>
+<a name="l640"><span class="ln">640  </span></a>                <span class="s1">.filter(result =&gt; {</span>
+<a name="l641"><span class="ln">641  </span></a>                    <span class="s3">if </span><span class="s1">(</span><span class="s3">typeof </span><span class="s1">result !== </span><span class="s2">&quot;object&quot; </span><span class="s1">|| result === </span><span class="s3">null</span><span class="s1">) {</span>
+<a name="l642"><span class="ln">642  </span></a>                        <span class="s3">throw new </span><span class="s1">Error(</span><span class="s2">&quot;'results' must include only objects&quot;</span><span class="s1">);</span>
+<a name="l643"><span class="ln">643  </span></a>                    <span class="s1">}</span>
+<a name="l644"><span class="ln">644  </span></a>                    <span class="s3">return </span><span class="s1">(</span>
+<a name="l645"><span class="ln">645  </span></a>                        <span class="s3">typeof </span><span class="s1">result.output === </span><span class="s2">&quot;string&quot; </span><span class="s1">&amp;&amp;</span>
+<a name="l646"><span class="ln">646  </span></a>                        <span class="s1">path.isAbsolute(result.filePath)</span>
+<a name="l647"><span class="ln">647  </span></a>                    <span class="s1">);</span>
+<a name="l648"><span class="ln">648  </span></a>                <span class="s1">})</span>
+<a name="l649"><span class="ln">649  </span></a>                <span class="s1">.map(r =&gt; fs.writeFile(r.filePath, r.output))</span>
+<a name="l650"><span class="ln">650  </span></a>        <span class="s1">);</span>
+<a name="l651"><span class="ln">651  </span></a>    <span class="s1">}</span>
+<a name="l652"><span class="ln">652  </span></a>
+<a name="l653"><span class="ln">653  </span></a>    <span class="s0">/** 
+<a name="l654"><span class="ln">654  </span></a>     * Returns results that only contains errors. 
+<a name="l655"><span class="ln">655  </span></a>     * @param {LintResult[]} results The results to filter. 
+<a name="l656"><span class="ln">656  </span></a>     * @returns {LintResult[]} The filtered results. 
+<a name="l657"><span class="ln">657  </span></a>     */</span>
+<a name="l658"><span class="ln">658  </span></a>    <span class="s1">static getErrorResults(results) {</span>
+<a name="l659"><span class="ln">659  </span></a>        <span class="s1">const filtered = [];</span>
+<a name="l660"><span class="ln">660  </span></a>
+<a name="l661"><span class="ln">661  </span></a>        <span class="s1">results.forEach(result =&gt; {</span>
+<a name="l662"><span class="ln">662  </span></a>            <span class="s1">const filteredMessages = result.messages.filter(isErrorMessage);</span>
+<a name="l663"><span class="ln">663  </span></a>            <span class="s1">const filteredSuppressedMessages = result.suppressedMessages.filter(isErrorMessage);</span>
+<a name="l664"><span class="ln">664  </span></a>
+<a name="l665"><span class="ln">665  </span></a>            <span class="s3">if </span><span class="s1">(filteredMessages.length &gt; </span><span class="s4">0</span><span class="s1">) {</span>
+<a name="l666"><span class="ln">666  </span></a>                <span class="s1">filtered.push({</span>
+<a name="l667"><span class="ln">667  </span></a>                    <span class="s1">...result,</span>
+<a name="l668"><span class="ln">668  </span></a>                    <span class="s1">messages: filteredMessages,</span>
+<a name="l669"><span class="ln">669  </span></a>                    <span class="s1">suppressedMessages: filteredSuppressedMessages,</span>
+<a name="l670"><span class="ln">670  </span></a>                    <span class="s1">errorCount: filteredMessages.length,</span>
+<a name="l671"><span class="ln">671  </span></a>                    <span class="s1">warningCount: </span><span class="s4">0</span><span class="s1">,</span>
+<a name="l672"><span class="ln">672  </span></a>                    <span class="s1">fixableErrorCount: result.fixableErrorCount,</span>
+<a name="l673"><span class="ln">673  </span></a>                    <span class="s1">fixableWarningCount: </span><span class="s4">0</span>
+<a name="l674"><span class="ln">674  </span></a>                <span class="s1">});</span>
+<a name="l675"><span class="ln">675  </span></a>            <span class="s1">}</span>
+<a name="l676"><span class="ln">676  </span></a>        <span class="s1">});</span>
+<a name="l677"><span class="ln">677  </span></a>
+<a name="l678"><span class="ln">678  </span></a>        <span class="s3">return </span><span class="s1">filtered;</span>
+<a name="l679"><span class="ln">679  </span></a>    <span class="s1">}</span>
+<a name="l680"><span class="ln">680  </span></a>
+<a name="l681"><span class="ln">681  </span></a>    <span class="s0">/** 
+<a name="l682"><span class="ln">682  </span></a>     * Returns meta objects for each rule represented in the lint results. 
+<a name="l683"><span class="ln">683  </span></a>     * @param {LintResult[]} results The results to fetch rules meta for. 
+<a name="l684"><span class="ln">684  </span></a>     * @returns {Object} A mapping of ruleIds to rule meta objects. 
+<a name="l685"><span class="ln">685  </span></a>     * @throws {TypeError} When the results object wasn't created from this ESLint instance. 
+<a name="l686"><span class="ln">686  </span></a>     * @throws {TypeError} When a plugin or rule is missing. 
+<a name="l687"><span class="ln">687  </span></a>     */</span>
+<a name="l688"><span class="ln">688  </span></a>    <span class="s1">getRulesMetaForResults(results) {</span>
+<a name="l689"><span class="ln">689  </span></a>
+<a name="l690"><span class="ln">690  </span></a>        <span class="s0">// short-circuit simple case</span>
+<a name="l691"><span class="ln">691  </span></a>        <span class="s3">if </span><span class="s1">(results.length === </span><span class="s4">0</span><span class="s1">) {</span>
+<a name="l692"><span class="ln">692  </span></a>            <span class="s3">return </span><span class="s1">{};</span>
+<a name="l693"><span class="ln">693  </span></a>        <span class="s1">}</span>
+<a name="l694"><span class="ln">694  </span></a>
+<a name="l695"><span class="ln">695  </span></a>        <span class="s1">const resultRules = </span><span class="s3">new </span><span class="s1">Map();</span>
+<a name="l696"><span class="ln">696  </span></a>        <span class="s1">const {</span>
+<a name="l697"><span class="ln">697  </span></a>            <span class="s1">configs,</span>
+<a name="l698"><span class="ln">698  </span></a>            <span class="s1">options: { cwd }</span>
+<a name="l699"><span class="ln">699  </span></a>        <span class="s1">} = privateMembers.get(</span><span class="s3">this</span><span class="s1">);</span>
+<a name="l700"><span class="ln">700  </span></a>
+<a name="l701"><span class="ln">701  </span></a>        <span class="s0">/* 
+<a name="l702"><span class="ln">702  </span></a>         * We can only accurately return rules meta information for linting results if the 
+<a name="l703"><span class="ln">703  </span></a>         * results were created by this instance. Otherwise, the necessary rules data is 
+<a name="l704"><span class="ln">704  </span></a>         * not available. So if the config array doesn't already exist, just throw an error 
+<a name="l705"><span class="ln">705  </span></a>         * to let the user know we can't do anything here. 
+<a name="l706"><span class="ln">706  </span></a>         */</span>
+<a name="l707"><span class="ln">707  </span></a>        <span class="s3">if </span><span class="s1">(!configs) {</span>
+<a name="l708"><span class="ln">708  </span></a>            <span class="s3">throw </span><span class="s1">createExtraneousResultsError();</span>
+<a name="l709"><span class="ln">709  </span></a>        <span class="s1">}</span>
+<a name="l710"><span class="ln">710  </span></a>
+<a name="l711"><span class="ln">711  </span></a>        <span class="s3">for </span><span class="s1">(const result of results) {</span>
+<a name="l712"><span class="ln">712  </span></a>
+<a name="l713"><span class="ln">713  </span></a>            <span class="s0">/* 
+<a name="l714"><span class="ln">714  </span></a>             * Normalize filename for &lt;text&gt;. 
+<a name="l715"><span class="ln">715  </span></a>             */</span>
+<a name="l716"><span class="ln">716  </span></a>            <span class="s1">const filePath = result.filePath === </span><span class="s2">&quot;&lt;text&gt;&quot;</span>
+<a name="l717"><span class="ln">717  </span></a>                <span class="s1">? getPlaceholderPath(cwd) : result.filePath;</span>
+<a name="l718"><span class="ln">718  </span></a>            <span class="s1">const allMessages = result.messages.concat(result.suppressedMessages);</span>
+<a name="l719"><span class="ln">719  </span></a>
+<a name="l720"><span class="ln">720  </span></a>            <span class="s3">for </span><span class="s1">(const { ruleId } of allMessages) {</span>
+<a name="l721"><span class="ln">721  </span></a>                <span class="s3">if </span><span class="s1">(!ruleId) {</span>
+<a name="l722"><span class="ln">722  </span></a>                    <span class="s3">continue</span><span class="s1">;</span>
+<a name="l723"><span class="ln">723  </span></a>                <span class="s1">}</span>
+<a name="l724"><span class="ln">724  </span></a>
+<a name="l725"><span class="ln">725  </span></a>                <span class="s0">/* 
+<a name="l726"><span class="ln">726  </span></a>                 * All of the plugin and rule information is contained within the 
+<a name="l727"><span class="ln">727  </span></a>                 * calculated config for the given file. 
+<a name="l728"><span class="ln">728  </span></a>                 */</span>
+<a name="l729"><span class="ln">729  </span></a>                <span class="s1">const config = configs.getConfig(filePath);</span>
+<a name="l730"><span class="ln">730  </span></a>
+<a name="l731"><span class="ln">731  </span></a>                <span class="s3">if </span><span class="s1">(!config) {</span>
+<a name="l732"><span class="ln">732  </span></a>                    <span class="s3">throw </span><span class="s1">createExtraneousResultsError();</span>
+<a name="l733"><span class="ln">733  </span></a>                <span class="s1">}</span>
+<a name="l734"><span class="ln">734  </span></a>                <span class="s1">const rule = getRuleFromConfig(ruleId, config);</span>
+<a name="l735"><span class="ln">735  </span></a>
+<a name="l736"><span class="ln">736  </span></a>                <span class="s0">// ignore unknown rules</span>
+<a name="l737"><span class="ln">737  </span></a>                <span class="s3">if </span><span class="s1">(rule) {</span>
+<a name="l738"><span class="ln">738  </span></a>                    <span class="s1">resultRules.set(ruleId, rule);</span>
+<a name="l739"><span class="ln">739  </span></a>                <span class="s1">}</span>
+<a name="l740"><span class="ln">740  </span></a>            <span class="s1">}</span>
+<a name="l741"><span class="ln">741  </span></a>        <span class="s1">}</span>
+<a name="l742"><span class="ln">742  </span></a>
+<a name="l743"><span class="ln">743  </span></a>        <span class="s3">return </span><span class="s1">createRulesMeta(resultRules);</span>
+<a name="l744"><span class="ln">744  </span></a>    <span class="s1">}</span>
+<a name="l745"><span class="ln">745  </span></a>
+<a name="l746"><span class="ln">746  </span></a>    <span class="s0">/** 
+<a name="l747"><span class="ln">747  </span></a>     * Executes the current configuration on an array of file and directory names. 
+<a name="l748"><span class="ln">748  </span></a>     * @param {string|string[]} patterns An array of file and directory names. 
+<a name="l749"><span class="ln">749  </span></a>     * @returns {Promise&lt;LintResult[]&gt;} The results of linting the file patterns given. 
+<a name="l750"><span class="ln">750  </span></a>     */</span>
+<a name="l751"><span class="ln">751  </span></a>    <span class="s1">async lintFiles(patterns) {</span>
+<a name="l752"><span class="ln">752  </span></a>        <span class="s3">if </span><span class="s1">(!isNonEmptyString(patterns) &amp;&amp; !isArrayOfNonEmptyString(patterns)) {</span>
+<a name="l753"><span class="ln">753  </span></a>            <span class="s3">throw new </span><span class="s1">Error(</span><span class="s2">&quot;'patterns' must be a non-empty string or an array of non-empty strings&quot;</span><span class="s1">);</span>
+<a name="l754"><span class="ln">754  </span></a>        <span class="s1">}</span>
+<a name="l755"><span class="ln">755  </span></a>
+<a name="l756"><span class="ln">756  </span></a>        <span class="s1">const {</span>
+<a name="l757"><span class="ln">757  </span></a>            <span class="s1">cacheFilePath,</span>
+<a name="l758"><span class="ln">758  </span></a>            <span class="s1">lintResultCache,</span>
+<a name="l759"><span class="ln">759  </span></a>            <span class="s1">linter,</span>
+<a name="l760"><span class="ln">760  </span></a>            <span class="s1">options: eslintOptions</span>
+<a name="l761"><span class="ln">761  </span></a>        <span class="s1">} = privateMembers.get(</span><span class="s3">this</span><span class="s1">);</span>
+<a name="l762"><span class="ln">762  </span></a>        <span class="s1">const configs = await calculateConfigArray(</span><span class="s3">this</span><span class="s1">, eslintOptions);</span>
+<a name="l763"><span class="ln">763  </span></a>        <span class="s1">const {</span>
+<a name="l764"><span class="ln">764  </span></a>            <span class="s1">allowInlineConfig,</span>
+<a name="l765"><span class="ln">765  </span></a>            <span class="s1">cache,</span>
+<a name="l766"><span class="ln">766  </span></a>            <span class="s1">cwd,</span>
+<a name="l767"><span class="ln">767  </span></a>            <span class="s1">fix,</span>
+<a name="l768"><span class="ln">768  </span></a>            <span class="s1">fixTypes,</span>
+<a name="l769"><span class="ln">769  </span></a>            <span class="s1">globInputPaths,</span>
+<a name="l770"><span class="ln">770  </span></a>            <span class="s1">errorOnUnmatchedPattern,</span>
+<a name="l771"><span class="ln">771  </span></a>            <span class="s1">warnIgnored</span>
+<a name="l772"><span class="ln">772  </span></a>        <span class="s1">} = eslintOptions;</span>
+<a name="l773"><span class="ln">773  </span></a>        <span class="s1">const startTime = Date.now();</span>
+<a name="l774"><span class="ln">774  </span></a>        <span class="s1">const fixTypesSet = fixTypes ? </span><span class="s3">new </span><span class="s1">Set(fixTypes) : </span><span class="s3">null</span><span class="s1">;</span>
+<a name="l775"><span class="ln">775  </span></a>
+<a name="l776"><span class="ln">776  </span></a>        <span class="s0">// Delete cache file; should this be done here?</span>
+<a name="l777"><span class="ln">777  </span></a>        <span class="s3">if </span><span class="s1">(!cache &amp;&amp; cacheFilePath) {</span>
+<a name="l778"><span class="ln">778  </span></a>            <span class="s1">debug(`Deleting cache file at ${cacheFilePath}`);</span>
+<a name="l779"><span class="ln">779  </span></a>
+<a name="l780"><span class="ln">780  </span></a>            <span class="s3">try </span><span class="s1">{</span>
+<a name="l781"><span class="ln">781  </span></a>                <span class="s1">await fs.unlink(cacheFilePath);</span>
+<a name="l782"><span class="ln">782  </span></a>            <span class="s1">} </span><span class="s3">catch </span><span class="s1">(error) {</span>
+<a name="l783"><span class="ln">783  </span></a>                <span class="s1">const errorCode = error &amp;&amp; error.code;</span>
+<a name="l784"><span class="ln">784  </span></a>
+<a name="l785"><span class="ln">785  </span></a>                <span class="s0">// Ignore errors when no such file exists or file system is read only (and cache file does not exist)</span>
+<a name="l786"><span class="ln">786  </span></a>                <span class="s3">if </span><span class="s1">(errorCode !== </span><span class="s2">&quot;ENOENT&quot; </span><span class="s1">&amp;&amp; !(errorCode === </span><span class="s2">&quot;EROFS&quot; </span><span class="s1">&amp;&amp; !existsSync(cacheFilePath))) {</span>
+<a name="l787"><span class="ln">787  </span></a>                    <span class="s3">throw </span><span class="s1">error;</span>
+<a name="l788"><span class="ln">788  </span></a>                <span class="s1">}</span>
+<a name="l789"><span class="ln">789  </span></a>            <span class="s1">}</span>
+<a name="l790"><span class="ln">790  </span></a>        <span class="s1">}</span>
+<a name="l791"><span class="ln">791  </span></a>
+<a name="l792"><span class="ln">792  </span></a>        <span class="s1">const filePaths = await findFiles({</span>
+<a name="l793"><span class="ln">793  </span></a>            <span class="s1">patterns: </span><span class="s3">typeof </span><span class="s1">patterns === </span><span class="s2">&quot;string&quot; </span><span class="s1">? [patterns] : patterns,</span>
+<a name="l794"><span class="ln">794  </span></a>            <span class="s1">cwd,</span>
+<a name="l795"><span class="ln">795  </span></a>            <span class="s1">globInputPaths,</span>
+<a name="l796"><span class="ln">796  </span></a>            <span class="s1">configs,</span>
+<a name="l797"><span class="ln">797  </span></a>            <span class="s1">errorOnUnmatchedPattern</span>
+<a name="l798"><span class="ln">798  </span></a>        <span class="s1">});</span>
+<a name="l799"><span class="ln">799  </span></a>
+<a name="l800"><span class="ln">800  </span></a>        <span class="s1">debug(`${filePaths.length} files found </span><span class="s3">in</span><span class="s1">: ${Date.now() - startTime}ms`);</span>
+<a name="l801"><span class="ln">801  </span></a>
+<a name="l802"><span class="ln">802  </span></a>        <span class="s0">/* 
+<a name="l803"><span class="ln">803  </span></a>         * Because we need to process multiple files, including reading from disk, 
+<a name="l804"><span class="ln">804  </span></a>         * it is most efficient to start by reading each file via promises so that 
+<a name="l805"><span class="ln">805  </span></a>         * they can be done in parallel. Then, we can lint the returned text. This 
+<a name="l806"><span class="ln">806  </span></a>         * ensures we are waiting the minimum amount of time in between lints. 
+<a name="l807"><span class="ln">807  </span></a>         */</span>
+<a name="l808"><span class="ln">808  </span></a>        <span class="s1">const results = await Promise.all(</span>
+<a name="l809"><span class="ln">809  </span></a>
+<a name="l810"><span class="ln">810  </span></a>            <span class="s1">filePaths.map(filePath =&gt; {</span>
+<a name="l811"><span class="ln">811  </span></a>
+<a name="l812"><span class="ln">812  </span></a>                <span class="s1">const config = configs.getConfig(filePath);</span>
+<a name="l813"><span class="ln">813  </span></a>
+<a name="l814"><span class="ln">814  </span></a>                <span class="s0">/* 
+<a name="l815"><span class="ln">815  </span></a>                 * If a filename was entered that cannot be matched 
+<a name="l816"><span class="ln">816  </span></a>                 * to a config, then notify the user. 
+<a name="l817"><span class="ln">817  </span></a>                 */</span>
+<a name="l818"><span class="ln">818  </span></a>                <span class="s3">if </span><span class="s1">(!config) {</span>
+<a name="l819"><span class="ln">819  </span></a>                    <span class="s3">if </span><span class="s1">(warnIgnored) {</span>
+<a name="l820"><span class="ln">820  </span></a>                        <span class="s3">return </span><span class="s1">createIgnoreResult(filePath, cwd);</span>
+<a name="l821"><span class="ln">821  </span></a>                    <span class="s1">}</span>
+<a name="l822"><span class="ln">822  </span></a>
+<a name="l823"><span class="ln">823  </span></a>                    <span class="s3">return void </span><span class="s4">0</span><span class="s1">;</span>
+<a name="l824"><span class="ln">824  </span></a>                <span class="s1">}</span>
+<a name="l825"><span class="ln">825  </span></a>
+<a name="l826"><span class="ln">826  </span></a>                <span class="s0">// Skip if there is cached result.</span>
+<a name="l827"><span class="ln">827  </span></a>                <span class="s3">if </span><span class="s1">(lintResultCache) {</span>
+<a name="l828"><span class="ln">828  </span></a>                    <span class="s1">const cachedResult =</span>
+<a name="l829"><span class="ln">829  </span></a>                        <span class="s1">lintResultCache.getCachedLintResults(filePath, config);</span>
+<a name="l830"><span class="ln">830  </span></a>
+<a name="l831"><span class="ln">831  </span></a>                    <span class="s3">if </span><span class="s1">(cachedResult) {</span>
+<a name="l832"><span class="ln">832  </span></a>                        <span class="s1">const hadMessages =</span>
+<a name="l833"><span class="ln">833  </span></a>                            <span class="s1">cachedResult.messages &amp;&amp;</span>
+<a name="l834"><span class="ln">834  </span></a>                            <span class="s1">cachedResult.messages.length &gt; </span><span class="s4">0</span><span class="s1">;</span>
+<a name="l835"><span class="ln">835  </span></a>
+<a name="l836"><span class="ln">836  </span></a>                        <span class="s3">if </span><span class="s1">(hadMessages &amp;&amp; fix) {</span>
+<a name="l837"><span class="ln">837  </span></a>                            <span class="s1">debug(`Reprocessing cached file to allow autofix: ${filePath}`);</span>
+<a name="l838"><span class="ln">838  </span></a>                        <span class="s1">} </span><span class="s3">else </span><span class="s1">{</span>
+<a name="l839"><span class="ln">839  </span></a>                            <span class="s1">debug(`Skipping file since it hasn</span><span class="s2">'t changed: ${filePath}`);</span>
+<a name="l840"><span class="ln">840  </span></a>                            <span class="s3">return </span><span class="s1">cachedResult;</span>
+<a name="l841"><span class="ln">841  </span></a>                        <span class="s1">}</span>
+<a name="l842"><span class="ln">842  </span></a>                    <span class="s1">}</span>
+<a name="l843"><span class="ln">843  </span></a>                <span class="s1">}</span>
+<a name="l844"><span class="ln">844  </span></a>
+<a name="l845"><span class="ln">845  </span></a>
+<a name="l846"><span class="ln">846  </span></a>                <span class="s0">// set up fixer for fixTypes if necessary</span>
+<a name="l847"><span class="ln">847  </span></a>                <span class="s1">const fixer = getFixerForFixTypes(fix, fixTypesSet, config);</span>
+<a name="l848"><span class="ln">848  </span></a>
+<a name="l849"><span class="ln">849  </span></a>                <span class="s3">return </span><span class="s1">fs.readFile(filePath, </span><span class="s2">&quot;utf8&quot;</span><span class="s1">)</span>
+<a name="l850"><span class="ln">850  </span></a>                    <span class="s1">.then(text =&gt; {</span>
+<a name="l851"><span class="ln">851  </span></a>
+<a name="l852"><span class="ln">852  </span></a>                        <span class="s0">// do the linting</span>
+<a name="l853"><span class="ln">853  </span></a>                        <span class="s1">const result = verifyText({</span>
+<a name="l854"><span class="ln">854  </span></a>                            <span class="s1">text,</span>
+<a name="l855"><span class="ln">855  </span></a>                            <span class="s1">filePath,</span>
+<a name="l856"><span class="ln">856  </span></a>                            <span class="s1">configs,</span>
+<a name="l857"><span class="ln">857  </span></a>                            <span class="s1">cwd,</span>
+<a name="l858"><span class="ln">858  </span></a>                            <span class="s1">fix: fixer,</span>
+<a name="l859"><span class="ln">859  </span></a>                            <span class="s1">allowInlineConfig,</span>
+<a name="l860"><span class="ln">860  </span></a>                            <span class="s1">linter</span>
+<a name="l861"><span class="ln">861  </span></a>                        <span class="s1">});</span>
+<a name="l862"><span class="ln">862  </span></a>
+<a name="l863"><span class="ln">863  </span></a>                        <span class="s0">/* 
+<a name="l864"><span class="ln">864  </span></a>                         * Store the lint result in the LintResultCache. 
+<a name="l865"><span class="ln">865  </span></a>                         * NOTE: The LintResultCache will remove the file source and any 
+<a name="l866"><span class="ln">866  </span></a>                         * other properties that are difficult to serialize, and will 
+<a name="l867"><span class="ln">867  </span></a>                         * hydrate those properties back in on future lint runs. 
+<a name="l868"><span class="ln">868  </span></a>                         */</span>
+<a name="l869"><span class="ln">869  </span></a>                        <span class="s3">if </span><span class="s1">(lintResultCache) {</span>
+<a name="l870"><span class="ln">870  </span></a>                            <span class="s1">lintResultCache.setCachedLintResults(filePath, config, result);</span>
+<a name="l871"><span class="ln">871  </span></a>                        <span class="s1">}</span>
+<a name="l872"><span class="ln">872  </span></a>
+<a name="l873"><span class="ln">873  </span></a>                        <span class="s3">return </span><span class="s1">result;</span>
+<a name="l874"><span class="ln">874  </span></a>                    <span class="s1">});</span>
+<a name="l875"><span class="ln">875  </span></a>
+<a name="l876"><span class="ln">876  </span></a>            <span class="s1">})</span>
+<a name="l877"><span class="ln">877  </span></a>        <span class="s1">);</span>
+<a name="l878"><span class="ln">878  </span></a>
+<a name="l879"><span class="ln">879  </span></a>        <span class="s0">// Persist the cache to disk.</span>
+<a name="l880"><span class="ln">880  </span></a>        <span class="s3">if </span><span class="s1">(lintResultCache) {</span>
+<a name="l881"><span class="ln">881  </span></a>            <span class="s1">lintResultCache.reconcile();</span>
+<a name="l882"><span class="ln">882  </span></a>        <span class="s1">}</span>
+<a name="l883"><span class="ln">883  </span></a>
+<a name="l884"><span class="ln">884  </span></a>        <span class="s1">const finalResults = results.filter(result =&gt; !!result);</span>
+<a name="l885"><span class="ln">885  </span></a>
+<a name="l886"><span class="ln">886  </span></a>        <span class="s3">return </span><span class="s1">processLintReport(</span><span class="s3">this</span><span class="s1">, {</span>
+<a name="l887"><span class="ln">887  </span></a>            <span class="s1">results: finalResults</span>
+<a name="l888"><span class="ln">888  </span></a>        <span class="s1">});</span>
+<a name="l889"><span class="ln">889  </span></a>    <span class="s1">}</span>
+<a name="l890"><span class="ln">890  </span></a>
+<a name="l891"><span class="ln">891  </span></a>    <span class="s0">/** 
+<a name="l892"><span class="ln">892  </span></a>     * Executes the current configuration on text. 
+<a name="l893"><span class="ln">893  </span></a>     * @param {string} code A string of JavaScript code to lint. 
+<a name="l894"><span class="ln">894  </span></a>     * @param {Object} [options] The options. 
+<a name="l895"><span class="ln">895  </span></a>     * @param {string} [options.filePath] The path to the file of the source code. 
+<a name="l896"><span class="ln">896  </span></a>     * @param {boolean} [options.warnIgnored] When set to true, warn if given filePath is an ignored path. 
+<a name="l897"><span class="ln">897  </span></a>     * @returns {Promise&lt;LintResult[]&gt;} The results of linting the string of code given. 
+<a name="l898"><span class="ln">898  </span></a>     */</span>
+<a name="l899"><span class="ln">899  </span></a>    <span class="s1">async lintText(code, options = {}) {</span>
+<a name="l900"><span class="ln">900  </span></a>
+<a name="l901"><span class="ln">901  </span></a>        <span class="s0">// Parameter validation</span>
+<a name="l902"><span class="ln">902  </span></a>
+<a name="l903"><span class="ln">903  </span></a>        <span class="s3">if </span><span class="s1">(</span><span class="s3">typeof </span><span class="s1">code !== </span><span class="s2">&quot;string&quot;</span><span class="s1">) {</span>
+<a name="l904"><span class="ln">904  </span></a>            <span class="s3">throw new </span><span class="s1">Error(</span><span class="s2">&quot;'code' must be a string&quot;</span><span class="s1">);</span>
+<a name="l905"><span class="ln">905  </span></a>        <span class="s1">}</span>
+<a name="l906"><span class="ln">906  </span></a>
+<a name="l907"><span class="ln">907  </span></a>        <span class="s3">if </span><span class="s1">(</span><span class="s3">typeof </span><span class="s1">options !== </span><span class="s2">&quot;object&quot;</span><span class="s1">) {</span>
+<a name="l908"><span class="ln">908  </span></a>            <span class="s3">throw new </span><span class="s1">Error(</span><span class="s2">&quot;'options' must be an object, null, or undefined&quot;</span><span class="s1">);</span>
+<a name="l909"><span class="ln">909  </span></a>        <span class="s1">}</span>
+<a name="l910"><span class="ln">910  </span></a>
+<a name="l911"><span class="ln">911  </span></a>        <span class="s0">// Options validation</span>
+<a name="l912"><span class="ln">912  </span></a>
+<a name="l913"><span class="ln">913  </span></a>        <span class="s1">const {</span>
+<a name="l914"><span class="ln">914  </span></a>            <span class="s1">filePath,</span>
+<a name="l915"><span class="ln">915  </span></a>            <span class="s1">warnIgnored,</span>
+<a name="l916"><span class="ln">916  </span></a>            <span class="s1">...unknownOptions</span>
+<a name="l917"><span class="ln">917  </span></a>        <span class="s1">} = options || {};</span>
+<a name="l918"><span class="ln">918  </span></a>
+<a name="l919"><span class="ln">919  </span></a>        <span class="s1">const unknownOptionKeys = Object.keys(unknownOptions);</span>
+<a name="l920"><span class="ln">920  </span></a>
+<a name="l921"><span class="ln">921  </span></a>        <span class="s3">if </span><span class="s1">(unknownOptionKeys.length &gt; </span><span class="s4">0</span><span class="s1">) {</span>
+<a name="l922"><span class="ln">922  </span></a>            <span class="s3">throw new </span><span class="s1">Error(`</span><span class="s2">'options' </span><span class="s1">must not include the unknown option(s): ${unknownOptionKeys.join(</span><span class="s2">&quot;, &quot;</span><span class="s1">)}`);</span>
+<a name="l923"><span class="ln">923  </span></a>        <span class="s1">}</span>
+<a name="l924"><span class="ln">924  </span></a>
+<a name="l925"><span class="ln">925  </span></a>        <span class="s3">if </span><span class="s1">(filePath !== </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">&amp;&amp; !isNonEmptyString(filePath)) {</span>
+<a name="l926"><span class="ln">926  </span></a>            <span class="s3">throw new </span><span class="s1">Error(</span><span class="s2">&quot;'options.filePath' must be a non-empty string or undefined&quot;</span><span class="s1">);</span>
+<a name="l927"><span class="ln">927  </span></a>        <span class="s1">}</span>
+<a name="l928"><span class="ln">928  </span></a>
+<a name="l929"><span class="ln">929  </span></a>        <span class="s3">if </span><span class="s1">(</span><span class="s3">typeof </span><span class="s1">warnIgnored !== </span><span class="s2">&quot;boolean&quot; </span><span class="s1">&amp;&amp; </span><span class="s3">typeof </span><span class="s1">warnIgnored !== </span><span class="s2">&quot;undefined&quot;</span><span class="s1">) {</span>
+<a name="l930"><span class="ln">930  </span></a>            <span class="s3">throw new </span><span class="s1">Error(</span><span class="s2">&quot;'options.warnIgnored' must be a boolean or undefined&quot;</span><span class="s1">);</span>
+<a name="l931"><span class="ln">931  </span></a>        <span class="s1">}</span>
+<a name="l932"><span class="ln">932  </span></a>
+<a name="l933"><span class="ln">933  </span></a>        <span class="s0">// Now we can get down to linting</span>
+<a name="l934"><span class="ln">934  </span></a>
+<a name="l935"><span class="ln">935  </span></a>        <span class="s1">const {</span>
+<a name="l936"><span class="ln">936  </span></a>            <span class="s1">linter,</span>
+<a name="l937"><span class="ln">937  </span></a>            <span class="s1">options: eslintOptions</span>
+<a name="l938"><span class="ln">938  </span></a>        <span class="s1">} = privateMembers.get(</span><span class="s3">this</span><span class="s1">);</span>
+<a name="l939"><span class="ln">939  </span></a>        <span class="s1">const configs = await calculateConfigArray(</span><span class="s3">this</span><span class="s1">, eslintOptions);</span>
+<a name="l940"><span class="ln">940  </span></a>        <span class="s1">const {</span>
+<a name="l941"><span class="ln">941  </span></a>            <span class="s1">allowInlineConfig,</span>
+<a name="l942"><span class="ln">942  </span></a>            <span class="s1">cwd,</span>
+<a name="l943"><span class="ln">943  </span></a>            <span class="s1">fix,</span>
+<a name="l944"><span class="ln">944  </span></a>            <span class="s1">fixTypes,</span>
+<a name="l945"><span class="ln">945  </span></a>            <span class="s1">warnIgnored: constructorWarnIgnored</span>
+<a name="l946"><span class="ln">946  </span></a>        <span class="s1">} = eslintOptions;</span>
+<a name="l947"><span class="ln">947  </span></a>        <span class="s1">const results = [];</span>
+<a name="l948"><span class="ln">948  </span></a>        <span class="s1">const startTime = Date.now();</span>
+<a name="l949"><span class="ln">949  </span></a>        <span class="s1">const fixTypesSet = fixTypes ? </span><span class="s3">new </span><span class="s1">Set(fixTypes) : </span><span class="s3">null</span><span class="s1">;</span>
+<a name="l950"><span class="ln">950  </span></a>        <span class="s1">const resolvedFilename = path.resolve(cwd, filePath || </span><span class="s2">&quot;__placeholder__.js&quot;</span><span class="s1">);</span>
+<a name="l951"><span class="ln">951  </span></a>        <span class="s1">const config = configs.getConfig(resolvedFilename);</span>
+<a name="l952"><span class="ln">952  </span></a>
+<a name="l953"><span class="ln">953  </span></a>        <span class="s1">const fixer = getFixerForFixTypes(fix, fixTypesSet, config);</span>
+<a name="l954"><span class="ln">954  </span></a>
+<a name="l955"><span class="ln">955  </span></a>        <span class="s0">// Clear the last used config arrays.</span>
+<a name="l956"><span class="ln">956  </span></a>        <span class="s3">if </span><span class="s1">(resolvedFilename &amp;&amp; await </span><span class="s3">this</span><span class="s1">.isPathIgnored(resolvedFilename)) {</span>
+<a name="l957"><span class="ln">957  </span></a>            <span class="s1">const shouldWarnIgnored = </span><span class="s3">typeof </span><span class="s1">warnIgnored === </span><span class="s2">&quot;boolean&quot; </span><span class="s1">? warnIgnored : constructorWarnIgnored;</span>
+<a name="l958"><span class="ln">958  </span></a>
+<a name="l959"><span class="ln">959  </span></a>            <span class="s3">if </span><span class="s1">(shouldWarnIgnored) {</span>
+<a name="l960"><span class="ln">960  </span></a>                <span class="s1">results.push(createIgnoreResult(resolvedFilename, cwd));</span>
+<a name="l961"><span class="ln">961  </span></a>            <span class="s1">}</span>
+<a name="l962"><span class="ln">962  </span></a>        <span class="s1">} </span><span class="s3">else </span><span class="s1">{</span>
+<a name="l963"><span class="ln">963  </span></a>
+<a name="l964"><span class="ln">964  </span></a>            <span class="s0">// Do lint.</span>
+<a name="l965"><span class="ln">965  </span></a>            <span class="s1">results.push(verifyText({</span>
+<a name="l966"><span class="ln">966  </span></a>                <span class="s1">text: code,</span>
+<a name="l967"><span class="ln">967  </span></a>                <span class="s1">filePath: resolvedFilename.endsWith(</span><span class="s2">&quot;__placeholder__.js&quot;</span><span class="s1">) ? </span><span class="s2">&quot;&lt;text&gt;&quot; </span><span class="s1">: resolvedFilename,</span>
+<a name="l968"><span class="ln">968  </span></a>                <span class="s1">configs,</span>
+<a name="l969"><span class="ln">969  </span></a>                <span class="s1">cwd,</span>
+<a name="l970"><span class="ln">970  </span></a>                <span class="s1">fix: fixer,</span>
+<a name="l971"><span class="ln">971  </span></a>                <span class="s1">allowInlineConfig,</span>
+<a name="l972"><span class="ln">972  </span></a>                <span class="s1">linter</span>
+<a name="l973"><span class="ln">973  </span></a>            <span class="s1">}));</span>
+<a name="l974"><span class="ln">974  </span></a>        <span class="s1">}</span>
+<a name="l975"><span class="ln">975  </span></a>
+<a name="l976"><span class="ln">976  </span></a>        <span class="s1">debug(`Linting complete </span><span class="s3">in</span><span class="s1">: ${Date.now() - startTime}ms`);</span>
+<a name="l977"><span class="ln">977  </span></a>
+<a name="l978"><span class="ln">978  </span></a>        <span class="s3">return </span><span class="s1">processLintReport(</span><span class="s3">this</span><span class="s1">, {</span>
+<a name="l979"><span class="ln">979  </span></a>            <span class="s1">results</span>
+<a name="l980"><span class="ln">980  </span></a>        <span class="s1">});</span>
+<a name="l981"><span class="ln">981  </span></a>
+<a name="l982"><span class="ln">982  </span></a>    <span class="s1">}</span>
+<a name="l983"><span class="ln">983  </span></a>
+<a name="l984"><span class="ln">984  </span></a>    <span class="s0">/** 
+<a name="l985"><span class="ln">985  </span></a>     * Returns the formatter representing the given formatter name. 
+<a name="l986"><span class="ln">986  </span></a>     * @param {string} [name] The name of the formatter to load. 
+<a name="l987"><span class="ln">987  </span></a>     * The following values are allowed: 
+<a name="l988"><span class="ln">988  </span></a>     * - `undefined` ... Load `stylish` builtin formatter. 
+<a name="l989"><span class="ln">989  </span></a>     * - A builtin formatter name ... Load the builtin formatter. 
+<a name="l990"><span class="ln">990  </span></a>     * - A third-party formatter name: 
+<a name="l991"><span class="ln">991  </span></a>     *   - `foo` → `eslint-formatter-foo` 
+<a name="l992"><span class="ln">992  </span></a>     *   - `@foo` → `@foo/eslint-formatter` 
+<a name="l993"><span class="ln">993  </span></a>     *   - `@foo/bar` → `@foo/eslint-formatter-bar` 
+<a name="l994"><span class="ln">994  </span></a>     * - A file path ... Load the file. 
+<a name="l995"><span class="ln">995  </span></a>     * @returns {Promise&lt;Formatter&gt;} A promise resolving to the formatter object. 
+<a name="l996"><span class="ln">996  </span></a>     * This promise will be rejected if the given formatter was not found or not 
+<a name="l997"><span class="ln">997  </span></a>     * a function. 
+<a name="l998"><span class="ln">998  </span></a>     */</span>
+<a name="l999"><span class="ln">999  </span></a>    <span class="s1">async loadFormatter(name = </span><span class="s2">&quot;stylish&quot;</span><span class="s1">) {</span>
+<a name="l1000"><span class="ln">1000 </span></a>        <span class="s3">if </span><span class="s1">(</span><span class="s3">typeof </span><span class="s1">name !== </span><span class="s2">&quot;string&quot;</span><span class="s1">) {</span>
+<a name="l1001"><span class="ln">1001 </span></a>            <span class="s3">throw new </span><span class="s1">Error(</span><span class="s2">&quot;'name' must be a string&quot;</span><span class="s1">);</span>
+<a name="l1002"><span class="ln">1002 </span></a>        <span class="s1">}</span>
+<a name="l1003"><span class="ln">1003 </span></a>
+<a name="l1004"><span class="ln">1004 </span></a>        <span class="s0">// replace \ with / for Windows compatibility</span>
+<a name="l1005"><span class="ln">1005 </span></a>        <span class="s1">const normalizedFormatName = name.replace(/\\/gu, </span><span class="s2">&quot;/&quot;</span><span class="s1">);</span>
+<a name="l1006"><span class="ln">1006 </span></a>        <span class="s1">const namespace = naming.getNamespaceFromTerm(normalizedFormatName);</span>
+<a name="l1007"><span class="ln">1007 </span></a>
+<a name="l1008"><span class="ln">1008 </span></a>        <span class="s0">// grab our options</span>
+<a name="l1009"><span class="ln">1009 </span></a>        <span class="s1">const { cwd } = privateMembers.get(</span><span class="s3">this</span><span class="s1">).options;</span>
+<a name="l1010"><span class="ln">1010 </span></a>
+<a name="l1011"><span class="ln">1011 </span></a>
+<a name="l1012"><span class="ln">1012 </span></a>        <span class="s1">let formatterPath;</span>
+<a name="l1013"><span class="ln">1013 </span></a>
+<a name="l1014"><span class="ln">1014 </span></a>        <span class="s0">// if there's a slash, then it's a file (TODO: this check seems dubious for scoped npm packages)</span>
+<a name="l1015"><span class="ln">1015 </span></a>        <span class="s3">if </span><span class="s1">(!namespace &amp;&amp; normalizedFormatName.includes(</span><span class="s2">&quot;/&quot;</span><span class="s1">)) {</span>
+<a name="l1016"><span class="ln">1016 </span></a>            <span class="s1">formatterPath = path.resolve(cwd, normalizedFormatName);</span>
+<a name="l1017"><span class="ln">1017 </span></a>        <span class="s1">} </span><span class="s3">else </span><span class="s1">{</span>
+<a name="l1018"><span class="ln">1018 </span></a>            <span class="s3">try </span><span class="s1">{</span>
+<a name="l1019"><span class="ln">1019 </span></a>                <span class="s1">const npmFormat = naming.normalizePackageName(normalizedFormatName, </span><span class="s2">&quot;eslint-formatter&quot;</span><span class="s1">);</span>
+<a name="l1020"><span class="ln">1020 </span></a>
+<a name="l1021"><span class="ln">1021 </span></a>                <span class="s0">// TODO: This is pretty dirty...would be nice to clean up at some point.</span>
+<a name="l1022"><span class="ln">1022 </span></a>                <span class="s1">formatterPath = ModuleResolver.resolve(npmFormat, getPlaceholderPath(cwd));</span>
+<a name="l1023"><span class="ln">1023 </span></a>            <span class="s1">} </span><span class="s3">catch </span><span class="s1">{</span>
+<a name="l1024"><span class="ln">1024 </span></a>                <span class="s1">formatterPath = path.resolve(__dirname, </span><span class="s2">&quot;../&quot;</span><span class="s1">, </span><span class="s2">&quot;cli-engine&quot;</span><span class="s1">, </span><span class="s2">&quot;formatters&quot;</span><span class="s1">, `${normalizedFormatName}.js`);</span>
+<a name="l1025"><span class="ln">1025 </span></a>            <span class="s1">}</span>
+<a name="l1026"><span class="ln">1026 </span></a>        <span class="s1">}</span>
+<a name="l1027"><span class="ln">1027 </span></a>
+<a name="l1028"><span class="ln">1028 </span></a>        <span class="s1">let formatter;</span>
+<a name="l1029"><span class="ln">1029 </span></a>
+<a name="l1030"><span class="ln">1030 </span></a>        <span class="s3">try </span><span class="s1">{</span>
+<a name="l1031"><span class="ln">1031 </span></a>            <span class="s1">formatter = (await import(pathToFileURL(formatterPath))).</span><span class="s3">default</span><span class="s1">;</span>
+<a name="l1032"><span class="ln">1032 </span></a>        <span class="s1">} </span><span class="s3">catch </span><span class="s1">(ex) {</span>
+<a name="l1033"><span class="ln">1033 </span></a>
+<a name="l1034"><span class="ln">1034 </span></a>            <span class="s0">// check for formatters that have been removed</span>
+<a name="l1035"><span class="ln">1035 </span></a>            <span class="s3">if </span><span class="s1">(removedFormatters.has(name)) {</span>
+<a name="l1036"><span class="ln">1036 </span></a>                <span class="s1">ex.message = `The ${name} formatter is no longer part of core ESLint. Install it manually </span><span class="s3">with </span><span class="s1">\`npm install -D eslint-formatter-${name}\``;</span>
+<a name="l1037"><span class="ln">1037 </span></a>            <span class="s1">} </span><span class="s3">else </span><span class="s1">{</span>
+<a name="l1038"><span class="ln">1038 </span></a>                <span class="s1">ex.message = `There was a problem loading formatter: ${formatterPath}\nError: ${ex.message}`;</span>
+<a name="l1039"><span class="ln">1039 </span></a>            <span class="s1">}</span>
+<a name="l1040"><span class="ln">1040 </span></a>
+<a name="l1041"><span class="ln">1041 </span></a>            <span class="s3">throw </span><span class="s1">ex;</span>
+<a name="l1042"><span class="ln">1042 </span></a>        <span class="s1">}</span>
+<a name="l1043"><span class="ln">1043 </span></a>
+<a name="l1044"><span class="ln">1044 </span></a>
+<a name="l1045"><span class="ln">1045 </span></a>        <span class="s3">if </span><span class="s1">(</span><span class="s3">typeof </span><span class="s1">formatter !== </span><span class="s2">&quot;function&quot;</span><span class="s1">) {</span>
+<a name="l1046"><span class="ln">1046 </span></a>            <span class="s3">throw new </span><span class="s1">TypeError(`Formatter must be a </span><span class="s3">function</span><span class="s1">, but got a ${</span><span class="s3">typeof </span><span class="s1">formatter}.`);</span>
+<a name="l1047"><span class="ln">1047 </span></a>        <span class="s1">}</span>
+<a name="l1048"><span class="ln">1048 </span></a>
+<a name="l1049"><span class="ln">1049 </span></a>        <span class="s1">const eslint = </span><span class="s3">this</span><span class="s1">;</span>
+<a name="l1050"><span class="ln">1050 </span></a>
+<a name="l1051"><span class="ln">1051 </span></a>        <span class="s3">return </span><span class="s1">{</span>
+<a name="l1052"><span class="ln">1052 </span></a>
+<a name="l1053"><span class="ln">1053 </span></a>            <span class="s0">/** 
+<a name="l1054"><span class="ln">1054 </span></a>             * The main formatter method. 
+<a name="l1055"><span class="ln">1055 </span></a>             * @param {LintResults[]} results The lint results to format. 
+<a name="l1056"><span class="ln">1056 </span></a>             * @param {ResultsMeta} resultsMeta Warning count and max threshold. 
+<a name="l1057"><span class="ln">1057 </span></a>             * @returns {string} The formatted lint results. 
+<a name="l1058"><span class="ln">1058 </span></a>             */</span>
+<a name="l1059"><span class="ln">1059 </span></a>            <span class="s1">format(results, resultsMeta) {</span>
+<a name="l1060"><span class="ln">1060 </span></a>                <span class="s1">let rulesMeta = </span><span class="s3">null</span><span class="s1">;</span>
+<a name="l1061"><span class="ln">1061 </span></a>
+<a name="l1062"><span class="ln">1062 </span></a>                <span class="s1">results.sort(compareResultsByFilePath);</span>
+<a name="l1063"><span class="ln">1063 </span></a>
+<a name="l1064"><span class="ln">1064 </span></a>                <span class="s3">return </span><span class="s1">formatter(results, {</span>
+<a name="l1065"><span class="ln">1065 </span></a>                    <span class="s1">...resultsMeta,</span>
+<a name="l1066"><span class="ln">1066 </span></a>                    <span class="s1">cwd,</span>
+<a name="l1067"><span class="ln">1067 </span></a>                    <span class="s1">get rulesMeta() {</span>
+<a name="l1068"><span class="ln">1068 </span></a>                        <span class="s3">if </span><span class="s1">(!rulesMeta) {</span>
+<a name="l1069"><span class="ln">1069 </span></a>                            <span class="s1">rulesMeta = eslint.getRulesMetaForResults(results);</span>
+<a name="l1070"><span class="ln">1070 </span></a>                        <span class="s1">}</span>
+<a name="l1071"><span class="ln">1071 </span></a>
+<a name="l1072"><span class="ln">1072 </span></a>                        <span class="s3">return </span><span class="s1">rulesMeta;</span>
+<a name="l1073"><span class="ln">1073 </span></a>                    <span class="s1">}</span>
+<a name="l1074"><span class="ln">1074 </span></a>                <span class="s1">});</span>
+<a name="l1075"><span class="ln">1075 </span></a>            <span class="s1">}</span>
+<a name="l1076"><span class="ln">1076 </span></a>        <span class="s1">};</span>
+<a name="l1077"><span class="ln">1077 </span></a>    <span class="s1">}</span>
+<a name="l1078"><span class="ln">1078 </span></a>
+<a name="l1079"><span class="ln">1079 </span></a>    <span class="s0">/** 
+<a name="l1080"><span class="ln">1080 </span></a>     * Returns a configuration object for the given file based on the CLI options. 
+<a name="l1081"><span class="ln">1081 </span></a>     * This is the same logic used by the ESLint CLI executable to determine 
+<a name="l1082"><span class="ln">1082 </span></a>     * configuration for each file it processes. 
+<a name="l1083"><span class="ln">1083 </span></a>     * @param {string} filePath The path of the file to retrieve a config object for. 
+<a name="l1084"><span class="ln">1084 </span></a>     * @returns {Promise&lt;ConfigData|undefined&gt;} A configuration object for the file 
+<a name="l1085"><span class="ln">1085 </span></a>     *      or `undefined` if there is no configuration data for the object. 
+<a name="l1086"><span class="ln">1086 </span></a>     */</span>
+<a name="l1087"><span class="ln">1087 </span></a>    <span class="s1">async calculateConfigForFile(filePath) {</span>
+<a name="l1088"><span class="ln">1088 </span></a>        <span class="s3">if </span><span class="s1">(!isNonEmptyString(filePath)) {</span>
+<a name="l1089"><span class="ln">1089 </span></a>            <span class="s3">throw new </span><span class="s1">Error(</span><span class="s2">&quot;'filePath' must be a non-empty string&quot;</span><span class="s1">);</span>
+<a name="l1090"><span class="ln">1090 </span></a>        <span class="s1">}</span>
+<a name="l1091"><span class="ln">1091 </span></a>        <span class="s1">const options = privateMembers.get(</span><span class="s3">this</span><span class="s1">).options;</span>
+<a name="l1092"><span class="ln">1092 </span></a>        <span class="s1">const absolutePath = path.resolve(options.cwd, filePath);</span>
+<a name="l1093"><span class="ln">1093 </span></a>        <span class="s1">const configs = await calculateConfigArray(</span><span class="s3">this</span><span class="s1">, options);</span>
+<a name="l1094"><span class="ln">1094 </span></a>
+<a name="l1095"><span class="ln">1095 </span></a>        <span class="s3">return </span><span class="s1">configs.getConfig(absolutePath);</span>
+<a name="l1096"><span class="ln">1096 </span></a>    <span class="s1">}</span>
+<a name="l1097"><span class="ln">1097 </span></a>
+<a name="l1098"><span class="ln">1098 </span></a>    <span class="s0">/** 
+<a name="l1099"><span class="ln">1099 </span></a>     * Finds the config file being used by this instance based on the options 
+<a name="l1100"><span class="ln">1100 </span></a>     * passed to the constructor. 
+<a name="l1101"><span class="ln">1101 </span></a>     * @returns {string|undefined} The path to the config file being used or 
+<a name="l1102"><span class="ln">1102 </span></a>     *      `undefined` if no config file is being used. 
+<a name="l1103"><span class="ln">1103 </span></a>     */</span>
+<a name="l1104"><span class="ln">1104 </span></a>    <span class="s1">async findConfigFile() {</span>
+<a name="l1105"><span class="ln">1105 </span></a>        <span class="s1">const options = privateMembers.get(</span><span class="s3">this</span><span class="s1">).options;</span>
+<a name="l1106"><span class="ln">1106 </span></a>        <span class="s1">const { configFilePath } = await locateConfigFileToUse(options);</span>
+<a name="l1107"><span class="ln">1107 </span></a>
+<a name="l1108"><span class="ln">1108 </span></a>        <span class="s3">return </span><span class="s1">configFilePath;</span>
+<a name="l1109"><span class="ln">1109 </span></a>    <span class="s1">}</span>
+<a name="l1110"><span class="ln">1110 </span></a>
+<a name="l1111"><span class="ln">1111 </span></a>    <span class="s0">/** 
+<a name="l1112"><span class="ln">1112 </span></a>     * Checks if a given path is ignored by ESLint. 
+<a name="l1113"><span class="ln">1113 </span></a>     * @param {string} filePath The path of the file to check. 
+<a name="l1114"><span class="ln">1114 </span></a>     * @returns {Promise&lt;boolean&gt;} Whether or not the given path is ignored. 
+<a name="l1115"><span class="ln">1115 </span></a>     */</span>
+<a name="l1116"><span class="ln">1116 </span></a>    <span class="s1">async isPathIgnored(filePath) {</span>
+<a name="l1117"><span class="ln">1117 </span></a>        <span class="s1">const config = await </span><span class="s3">this</span><span class="s1">.calculateConfigForFile(filePath);</span>
+<a name="l1118"><span class="ln">1118 </span></a>
+<a name="l1119"><span class="ln">1119 </span></a>        <span class="s3">return </span><span class="s1">config === </span><span class="s3">void </span><span class="s4">0</span><span class="s1">;</span>
+<a name="l1120"><span class="ln">1120 </span></a>    <span class="s1">}</span>
+<a name="l1121"><span class="ln">1121 </span></a><span class="s1">}</span>
+<a name="l1122"><span class="ln">1122 </span></a>
+<a name="l1123"><span class="ln">1123 </span></a><span class="s0">/** 
+<a name="l1124"><span class="ln">1124 </span></a> * The type of configuration used by this class. 
+<a name="l1125"><span class="ln">1125 </span></a> * @type {string} 
+<a name="l1126"><span class="ln">1126 </span></a> * @static 
+<a name="l1127"><span class="ln">1127 </span></a> */</span>
+<a name="l1128"><span class="ln">1128 </span></a><span class="s1">FlatESLint.configType = </span><span class="s2">&quot;flat&quot;</span><span class="s1">;</span>
+<a name="l1129"><span class="ln">1129 </span></a>
+<a name="l1130"><span class="ln">1130 </span></a><span class="s0">/** 
+<a name="l1131"><span class="ln">1131 </span></a> * Returns whether flat config should be used. 
+<a name="l1132"><span class="ln">1132 </span></a> * @param {Object} [options] The options for this function. 
+<a name="l1133"><span class="ln">1133 </span></a> * @param {string} [options.cwd] The current working directory. 
+<a name="l1134"><span class="ln">1134 </span></a> * @returns {Promise&lt;boolean&gt;} Whether flat config should be used. 
+<a name="l1135"><span class="ln">1135 </span></a> */</span>
+<a name="l1136"><span class="ln">1136 </span></a><span class="s1">async </span><span class="s3">function </span><span class="s1">shouldUseFlatConfig({ cwd = process.cwd() } = {}) {</span>
+<a name="l1137"><span class="ln">1137 </span></a>    <span class="s3">switch </span><span class="s1">(process.env.ESLINT_USE_FLAT_CONFIG) {</span>
+<a name="l1138"><span class="ln">1138 </span></a>        <span class="s3">case </span><span class="s2">&quot;true&quot;</span><span class="s1">:</span>
+<a name="l1139"><span class="ln">1139 </span></a>            <span class="s3">return true</span><span class="s1">;</span>
+<a name="l1140"><span class="ln">1140 </span></a>        <span class="s3">case </span><span class="s2">&quot;false&quot;</span><span class="s1">:</span>
+<a name="l1141"><span class="ln">1141 </span></a>            <span class="s3">return false</span><span class="s1">;</span>
+<a name="l1142"><span class="ln">1142 </span></a>        <span class="s3">default</span><span class="s1">:</span>
+<a name="l1143"><span class="ln">1143 </span></a>
+<a name="l1144"><span class="ln">1144 </span></a>            <span class="s0">/* 
+<a name="l1145"><span class="ln">1145 </span></a>             * If neither explicitly enabled nor disabled, then use the presence 
+<a name="l1146"><span class="ln">1146 </span></a>             * of a flat config file to determine enablement. 
+<a name="l1147"><span class="ln">1147 </span></a>             */</span>
+<a name="l1148"><span class="ln">1148 </span></a>            <span class="s3">return </span><span class="s1">!!(await findFlatConfigFile(cwd));</span>
+<a name="l1149"><span class="ln">1149 </span></a>    <span class="s1">}</span>
+<a name="l1150"><span class="ln">1150 </span></a><span class="s1">}</span>
+<a name="l1151"><span class="ln">1151 </span></a>
+<a name="l1152"><span class="ln">1152 </span></a><span class="s0">//------------------------------------------------------------------------------</span>
+<a name="l1153"><span class="ln">1153 </span></a><span class="s0">// Public Interface</span>
+<a name="l1154"><span class="ln">1154 </span></a><span class="s0">//------------------------------------------------------------------------------</span>
+<a name="l1155"><span class="ln">1155 </span></a>
+<a name="l1156"><span class="ln">1156 </span></a><span class="s1">module.exports = {</span>
+<a name="l1157"><span class="ln">1157 </span></a>    <span class="s1">FlatESLint,</span>
+<a name="l1158"><span class="ln">1158 </span></a>    <span class="s1">shouldUseFlatConfig</span>
+<a name="l1159"><span class="ln">1159 </span></a><span class="s1">};</span>
+<a name="l1160"><span class="ln">1160 </span></a></pre>
+</body>
+</html>

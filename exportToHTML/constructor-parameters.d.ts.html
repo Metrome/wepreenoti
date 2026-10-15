@@ -1,0 +1,30 @@
+<html>
+<head>
+<title>constructor-parameters.d.ts</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #cf8e6d;}
+.s1 { color: #bcbec4;}
+.s2 { color: #bcbec4;}
+.s3 { color: #6aab73;}
+.s4 { color: #7a7e85;}
+.s5 { color: #56a8f5;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+constructor-parameters.d.ts</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">import type </span><span class="s2">{ TSchema, SchemaOptions } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">../schema/index</span><span class="s2">';</span>
+<a name="l2"><span class="ln">2    </span></a><span class="s0">import type </span><span class="s2">{ TConstructor } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">../constructor/index</span><span class="s2">';</span>
+<a name="l3"><span class="ln">3    </span></a><span class="s0">import </span><span class="s2">{ </span><span class="s0">type </span><span class="s2">TTuple } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">../tuple/index</span><span class="s2">';</span>
+<a name="l4"><span class="ln">4    </span></a><span class="s0">import </span><span class="s2">{ </span><span class="s0">type </span><span class="s2">TNever } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">../never/index</span><span class="s2">';</span>
+<a name="l5"><span class="ln">5    </span></a><span class="s0">export type </span><span class="s2">TConstructorParameters&lt;Type </span><span class="s0">extends </span><span class="s2">TSchema&gt; = </span><span class="s1">(</span><span class="s2">Type </span><span class="s0">extends </span><span class="s2">TConstructor&lt;infer Parameters extends TSchema</span><span class="s1">[]</span><span class="s2">, infer _InstanceType extends TSchema&gt; ? TTuple&lt;Parameters&gt; : TNever</span><span class="s1">)</span><span class="s2">;</span>
+<a name="l6"><span class="ln">6    </span></a><span class="s2">/** </span><span class="s4">`[JavaScript]` Extracts the ConstructorParameters from the given Constructor type </span><span class="s2">*/</span>
+<a name="l7"><span class="ln">7    </span></a><span class="s0">export declare function </span><span class="s5">ConstructorParameters</span><span class="s2">&lt;Type </span><span class="s0">extends </span><span class="s2">TSchema&gt;(schema: Type, options?: SchemaOptions): TConstructorParameters&lt;Type&gt;;</span>
+<a name="l8"><span class="ln">8    </span></a></pre>
+</body>
+</html>

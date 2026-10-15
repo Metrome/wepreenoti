@@ -1,0 +1,99 @@
+<html>
+<head>
+<title>THREAT_MODEL.md</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #cf8e6d;}
+.s1 { color: #bcbec4;}
+.s2 { color: #bcbec4;}
+.s3 { color: #6aab73;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+THREAT_MODEL.md</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">## </span><span class="s2">Threat Model for qs </span><span class="s1">(</span><span class="s2">querystring parsing library</span><span class="s1">)</span>
+<a name="l2"><span class="ln">2    </span></a>
+<a name="l3"><span class="ln">3    </span></a><span class="s0">### </span><span class="s2">1. Library Overview</span>
+<a name="l4"><span class="ln">4    </span></a>
+<a name="l5"><span class="ln">5    </span></a><span class="s0">- </span><span class="s1">**</span><span class="s2">Library Name</span><span class="s1">:** </span><span class="s2">qs</span>
+<a name="l6"><span class="ln">6    </span></a><span class="s0">- </span><span class="s1">**</span><span class="s2">Brief Description</span><span class="s1">:** </span><span class="s2">A JavaScript library for parsing and stringifying URL query strings, supporting nested objects and arrays. It is widely used in Node.js and web applications for processing query parameters</span><span class="s1">[</span><span class="s2">2</span><span class="s1">][</span><span class="s2">6</span><span class="s1">][</span><span class="s2">8</span><span class="s1">]</span><span class="s2">.</span>
+<a name="l7"><span class="ln">7    </span></a><span class="s0">- </span><span class="s1">**</span><span class="s2">Key Public APIs/Functions</span><span class="s1">:** </span><span class="s2">`qs.parse</span><span class="s1">()</span><span class="s2">`, `qs.stringify</span><span class="s1">()</span><span class="s2">`</span>
+<a name="l8"><span class="ln">8    </span></a>
+<a name="l9"><span class="ln">9    </span></a><span class="s0">### </span><span class="s2">2. Define Scope</span>
+<a name="l10"><span class="ln">10   </span></a>
+<a name="l11"><span class="ln">11   </span></a><span class="s2">This threat model focuses on the core parsing and stringifying functionality, specifically the handling of nested objects and arrays, option validation, and cycle management in stringification.</span>
+<a name="l12"><span class="ln">12   </span></a>
+<a name="l13"><span class="ln">13   </span></a><span class="s0">### </span><span class="s2">3. Conceptual System Diagram</span>
+<a name="l14"><span class="ln">14   </span></a>
+<a name="l15"><span class="ln">15   </span></a><span class="s0">```</span>
+<a name="l16"><span class="ln">16   </span></a><span class="s3">Caller Application → qs.parse(input, options) → Parsing Engine → Output Object</span>
+<a name="l17"><span class="ln">17   </span></a>                           <span class="s3">│</span>
+<a name="l18"><span class="ln">18   </span></a>                           <span class="s3">└→ Options Handling</span>
+<a name="l19"><span class="ln">19   </span></a>
+<a name="l20"><span class="ln">20   </span></a><span class="s3">Caller Application → qs.stringify(obj, options) → Stringifying Engine → Output String</span>
+<a name="l21"><span class="ln">21   </span></a>                           <span class="s3">│</span>
+<a name="l22"><span class="ln">22   </span></a>                           <span class="s3">└→ Options Handling</span>
+<a name="l23"><span class="ln">23   </span></a>                           <span class="s3">└→ Cycle Tracking</span>
+<a name="l24"><span class="ln">24   </span></a><span class="s0">```</span>
+<a name="l25"><span class="ln">25   </span></a>
+<a name="l26"><span class="ln">26   </span></a><span class="s1">**</span><span class="s2">Trust Boundaries</span><span class="s1">:**</span>
+<a name="l27"><span class="ln">27   </span></a><span class="s0">- </span><span class="s1">**</span><span class="s2">Input string </span><span class="s1">(</span><span class="s2">parse</span><span class="s1">):** </span><span class="s2">May come from untrusted sources </span><span class="s1">(</span><span class="s2">e.g., user input, network requests</span><span class="s1">)</span>
+<a name="l28"><span class="ln">28   </span></a><span class="s0">- </span><span class="s1">**</span><span class="s2">Input object </span><span class="s1">(</span><span class="s2">stringify</span><span class="s1">):** </span><span class="s2">May contain cycles, which can lead to infinite loops during stringification</span>
+<a name="l29"><span class="ln">29   </span></a><span class="s0">- </span><span class="s1">**</span><span class="s2">Options</span><span class="s1">:** </span><span class="s2">Provided by the caller</span>
+<a name="l30"><span class="ln">30   </span></a><span class="s0">- </span><span class="s1">**</span><span class="s2">Cycle Tracking</span><span class="s1">:** </span><span class="s2">Used only during stringification to detect and handle circular references</span>
+<a name="l31"><span class="ln">31   </span></a>
+<a name="l32"><span class="ln">32   </span></a><span class="s0">### </span><span class="s2">4. Identify Assets</span>
+<a name="l33"><span class="ln">33   </span></a>
+<a name="l34"><span class="ln">34   </span></a><span class="s0">- </span><span class="s1">**</span><span class="s2">Integrity of parsed output</span><span class="s1">:** </span><span class="s2">Prevent malicious manipulation of the output object structure, especially ensuring builtins/globals are not modified as a result of parse</span><span class="s1">[</span><span class="s2">3</span><span class="s1">][</span><span class="s2">4</span><span class="s1">][</span><span class="s2">8</span><span class="s1">]</span><span class="s2">.</span>
+<a name="l35"><span class="ln">35   </span></a><span class="s0">- </span><span class="s1">**</span><span class="s2">Confidentiality of processed data</span><span class="s1">:** </span><span class="s2">Avoid leaking sensitive information through errors or output.</span>
+<a name="l36"><span class="ln">36   </span></a><span class="s0">- </span><span class="s1">**</span><span class="s2">Availability/performance for host application</span><span class="s1">:** </span><span class="s2">Prevent crashes or resource exhaustion in the consuming application.</span>
+<a name="l37"><span class="ln">37   </span></a><span class="s0">- </span><span class="s1">**</span><span class="s2">Security of host application</span><span class="s1">:** </span><span class="s2">Prevent the library from being a vector for attacks </span><span class="s1">(</span><span class="s2">e.g., prototype pollution, DoS</span><span class="s1">)</span><span class="s2">.</span>
+<a name="l38"><span class="ln">38   </span></a><span class="s0">- </span><span class="s1">**</span><span class="s2">Reputation of library</span><span class="s1">:** </span><span class="s2">Maintain trust by avoiding supply chain attacks and vulnerabilities</span><span class="s1">[</span><span class="s2">1</span><span class="s1">]</span><span class="s2">.</span>
+<a name="l39"><span class="ln">39   </span></a>
+<a name="l40"><span class="ln">40   </span></a><span class="s0">### </span><span class="s2">5. Identify Threats</span>
+<a name="l41"><span class="ln">41   </span></a>
+<a name="l42"><span class="ln">42   </span></a><span class="s0">| </span><span class="s1">Component / API / Interaction         </span><span class="s0">| </span><span class="s1">S  </span><span class="s0">| </span><span class="s1">T  </span><span class="s0">| </span><span class="s1">R  </span><span class="s0">| </span><span class="s1">I  </span><span class="s0">| </span><span class="s1">D  </span><span class="s0">| </span><span class="s1">E  </span><span class="s0">|</span>
+<a name="l43"><span class="ln">43   </span></a><span class="s0">|---------------------------------------|----|----|----|----|----|----|</span>
+<a name="l44"><span class="ln">44   </span></a><span class="s0">| </span><span class="s1">Public API Call (`parse`)             </span><span class="s0">| </span><span class="s1">–  </span><span class="s0">| </span><span class="s1">✓  </span><span class="s0">| </span><span class="s1">–  </span><span class="s0">| </span><span class="s1">✓  </span><span class="s0">| </span><span class="s1">✓  </span><span class="s0">| </span><span class="s1">✓  </span><span class="s0">|</span>
+<a name="l45"><span class="ln">45   </span></a><span class="s0">| </span><span class="s1">Public API Call (`stringify`)         </span><span class="s0">| </span><span class="s1">–  </span><span class="s0">| </span><span class="s1">✓  </span><span class="s0">| </span><span class="s1">–  </span><span class="s0">| </span><span class="s1">✓  </span><span class="s0">| </span><span class="s1">✓  </span><span class="s0">| </span><span class="s1">–  </span><span class="s0">|</span>
+<a name="l46"><span class="ln">46   </span></a><span class="s0">| </span><span class="s1">Options Handling                      </span><span class="s0">| </span><span class="s1">✓  </span><span class="s0">| </span><span class="s1">✓  </span><span class="s0">| </span><span class="s1">–  </span><span class="s0">| </span><span class="s1">✓  </span><span class="s0">| </span><span class="s1">–  </span><span class="s0">| </span><span class="s1">✓  </span><span class="s0">|</span>
+<a name="l47"><span class="ln">47   </span></a><span class="s0">| </span><span class="s1">Dependency Interaction                </span><span class="s0">| </span><span class="s1">–  </span><span class="s0">| </span><span class="s1">–  </span><span class="s0">| </span><span class="s1">–  </span><span class="s0">| </span><span class="s1">–  </span><span class="s0">| </span><span class="s1">✓  </span><span class="s0">| </span><span class="s1">–  </span><span class="s0">|</span>
+<a name="l48"><span class="ln">48   </span></a>
+<a name="l49"><span class="ln">49   </span></a><span class="s1">**</span><span class="s2">Key Threats</span><span class="s1">:**</span>
+<a name="l50"><span class="ln">50   </span></a><span class="s0">- </span><span class="s1">**</span><span class="s2">Tampering</span><span class="s1">:** </span><span class="s2">Malicious input can, if not prevented, alter parsed output </span><span class="s1">(</span><span class="s2">e.g., prototype pollution via `</span><span class="s1">__</span><span class="s2">proto</span><span class="s1">__</span><span class="s2">`, modification of builtins/globals</span><span class="s1">)[</span><span class="s2">3</span><span class="s1">][</span><span class="s2">4</span><span class="s1">][</span><span class="s2">8</span><span class="s1">]</span><span class="s2">.</span>
+<a name="l51"><span class="ln">51   </span></a><span class="s0">- </span><span class="s1">**</span><span class="s2">Information Disclosure</span><span class="s1">:** </span><span class="s2">Error messages may expose internal details or sensitive data.</span>
+<a name="l52"><span class="ln">52   </span></a><span class="s0">- </span><span class="s1">**</span><span class="s2">Denial of Service</span><span class="s1">:** </span><span class="s2">Large or malformed input can exhaust memory or CPU.</span>
+<a name="l53"><span class="ln">53   </span></a><span class="s0">- </span><span class="s1">**</span><span class="s2">Elevation of Privilege</span><span class="s1">:** </span><span class="s2">Prototype pollution can lead to unintended privilege escalation in the host application</span><span class="s1">[</span><span class="s2">3</span><span class="s1">][</span><span class="s2">4</span><span class="s1">][</span><span class="s2">8</span><span class="s1">]</span><span class="s2">.</span>
+<a name="l54"><span class="ln">54   </span></a>
+<a name="l55"><span class="ln">55   </span></a><span class="s0">### </span><span class="s2">6. Mitigation/Countermeasures</span>
+<a name="l56"><span class="ln">56   </span></a>
+<a name="l57"><span class="ln">57   </span></a><span class="s0">| </span><span class="s1">Threat Identified                                 </span><span class="s0">| </span><span class="s1">Proposed Mitigation </span><span class="s0">|</span>
+<a name="l58"><span class="ln">58   </span></a><span class="s0">|---------------------------------------------------|---------------------|</span>
+<a name="l59"><span class="ln">59   </span></a><span class="s0">| </span><span class="s1">Tampering (malicious input, prototype pollution)  </span><span class="s0">| </span><span class="s1">Strict input validation; keep `allowPrototypes: false` by default; use `plainObjects` for output; ensure builtins/globals are never modified by parse[4][8]. </span><span class="s0">|</span>
+<a name="l60"><span class="ln">60   </span></a><span class="s0">| </span><span class="s1">Information Disclosure (error messages)           </span><span class="s0">| </span><span class="s1">Generic error messages without stack traces or internal paths. </span><span class="s0">|</span>
+<a name="l61"><span class="ln">61   </span></a><span class="s0">| </span><span class="s1">Denial of Service (memory/CPU exhaustion)         </span><span class="s0">| </span><span class="s1">Enforce `arrayLimit` and `parameterLimit` with safe defaults; enable `throwOnLimitExceeded`; limit nesting depth[7]. </span><span class="s0">|</span>
+<a name="l62"><span class="ln">62   </span></a><span class="s0">| </span><span class="s1">Elevation of Privilege (prototype pollution)      </span><span class="s0">| </span><span class="s1">Keep `allowPrototypes: false`; validate options against allowlist; use `plainObjects` to avoid prototype pollution[4][8]. </span><span class="s0">|</span>
+<a name="l63"><span class="ln">63   </span></a>
+<a name="l64"><span class="ln">64   </span></a><span class="s0">### </span><span class="s2">7. Risk Ranking</span>
+<a name="l65"><span class="ln">65   </span></a>
+<a name="l66"><span class="ln">66   </span></a><span class="s0">- </span><span class="s1">**</span><span class="s2">High</span><span class="s1">:** </span><span class="s2">Denial of Service via array parsing or malformed input </span><span class="s1">(</span><span class="s2">historical vulnerability</span><span class="s1">)</span>
+<a name="l67"><span class="ln">67   </span></a><span class="s0">- </span><span class="s1">**</span><span class="s2">Medium</span><span class="s1">:** </span><span class="s2">Prototype pollution via options or input </span><span class="s1">(</span><span class="s2">if `allowPrototypes` enabled</span><span class="s1">)</span>
+<a name="l68"><span class="ln">68   </span></a><span class="s0">- </span><span class="s1">**</span><span class="s2">Low</span><span class="s1">:** </span><span class="s2">Information disclosure in errors</span>
+<a name="l69"><span class="ln">69   </span></a>
+<a name="l70"><span class="ln">70   </span></a><span class="s0">### </span><span class="s2">8. Next Steps &amp; Review</span>
+<a name="l71"><span class="ln">71   </span></a>
+<a name="l72"><span class="ln">72   </span></a><span class="s0">1. </span><span class="s1">**</span><span class="s2">Audit option validation logic.</span><span class="s1">**</span>
+<a name="l73"><span class="ln">73   </span></a><span class="s0">2. </span><span class="s1">**</span><span class="s2">Add depth limiting to nested parsing and stringification.</span><span class="s1">**</span>
+<a name="l74"><span class="ln">74   </span></a><span class="s0">3. </span><span class="s1">**</span><span class="s2">Implement fuzz testing for parser and stringifier edge cases.</span><span class="s1">**</span>
+<a name="l75"><span class="ln">75   </span></a><span class="s0">4. </span><span class="s1">**</span><span class="s2">Regularly review dependencies for vulnerabilities.</span><span class="s1">**</span>
+<a name="l76"><span class="ln">76   </span></a><span class="s0">5. </span><span class="s1">**</span><span class="s2">Keep documentation and threat model up to date.</span><span class="s1">**</span>
+<a name="l77"><span class="ln">77   </span></a><span class="s0">6. </span><span class="s1">**</span><span class="s2">Ensure builtins/globals are never modified as a result of parse.</span><span class="s1">**</span>
+<a name="l78"><span class="ln">78   </span></a><span class="s0">7. </span><span class="s1">**</span><span class="s2">Support round-trip consistency between parse and stringify as a non-security goal, with the right options</span><span class="s1">[</span><span class="s2">5</span><span class="s1">][</span><span class="s2">9</span><span class="s1">]</span><span class="s2">.</span><span class="s1">**</span>
+<a name="l79"><span class="ln">79   </span></a></pre>
+</body>
+</html>

@@ -1,0 +1,52 @@
+<html>
+<head>
+<title>signals.d.ts</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4;}
+.s1 { color: #7a7e85;}
+.s2 { color: #d5b778;}
+.s3 { color: #b3ae60;}
+.s4 { color: #6aab73;}
+.s5 { color: #bcbec4;}
+.s6 { color: #cf8e6d;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+signals.d.ts</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">/// &lt;</span><span class="s2">reference </span><span class="s0">types=&quot;</span><span class="s4">node</span><span class="s0">&quot; /&gt;</span>
+<a name="l2"><span class="ln">2    </span></a><span class="s0">/**</span>
+<a name="l3"><span class="ln">3    </span></a> <span class="s1">* This is not the set of all possible signals. 
+<a name="l4"><span class="ln">4    </span></a> * 
+<a name="l5"><span class="ln">5    </span></a> * It IS, however, the set of all signals that trigger 
+<a name="l6"><span class="ln">6    </span></a> * an exit on either Linux or BSD systems.  Linux is a 
+<a name="l7"><span class="ln">7    </span></a> * superset of the signal names supported on BSD, and 
+<a name="l8"><span class="ln">8    </span></a> * the unknown signals just fail to register, so we can 
+<a name="l9"><span class="ln">9    </span></a> * catch that easily enough. 
+<a name="l10"><span class="ln">10   </span></a> * 
+<a name="l11"><span class="ln">11   </span></a> * Windows signals are a different set, since there are 
+<a name="l12"><span class="ln">12   </span></a> * signals that terminate Windows processes, but don't 
+<a name="l13"><span class="ln">13   </span></a> * terminate (or don't even exist) on Posix systems. 
+<a name="l14"><span class="ln">14   </span></a> * 
+<a name="l15"><span class="ln">15   </span></a> * Don't bother with SIGKILL.  It's uncatchable, which 
+<a name="l16"><span class="ln">16   </span></a> * means that we can't fire any callbacks anyway. 
+<a name="l17"><span class="ln">17   </span></a> * 
+<a name="l18"><span class="ln">18   </span></a> * If a user does happen to register a handler on a non- 
+<a name="l19"><span class="ln">19   </span></a> * fatal signal like SIGWINCH or something, and then 
+<a name="l20"><span class="ln">20   </span></a> * exit, it'll end up firing `process.emit('exit')`, so 
+<a name="l21"><span class="ln">21   </span></a> * the handler will be fired anyway. 
+<a name="l22"><span class="ln">22   </span></a> * 
+<a name="l23"><span class="ln">23   </span></a> * SIGBUS, SIGFPE, SIGSEGV and SIGILL, when not raised 
+<a name="l24"><span class="ln">24   </span></a> * artificially, inherently leave the process in a 
+<a name="l25"><span class="ln">25   </span></a> * state from which it is not safe to try and enter JS 
+<a name="l26"><span class="ln">26   </span></a> * listeners. 
+<a name="l27"><span class="ln">27   </span></a> </span><span class="s0">*/</span>
+<a name="l28"><span class="ln">28   </span></a><span class="s6">export declare const </span><span class="s0">signals: NodeJS.Signals</span><span class="s5">[]</span><span class="s0">;</span>
+<a name="l29"><span class="ln">29   </span></a><span class="s0">//</span><span class="s1"># sourceMappingURL=signals.d.ts.map</span></pre>
+</body>
+</html>

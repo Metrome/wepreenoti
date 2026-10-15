@@ -1,0 +1,36 @@
+<html>
+<head>
+<title>extends-from-mapped-key.d.ts</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #cf8e6d;}
+.s1 { color: #bcbec4;}
+.s2 { color: #bcbec4;}
+.s3 { color: #6aab73;}
+.s4 { color: #56a8f5;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+extends-from-mapped-key.d.ts</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">import type </span><span class="s2">{ TSchema, SchemaOptions } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">../schema/index</span><span class="s2">';</span>
+<a name="l2"><span class="ln">2    </span></a><span class="s0">import type </span><span class="s2">{ TProperties } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">../object/index</span><span class="s2">';</span>
+<a name="l3"><span class="ln">3    </span></a><span class="s0">import type </span><span class="s2">{ Assert } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">../helpers/index</span><span class="s2">';</span>
+<a name="l4"><span class="ln">4    </span></a><span class="s0">import </span><span class="s2">{ </span><span class="s0">type </span><span class="s2">TMappedResult, </span><span class="s0">type </span><span class="s2">TMappedKey } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">../mapped/index</span><span class="s2">';</span>
+<a name="l5"><span class="ln">5    </span></a><span class="s0">import </span><span class="s2">{ </span><span class="s0">type </span><span class="s2">TLiteral, </span><span class="s0">type </span><span class="s2">TLiteralValue } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">../literal/index</span><span class="s2">';</span>
+<a name="l6"><span class="ln">6    </span></a><span class="s0">import </span><span class="s2">{ </span><span class="s0">type </span><span class="s2">TExtends } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">./extends</span><span class="s2">';</span>
+<a name="l7"><span class="ln">7    </span></a><span class="s0">type </span><span class="s2">TFromPropertyKey&lt;K </span><span class="s0">extends </span><span class="s2">PropertyKey, U </span><span class="s0">extends </span><span class="s2">TSchema, L </span><span class="s0">extends </span><span class="s2">TSchema, R </span><span class="s0">extends </span><span class="s2">TSchema&gt; = {</span>
+<a name="l8"><span class="ln">8    </span></a>    <span class="s1">[</span><span class="s2">_ in K</span><span class="s1">]</span><span class="s2">: TExtends&lt;TLiteral&lt;Assert&lt;K, TLiteralValue&gt;&gt;, U, L, R&gt;;</span>
+<a name="l9"><span class="ln">9    </span></a><span class="s2">};</span>
+<a name="l10"><span class="ln">10   </span></a><span class="s0">type </span><span class="s2">TFromPropertyKeys&lt;K </span><span class="s0">extends </span><span class="s2">PropertyKey</span><span class="s1">[]</span><span class="s2">, U </span><span class="s0">extends </span><span class="s2">TSchema, L </span><span class="s0">extends </span><span class="s2">TSchema, R </span><span class="s0">extends </span><span class="s2">TSchema, Acc </span><span class="s0">extends </span><span class="s2">TProperties = {}&gt; = </span><span class="s1">(</span><span class="s2">K </span><span class="s0">extends </span><span class="s1">[</span><span class="s2">infer LK extends PropertyKey, ...infer RK extends PropertyKey</span><span class="s1">[]] </span><span class="s2">? TFromPropertyKeys&lt;RK, U, L, R, Acc &amp; TFromPropertyKey&lt;LK, U, L, R&gt;&gt; : Acc</span><span class="s1">)</span><span class="s2">;</span>
+<a name="l11"><span class="ln">11   </span></a><span class="s0">type </span><span class="s2">TFromMappedKey&lt;K </span><span class="s0">extends </span><span class="s2">TMappedKey, U </span><span class="s0">extends </span><span class="s2">TSchema, L </span><span class="s0">extends </span><span class="s2">TSchema, R </span><span class="s0">extends </span><span class="s2">TSchema&gt; = </span><span class="s1">(</span><span class="s2">TFromPropertyKeys&lt;K</span><span class="s1">[</span><span class="s2">'</span><span class="s3">keys</span><span class="s2">'</span><span class="s1">]</span><span class="s2">, U, L, R&gt;</span><span class="s1">)</span><span class="s2">;</span>
+<a name="l12"><span class="ln">12   </span></a><span class="s0">export type </span><span class="s2">TExtendsFromMappedKey&lt;T </span><span class="s0">extends </span><span class="s2">TMappedKey, U </span><span class="s0">extends </span><span class="s2">TSchema, L </span><span class="s0">extends </span><span class="s2">TSchema, R </span><span class="s0">extends </span><span class="s2">TSchema, P </span><span class="s0">extends </span><span class="s2">TProperties = TFromMappedKey&lt;T, U, L, R&gt;&gt; = </span><span class="s1">(</span><span class="s2">TMappedResult&lt;P&gt;</span><span class="s1">)</span><span class="s2">;</span>
+<a name="l13"><span class="ln">13   </span></a><span class="s0">export declare function </span><span class="s4">ExtendsFromMappedKey</span><span class="s2">&lt;T </span><span class="s0">extends </span><span class="s2">TMappedKey, U </span><span class="s0">extends </span><span class="s2">TSchema, L </span><span class="s0">extends </span><span class="s2">TSchema, R </span><span class="s0">extends </span><span class="s2">TSchema, P </span><span class="s0">extends </span><span class="s2">TProperties = TFromMappedKey&lt;T, U, L, R&gt;&gt;(T: T, U: U, L: L, R: R, options?: SchemaOptions): TMappedResult&lt;P&gt;;</span>
+<a name="l14"><span class="ln">14   </span></a><span class="s0">export </span><span class="s2">{};</span>
+<a name="l15"><span class="ln">15   </span></a></pre>
+</body>
+</html>

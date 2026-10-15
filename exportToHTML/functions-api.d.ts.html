@@ -1,0 +1,120 @@
+<html>
+<head>
+<title>functions-api.d.ts</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4;}
+.s1 { color: #7a7e85;}
+.s2 { color: #bcbec4;}
+.s3 { color: #cf8e6d;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+functions-api.d.ts</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">/*</span><span class="s1">! firebase-admin v13.6.0 </span><span class="s0">*/</span>
+<a name="l2"><span class="ln">2    </span></a><span class="s0">/*</span><span class="s1">! 
+<a name="l3"><span class="ln">3    </span></a> * @license 
+<a name="l4"><span class="ln">4    </span></a> * Copyright 2021 Google LLC 
+<a name="l5"><span class="ln">5    </span></a> * 
+<a name="l6"><span class="ln">6    </span></a> * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;); 
+<a name="l7"><span class="ln">7    </span></a> * you may not use this file except in compliance with the License. 
+<a name="l8"><span class="ln">8    </span></a> * You may obtain a copy of the License at 
+<a name="l9"><span class="ln">9    </span></a> * 
+<a name="l10"><span class="ln">10   </span></a> *   http://www.apache.org/licenses/LICENSE-2.0 
+<a name="l11"><span class="ln">11   </span></a> * 
+<a name="l12"><span class="ln">12   </span></a> * Unless required by applicable law or agreed to in writing, software 
+<a name="l13"><span class="ln">13   </span></a> * distributed under the License is distributed on an &quot;AS IS&quot; BASIS, 
+<a name="l14"><span class="ln">14   </span></a> * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. 
+<a name="l15"><span class="ln">15   </span></a> * See the License for the specific language governing permissions and 
+<a name="l16"><span class="ln">16   </span></a> * limitations under the License. 
+<a name="l17"><span class="ln">17   </span></a> </span><span class="s0">*/</span>
+<a name="l18"><span class="ln">18   </span></a><span class="s0">/**</span>
+<a name="l19"><span class="ln">19   </span></a> <span class="s1">* Interface representing task options with delayed delivery. 
+<a name="l20"><span class="ln">20   </span></a> </span><span class="s0">*/</span>
+<a name="l21"><span class="ln">21   </span></a><span class="s3">export interface </span><span class="s0">DelayDelivery {</span>
+<a name="l22"><span class="ln">22   </span></a>    <span class="s0">/**</span>
+<a name="l23"><span class="ln">23   </span></a>     <span class="s1">* The duration of delay of the time when the task is scheduled to be attempted or retried. 
+<a name="l24"><span class="ln">24   </span></a>     * This delay is added to the current time. 
+<a name="l25"><span class="ln">25   </span></a>     </span><span class="s0">*/</span>
+<a name="l26"><span class="ln">26   </span></a>    <span class="s0">scheduleDelaySeconds?: number;</span>
+<a name="l27"><span class="ln">27   </span></a>    <span class="s0">/** @</span><span class="s3">alpha </span><span class="s0">*/</span>
+<a name="l28"><span class="ln">28   </span></a>    <span class="s0">scheduleTime?: never;</span>
+<a name="l29"><span class="ln">29   </span></a><span class="s0">}</span>
+<a name="l30"><span class="ln">30   </span></a><span class="s0">/**</span>
+<a name="l31"><span class="ln">31   </span></a> <span class="s1">* Interface representing task options with absolute delivery. 
+<a name="l32"><span class="ln">32   </span></a> </span><span class="s0">*/</span>
+<a name="l33"><span class="ln">33   </span></a><span class="s3">export interface </span><span class="s0">AbsoluteDelivery {</span>
+<a name="l34"><span class="ln">34   </span></a>    <span class="s0">/**</span>
+<a name="l35"><span class="ln">35   </span></a>     <span class="s1">* The time when the task is scheduled to be attempted or retried. 
+<a name="l36"><span class="ln">36   </span></a>     </span><span class="s0">*/</span>
+<a name="l37"><span class="ln">37   </span></a>    <span class="s0">scheduleTime?: Date;</span>
+<a name="l38"><span class="ln">38   </span></a>    <span class="s0">/** @</span><span class="s3">alpha </span><span class="s0">*/</span>
+<a name="l39"><span class="ln">39   </span></a>    <span class="s0">scheduleDelaySeconds?: never;</span>
+<a name="l40"><span class="ln">40   </span></a><span class="s0">}</span>
+<a name="l41"><span class="ln">41   </span></a><span class="s0">/**</span>
+<a name="l42"><span class="ln">42   </span></a> <span class="s1">* Type representing delivery schedule options. 
+<a name="l43"><span class="ln">43   </span></a> * `DeliverySchedule` is a union type of </span><span class="s0">{@</span><span class="s3">link </span><span class="s0">DelayDelivery} </span><span class="s1">and </span><span class="s0">{@</span><span class="s3">link </span><span class="s0">AbsoluteDelivery} </span><span class="s1">types. 
+<a name="l44"><span class="ln">44   </span></a> </span><span class="s0">*/</span>
+<a name="l45"><span class="ln">45   </span></a><span class="s3">export type </span><span class="s0">DeliverySchedule = DelayDelivery | AbsoluteDelivery;</span>
+<a name="l46"><span class="ln">46   </span></a><span class="s0">/**</span>
+<a name="l47"><span class="ln">47   </span></a> <span class="s1">* Type representing task options. 
+<a name="l48"><span class="ln">48   </span></a> </span><span class="s0">*/</span>
+<a name="l49"><span class="ln">49   </span></a><span class="s3">export type </span><span class="s0">TaskOptions = DeliverySchedule &amp; TaskOptionsExperimental &amp; {</span>
+<a name="l50"><span class="ln">50   </span></a>    <span class="s0">/**</span>
+<a name="l51"><span class="ln">51   </span></a>     <span class="s1">* The deadline for requests sent to the worker. If the worker does not respond by this deadline 
+<a name="l52"><span class="ln">52   </span></a>     * then the request is cancelled and the attempt is marked as a DEADLINE_EXCEEDED failure. 
+<a name="l53"><span class="ln">53   </span></a>     * Cloud Tasks will retry the task according to the `RetryConfig`. 
+<a name="l54"><span class="ln">54   </span></a>     * The default is 10 minutes. The deadline must be in the range of 15 seconds and 30 minutes. 
+<a name="l55"><span class="ln">55   </span></a>     </span><span class="s0">*/</span>
+<a name="l56"><span class="ln">56   </span></a>    <span class="s0">dispatchDeadlineSeconds?: number;</span>
+<a name="l57"><span class="ln">57   </span></a>    <span class="s0">/**</span>
+<a name="l58"><span class="ln">58   </span></a>     <span class="s1">* The ID to use for the enqueued event. 
+<a name="l59"><span class="ln">59   </span></a>     * If not provided, one will be automatically generated. 
+<a name="l60"><span class="ln">60   </span></a>     * If provided, an explicitly specified task ID enables task de-duplication. If a task's ID is 
+<a name="l61"><span class="ln">61   </span></a>     * identical to that of an existing task or a task that was deleted or executed recently then 
+<a name="l62"><span class="ln">62   </span></a>     * the call will throw an error with code &quot;functions/task-already-exists&quot;. Another task with 
+<a name="l63"><span class="ln">63   </span></a>     * the same ID can't be created for ~1hour after the original task was deleted or executed. 
+<a name="l64"><span class="ln">64   </span></a>     * 
+<a name="l65"><span class="ln">65   </span></a>     * Because there is an extra lookup cost to identify duplicate task IDs, setting ID 
+<a name="l66"><span class="ln">66   </span></a>     * significantly increases latency. Using hashed strings for the task ID or for the prefix of 
+<a name="l67"><span class="ln">67   </span></a>     * the task ID is recommended. Choosing task IDs that are sequential or have sequential 
+<a name="l68"><span class="ln">68   </span></a>     * prefixes, for example using a timestamp, causes an increase in latency and error rates in 
+<a name="l69"><span class="ln">69   </span></a>     * all task commands. The infrastructure relies on an approximately uniform distribution of 
+<a name="l70"><span class="ln">70   </span></a>     * task IDs to store and serve tasks efficiently. 
+<a name="l71"><span class="ln">71   </span></a>     * 
+<a name="l72"><span class="ln">72   </span></a>     * &quot;Push IDs&quot; from the Firebase Realtime Database make poor IDs because they are based on 
+<a name="l73"><span class="ln">73   </span></a>     * timestamps and will cause contention (slowdowns) in your task queue. Reversed push IDs 
+<a name="l74"><span class="ln">74   </span></a>     * however form a perfect distribution and are an ideal key. To reverse a string in 
+<a name="l75"><span class="ln">75   </span></a>     * javascript use `someString.split(&quot;&quot;).reverse().join(&quot;&quot;)` 
+<a name="l76"><span class="ln">76   </span></a>     </span><span class="s0">*/</span>
+<a name="l77"><span class="ln">77   </span></a>    <span class="s0">id?: string;</span>
+<a name="l78"><span class="ln">78   </span></a>    <span class="s0">/**</span>
+<a name="l79"><span class="ln">79   </span></a>     <span class="s1">* HTTP request headers to include in the request to the task queue function. 
+<a name="l80"><span class="ln">80   </span></a>     * These headers represent a subset of the headers that will accompany the task's HTTP 
+<a name="l81"><span class="ln">81   </span></a>     * request. Some HTTP request headers will be ignored or replaced, e.g. Authorization, Host, Content-Length, 
+<a name="l82"><span class="ln">82   </span></a>     * User-Agent etc. cannot be overridden. 
+<a name="l83"><span class="ln">83   </span></a>     * 
+<a name="l84"><span class="ln">84   </span></a>     * By default, Content-Type is set to 'application/json'. 
+<a name="l85"><span class="ln">85   </span></a>     * 
+<a name="l86"><span class="ln">86   </span></a>     * The size of the headers must be less than 80KB. 
+<a name="l87"><span class="ln">87   </span></a>     </span><span class="s0">*/</span>
+<a name="l88"><span class="ln">88   </span></a>    <span class="s0">headers?: Record&lt;string, string&gt;;</span>
+<a name="l89"><span class="ln">89   </span></a><span class="s0">};</span>
+<a name="l90"><span class="ln">90   </span></a><span class="s0">/**</span>
+<a name="l91"><span class="ln">91   </span></a> <span class="s1">* Type representing experimental (beta) task options. 
+<a name="l92"><span class="ln">92   </span></a> </span><span class="s0">*/</span>
+<a name="l93"><span class="ln">93   </span></a><span class="s3">export interface </span><span class="s0">TaskOptionsExperimental {</span>
+<a name="l94"><span class="ln">94   </span></a>    <span class="s0">/**</span>
+<a name="l95"><span class="ln">95   </span></a>   <span class="s1">* The full URL path that the request will be sent to. Must be a valid URL. 
+<a name="l96"><span class="ln">96   </span></a>   * </span><span class="s0">@</span><span class="s3">beta</span>
+<a name="l97"><span class="ln">97   </span></a>   <span class="s0">*/</span>
+<a name="l98"><span class="ln">98   </span></a>    <span class="s0">uri?: string;</span>
+<a name="l99"><span class="ln">99   </span></a><span class="s0">}</span>
+<a name="l100"><span class="ln">100  </span></a></pre>
+</body>
+</html>

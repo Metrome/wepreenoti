@@ -1,0 +1,96 @@
+<html>
+<head>
+<title>trace.mjs</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #cf8e6d;}
+.s1 { color: #bcbec4;}
+.s2 { color: #bcbec4;}
+.s3 { color: #6aab73;}
+.s4 { color: #7a7e85;}
+.s5 { color: #56a8f5;}
+.s6 { color: #2aacb8; font-style: italic;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+trace.mjs</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">import </span><span class="s2">{ AsyncLocalStorage } </span><span class="s0">from </span><span class="s2">&quot;</span><span class="s3">async_hooks</span><span class="s2">&quot;;</span>
+<a name="l2"><span class="ln">2    </span></a>
+<a name="l3"><span class="ln">3    </span></a><span class="s2">//</span><span class="s4">#region src/common/trace.ts</span>
+<a name="l4"><span class="ln">4    </span></a><span class="s0">const </span><span class="s2">traceContext = new </span><span class="s5">AsyncLocalStorage</span><span class="s1">()</span><span class="s2">;</span>
+<a name="l5"><span class="ln">5    </span></a><span class="s2">/**</span>
+<a name="l6"><span class="ln">6    </span></a><span class="s4">* A regex to match the Cloud Trace header. 
+<a name="l7"><span class="ln">7    </span></a>*   - ([A-Fa-f0-9]{32}): The trace id, a 32 character hex value. (e.g. 4bf92f3577b34da6a3ce929d0e0e4736) 
+<a name="l8"><span class="ln">8    </span></a>*   - ([0-9]+): The parent span id, a 64 bit integer. (e.g. 00f067aa0ba902b7) 
+<a name="l9"><span class="ln">9    </span></a>*   - (?:;o=([0-3])): The trace mask, 1-3 denote it should be traced. 
+<a name="l10"><span class="ln">10   </span></a></span><span class="s2">*/</span>
+<a name="l11"><span class="ln">11   </span></a><span class="s0">const </span><span class="s2">CLOUD_TRACE_REGEX = new </span><span class="s5">RegExp</span><span class="s1">(</span><span class="s2">&quot;</span><span class="s3">^(?&lt;traceId&gt;[A-Fa-f0-9]{32})/</span><span class="s2">&quot; + &quot;</span><span class="s3">(?&lt;parentIdInt&gt;[0-9]+)</span><span class="s2">&quot; + &quot;</span><span class="s3">(?:;o=(?&lt;traceMask&gt;[0-3]))?$</span><span class="s2">&quot;</span><span class="s1">)</span><span class="s2">;</span>
+<a name="l12"><span class="ln">12   </span></a><span class="s0">const </span><span class="s2">CLOUD_TRACE_HEADER = &quot;</span><span class="s3">X-Cloud-Trace-Context</span><span class="s2">&quot;;</span>
+<a name="l13"><span class="ln">13   </span></a><span class="s0">function </span><span class="s5">matchCloudTraceHeader</span><span class="s2">(carrier) {</span>
+<a name="l14"><span class="ln">14   </span></a>	<span class="s0">let </span><span class="s2">header = carrier?.</span><span class="s1">[</span><span class="s2">CLOUD_TRACE_HEADER</span><span class="s1">]</span><span class="s2">;</span>
+<a name="l15"><span class="ln">15   </span></a>	<span class="s0">if </span><span class="s1">(</span><span class="s2">!header</span><span class="s1">) </span><span class="s2">{</span>
+<a name="l16"><span class="ln">16   </span></a>		<span class="s2">header = carrier?.</span><span class="s1">[</span><span class="s2">CLOUD_TRACE_HEADER.</span><span class="s5">toLowerCase</span><span class="s1">()]</span><span class="s2">;</span>
+<a name="l17"><span class="ln">17   </span></a>	<span class="s2">}</span>
+<a name="l18"><span class="ln">18   </span></a>	<span class="s0">if </span><span class="s1">(</span><span class="s2">header &amp;&amp; typeof header === &quot;</span><span class="s3">string</span><span class="s2">&quot;</span><span class="s1">) </span><span class="s2">{</span>
+<a name="l19"><span class="ln">19   </span></a>		<span class="s0">const </span><span class="s2">matches = CLOUD_TRACE_REGEX.</span><span class="s5">exec</span><span class="s1">(</span><span class="s2">header</span><span class="s1">)</span><span class="s2">;</span>
+<a name="l20"><span class="ln">20   </span></a>		<span class="s0">if </span><span class="s1">(</span><span class="s2">matches &amp;&amp; matches.groups</span><span class="s1">) </span><span class="s2">{</span>
+<a name="l21"><span class="ln">21   </span></a>			<span class="s0">const </span><span class="s2">{ traceId, parentIdInt, traceMask } = matches.groups;</span>
+<a name="l22"><span class="ln">22   </span></a>			<span class="s0">const </span><span class="s2">parentId = </span><span class="s5">parseInt</span><span class="s1">(</span><span class="s2">parentIdInt</span><span class="s1">)</span><span class="s2">;</span>
+<a name="l23"><span class="ln">23   </span></a>			<span class="s0">if </span><span class="s1">(</span><span class="s5">isNaN</span><span class="s1">(</span><span class="s2">parentId</span><span class="s1">)) </span><span class="s2">{</span>
+<a name="l24"><span class="ln">24   </span></a>				<span class="s0">return</span><span class="s2">;</span>
+<a name="l25"><span class="ln">25   </span></a>			<span class="s2">}</span>
+<a name="l26"><span class="ln">26   </span></a>			<span class="s0">const </span><span class="s2">sample = !!traceMask &amp;&amp; traceMask !== &quot;</span><span class="s3">0</span><span class="s2">&quot;;</span>
+<a name="l27"><span class="ln">27   </span></a>			<span class="s0">return </span><span class="s2">{</span>
+<a name="l28"><span class="ln">28   </span></a>				<span class="s2">traceId,</span>
+<a name="l29"><span class="ln">29   </span></a>				<span class="s1">parentId</span><span class="s2">: parentId.</span><span class="s5">toString</span><span class="s1">(</span><span class="s6">16</span><span class="s1">)</span><span class="s2">,</span>
+<a name="l30"><span class="ln">30   </span></a>				<span class="s2">sample,</span>
+<a name="l31"><span class="ln">31   </span></a>				<span class="s1">version</span><span class="s2">: &quot;</span><span class="s3">00</span><span class="s2">&quot;</span>
+<a name="l32"><span class="ln">32   </span></a>			<span class="s2">};</span>
+<a name="l33"><span class="ln">33   </span></a>		<span class="s2">}</span>
+<a name="l34"><span class="ln">34   </span></a>	<span class="s2">}</span>
+<a name="l35"><span class="ln">35   </span></a><span class="s2">}</span>
+<a name="l36"><span class="ln">36   </span></a><span class="s2">/**</span>
+<a name="l37"><span class="ln">37   </span></a><span class="s4">* A regex to match the traceparent header. 
+<a name="l38"><span class="ln">38   </span></a>*   - ^([a-f0-9]{2}): The specification version (e.g. 00) 
+<a name="l39"><span class="ln">39   </span></a>*   - ([a-f0-9]{32}): The trace id, a 16-byte array. (e.g. 4bf92f3577b34da6a3ce929d0e0e4736) 
+<a name="l40"><span class="ln">40   </span></a>*   - ([a-f0-9]{16}): The parent span id, an 8-byte array. (e.g. 00f067aa0ba902b7) 
+<a name="l41"><span class="ln">41   </span></a>*   - ([a-f0-9]{2}: The sampled flag. (e.g. 00) 
+<a name="l42"><span class="ln">42   </span></a></span><span class="s2">*/</span>
+<a name="l43"><span class="ln">43   </span></a><span class="s0">const </span><span class="s2">TRACEPARENT_REGEX = new </span><span class="s5">RegExp</span><span class="s1">(</span><span class="s2">&quot;</span><span class="s3">^(?&lt;version&gt;[a-f0-9]{2})-</span><span class="s2">&quot; + &quot;</span><span class="s3">(?&lt;traceId&gt;[a-f0-9]{32})-</span><span class="s2">&quot; + &quot;</span><span class="s3">(?&lt;parentId&gt;[a-f0-9]{16})-</span><span class="s2">&quot; + &quot;</span><span class="s3">(?&lt;flag&gt;[a-f0-9]{2})$</span><span class="s2">&quot;</span><span class="s1">)</span><span class="s2">;</span>
+<a name="l44"><span class="ln">44   </span></a><span class="s0">const </span><span class="s2">TRACEPARENT_HEADER = &quot;</span><span class="s3">traceparent</span><span class="s2">&quot;;</span>
+<a name="l45"><span class="ln">45   </span></a><span class="s0">function </span><span class="s5">matchTraceparentHeader</span><span class="s2">(carrier) {</span>
+<a name="l46"><span class="ln">46   </span></a>	<span class="s0">const </span><span class="s2">header = carrier?.</span><span class="s1">[</span><span class="s2">TRACEPARENT_HEADER</span><span class="s1">]</span><span class="s2">;</span>
+<a name="l47"><span class="ln">47   </span></a>	<span class="s0">if </span><span class="s1">(</span><span class="s2">header &amp;&amp; typeof header === &quot;</span><span class="s3">string</span><span class="s2">&quot;</span><span class="s1">) </span><span class="s2">{</span>
+<a name="l48"><span class="ln">48   </span></a>		<span class="s0">const </span><span class="s2">matches = TRACEPARENT_REGEX.</span><span class="s5">exec</span><span class="s1">(</span><span class="s2">header</span><span class="s1">)</span><span class="s2">;</span>
+<a name="l49"><span class="ln">49   </span></a>		<span class="s0">if </span><span class="s1">(</span><span class="s2">matches &amp;&amp; matches.groups</span><span class="s1">) </span><span class="s2">{</span>
+<a name="l50"><span class="ln">50   </span></a>			<span class="s0">const </span><span class="s2">{ version, traceId, parentId, flag } = matches.groups;</span>
+<a name="l51"><span class="ln">51   </span></a>			<span class="s0">const </span><span class="s2">sample = flag === &quot;</span><span class="s3">01</span><span class="s2">&quot;;</span>
+<a name="l52"><span class="ln">52   </span></a>			<span class="s0">return </span><span class="s2">{</span>
+<a name="l53"><span class="ln">53   </span></a>				<span class="s2">traceId,</span>
+<a name="l54"><span class="ln">54   </span></a>				<span class="s2">parentId,</span>
+<a name="l55"><span class="ln">55   </span></a>				<span class="s2">sample,</span>
+<a name="l56"><span class="ln">56   </span></a>				<span class="s2">version</span>
+<a name="l57"><span class="ln">57   </span></a>			<span class="s2">};</span>
+<a name="l58"><span class="ln">58   </span></a>		<span class="s2">}</span>
+<a name="l59"><span class="ln">59   </span></a>	<span class="s2">}</span>
+<a name="l60"><span class="ln">60   </span></a><span class="s2">}</span>
+<a name="l61"><span class="ln">61   </span></a><span class="s2">/**</span>
+<a name="l62"><span class="ln">62   </span></a><span class="s4">* Extracts trace context from given carrier object, if any. 
+<a name="l63"><span class="ln">63   </span></a>* 
+<a name="l64"><span class="ln">64   </span></a>* Supports Cloud Trace and traceparent format. 
+<a name="l65"><span class="ln">65   </span></a>* 
+<a name="l66"><span class="ln">66   </span></a>* </span><span class="s2">@</span><span class="s0">param </span><span class="s2">carrier</span>
+<a name="l67"><span class="ln">67   </span></a><span class="s2">*/</span>
+<a name="l68"><span class="ln">68   </span></a><span class="s0">function </span><span class="s5">extractTraceContext</span><span class="s2">(carrier) {</span>
+<a name="l69"><span class="ln">69   </span></a>	<span class="s0">return </span><span class="s5">matchCloudTraceHeader</span><span class="s1">(</span><span class="s2">carrier</span><span class="s1">) </span><span class="s2">|| </span><span class="s5">matchTraceparentHeader</span><span class="s1">(</span><span class="s2">carrier</span><span class="s1">)</span><span class="s2">;</span>
+<a name="l70"><span class="ln">70   </span></a><span class="s2">}</span>
+<a name="l71"><span class="ln">71   </span></a>
+<a name="l72"><span class="ln">72   </span></a><span class="s2">//</span><span class="s4">#endregion</span>
+<a name="l73"><span class="ln">73   </span></a><span class="s0">export </span><span class="s2">{ extractTraceContext, traceContext };</span></pre>
+</body>
+</html>

@@ -1,0 +1,21 @@
+<html>
+<head>
+<title>fs.js.map</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4;}
+.s1 { color: #2aacb8; font-style: italic;}
+.s2 { color: #6aab73;}
+.s3 { color: #cf8e6d; font-style: italic;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+fs.js.map</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">{&quot;version&quot;:</span><span class="s1">3</span><span class="s0">,&quot;names&quot;:[&quot;</span><span class="s2">_fs</span><span class="s0">&quot;,&quot;</span><span class="s2">data</span><span class="s0">&quot;,&quot;</span><span class="s2">require</span><span class="s0">&quot;,&quot;</span><span class="s2">_gensync</span><span class="s0">&quot;,&quot;</span><span class="s2">readFile</span><span class="s0">&quot;,&quot;</span><span class="s2">exports</span><span class="s0">&quot;,&quot;</span><span class="s2">gensync</span><span class="s0">&quot;,&quot;</span><span class="s2">sync</span><span class="s0">&quot;,&quot;</span><span class="s2">fs</span><span class="s0">&quot;,&quot;</span><span class="s2">readFileSync</span><span class="s0">&quot;,&quot;</span><span class="s2">errback</span><span class="s0">&quot;,&quot;</span><span class="s2">stat</span><span class="s0">&quot;,&quot;</span><span class="s2">statSync</span><span class="s0">&quot;],&quot;sources&quot;:[&quot;</span><span class="s2">../../src/gensync-utils/fs.ts</span><span class="s0">&quot;],&quot;sourcesContent&quot;:[&quot;</span><span class="s2">import fs from </span><span class="s3">\&quot;</span><span class="s2">node:fs</span><span class="s3">\&quot;</span><span class="s2">;</span><span class="s3">\n</span><span class="s2">import gensync from </span><span class="s3">\&quot;</span><span class="s2">gensync</span><span class="s3">\&quot;</span><span class="s2">;</span><span class="s3">\n\n</span><span class="s2">export const readFile = gensync&lt;[filepath: string, encoding: </span><span class="s3">\&quot;</span><span class="s2">utf8</span><span class="s3">\&quot;</span><span class="s2">], string&gt;({</span><span class="s3">\n  </span><span class="s2">sync: fs.readFileSync,</span><span class="s3">\n  </span><span class="s2">errback: fs.readFile,</span><span class="s3">\n</span><span class="s2">});</span><span class="s3">\n\n</span><span class="s2">export const stat = gensync({</span><span class="s3">\n  </span><span class="s2">sync: fs.statSync,</span><span class="s3">\n  </span><span class="s2">errback: fs.stat,</span><span class="s3">\n</span><span class="s2">});</span><span class="s3">\n</span><span class="s0">&quot;],&quot;mappings&quot;:&quot;</span><span class="s2">;;;;;;AAAA,SAAAA,IAAA;EAAA,MAAAC,IAAA,GAAAC,OAAA;EAAAF,GAAA,YAAAA,CAAA;IAAA,OAAAC,IAAA;EAAA;EAAA,OAAAA,IAAA;AAAA;AACA,SAAAE,SAAA;EAAA,MAAAF,IAAA,GAAAC,OAAA;EAAAC,QAAA,YAAAA,CAAA;IAAA,OAAAF,IAAA;EAAA;EAAA,OAAAA,IAAA;AAAA;AAEO,MAAMG,QAAQ,GAAAC,OAAA,CAAAD,QAAA,GAAGE,SAAMA,CAAC,CAA+C;EAC5EC,IAAI,EAAEC,IAACA,CAAC,CAACC,YAAY;EACrBC,OAAO,EAAEF,IAACA,CAAC,CAACJ;AACd,CAAC,CAAC;AAEK,MAAMO,IAAI,GAAAN,OAAA,CAAAM,IAAA,GAAGL,SAAMA,CAAC,CAAC;EAC1BC,IAAI,EAAEC,IAACA,CAAC,CAACI,QAAQ;EACjBF,OAAO,EAAEF,IAACA,CAAC,CAACG;AACd,CAAC,CAAC;AAAC</span><span class="s0">&quot;,&quot;ignoreList&quot;:[]}</span></pre>
+</body>
+</html>

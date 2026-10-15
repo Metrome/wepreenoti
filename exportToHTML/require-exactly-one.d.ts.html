@@ -1,0 +1,56 @@
+<html>
+<head>
+<title>require-exactly-one.d.ts</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4;}
+.s1 { color: #7a7e85;}
+.s2 { color: #bcbec4;}
+.s3 { color: #cf8e6d;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+require-exactly-one.d.ts</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">// </span><span class="s1">TODO: Remove this when we target TypeScript &gt;=3.5.</span>
+<a name="l2"><span class="ln">2    </span></a><span class="s3">type </span><span class="s0">_Omit&lt;T, K </span><span class="s3">extends </span><span class="s0">keyof any&gt; = Pick&lt;T, Exclude&lt;keyof T, K&gt;&gt;;</span>
+<a name="l3"><span class="ln">3    </span></a>
+<a name="l4"><span class="ln">4    </span></a><span class="s0">/**</span>
+<a name="l5"><span class="ln">5    </span></a><span class="s1">Create a type that requires exactly one of the given keys and disallows more. The remaining keys are kept as is. 
+<a name="l6"><span class="ln">6    </span></a></span>
+<a name="l7"><span class="ln">7    </span></a><span class="s1">Use-cases: 
+<a name="l8"><span class="ln">8    </span></a>- Creating interfaces for components that only need one of the keys to display properly. 
+<a name="l9"><span class="ln">9    </span></a>- Declaring generic keys in a single place for a single use-case that gets narrowed down via `RequireExactlyOne`. 
+<a name="l10"><span class="ln">10   </span></a></span>
+<a name="l11"><span class="ln">11   </span></a><span class="s1">The caveat with `RequireExactlyOne` is that TypeScript doesn't always know at compile time every key that will exist at runtime. Therefore `RequireExactlyOne` can't do anything to prevent extra keys it doesn't know about. 
+<a name="l12"><span class="ln">12   </span></a></span>
+<a name="l13"><span class="ln">13   </span></a><span class="s0">@</span><span class="s3">example</span>
+<a name="l14"><span class="ln">14   </span></a><span class="s2">``` 
+<a name="l15"><span class="ln">15   </span></a>import {RequireExactlyOne} from 'type-fest'; 
+<a name="l16"><span class="ln">16   </span></a></span>
+<a name="l17"><span class="ln">17   </span></a><span class="s2">type Responder = { 
+<a name="l18"><span class="ln">18   </span></a>	text: () =&gt; string; 
+<a name="l19"><span class="ln">19   </span></a>	json: () =&gt; string; 
+<a name="l20"><span class="ln">20   </span></a>	secure: boolean; 
+<a name="l21"><span class="ln">21   </span></a>}; 
+<a name="l22"><span class="ln">22   </span></a></span>
+<a name="l23"><span class="ln">23   </span></a><span class="s2">const responder: RequireExactlyOne&lt;Responder, 'text' | 'json'&gt; = { 
+<a name="l24"><span class="ln">24   </span></a>	// Adding a `text` key here would cause a compile error. 
+<a name="l25"><span class="ln">25   </span></a></span>
+<a name="l26"><span class="ln">26   </span></a>	<span class="s2">json: () =&gt; '{&quot;message&quot;: &quot;ok&quot;}', 
+<a name="l27"><span class="ln">27   </span></a>	secure: true 
+<a name="l28"><span class="ln">28   </span></a>}; 
+<a name="l29"><span class="ln">29   </span></a>``` 
+<a name="l30"><span class="ln">30   </span></a></span><span class="s0">*/</span>
+<a name="l31"><span class="ln">31   </span></a><span class="s3">export type </span><span class="s0">RequireExactlyOne&lt;ObjectType, KeysType </span><span class="s3">extends </span><span class="s0">keyof ObjectType = keyof ObjectType&gt; =</span>
+<a name="l32"><span class="ln">32   </span></a>	<span class="s0">{</span><span class="s2">[</span><span class="s0">Key in KeysType</span><span class="s2">]</span><span class="s0">: </span><span class="s2">(</span>
+<a name="l33"><span class="ln">33   </span></a>		<span class="s0">Required&lt;Pick&lt;ObjectType, Key&gt;&gt; &amp;</span>
+<a name="l34"><span class="ln">34   </span></a>		<span class="s0">Partial&lt;Record&lt;Exclude&lt;KeysType, Key&gt;, never&gt;&gt;</span>
+<a name="l35"><span class="ln">35   </span></a>	<span class="s2">)</span><span class="s0">}</span><span class="s2">[</span><span class="s0">KeysType</span><span class="s2">] </span><span class="s0">&amp; _Omit&lt;ObjectType, KeysType&gt;;</span>
+<a name="l36"><span class="ln">36   </span></a></pre>
+</body>
+</html>

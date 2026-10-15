@@ -1,0 +1,69 @@
+<html>
+<head>
+<title>list_result.dart</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #7a7e85;}
+.s1 { color: #bcbec4;}
+.s2 { color: #bcbec4;}
+.s3 { color: #5f826b; font-style: italic;}
+.s4 { color: #cf8e6d;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+list_result.dart</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">// ignore_for_file: require_trailing_commas</span>
+<a name="l2"><span class="ln">2    </span></a><span class="s0">// Copyright 2020, the Chromium project authors.  Please see the AUTHORS file</span>
+<a name="l3"><span class="ln">3    </span></a><span class="s0">// for details. All rights reserved. Use of this source code is governed by a</span>
+<a name="l4"><span class="ln">4    </span></a><span class="s0">// BSD-style license that can be found in the LICENSE file.</span>
+<a name="l5"><span class="ln">5    </span></a>
+<a name="l6"><span class="ln">6    </span></a><span class="s1">part of firebase_storage</span><span class="s2">;</span>
+<a name="l7"><span class="ln">7    </span></a>
+<a name="l8"><span class="ln">8    </span></a><span class="s3">/// Class returned as a result of calling a list method ([list] or [listAll])</span>
+<a name="l9"><span class="ln">9    </span></a><span class="s3">/// on a [Reference].</span>
+<a name="l10"><span class="ln">10   </span></a><span class="s4">class </span><span class="s1">ListResult </span><span class="s2">{</span>
+<a name="l11"><span class="ln">11   </span></a>  <span class="s1">ListResult</span><span class="s2">.</span><span class="s1">_</span><span class="s2">(</span><span class="s4">this</span><span class="s2">.</span><span class="s1">storage</span><span class="s2">, </span><span class="s4">this</span><span class="s2">.</span><span class="s1">_delegate</span><span class="s2">) {</span>
+<a name="l12"><span class="ln">12   </span></a>    <span class="s1">ListResultPlatform</span><span class="s2">.</span><span class="s1">verify</span><span class="s2">(</span><span class="s1">_delegate</span><span class="s2">);</span>
+<a name="l13"><span class="ln">13   </span></a>  <span class="s2">}</span>
+<a name="l14"><span class="ln">14   </span></a>
+<a name="l15"><span class="ln">15   </span></a>  <span class="s1">ListResultPlatform _delegate</span><span class="s2">;</span>
+<a name="l16"><span class="ln">16   </span></a>
+<a name="l17"><span class="ln">17   </span></a>  <span class="s3">/// The [FirebaseStorage] instance for this result.</span>
+<a name="l18"><span class="ln">18   </span></a>  <span class="s4">final </span><span class="s1">FirebaseStorage storage</span><span class="s2">;</span>
+<a name="l19"><span class="ln">19   </span></a>
+<a name="l20"><span class="ln">20   </span></a>  <span class="s3">/// Objects in this directory.</span>
+<a name="l21"><span class="ln">21   </span></a>  <span class="s3">///</span>
+<a name="l22"><span class="ln">22   </span></a>  <span class="s3">/// Returns a [List] of [Reference] instances.</span>
+<a name="l23"><span class="ln">23   </span></a>  <span class="s1">List</span><span class="s2">&lt;</span><span class="s1">Reference</span><span class="s2">&gt; </span><span class="s1">get items </span><span class="s2">{</span>
+<a name="l24"><span class="ln">24   </span></a>    <span class="s4">return </span><span class="s1">_delegate</span><span class="s2">.</span><span class="s1">items</span>
+<a name="l25"><span class="ln">25   </span></a>        <span class="s2">.</span><span class="s1">map</span><span class="s2">&lt;</span><span class="s1">Reference</span><span class="s2">&gt;(</span>
+<a name="l26"><span class="ln">26   </span></a>            <span class="s2">(</span><span class="s1">referencePlatform</span><span class="s2">) =&gt; </span><span class="s1">Reference</span><span class="s2">.</span><span class="s1">_</span><span class="s2">(</span><span class="s1">storage</span><span class="s2">, </span><span class="s1">referencePlatform</span><span class="s2">))</span>
+<a name="l27"><span class="ln">27   </span></a>        <span class="s2">.</span><span class="s1">toList</span><span class="s2">();</span>
+<a name="l28"><span class="ln">28   </span></a>  <span class="s2">}</span>
+<a name="l29"><span class="ln">29   </span></a>
+<a name="l30"><span class="ln">30   </span></a>  <span class="s3">/// If set, there might be more results for this list.</span>
+<a name="l31"><span class="ln">31   </span></a>  <span class="s3">///</span>
+<a name="l32"><span class="ln">32   </span></a>  <span class="s3">/// Use this token to resume the list with [ListOptions].</span>
+<a name="l33"><span class="ln">33   </span></a>  <span class="s1">String</span><span class="s2">? </span><span class="s1">get nextPageToken </span><span class="s2">=&gt; </span><span class="s1">_delegate</span><span class="s2">.</span><span class="s1">nextPageToken</span><span class="s2">;</span>
+<a name="l34"><span class="ln">34   </span></a>
+<a name="l35"><span class="ln">35   </span></a>  <span class="s3">/// References to prefixes (sub-folders). You can call list() on them to get</span>
+<a name="l36"><span class="ln">36   </span></a>  <span class="s3">/// its contents.</span>
+<a name="l37"><span class="ln">37   </span></a>  <span class="s3">///</span>
+<a name="l38"><span class="ln">38   </span></a>  <span class="s3">/// Folders are implicit based on '/' in the object paths. For example, if a</span>
+<a name="l39"><span class="ln">39   </span></a>  <span class="s3">/// bucket has two objects '/a/b/1' and '/a/b/2', list('/a') will return '/a/b'</span>
+<a name="l40"><span class="ln">40   </span></a>  <span class="s3">/// as a prefix.</span>
+<a name="l41"><span class="ln">41   </span></a>  <span class="s1">List</span><span class="s2">&lt;</span><span class="s1">Reference</span><span class="s2">&gt; </span><span class="s1">get prefixes </span><span class="s2">{</span>
+<a name="l42"><span class="ln">42   </span></a>    <span class="s4">return </span><span class="s1">_delegate</span><span class="s2">.</span><span class="s1">prefixes</span>
+<a name="l43"><span class="ln">43   </span></a>        <span class="s2">.</span><span class="s1">map</span><span class="s2">&lt;</span><span class="s1">Reference</span><span class="s2">&gt;(</span>
+<a name="l44"><span class="ln">44   </span></a>            <span class="s2">(</span><span class="s1">referencePlatform</span><span class="s2">) =&gt; </span><span class="s1">Reference</span><span class="s2">.</span><span class="s1">_</span><span class="s2">(</span><span class="s1">storage</span><span class="s2">, </span><span class="s1">referencePlatform</span><span class="s2">))</span>
+<a name="l45"><span class="ln">45   </span></a>        <span class="s2">.</span><span class="s1">toList</span><span class="s2">();</span>
+<a name="l46"><span class="ln">46   </span></a>  <span class="s2">}</span>
+<a name="l47"><span class="ln">47   </span></a><span class="s2">}</span>
+<a name="l48"><span class="ln">48   </span></a></pre>
+</body>
+</html>

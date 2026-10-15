@@ -1,0 +1,233 @@
+<html>
+<head>
+<title>tty.d.ts</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4;}
+.s1 { color: #7a7e85;}
+.s2 { color: #cf8e6d;}
+.s3 { color: #bcbec4;}
+.s4 { color: #6aab73;}
+.s5 { color: #c77dbb; font-style: italic;}
+.s6 { color: #56a8f5;}
+.s7 { color: #2aacb8; font-style: italic;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+tty.d.ts</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">/**</span>
+<a name="l2"><span class="ln">2    </span></a> <span class="s1">* The `node:tty` module provides the `tty.ReadStream` and `tty.WriteStream` classes. In most cases, it will not be necessary or possible to use this module 
+<a name="l3"><span class="ln">3    </span></a> * directly. However, it can be accessed using: 
+<a name="l4"><span class="ln">4    </span></a> * 
+<a name="l5"><span class="ln">5    </span></a> * ```js 
+<a name="l6"><span class="ln">6    </span></a> * import tty from 'node:tty'; 
+<a name="l7"><span class="ln">7    </span></a> * ``` 
+<a name="l8"><span class="ln">8    </span></a> * 
+<a name="l9"><span class="ln">9    </span></a> * When Node.js detects that it is being run with a text terminal (&quot;TTY&quot;) 
+<a name="l10"><span class="ln">10   </span></a> * attached, `process.stdin` will, by default, be initialized as an instance of `tty.ReadStream` and both `process.stdout` and `process.stderr` will, by 
+<a name="l11"><span class="ln">11   </span></a> * default, be instances of `tty.WriteStream`. The preferred method of determining 
+<a name="l12"><span class="ln">12   </span></a> * whether Node.js is being run within a TTY context is to check that the value of 
+<a name="l13"><span class="ln">13   </span></a> * the `process.stdout.isTTY` property is `true`: 
+<a name="l14"><span class="ln">14   </span></a> * 
+<a name="l15"><span class="ln">15   </span></a> * ```console 
+<a name="l16"><span class="ln">16   </span></a> * $ node -p -e &quot;Boolean(process.stdout.isTTY)&quot; 
+<a name="l17"><span class="ln">17   </span></a> * true 
+<a name="l18"><span class="ln">18   </span></a> * $ node -p -e &quot;Boolean(process.stdout.isTTY)&quot; | cat 
+<a name="l19"><span class="ln">19   </span></a> * false 
+<a name="l20"><span class="ln">20   </span></a> * ``` 
+<a name="l21"><span class="ln">21   </span></a> * 
+<a name="l22"><span class="ln">22   </span></a> * In most cases, there should be little to no reason for an application to 
+<a name="l23"><span class="ln">23   </span></a> * manually create instances of the `tty.ReadStream` and `tty.WriteStream` classes. 
+<a name="l24"><span class="ln">24   </span></a> * </span><span class="s0">@</span><span class="s2">see </span><span class="s0">[source](https:</span><span class="s1">//github.com/nodejs/node/blob/v22.x/lib/tty.js) 
+<a name="l25"><span class="ln">25   </span></a> </span><span class="s0">*/</span>
+<a name="l26"><span class="ln">26   </span></a><span class="s2">declare module </span><span class="s0">&quot;</span><span class="s4">tty</span><span class="s0">&quot; {</span>
+<a name="l27"><span class="ln">27   </span></a>    <span class="s2">import </span><span class="s5">* </span><span class="s2">as </span><span class="s0">net </span><span class="s2">from </span><span class="s0">&quot;</span><span class="s4">node:net</span><span class="s0">&quot;;</span>
+<a name="l28"><span class="ln">28   </span></a>    <span class="s0">/**</span>
+<a name="l29"><span class="ln">29   </span></a>     <span class="s1">* The `tty.isatty()` method returns `true` if the given `fd` is associated with 
+<a name="l30"><span class="ln">30   </span></a>     * a TTY and `false` if it is not, including whenever `fd` is not a non-negative 
+<a name="l31"><span class="ln">31   </span></a>     * integer. 
+<a name="l32"><span class="ln">32   </span></a>     * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v0.5.8 
+<a name="l33"><span class="ln">33   </span></a>     * </span><span class="s0">@</span><span class="s2">param </span><span class="s0">fd </span><span class="s1">A numeric file descriptor 
+<a name="l34"><span class="ln">34   </span></a>     </span><span class="s0">*/</span>
+<a name="l35"><span class="ln">35   </span></a>    <span class="s2">function </span><span class="s6">isatty</span><span class="s0">(fd: number): boolean;</span>
+<a name="l36"><span class="ln">36   </span></a>    <span class="s0">/**</span>
+<a name="l37"><span class="ln">37   </span></a>     <span class="s1">* Represents the readable side of a TTY. In normal circumstances `process.stdin` will be the only `tty.ReadStream` instance in a Node.js 
+<a name="l38"><span class="ln">38   </span></a>     * process and there should be no reason to create additional instances. 
+<a name="l39"><span class="ln">39   </span></a>     * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v0.5.8 
+<a name="l40"><span class="ln">40   </span></a>     </span><span class="s0">*/</span>
+<a name="l41"><span class="ln">41   </span></a>    <span class="s2">class </span><span class="s0">ReadStream </span><span class="s2">extends </span><span class="s0">net.Socket {</span>
+<a name="l42"><span class="ln">42   </span></a>        <span class="s2">constructor</span><span class="s0">(fd: number, options?: net.SocketConstructorOpts);</span>
+<a name="l43"><span class="ln">43   </span></a>        <span class="s0">/**</span>
+<a name="l44"><span class="ln">44   </span></a>         <span class="s1">* A `boolean` that is `true` if the TTY is currently configured to operate as a 
+<a name="l45"><span class="ln">45   </span></a>         * raw device. 
+<a name="l46"><span class="ln">46   </span></a>         * 
+<a name="l47"><span class="ln">47   </span></a>         * This flag is always `false` when a process starts, even if the terminal is 
+<a name="l48"><span class="ln">48   </span></a>         * operating in raw mode. Its value will change with subsequent calls to `setRawMode`. 
+<a name="l49"><span class="ln">49   </span></a>         * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v0.7.7 
+<a name="l50"><span class="ln">50   </span></a>         </span><span class="s0">*/</span>
+<a name="l51"><span class="ln">51   </span></a>        <span class="s0">isRaw: boolean;</span>
+<a name="l52"><span class="ln">52   </span></a>        <span class="s0">/**</span>
+<a name="l53"><span class="ln">53   </span></a>         <span class="s1">* Allows configuration of `tty.ReadStream` so that it operates as a raw device. 
+<a name="l54"><span class="ln">54   </span></a>         * 
+<a name="l55"><span class="ln">55   </span></a>         * When in raw mode, input is always available character-by-character, not 
+<a name="l56"><span class="ln">56   </span></a>         * including modifiers. Additionally, all special processing of characters by the 
+<a name="l57"><span class="ln">57   </span></a>         * terminal is disabled, including echoing input 
+<a name="l58"><span class="ln">58   </span></a>         * characters. Ctrl+C will no longer cause a `SIGINT` when 
+<a name="l59"><span class="ln">59   </span></a>         * in this mode. 
+<a name="l60"><span class="ln">60   </span></a>         * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v0.7.7 
+<a name="l61"><span class="ln">61   </span></a>         * </span><span class="s0">@</span><span class="s2">param </span><span class="s0">mode </span><span class="s1">If `true`, configures the `tty.ReadStream` to operate as a raw device. If `false`, configures the `tty.ReadStream` to operate in its default mode. The `readStream.isRaw` 
+<a name="l62"><span class="ln">62   </span></a>         * property will be set to the resulting mode. 
+<a name="l63"><span class="ln">63   </span></a>         * </span><span class="s0">@</span><span class="s2">return </span><span class="s1">The read stream instance. 
+<a name="l64"><span class="ln">64   </span></a>         </span><span class="s0">*/</span>
+<a name="l65"><span class="ln">65   </span></a>        <span class="s6">setRawMode</span><span class="s0">(mode: boolean): this;</span>
+<a name="l66"><span class="ln">66   </span></a>        <span class="s0">/**</span>
+<a name="l67"><span class="ln">67   </span></a>         <span class="s1">* A `boolean` that is always `true` for `tty.ReadStream` instances. 
+<a name="l68"><span class="ln">68   </span></a>         * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v0.5.8 
+<a name="l69"><span class="ln">69   </span></a>         </span><span class="s0">*/</span>
+<a name="l70"><span class="ln">70   </span></a>        <span class="s0">isTTY: boolean;</span>
+<a name="l71"><span class="ln">71   </span></a>    <span class="s0">}</span>
+<a name="l72"><span class="ln">72   </span></a>    <span class="s0">/**</span>
+<a name="l73"><span class="ln">73   </span></a>     <span class="s1">* -1 - to the left from cursor 
+<a name="l74"><span class="ln">74   </span></a>     *  0 - the entire line 
+<a name="l75"><span class="ln">75   </span></a>     *  1 - to the right from cursor 
+<a name="l76"><span class="ln">76   </span></a>     </span><span class="s0">*/</span>
+<a name="l77"><span class="ln">77   </span></a>    <span class="s2">type </span><span class="s0">Direction = </span><span class="s3">-</span><span class="s7">1 </span><span class="s0">| </span><span class="s7">0 </span><span class="s0">| </span><span class="s7">1</span><span class="s0">;</span>
+<a name="l78"><span class="ln">78   </span></a>    <span class="s0">/**</span>
+<a name="l79"><span class="ln">79   </span></a>     <span class="s1">* Represents the writable side of a TTY. In normal circumstances, `process.stdout` and `process.stderr` will be the only`tty.WriteStream` instances created for a Node.js process and there 
+<a name="l80"><span class="ln">80   </span></a>     * should be no reason to create additional instances. 
+<a name="l81"><span class="ln">81   </span></a>     * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v0.5.8 
+<a name="l82"><span class="ln">82   </span></a>     </span><span class="s0">*/</span>
+<a name="l83"><span class="ln">83   </span></a>    <span class="s2">class </span><span class="s0">WriteStream </span><span class="s2">extends </span><span class="s0">net.Socket {</span>
+<a name="l84"><span class="ln">84   </span></a>        <span class="s2">constructor</span><span class="s0">(fd: number);</span>
+<a name="l85"><span class="ln">85   </span></a>        <span class="s6">addListener</span><span class="s0">(event: string, </span><span class="s6">listener</span><span class="s0">: (...args: any</span><span class="s3">[]</span><span class="s0">) </span><span class="s2">=&gt; </span><span class="s0">void): this;</span>
+<a name="l86"><span class="ln">86   </span></a>        <span class="s6">addListener</span><span class="s0">(event: &quot;</span><span class="s4">resize</span><span class="s0">&quot;, </span><span class="s6">listener</span><span class="s0">: () </span><span class="s2">=&gt; </span><span class="s0">void): this;</span>
+<a name="l87"><span class="ln">87   </span></a>        <span class="s6">emit</span><span class="s0">(event: string | symbol, ...args: any</span><span class="s3">[]</span><span class="s0">): boolean;</span>
+<a name="l88"><span class="ln">88   </span></a>        <span class="s6">emit</span><span class="s0">(event: &quot;</span><span class="s4">resize</span><span class="s0">&quot;): boolean;</span>
+<a name="l89"><span class="ln">89   </span></a>        <span class="s6">on</span><span class="s0">(event: string, </span><span class="s6">listener</span><span class="s0">: (...args: any</span><span class="s3">[]</span><span class="s0">) </span><span class="s2">=&gt; </span><span class="s0">void): this;</span>
+<a name="l90"><span class="ln">90   </span></a>        <span class="s6">on</span><span class="s0">(event: &quot;</span><span class="s4">resize</span><span class="s0">&quot;, </span><span class="s6">listener</span><span class="s0">: () </span><span class="s2">=&gt; </span><span class="s0">void): this;</span>
+<a name="l91"><span class="ln">91   </span></a>        <span class="s6">once</span><span class="s0">(event: string, </span><span class="s6">listener</span><span class="s0">: (...args: any</span><span class="s3">[]</span><span class="s0">) </span><span class="s2">=&gt; </span><span class="s0">void): this;</span>
+<a name="l92"><span class="ln">92   </span></a>        <span class="s6">once</span><span class="s0">(event: &quot;</span><span class="s4">resize</span><span class="s0">&quot;, </span><span class="s6">listener</span><span class="s0">: () </span><span class="s2">=&gt; </span><span class="s0">void): this;</span>
+<a name="l93"><span class="ln">93   </span></a>        <span class="s6">prependListener</span><span class="s0">(event: string, </span><span class="s6">listener</span><span class="s0">: (...args: any</span><span class="s3">[]</span><span class="s0">) </span><span class="s2">=&gt; </span><span class="s0">void): this;</span>
+<a name="l94"><span class="ln">94   </span></a>        <span class="s6">prependListener</span><span class="s0">(event: &quot;</span><span class="s4">resize</span><span class="s0">&quot;, </span><span class="s6">listener</span><span class="s0">: () </span><span class="s2">=&gt; </span><span class="s0">void): this;</span>
+<a name="l95"><span class="ln">95   </span></a>        <span class="s6">prependOnceListener</span><span class="s0">(event: string, </span><span class="s6">listener</span><span class="s0">: (...args: any</span><span class="s3">[]</span><span class="s0">) </span><span class="s2">=&gt; </span><span class="s0">void): this;</span>
+<a name="l96"><span class="ln">96   </span></a>        <span class="s6">prependOnceListener</span><span class="s0">(event: &quot;</span><span class="s4">resize</span><span class="s0">&quot;, </span><span class="s6">listener</span><span class="s0">: () </span><span class="s2">=&gt; </span><span class="s0">void): this;</span>
+<a name="l97"><span class="ln">97   </span></a>        <span class="s0">/**</span>
+<a name="l98"><span class="ln">98   </span></a>         <span class="s1">* `writeStream.clearLine()` clears the current line of this `WriteStream` in a 
+<a name="l99"><span class="ln">99   </span></a>         * direction identified by `dir`. 
+<a name="l100"><span class="ln">100  </span></a>         * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v0.7.7 
+<a name="l101"><span class="ln">101  </span></a>         * </span><span class="s0">@</span><span class="s2">param </span><span class="s0">callback </span><span class="s1">Invoked once the operation completes. 
+<a name="l102"><span class="ln">102  </span></a>         * </span><span class="s0">@</span><span class="s2">return </span><span class="s1">`false` if the stream wishes for the calling code to wait for the `'drain'` event to be emitted before continuing to write additional data; otherwise `true`. 
+<a name="l103"><span class="ln">103  </span></a>         </span><span class="s0">*/</span>
+<a name="l104"><span class="ln">104  </span></a>        <span class="s6">clearLine</span><span class="s0">(dir: Direction, </span><span class="s6">callback</span><span class="s0">?: () </span><span class="s2">=&gt; </span><span class="s0">void): boolean;</span>
+<a name="l105"><span class="ln">105  </span></a>        <span class="s0">/**</span>
+<a name="l106"><span class="ln">106  </span></a>         <span class="s1">* `writeStream.clearScreenDown()` clears this `WriteStream` from the current 
+<a name="l107"><span class="ln">107  </span></a>         * cursor down. 
+<a name="l108"><span class="ln">108  </span></a>         * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v0.7.7 
+<a name="l109"><span class="ln">109  </span></a>         * </span><span class="s0">@</span><span class="s2">param </span><span class="s0">callback </span><span class="s1">Invoked once the operation completes. 
+<a name="l110"><span class="ln">110  </span></a>         * </span><span class="s0">@</span><span class="s2">return </span><span class="s1">`false` if the stream wishes for the calling code to wait for the `'drain'` event to be emitted before continuing to write additional data; otherwise `true`. 
+<a name="l111"><span class="ln">111  </span></a>         </span><span class="s0">*/</span>
+<a name="l112"><span class="ln">112  </span></a>        <span class="s6">clearScreenDown</span><span class="s0">(</span><span class="s6">callback</span><span class="s0">?: () </span><span class="s2">=&gt; </span><span class="s0">void): boolean;</span>
+<a name="l113"><span class="ln">113  </span></a>        <span class="s0">/**</span>
+<a name="l114"><span class="ln">114  </span></a>         <span class="s1">* `writeStream.cursorTo()` moves this `WriteStream`'s cursor to the specified 
+<a name="l115"><span class="ln">115  </span></a>         * position. 
+<a name="l116"><span class="ln">116  </span></a>         * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v0.7.7 
+<a name="l117"><span class="ln">117  </span></a>         * </span><span class="s0">@</span><span class="s2">param </span><span class="s0">callback </span><span class="s1">Invoked once the operation completes. 
+<a name="l118"><span class="ln">118  </span></a>         * </span><span class="s0">@</span><span class="s2">return </span><span class="s1">`false` if the stream wishes for the calling code to wait for the `'drain'` event to be emitted before continuing to write additional data; otherwise `true`. 
+<a name="l119"><span class="ln">119  </span></a>         </span><span class="s0">*/</span>
+<a name="l120"><span class="ln">120  </span></a>        <span class="s6">cursorTo</span><span class="s0">(x: number, y?: number, </span><span class="s6">callback</span><span class="s0">?: () </span><span class="s2">=&gt; </span><span class="s0">void): boolean;</span>
+<a name="l121"><span class="ln">121  </span></a>        <span class="s6">cursorTo</span><span class="s0">(x: number, </span><span class="s6">callback</span><span class="s0">: () </span><span class="s2">=&gt; </span><span class="s0">void): boolean;</span>
+<a name="l122"><span class="ln">122  </span></a>        <span class="s0">/**</span>
+<a name="l123"><span class="ln">123  </span></a>         <span class="s1">* `writeStream.moveCursor()` moves this `WriteStream`'s cursor _relative_ to its 
+<a name="l124"><span class="ln">124  </span></a>         * current position. 
+<a name="l125"><span class="ln">125  </span></a>         * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v0.7.7 
+<a name="l126"><span class="ln">126  </span></a>         * </span><span class="s0">@</span><span class="s2">param </span><span class="s0">callback </span><span class="s1">Invoked once the operation completes. 
+<a name="l127"><span class="ln">127  </span></a>         * </span><span class="s0">@</span><span class="s2">return </span><span class="s1">`false` if the stream wishes for the calling code to wait for the `'drain'` event to be emitted before continuing to write additional data; otherwise `true`. 
+<a name="l128"><span class="ln">128  </span></a>         </span><span class="s0">*/</span>
+<a name="l129"><span class="ln">129  </span></a>        <span class="s6">moveCursor</span><span class="s0">(dx: number, dy: number, </span><span class="s6">callback</span><span class="s0">?: () </span><span class="s2">=&gt; </span><span class="s0">void): boolean;</span>
+<a name="l130"><span class="ln">130  </span></a>        <span class="s0">/**</span>
+<a name="l131"><span class="ln">131  </span></a>         <span class="s1">* Returns: 
+<a name="l132"><span class="ln">132  </span></a>         * 
+<a name="l133"><span class="ln">133  </span></a>         * * `1` for 2, 
+<a name="l134"><span class="ln">134  </span></a>         * * `4` for 16, 
+<a name="l135"><span class="ln">135  </span></a>         * * `8` for 256, 
+<a name="l136"><span class="ln">136  </span></a>         * * `24` for 16,777,216 colors supported. 
+<a name="l137"><span class="ln">137  </span></a>         * 
+<a name="l138"><span class="ln">138  </span></a>         * Use this to determine what colors the terminal supports. Due to the nature of 
+<a name="l139"><span class="ln">139  </span></a>         * colors in terminals it is possible to either have false positives or false 
+<a name="l140"><span class="ln">140  </span></a>         * negatives. It depends on process information and the environment variables that 
+<a name="l141"><span class="ln">141  </span></a>         * may lie about what terminal is used. 
+<a name="l142"><span class="ln">142  </span></a>         * It is possible to pass in an `env` object to simulate the usage of a specific 
+<a name="l143"><span class="ln">143  </span></a>         * terminal. This can be useful to check how specific environment settings behave. 
+<a name="l144"><span class="ln">144  </span></a>         * 
+<a name="l145"><span class="ln">145  </span></a>         * To enforce a specific color support, use one of the below environment settings. 
+<a name="l146"><span class="ln">146  </span></a>         * 
+<a name="l147"><span class="ln">147  </span></a>         * * 2 colors: `FORCE_COLOR = 0` (Disables colors) 
+<a name="l148"><span class="ln">148  </span></a>         * * 16 colors: `FORCE_COLOR = 1` 
+<a name="l149"><span class="ln">149  </span></a>         * * 256 colors: `FORCE_COLOR = 2` 
+<a name="l150"><span class="ln">150  </span></a>         * * 16,777,216 colors: `FORCE_COLOR = 3` 
+<a name="l151"><span class="ln">151  </span></a>         * 
+<a name="l152"><span class="ln">152  </span></a>         * Disabling color support is also possible by using the `NO_COLOR` and `NODE_DISABLE_COLORS` environment variables. 
+<a name="l153"><span class="ln">153  </span></a>         * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v9.9.0 
+<a name="l154"><span class="ln">154  </span></a>         * </span><span class="s0">@</span><span class="s2">param </span><span class="s1">[env=process.env] An object containing the environment variables to check. This enables simulating the usage of a specific terminal. 
+<a name="l155"><span class="ln">155  </span></a>         </span><span class="s0">*/</span>
+<a name="l156"><span class="ln">156  </span></a>        <span class="s6">getColorDepth</span><span class="s0">(env?: object): number;</span>
+<a name="l157"><span class="ln">157  </span></a>        <span class="s0">/**</span>
+<a name="l158"><span class="ln">158  </span></a>         <span class="s1">* Returns `true` if the `writeStream` supports at least as many colors as provided 
+<a name="l159"><span class="ln">159  </span></a>         * in `count`. Minimum support is 2 (black and white). 
+<a name="l160"><span class="ln">160  </span></a>         * 
+<a name="l161"><span class="ln">161  </span></a>         * This has the same false positives and negatives as described in `writeStream.getColorDepth()`. 
+<a name="l162"><span class="ln">162  </span></a>         * 
+<a name="l163"><span class="ln">163  </span></a>         * ```js 
+<a name="l164"><span class="ln">164  </span></a>         * process.stdout.hasColors(); 
+<a name="l165"><span class="ln">165  </span></a>         * // Returns true or false depending on if `stdout` supports at least 16 colors. 
+<a name="l166"><span class="ln">166  </span></a>         * process.stdout.hasColors(256); 
+<a name="l167"><span class="ln">167  </span></a>         * // Returns true or false depending on if `stdout` supports at least 256 colors. 
+<a name="l168"><span class="ln">168  </span></a>         * process.stdout.hasColors({ TMUX: '1' }); 
+<a name="l169"><span class="ln">169  </span></a>         * // Returns true. 
+<a name="l170"><span class="ln">170  </span></a>         * process.stdout.hasColors(2 ** 24, { TMUX: '1' }); 
+<a name="l171"><span class="ln">171  </span></a>         * // Returns false (the environment setting pretends to support 2 ** 8 colors). 
+<a name="l172"><span class="ln">172  </span></a>         * ``` 
+<a name="l173"><span class="ln">173  </span></a>         * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v11.13.0, v10.16.0 
+<a name="l174"><span class="ln">174  </span></a>         * </span><span class="s0">@</span><span class="s2">param </span><span class="s1">[count=16] The number of colors that are requested (minimum 2). 
+<a name="l175"><span class="ln">175  </span></a>         * </span><span class="s0">@</span><span class="s2">param </span><span class="s1">[env=process.env] An object containing the environment variables to check. This enables simulating the usage of a specific terminal. 
+<a name="l176"><span class="ln">176  </span></a>         </span><span class="s0">*/</span>
+<a name="l177"><span class="ln">177  </span></a>        <span class="s6">hasColors</span><span class="s0">(count?: number): boolean;</span>
+<a name="l178"><span class="ln">178  </span></a>        <span class="s6">hasColors</span><span class="s0">(env?: object): boolean;</span>
+<a name="l179"><span class="ln">179  </span></a>        <span class="s6">hasColors</span><span class="s0">(count: number, env?: object): boolean;</span>
+<a name="l180"><span class="ln">180  </span></a>        <span class="s0">/**</span>
+<a name="l181"><span class="ln">181  </span></a>         <span class="s1">* `writeStream.getWindowSize()` returns the size of the TTY 
+<a name="l182"><span class="ln">182  </span></a>         * corresponding to this `WriteStream`. The array is of the type `[numColumns, numRows]` where `numColumns` and `numRows` represent the number 
+<a name="l183"><span class="ln">183  </span></a>         * of columns and rows in the corresponding TTY. 
+<a name="l184"><span class="ln">184  </span></a>         * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v0.7.7 
+<a name="l185"><span class="ln">185  </span></a>         </span><span class="s0">*/</span>
+<a name="l186"><span class="ln">186  </span></a>        <span class="s6">getWindowSize</span><span class="s0">(): </span><span class="s3">[</span><span class="s0">number, number</span><span class="s3">]</span><span class="s0">;</span>
+<a name="l187"><span class="ln">187  </span></a>        <span class="s0">/**</span>
+<a name="l188"><span class="ln">188  </span></a>         <span class="s1">* A `number` specifying the number of columns the TTY currently has. This property 
+<a name="l189"><span class="ln">189  </span></a>         * is updated whenever the `'resize'` event is emitted. 
+<a name="l190"><span class="ln">190  </span></a>         * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v0.7.7 
+<a name="l191"><span class="ln">191  </span></a>         </span><span class="s0">*/</span>
+<a name="l192"><span class="ln">192  </span></a>        <span class="s0">columns: number;</span>
+<a name="l193"><span class="ln">193  </span></a>        <span class="s0">/**</span>
+<a name="l194"><span class="ln">194  </span></a>         <span class="s1">* A `number` specifying the number of rows the TTY currently has. This property 
+<a name="l195"><span class="ln">195  </span></a>         * is updated whenever the `'resize'` event is emitted. 
+<a name="l196"><span class="ln">196  </span></a>         * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v0.7.7 
+<a name="l197"><span class="ln">197  </span></a>         </span><span class="s0">*/</span>
+<a name="l198"><span class="ln">198  </span></a>        <span class="s0">rows: number;</span>
+<a name="l199"><span class="ln">199  </span></a>        <span class="s0">/**</span>
+<a name="l200"><span class="ln">200  </span></a>         <span class="s1">* A `boolean` that is always `true`. 
+<a name="l201"><span class="ln">201  </span></a>         * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v0.5.8 
+<a name="l202"><span class="ln">202  </span></a>         </span><span class="s0">*/</span>
+<a name="l203"><span class="ln">203  </span></a>        <span class="s0">isTTY: boolean;</span>
+<a name="l204"><span class="ln">204  </span></a>    <span class="s0">}</span>
+<a name="l205"><span class="ln">205  </span></a><span class="s0">}</span>
+<a name="l206"><span class="ln">206  </span></a><span class="s2">declare module </span><span class="s0">&quot;</span><span class="s4">node:tty</span><span class="s0">&quot; {</span>
+<a name="l207"><span class="ln">207  </span></a>    <span class="s2">export </span><span class="s5">* </span><span class="s2">from </span><span class="s0">&quot;</span><span class="s4">tty</span><span class="s0">&quot;;</span>
+<a name="l208"><span class="ln">208  </span></a><span class="s0">}</span>
+<a name="l209"><span class="ln">209  </span></a></pre>
+</body>
+</html>

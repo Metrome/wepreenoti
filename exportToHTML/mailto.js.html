@@ -1,0 +1,169 @@
+<html>
+<head>
+<title>mailto.js</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4;}
+.s1 { color: #6aab73;}
+.s2 { color: #cf8e6d;}
+.s3 { color: #7a7e85;}
+.s4 { color: #2aacb8;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+mailto.js</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">import { pctEncChar, pctDecChars, unescapeComponent } from </span><span class="s1">&quot;../uri&quot;</span><span class="s0">;</span>
+<a name="l2"><span class="ln">2    </span></a><span class="s0">import punycode from </span><span class="s1">&quot;punycode&quot;</span><span class="s0">;</span>
+<a name="l3"><span class="ln">3    </span></a><span class="s0">import { merge, subexp, toUpperCase, toArray } from </span><span class="s1">&quot;../util&quot;</span><span class="s0">;</span>
+<a name="l4"><span class="ln">4    </span></a><span class="s0">const O = {};</span>
+<a name="l5"><span class="ln">5    </span></a><span class="s0">const isIRI = </span><span class="s2">true</span><span class="s0">;</span>
+<a name="l6"><span class="ln">6    </span></a><span class="s3">//RFC 3986</span>
+<a name="l7"><span class="ln">7    </span></a><span class="s0">const UNRESERVED$$ = </span><span class="s1">&quot;[A-Za-z0-9</span><span class="s2">\\</span><span class="s1">-</span><span class="s2">\\</span><span class="s1">.</span><span class="s2">\\</span><span class="s1">_</span><span class="s2">\\</span><span class="s1">~&quot; </span><span class="s0">+ (isIRI ? </span><span class="s1">&quot;</span><span class="s2">\\</span><span class="s1">xA0-</span><span class="s2">\\</span><span class="s1">u200D</span><span class="s2">\\</span><span class="s1">u2010-</span><span class="s2">\\</span><span class="s1">u2029</span><span class="s2">\\</span><span class="s1">u202F-</span><span class="s2">\\</span><span class="s1">uD7FF</span><span class="s2">\\</span><span class="s1">uF900-</span><span class="s2">\\</span><span class="s1">uFDCF</span><span class="s2">\\</span><span class="s1">uFDF0-</span><span class="s2">\\</span><span class="s1">uFFEF&quot; </span><span class="s0">: </span><span class="s1">&quot;&quot;</span><span class="s0">) + </span><span class="s1">&quot;]&quot;</span><span class="s0">;</span>
+<a name="l8"><span class="ln">8    </span></a><span class="s0">const HEXDIG$$ = </span><span class="s1">&quot;[0-9A-Fa-f]&quot;</span><span class="s0">; </span><span class="s3">//case-insensitive</span>
+<a name="l9"><span class="ln">9    </span></a><span class="s0">const PCT_ENCODED$ = subexp(subexp(</span><span class="s1">&quot;%[EFef]&quot; </span><span class="s0">+ HEXDIG$$ + </span><span class="s1">&quot;%&quot; </span><span class="s0">+ HEXDIG$$ + HEXDIG$$ + </span><span class="s1">&quot;%&quot; </span><span class="s0">+ HEXDIG$$ + HEXDIG$$) + </span><span class="s1">&quot;|&quot; </span><span class="s0">+ subexp(</span><span class="s1">&quot;%[89A-Fa-f]&quot; </span><span class="s0">+ HEXDIG$$ + </span><span class="s1">&quot;%&quot; </span><span class="s0">+ HEXDIG$$ + HEXDIG$$) + </span><span class="s1">&quot;|&quot; </span><span class="s0">+ subexp(</span><span class="s1">&quot;%&quot; </span><span class="s0">+ HEXDIG$$ + HEXDIG$$)); </span><span class="s3">//expanded</span>
+<a name="l10"><span class="ln">10   </span></a><span class="s3">//RFC 5322, except these symbols as per RFC 6068: @ : / ? # [ ] &amp; ; =</span>
+<a name="l11"><span class="ln">11   </span></a><span class="s3">//const ATEXT$$ = &quot;[A-Za-z0-9\\!\\#\\$\\%\\&amp;\\'\\*\\+\\-\\/\\=\\?\\^\\_\\`\\{\\|\\}\\~]&quot;;</span>
+<a name="l12"><span class="ln">12   </span></a><span class="s3">//const WSP$$ = &quot;[\\x20\\x09]&quot;;</span>
+<a name="l13"><span class="ln">13   </span></a><span class="s3">//const OBS_QTEXT$$ = &quot;[\\x01-\\x08\\x0B\\x0C\\x0E-\\x1F\\x7F]&quot;;  //(%d1-8 / %d11-12 / %d14-31 / %d127)</span>
+<a name="l14"><span class="ln">14   </span></a><span class="s3">//const QTEXT$$ = merge(&quot;[\\x21\\x23-\\x5B\\x5D-\\x7E]&quot;, OBS_QTEXT$$);  //%d33 / %d35-91 / %d93-126 / obs-qtext</span>
+<a name="l15"><span class="ln">15   </span></a><span class="s3">//const VCHAR$$ = &quot;[\\x21-\\x7E]&quot;;</span>
+<a name="l16"><span class="ln">16   </span></a><span class="s3">//const WSP$$ = &quot;[\\x20\\x09]&quot;;</span>
+<a name="l17"><span class="ln">17   </span></a><span class="s3">//const OBS_QP$ = subexp(&quot;\\\\&quot; + merge(&quot;[\\x00\\x0D\\x0A]&quot;, OBS_QTEXT$$));  //%d0 / CR / LF / obs-qtext</span>
+<a name="l18"><span class="ln">18   </span></a><span class="s3">//const FWS$ = subexp(subexp(WSP$$ + &quot;*&quot; + &quot;\\x0D\\x0A&quot;) + &quot;?&quot; + WSP$$ + &quot;+&quot;);</span>
+<a name="l19"><span class="ln">19   </span></a><span class="s3">//const QUOTED_PAIR$ = subexp(subexp(&quot;\\\\&quot; + subexp(VCHAR$$ + &quot;|&quot; + WSP$$)) + &quot;|&quot; + OBS_QP$);</span>
+<a name="l20"><span class="ln">20   </span></a><span class="s3">//const QUOTED_STRING$ = subexp('\\&quot;' + subexp(FWS$ + &quot;?&quot; + QCONTENT$) + &quot;*&quot; + FWS$ + &quot;?&quot; + '\\&quot;');</span>
+<a name="l21"><span class="ln">21   </span></a><span class="s0">const ATEXT$$ = </span><span class="s1">&quot;[A-Za-z0-9</span><span class="s2">\\</span><span class="s1">!</span><span class="s2">\\</span><span class="s1">$</span><span class="s2">\\</span><span class="s1">%</span><span class="s2">\\</span><span class="s1">'</span><span class="s2">\\</span><span class="s1">*</span><span class="s2">\\</span><span class="s1">+</span><span class="s2">\\</span><span class="s1">-</span><span class="s2">\\</span><span class="s1">^</span><span class="s2">\\</span><span class="s1">_</span><span class="s2">\\</span><span class="s1">`</span><span class="s2">\\</span><span class="s1">{</span><span class="s2">\\</span><span class="s1">|</span><span class="s2">\\</span><span class="s1">}</span><span class="s2">\\</span><span class="s1">~]&quot;</span><span class="s0">;</span>
+<a name="l22"><span class="ln">22   </span></a><span class="s0">const QTEXT$$ = </span><span class="s1">&quot;[</span><span class="s2">\\</span><span class="s1">!</span><span class="s2">\\</span><span class="s1">$</span><span class="s2">\\</span><span class="s1">%</span><span class="s2">\\</span><span class="s1">'</span><span class="s2">\\</span><span class="s1">(</span><span class="s2">\\</span><span class="s1">)</span><span class="s2">\\</span><span class="s1">*</span><span class="s2">\\</span><span class="s1">+</span><span class="s2">\\</span><span class="s1">,</span><span class="s2">\\</span><span class="s1">-</span><span class="s2">\\</span><span class="s1">.0-9</span><span class="s2">\\</span><span class="s1">&lt;</span><span class="s2">\\</span><span class="s1">&gt;A-Z</span><span class="s2">\\</span><span class="s1">x5E-</span><span class="s2">\\</span><span class="s1">x7E]&quot;</span><span class="s0">;</span>
+<a name="l23"><span class="ln">23   </span></a><span class="s0">const VCHAR$$ = merge(QTEXT$$, </span><span class="s1">&quot;[</span><span class="s2">\\\&quot;\\\\</span><span class="s1">]&quot;</span><span class="s0">);</span>
+<a name="l24"><span class="ln">24   </span></a><span class="s0">const DOT_ATOM_TEXT$ = subexp(ATEXT$$ + </span><span class="s1">&quot;+&quot; </span><span class="s0">+ subexp(</span><span class="s1">&quot;</span><span class="s2">\\</span><span class="s1">.&quot; </span><span class="s0">+ ATEXT$$ + </span><span class="s1">&quot;+&quot;</span><span class="s0">) + </span><span class="s1">&quot;*&quot;</span><span class="s0">);</span>
+<a name="l25"><span class="ln">25   </span></a><span class="s0">const QUOTED_PAIR$ = subexp(</span><span class="s1">&quot;</span><span class="s2">\\\\</span><span class="s1">&quot; </span><span class="s0">+ VCHAR$$);</span>
+<a name="l26"><span class="ln">26   </span></a><span class="s0">const QCONTENT$ = subexp(QTEXT$$ + </span><span class="s1">&quot;|&quot; </span><span class="s0">+ QUOTED_PAIR$);</span>
+<a name="l27"><span class="ln">27   </span></a><span class="s0">const QUOTED_STRING$ = subexp(</span><span class="s1">'</span><span class="s2">\\</span><span class="s1">&quot;' </span><span class="s0">+ QCONTENT$ + </span><span class="s1">&quot;*&quot; </span><span class="s0">+ </span><span class="s1">'</span><span class="s2">\\</span><span class="s1">&quot;'</span><span class="s0">);</span>
+<a name="l28"><span class="ln">28   </span></a><span class="s3">//RFC 6068</span>
+<a name="l29"><span class="ln">29   </span></a><span class="s0">const DTEXT_NO_OBS$$ = </span><span class="s1">&quot;[</span><span class="s2">\\</span><span class="s1">x21-</span><span class="s2">\\</span><span class="s1">x5A</span><span class="s2">\\</span><span class="s1">x5E-</span><span class="s2">\\</span><span class="s1">x7E]&quot;</span><span class="s0">; </span><span class="s3">//%d33-90 / %d94-126</span>
+<a name="l30"><span class="ln">30   </span></a><span class="s0">const SOME_DELIMS$$ = </span><span class="s1">&quot;[</span><span class="s2">\\</span><span class="s1">!</span><span class="s2">\\</span><span class="s1">$</span><span class="s2">\\</span><span class="s1">'</span><span class="s2">\\</span><span class="s1">(</span><span class="s2">\\</span><span class="s1">)</span><span class="s2">\\</span><span class="s1">*</span><span class="s2">\\</span><span class="s1">+</span><span class="s2">\\</span><span class="s1">,</span><span class="s2">\\</span><span class="s1">;</span><span class="s2">\\</span><span class="s1">:</span><span class="s2">\\</span><span class="s1">@]&quot;</span><span class="s0">;</span>
+<a name="l31"><span class="ln">31   </span></a><span class="s0">const QCHAR$ = subexp(UNRESERVED$$ + </span><span class="s1">&quot;|&quot; </span><span class="s0">+ PCT_ENCODED$ + </span><span class="s1">&quot;|&quot; </span><span class="s0">+ SOME_DELIMS$$);</span>
+<a name="l32"><span class="ln">32   </span></a><span class="s0">const DOMAIN$ = subexp(DOT_ATOM_TEXT$ + </span><span class="s1">&quot;|&quot; </span><span class="s0">+ </span><span class="s1">&quot;</span><span class="s2">\\</span><span class="s1">[&quot; </span><span class="s0">+ DTEXT_NO_OBS$$ + </span><span class="s1">&quot;*&quot; </span><span class="s0">+ </span><span class="s1">&quot;</span><span class="s2">\\</span><span class="s1">]&quot;</span><span class="s0">);</span>
+<a name="l33"><span class="ln">33   </span></a><span class="s0">const LOCAL_PART$ = subexp(DOT_ATOM_TEXT$ + </span><span class="s1">&quot;|&quot; </span><span class="s0">+ QUOTED_STRING$);</span>
+<a name="l34"><span class="ln">34   </span></a><span class="s0">const ADDR_SPEC$ = subexp(LOCAL_PART$ + </span><span class="s1">&quot;</span><span class="s2">\\</span><span class="s1">@&quot; </span><span class="s0">+ DOMAIN$);</span>
+<a name="l35"><span class="ln">35   </span></a><span class="s0">const TO$ = subexp(ADDR_SPEC$ + subexp(</span><span class="s1">&quot;</span><span class="s2">\\</span><span class="s1">,&quot; </span><span class="s0">+ ADDR_SPEC$) + </span><span class="s1">&quot;*&quot;</span><span class="s0">);</span>
+<a name="l36"><span class="ln">36   </span></a><span class="s0">const HFNAME$ = subexp(QCHAR$ + </span><span class="s1">&quot;*&quot;</span><span class="s0">);</span>
+<a name="l37"><span class="ln">37   </span></a><span class="s0">const HFVALUE$ = HFNAME$;</span>
+<a name="l38"><span class="ln">38   </span></a><span class="s0">const HFIELD$ = subexp(HFNAME$ + </span><span class="s1">&quot;</span><span class="s2">\\</span><span class="s1">=&quot; </span><span class="s0">+ HFVALUE$);</span>
+<a name="l39"><span class="ln">39   </span></a><span class="s0">const HFIELDS2$ = subexp(HFIELD$ + subexp(</span><span class="s1">&quot;</span><span class="s2">\\</span><span class="s1">&amp;&quot; </span><span class="s0">+ HFIELD$) + </span><span class="s1">&quot;*&quot;</span><span class="s0">);</span>
+<a name="l40"><span class="ln">40   </span></a><span class="s0">const HFIELDS$ = subexp(</span><span class="s1">&quot;</span><span class="s2">\\</span><span class="s1">?&quot; </span><span class="s0">+ HFIELDS2$);</span>
+<a name="l41"><span class="ln">41   </span></a><span class="s0">const MAILTO_URI = </span><span class="s2">new </span><span class="s0">RegExp(</span><span class="s1">&quot;^mailto</span><span class="s2">\\</span><span class="s1">:&quot; </span><span class="s0">+ TO$ + </span><span class="s1">&quot;?&quot; </span><span class="s0">+ HFIELDS$ + </span><span class="s1">&quot;?$&quot;</span><span class="s0">);</span>
+<a name="l42"><span class="ln">42   </span></a><span class="s0">const UNRESERVED = </span><span class="s2">new </span><span class="s0">RegExp(UNRESERVED$$, </span><span class="s1">&quot;g&quot;</span><span class="s0">);</span>
+<a name="l43"><span class="ln">43   </span></a><span class="s0">const PCT_ENCODED = </span><span class="s2">new </span><span class="s0">RegExp(PCT_ENCODED$, </span><span class="s1">&quot;g&quot;</span><span class="s0">);</span>
+<a name="l44"><span class="ln">44   </span></a><span class="s0">const NOT_LOCAL_PART = </span><span class="s2">new </span><span class="s0">RegExp(merge(</span><span class="s1">&quot;[^]&quot;</span><span class="s0">, ATEXT$$, </span><span class="s1">&quot;[</span><span class="s2">\\</span><span class="s1">.]&quot;</span><span class="s0">, </span><span class="s1">'[</span><span class="s2">\\</span><span class="s1">&quot;]'</span><span class="s0">, VCHAR$$), </span><span class="s1">&quot;g&quot;</span><span class="s0">);</span>
+<a name="l45"><span class="ln">45   </span></a><span class="s0">const NOT_DOMAIN = </span><span class="s2">new </span><span class="s0">RegExp(merge(</span><span class="s1">&quot;[^]&quot;</span><span class="s0">, ATEXT$$, </span><span class="s1">&quot;[</span><span class="s2">\\</span><span class="s1">.]&quot;</span><span class="s0">, </span><span class="s1">&quot;[</span><span class="s2">\\</span><span class="s1">[]&quot;</span><span class="s0">, DTEXT_NO_OBS$$, </span><span class="s1">&quot;[</span><span class="s2">\\</span><span class="s1">]]&quot;</span><span class="s0">), </span><span class="s1">&quot;g&quot;</span><span class="s0">);</span>
+<a name="l46"><span class="ln">46   </span></a><span class="s0">const NOT_HFNAME = </span><span class="s2">new </span><span class="s0">RegExp(merge(</span><span class="s1">&quot;[^]&quot;</span><span class="s0">, UNRESERVED$$, SOME_DELIMS$$), </span><span class="s1">&quot;g&quot;</span><span class="s0">);</span>
+<a name="l47"><span class="ln">47   </span></a><span class="s0">const NOT_HFVALUE = NOT_HFNAME;</span>
+<a name="l48"><span class="ln">48   </span></a><span class="s0">const TO = </span><span class="s2">new </span><span class="s0">RegExp(</span><span class="s1">&quot;^&quot; </span><span class="s0">+ TO$ + </span><span class="s1">&quot;$&quot;</span><span class="s0">);</span>
+<a name="l49"><span class="ln">49   </span></a><span class="s0">const HFIELDS = </span><span class="s2">new </span><span class="s0">RegExp(</span><span class="s1">&quot;^&quot; </span><span class="s0">+ HFIELDS2$ + </span><span class="s1">&quot;$&quot;</span><span class="s0">);</span>
+<a name="l50"><span class="ln">50   </span></a><span class="s2">function </span><span class="s0">decodeUnreserved(str) {</span>
+<a name="l51"><span class="ln">51   </span></a>    <span class="s0">const decStr = pctDecChars(str);</span>
+<a name="l52"><span class="ln">52   </span></a>    <span class="s2">return </span><span class="s0">(!decStr.match(UNRESERVED) ? str : decStr);</span>
+<a name="l53"><span class="ln">53   </span></a><span class="s0">}</span>
+<a name="l54"><span class="ln">54   </span></a><span class="s0">const handler = {</span>
+<a name="l55"><span class="ln">55   </span></a>    <span class="s0">scheme: </span><span class="s1">&quot;mailto&quot;</span><span class="s0">,</span>
+<a name="l56"><span class="ln">56   </span></a>    <span class="s0">parse: </span><span class="s2">function </span><span class="s0">(components, options) {</span>
+<a name="l57"><span class="ln">57   </span></a>        <span class="s0">const mailtoComponents = components;</span>
+<a name="l58"><span class="ln">58   </span></a>        <span class="s0">const to = mailtoComponents.to = (mailtoComponents.path ? mailtoComponents.path.split(</span><span class="s1">&quot;,&quot;</span><span class="s0">) : []);</span>
+<a name="l59"><span class="ln">59   </span></a>        <span class="s0">mailtoComponents.path = undefined;</span>
+<a name="l60"><span class="ln">60   </span></a>        <span class="s2">if </span><span class="s0">(mailtoComponents.query) {</span>
+<a name="l61"><span class="ln">61   </span></a>            <span class="s0">let unknownHeaders = </span><span class="s2">false</span><span class="s0">;</span>
+<a name="l62"><span class="ln">62   </span></a>            <span class="s0">const headers = {};</span>
+<a name="l63"><span class="ln">63   </span></a>            <span class="s0">const hfields = mailtoComponents.query.split(</span><span class="s1">&quot;&amp;&quot;</span><span class="s0">);</span>
+<a name="l64"><span class="ln">64   </span></a>            <span class="s2">for </span><span class="s0">(let x = </span><span class="s4">0</span><span class="s0">, xl = hfields.length; x &lt; xl; ++x) {</span>
+<a name="l65"><span class="ln">65   </span></a>                <span class="s0">const hfield = hfields[x].split(</span><span class="s1">&quot;=&quot;</span><span class="s0">);</span>
+<a name="l66"><span class="ln">66   </span></a>                <span class="s2">switch </span><span class="s0">(hfield[</span><span class="s4">0</span><span class="s0">]) {</span>
+<a name="l67"><span class="ln">67   </span></a>                    <span class="s2">case </span><span class="s1">&quot;to&quot;</span><span class="s0">:</span>
+<a name="l68"><span class="ln">68   </span></a>                        <span class="s0">const toAddrs = hfield[</span><span class="s4">1</span><span class="s0">].split(</span><span class="s1">&quot;,&quot;</span><span class="s0">);</span>
+<a name="l69"><span class="ln">69   </span></a>                        <span class="s2">for </span><span class="s0">(let x = </span><span class="s4">0</span><span class="s0">, xl = toAddrs.length; x &lt; xl; ++x) {</span>
+<a name="l70"><span class="ln">70   </span></a>                            <span class="s0">to.push(toAddrs[x]);</span>
+<a name="l71"><span class="ln">71   </span></a>                        <span class="s0">}</span>
+<a name="l72"><span class="ln">72   </span></a>                        <span class="s2">break</span><span class="s0">;</span>
+<a name="l73"><span class="ln">73   </span></a>                    <span class="s2">case </span><span class="s1">&quot;subject&quot;</span><span class="s0">:</span>
+<a name="l74"><span class="ln">74   </span></a>                        <span class="s0">mailtoComponents.subject = unescapeComponent(hfield[</span><span class="s4">1</span><span class="s0">], options);</span>
+<a name="l75"><span class="ln">75   </span></a>                        <span class="s2">break</span><span class="s0">;</span>
+<a name="l76"><span class="ln">76   </span></a>                    <span class="s2">case </span><span class="s1">&quot;body&quot;</span><span class="s0">:</span>
+<a name="l77"><span class="ln">77   </span></a>                        <span class="s0">mailtoComponents.body = unescapeComponent(hfield[</span><span class="s4">1</span><span class="s0">], options);</span>
+<a name="l78"><span class="ln">78   </span></a>                        <span class="s2">break</span><span class="s0">;</span>
+<a name="l79"><span class="ln">79   </span></a>                    <span class="s2">default</span><span class="s0">:</span>
+<a name="l80"><span class="ln">80   </span></a>                        <span class="s0">unknownHeaders = </span><span class="s2">true</span><span class="s0">;</span>
+<a name="l81"><span class="ln">81   </span></a>                        <span class="s0">headers[unescapeComponent(hfield[</span><span class="s4">0</span><span class="s0">], options)] = unescapeComponent(hfield[</span><span class="s4">1</span><span class="s0">], options);</span>
+<a name="l82"><span class="ln">82   </span></a>                        <span class="s2">break</span><span class="s0">;</span>
+<a name="l83"><span class="ln">83   </span></a>                <span class="s0">}</span>
+<a name="l84"><span class="ln">84   </span></a>            <span class="s0">}</span>
+<a name="l85"><span class="ln">85   </span></a>            <span class="s2">if </span><span class="s0">(unknownHeaders)</span>
+<a name="l86"><span class="ln">86   </span></a>                <span class="s0">mailtoComponents.headers = headers;</span>
+<a name="l87"><span class="ln">87   </span></a>        <span class="s0">}</span>
+<a name="l88"><span class="ln">88   </span></a>        <span class="s0">mailtoComponents.query = undefined;</span>
+<a name="l89"><span class="ln">89   </span></a>        <span class="s2">for </span><span class="s0">(let x = </span><span class="s4">0</span><span class="s0">, xl = to.length; x &lt; xl; ++x) {</span>
+<a name="l90"><span class="ln">90   </span></a>            <span class="s0">const addr = to[x].split(</span><span class="s1">&quot;@&quot;</span><span class="s0">);</span>
+<a name="l91"><span class="ln">91   </span></a>            <span class="s0">addr[</span><span class="s4">0</span><span class="s0">] = unescapeComponent(addr[</span><span class="s4">0</span><span class="s0">]);</span>
+<a name="l92"><span class="ln">92   </span></a>            <span class="s2">if </span><span class="s0">(!options.unicodeSupport) {</span>
+<a name="l93"><span class="ln">93   </span></a>                <span class="s3">//convert Unicode IDN -&gt; ASCII IDN</span>
+<a name="l94"><span class="ln">94   </span></a>                <span class="s2">try </span><span class="s0">{</span>
+<a name="l95"><span class="ln">95   </span></a>                    <span class="s0">addr[</span><span class="s4">1</span><span class="s0">] = punycode.toASCII(unescapeComponent(addr[</span><span class="s4">1</span><span class="s0">], options).toLowerCase());</span>
+<a name="l96"><span class="ln">96   </span></a>                <span class="s0">}</span>
+<a name="l97"><span class="ln">97   </span></a>                <span class="s2">catch </span><span class="s0">(e) {</span>
+<a name="l98"><span class="ln">98   </span></a>                    <span class="s0">mailtoComponents.error = mailtoComponents.error || </span><span class="s1">&quot;Email address's domain name can not be converted to ASCII via punycode: &quot; </span><span class="s0">+ e;</span>
+<a name="l99"><span class="ln">99   </span></a>                <span class="s0">}</span>
+<a name="l100"><span class="ln">100  </span></a>            <span class="s0">}</span>
+<a name="l101"><span class="ln">101  </span></a>            <span class="s2">else </span><span class="s0">{</span>
+<a name="l102"><span class="ln">102  </span></a>                <span class="s0">addr[</span><span class="s4">1</span><span class="s0">] = unescapeComponent(addr[</span><span class="s4">1</span><span class="s0">], options).toLowerCase();</span>
+<a name="l103"><span class="ln">103  </span></a>            <span class="s0">}</span>
+<a name="l104"><span class="ln">104  </span></a>            <span class="s0">to[x] = addr.join(</span><span class="s1">&quot;@&quot;</span><span class="s0">);</span>
+<a name="l105"><span class="ln">105  </span></a>        <span class="s0">}</span>
+<a name="l106"><span class="ln">106  </span></a>        <span class="s2">return </span><span class="s0">mailtoComponents;</span>
+<a name="l107"><span class="ln">107  </span></a>    <span class="s0">},</span>
+<a name="l108"><span class="ln">108  </span></a>    <span class="s0">serialize: </span><span class="s2">function </span><span class="s0">(mailtoComponents, options) {</span>
+<a name="l109"><span class="ln">109  </span></a>        <span class="s0">const components = mailtoComponents;</span>
+<a name="l110"><span class="ln">110  </span></a>        <span class="s0">const to = toArray(mailtoComponents.to);</span>
+<a name="l111"><span class="ln">111  </span></a>        <span class="s2">if </span><span class="s0">(to) {</span>
+<a name="l112"><span class="ln">112  </span></a>            <span class="s2">for </span><span class="s0">(let x = </span><span class="s4">0</span><span class="s0">, xl = to.length; x &lt; xl; ++x) {</span>
+<a name="l113"><span class="ln">113  </span></a>                <span class="s0">const toAddr = String(to[x]);</span>
+<a name="l114"><span class="ln">114  </span></a>                <span class="s0">const atIdx = toAddr.lastIndexOf(</span><span class="s1">&quot;@&quot;</span><span class="s0">);</span>
+<a name="l115"><span class="ln">115  </span></a>                <span class="s0">const localPart = (toAddr.slice(</span><span class="s4">0</span><span class="s0">, atIdx)).replace(PCT_ENCODED, decodeUnreserved).replace(PCT_ENCODED, toUpperCase).replace(NOT_LOCAL_PART, pctEncChar);</span>
+<a name="l116"><span class="ln">116  </span></a>                <span class="s0">let domain = toAddr.slice(atIdx + </span><span class="s4">1</span><span class="s0">);</span>
+<a name="l117"><span class="ln">117  </span></a>                <span class="s3">//convert IDN via punycode</span>
+<a name="l118"><span class="ln">118  </span></a>                <span class="s2">try </span><span class="s0">{</span>
+<a name="l119"><span class="ln">119  </span></a>                    <span class="s0">domain = (!options.iri ? punycode.toASCII(unescapeComponent(domain, options).toLowerCase()) : punycode.toUnicode(domain));</span>
+<a name="l120"><span class="ln">120  </span></a>                <span class="s0">}</span>
+<a name="l121"><span class="ln">121  </span></a>                <span class="s2">catch </span><span class="s0">(e) {</span>
+<a name="l122"><span class="ln">122  </span></a>                    <span class="s0">components.error = components.error || </span><span class="s1">&quot;Email address's domain name can not be converted to &quot; </span><span class="s0">+ (!options.iri ? </span><span class="s1">&quot;ASCII&quot; </span><span class="s0">: </span><span class="s1">&quot;Unicode&quot;</span><span class="s0">) + </span><span class="s1">&quot; via punycode: &quot; </span><span class="s0">+ e;</span>
+<a name="l123"><span class="ln">123  </span></a>                <span class="s0">}</span>
+<a name="l124"><span class="ln">124  </span></a>                <span class="s0">to[x] = localPart + </span><span class="s1">&quot;@&quot; </span><span class="s0">+ domain;</span>
+<a name="l125"><span class="ln">125  </span></a>            <span class="s0">}</span>
+<a name="l126"><span class="ln">126  </span></a>            <span class="s0">components.path = to.join(</span><span class="s1">&quot;,&quot;</span><span class="s0">);</span>
+<a name="l127"><span class="ln">127  </span></a>        <span class="s0">}</span>
+<a name="l128"><span class="ln">128  </span></a>        <span class="s0">const headers = mailtoComponents.headers = mailtoComponents.headers || {};</span>
+<a name="l129"><span class="ln">129  </span></a>        <span class="s2">if </span><span class="s0">(mailtoComponents.subject)</span>
+<a name="l130"><span class="ln">130  </span></a>            <span class="s0">headers[</span><span class="s1">&quot;subject&quot;</span><span class="s0">] = mailtoComponents.subject;</span>
+<a name="l131"><span class="ln">131  </span></a>        <span class="s2">if </span><span class="s0">(mailtoComponents.body)</span>
+<a name="l132"><span class="ln">132  </span></a>            <span class="s0">headers[</span><span class="s1">&quot;body&quot;</span><span class="s0">] = mailtoComponents.body;</span>
+<a name="l133"><span class="ln">133  </span></a>        <span class="s0">const fields = [];</span>
+<a name="l134"><span class="ln">134  </span></a>        <span class="s2">for </span><span class="s0">(const name </span><span class="s2">in </span><span class="s0">headers) {</span>
+<a name="l135"><span class="ln">135  </span></a>            <span class="s2">if </span><span class="s0">(headers[name] !== O[name]) {</span>
+<a name="l136"><span class="ln">136  </span></a>                <span class="s0">fields.push(name.replace(PCT_ENCODED, decodeUnreserved).replace(PCT_ENCODED, toUpperCase).replace(NOT_HFNAME, pctEncChar) +</span>
+<a name="l137"><span class="ln">137  </span></a>                    <span class="s1">&quot;=&quot; </span><span class="s0">+</span>
+<a name="l138"><span class="ln">138  </span></a>                    <span class="s0">headers[name].replace(PCT_ENCODED, decodeUnreserved).replace(PCT_ENCODED, toUpperCase).replace(NOT_HFVALUE, pctEncChar));</span>
+<a name="l139"><span class="ln">139  </span></a>            <span class="s0">}</span>
+<a name="l140"><span class="ln">140  </span></a>        <span class="s0">}</span>
+<a name="l141"><span class="ln">141  </span></a>        <span class="s2">if </span><span class="s0">(fields.length) {</span>
+<a name="l142"><span class="ln">142  </span></a>            <span class="s0">components.query = fields.join(</span><span class="s1">&quot;&amp;&quot;</span><span class="s0">);</span>
+<a name="l143"><span class="ln">143  </span></a>        <span class="s0">}</span>
+<a name="l144"><span class="ln">144  </span></a>        <span class="s2">return </span><span class="s0">components;</span>
+<a name="l145"><span class="ln">145  </span></a>    <span class="s0">}</span>
+<a name="l146"><span class="ln">146  </span></a><span class="s0">};</span>
+<a name="l147"><span class="ln">147  </span></a><span class="s0">export </span><span class="s2">default </span><span class="s0">handler;</span>
+<a name="l148"><span class="ln">148  </span></a><span class="s3">//# sourceMappingURL=mailto.js.map</span></pre>
+</body>
+</html>

@@ -1,0 +1,225 @@
+<html>
+<head>
+<title>authclient.d.ts</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #cf8e6d;}
+.s1 { color: #bcbec4;}
+.s2 { color: #bcbec4;}
+.s3 { color: #6aab73;}
+.s4 { color: #7a7e85;}
+.s5 { color: #56a8f5;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+authclient.d.ts</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">import </span><span class="s2">{ EventEmitter } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">events</span><span class="s2">';</span>
+<a name="l2"><span class="ln">2    </span></a><span class="s0">import </span><span class="s2">{ Gaxios, GaxiosOptions, GaxiosPromise, GaxiosResponse } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">gaxios</span><span class="s2">';</span>
+<a name="l3"><span class="ln">3    </span></a><span class="s0">import </span><span class="s2">{ Transporter } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">../transporters</span><span class="s2">';</span>
+<a name="l4"><span class="ln">4    </span></a><span class="s0">import </span><span class="s2">{ Credentials } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">./credentials</span><span class="s2">';</span>
+<a name="l5"><span class="ln">5    </span></a><span class="s0">import </span><span class="s2">{ GetAccessTokenResponse, Headers } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">./oauth2client</span><span class="s2">';</span>
+<a name="l6"><span class="ln">6    </span></a><span class="s0">import </span><span class="s2">{ OriginalAndCamel } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">../util</span><span class="s2">';</span>
+<a name="l7"><span class="ln">7    </span></a><span class="s2">/**</span>
+<a name="l8"><span class="ln">8    </span></a> <span class="s4">* Base auth configurations (e.g. from JWT or `.json` files) with conventional 
+<a name="l9"><span class="ln">9    </span></a> * camelCased options. 
+<a name="l10"><span class="ln">10   </span></a> * 
+<a name="l11"><span class="ln">11   </span></a> * </span><span class="s2">@</span><span class="s0">privateRemarks</span>
+<a name="l12"><span class="ln">12   </span></a> <span class="s4">* 
+<a name="l13"><span class="ln">13   </span></a> * This interface is purposely not exported so that it can be removed once 
+<a name="l14"><span class="ln">14   </span></a> * </span><span class="s2">{@</span><span class="s0">link </span><span class="s2">https://github.com/microsoft/TypeScript/issues/50715} </span><span class="s4">has been 
+<a name="l15"><span class="ln">15   </span></a> * resolved. Then, we can use </span><span class="s2">{@</span><span class="s0">link </span><span class="s2">OriginalAndCamel} </span><span class="s4">to shrink this interface. 
+<a name="l16"><span class="ln">16   </span></a> * 
+<a name="l17"><span class="ln">17   </span></a> * Tracking: </span><span class="s2">{@</span><span class="s0">link </span><span class="s2">https://github.com/googleapis/google-auth-library-nodejs/issues/1686}</span>
+<a name="l18"><span class="ln">18   </span></a> <span class="s2">*/</span>
+<a name="l19"><span class="ln">19   </span></a><span class="s0">interface </span><span class="s2">AuthJSONOptions {</span>
+<a name="l20"><span class="ln">20   </span></a>    <span class="s2">/**</span>
+<a name="l21"><span class="ln">21   </span></a>     <span class="s4">* The project ID corresponding to the current credentials if available. 
+<a name="l22"><span class="ln">22   </span></a>     </span><span class="s2">*/</span>
+<a name="l23"><span class="ln">23   </span></a>    <span class="s2">project_id: string | null;</span>
+<a name="l24"><span class="ln">24   </span></a>    <span class="s2">/**</span>
+<a name="l25"><span class="ln">25   </span></a>     <span class="s4">* An alias for </span><span class="s2">{@</span><span class="s0">link </span><span class="s2">AuthJSONOptions.project_id `project_id`}</span><span class="s4">. 
+<a name="l26"><span class="ln">26   </span></a>     </span><span class="s2">*/</span>
+<a name="l27"><span class="ln">27   </span></a>    <span class="s2">projectId: AuthJSONOptions</span><span class="s1">[</span><span class="s2">'</span><span class="s3">project_id</span><span class="s2">'</span><span class="s1">]</span><span class="s2">;</span>
+<a name="l28"><span class="ln">28   </span></a>    <span class="s2">/**</span>
+<a name="l29"><span class="ln">29   </span></a>     <span class="s4">* The quota project ID. The quota project can be used by client libraries for the billing purpose. 
+<a name="l30"><span class="ln">30   </span></a>     * See </span><span class="s2">{@</span><span class="s0">link </span><span class="s2">https://cloud.google.com/docs/quota Working with quotas}</span>
+<a name="l31"><span class="ln">31   </span></a>     <span class="s2">*/</span>
+<a name="l32"><span class="ln">32   </span></a>    <span class="s2">quota_project_id: string;</span>
+<a name="l33"><span class="ln">33   </span></a>    <span class="s2">/**</span>
+<a name="l34"><span class="ln">34   </span></a>     <span class="s4">* An alias for </span><span class="s2">{@</span><span class="s0">link </span><span class="s2">AuthJSONOptions.quota_project_id `quota_project_id`}</span><span class="s4">. 
+<a name="l35"><span class="ln">35   </span></a>     </span><span class="s2">*/</span>
+<a name="l36"><span class="ln">36   </span></a>    <span class="s2">quotaProjectId: AuthJSONOptions</span><span class="s1">[</span><span class="s2">'</span><span class="s3">quota_project_id</span><span class="s2">'</span><span class="s1">]</span><span class="s2">;</span>
+<a name="l37"><span class="ln">37   </span></a>    <span class="s2">/**</span>
+<a name="l38"><span class="ln">38   </span></a>     <span class="s4">* The default service domain for a given Cloud universe. 
+<a name="l39"><span class="ln">39   </span></a>     * 
+<a name="l40"><span class="ln">40   </span></a>     * </span><span class="s2">@</span><span class="s0">example</span>
+<a name="l41"><span class="ln">41   </span></a>     <span class="s4">* </span><span class="s1">'googleapis.com' 
+<a name="l42"><span class="ln">42   </span></a>     </span><span class="s2">*/</span>
+<a name="l43"><span class="ln">43   </span></a>    <span class="s2">universe_domain: string;</span>
+<a name="l44"><span class="ln">44   </span></a>    <span class="s2">/**</span>
+<a name="l45"><span class="ln">45   </span></a>     <span class="s4">* An alias for </span><span class="s2">{@</span><span class="s0">link </span><span class="s2">AuthJSONOptions.universe_domain `universe_domain`}</span><span class="s4">. 
+<a name="l46"><span class="ln">46   </span></a>     </span><span class="s2">*/</span>
+<a name="l47"><span class="ln">47   </span></a>    <span class="s2">universeDomain: AuthJSONOptions</span><span class="s1">[</span><span class="s2">'</span><span class="s3">universe_domain</span><span class="s2">'</span><span class="s1">]</span><span class="s2">;</span>
+<a name="l48"><span class="ln">48   </span></a><span class="s2">}</span>
+<a name="l49"><span class="ln">49   </span></a><span class="s2">/**</span>
+<a name="l50"><span class="ln">50   </span></a> <span class="s4">* Base `AuthClient` configuration. 
+<a name="l51"><span class="ln">51   </span></a> * 
+<a name="l52"><span class="ln">52   </span></a> * The camelCased options are aliases of the snake_cased options, supporting both 
+<a name="l53"><span class="ln">53   </span></a> * JSON API and JS conventions. 
+<a name="l54"><span class="ln">54   </span></a> </span><span class="s2">*/</span>
+<a name="l55"><span class="ln">55   </span></a><span class="s0">export interface </span><span class="s2">AuthClientOptions </span><span class="s0">extends </span><span class="s2">Partial&lt;OriginalAndCamel&lt;AuthJSONOptions&gt;&gt; {</span>
+<a name="l56"><span class="ln">56   </span></a>    <span class="s2">/**</span>
+<a name="l57"><span class="ln">57   </span></a>     <span class="s4">* An API key to use, optional. 
+<a name="l58"><span class="ln">58   </span></a>     </span><span class="s2">*/</span>
+<a name="l59"><span class="ln">59   </span></a>    <span class="s2">apiKey?: string;</span>
+<a name="l60"><span class="ln">60   </span></a>    <span class="s2">credentials?: Credentials;</span>
+<a name="l61"><span class="ln">61   </span></a>    <span class="s2">/**</span>
+<a name="l62"><span class="ln">62   </span></a>     <span class="s4">* A `Gaxios` or `Transporter` instance to use for `AuthClient` requests. 
+<a name="l63"><span class="ln">63   </span></a>     </span><span class="s2">*/</span>
+<a name="l64"><span class="ln">64   </span></a>    <span class="s2">transporter?: Gaxios | Transporter;</span>
+<a name="l65"><span class="ln">65   </span></a>    <span class="s2">/**</span>
+<a name="l66"><span class="ln">66   </span></a>     <span class="s4">* Provides default options to the transporter, such as </span><span class="s2">{@</span><span class="s0">link </span><span class="s2">GaxiosOptions.agent `agent`} </span><span class="s4">or 
+<a name="l67"><span class="ln">67   </span></a>     *  </span><span class="s2">{@</span><span class="s0">link </span><span class="s2">GaxiosOptions.retryConfig `retryConfig`}</span><span class="s4">. 
+<a name="l68"><span class="ln">68   </span></a>     </span><span class="s2">*/</span>
+<a name="l69"><span class="ln">69   </span></a>    <span class="s2">transporterOptions?: GaxiosOptions;</span>
+<a name="l70"><span class="ln">70   </span></a>    <span class="s2">/**</span>
+<a name="l71"><span class="ln">71   </span></a>     <span class="s4">* The expiration threshold in milliseconds before forcing token refresh of 
+<a name="l72"><span class="ln">72   </span></a>     * unexpired tokens. 
+<a name="l73"><span class="ln">73   </span></a>     </span><span class="s2">*/</span>
+<a name="l74"><span class="ln">74   </span></a>    <span class="s2">eagerRefreshThresholdMillis?: number;</span>
+<a name="l75"><span class="ln">75   </span></a>    <span class="s2">/**</span>
+<a name="l76"><span class="ln">76   </span></a>     <span class="s4">* Whether to attempt to refresh tokens on status 401/403 responses 
+<a name="l77"><span class="ln">77   </span></a>     * even if an attempt is made to refresh the token preemptively based 
+<a name="l78"><span class="ln">78   </span></a>     * on the expiry_date. 
+<a name="l79"><span class="ln">79   </span></a>     </span><span class="s2">*/</span>
+<a name="l80"><span class="ln">80   </span></a>    <span class="s2">forceRefreshOnFailure?: boolean;</span>
+<a name="l81"><span class="ln">81   </span></a><span class="s2">}</span>
+<a name="l82"><span class="ln">82   </span></a><span class="s2">/**</span>
+<a name="l83"><span class="ln">83   </span></a> <span class="s4">* The default cloud universe 
+<a name="l84"><span class="ln">84   </span></a> * 
+<a name="l85"><span class="ln">85   </span></a> * </span><span class="s2">@</span><span class="s0">see </span><span class="s2">{@</span><span class="s0">link </span><span class="s2">AuthJSONOptions.universe_domain}</span>
+<a name="l86"><span class="ln">86   </span></a> <span class="s2">*/</span>
+<a name="l87"><span class="ln">87   </span></a><span class="s0">export declare const </span><span class="s2">DEFAULT_UNIVERSE = &quot;</span><span class="s3">googleapis.com</span><span class="s2">&quot;;</span>
+<a name="l88"><span class="ln">88   </span></a><span class="s2">/**</span>
+<a name="l89"><span class="ln">89   </span></a> <span class="s4">* The default </span><span class="s2">{@</span><span class="s0">link </span><span class="s2">AuthClientOptions.eagerRefreshThresholdMillis}</span>
+<a name="l90"><span class="ln">90   </span></a> <span class="s2">*/</span>
+<a name="l91"><span class="ln">91   </span></a><span class="s0">export declare const </span><span class="s2">DEFAULT_EAGER_REFRESH_THRESHOLD_MILLIS: number;</span>
+<a name="l92"><span class="ln">92   </span></a><span class="s2">/**</span>
+<a name="l93"><span class="ln">93   </span></a> <span class="s4">* Defines the root interface for all clients that generate credentials 
+<a name="l94"><span class="ln">94   </span></a> * for calling Google APIs. All clients should implement this interface. 
+<a name="l95"><span class="ln">95   </span></a> </span><span class="s2">*/</span>
+<a name="l96"><span class="ln">96   </span></a><span class="s0">export interface </span><span class="s2">CredentialsClient {</span>
+<a name="l97"><span class="ln">97   </span></a>    <span class="s2">projectId?: AuthClientOptions</span><span class="s1">[</span><span class="s2">'</span><span class="s3">projectId</span><span class="s2">'</span><span class="s1">]</span><span class="s2">;</span>
+<a name="l98"><span class="ln">98   </span></a>    <span class="s2">eagerRefreshThresholdMillis: NonNullable&lt;AuthClientOptions</span><span class="s1">[</span><span class="s2">'</span><span class="s3">eagerRefreshThresholdMillis</span><span class="s2">'</span><span class="s1">]</span><span class="s2">&gt;;</span>
+<a name="l99"><span class="ln">99   </span></a>    <span class="s2">forceRefreshOnFailure: NonNullable&lt;AuthClientOptions</span><span class="s1">[</span><span class="s2">'</span><span class="s3">forceRefreshOnFailure</span><span class="s2">'</span><span class="s1">]</span><span class="s2">&gt;;</span>
+<a name="l100"><span class="ln">100  </span></a>    <span class="s2">/**</span>
+<a name="l101"><span class="ln">101  </span></a>     <span class="s4">* </span><span class="s2">@</span><span class="s0">return </span><span class="s4">A promise that resolves with the current GCP access token 
+<a name="l102"><span class="ln">102  </span></a>     *   response. If the current credential is expired, a new one is retrieved. 
+<a name="l103"><span class="ln">103  </span></a>     </span><span class="s2">*/</span>
+<a name="l104"><span class="ln">104  </span></a>    <span class="s5">getAccessToken</span><span class="s2">(): Promise&lt;GetAccessTokenResponse&gt;;</span>
+<a name="l105"><span class="ln">105  </span></a>    <span class="s2">/**</span>
+<a name="l106"><span class="ln">106  </span></a>     <span class="s4">* The main authentication interface. It takes an optional url which when 
+<a name="l107"><span class="ln">107  </span></a>     * present is the endpoint being accessed, and returns a Promise which 
+<a name="l108"><span class="ln">108  </span></a>     * resolves with authorization header fields. 
+<a name="l109"><span class="ln">109  </span></a>     * 
+<a name="l110"><span class="ln">110  </span></a>     * The result has the form: 
+<a name="l111"><span class="ln">111  </span></a>     * { Authorization: 'Bearer &lt;access_token_value&gt;' } 
+<a name="l112"><span class="ln">112  </span></a>     * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">url </span><span class="s4">The URI being authorized. 
+<a name="l113"><span class="ln">113  </span></a>     </span><span class="s2">*/</span>
+<a name="l114"><span class="ln">114  </span></a>    <span class="s5">getRequestHeaders</span><span class="s2">(url?: string): Promise&lt;Headers&gt;;</span>
+<a name="l115"><span class="ln">115  </span></a>    <span class="s2">/**</span>
+<a name="l116"><span class="ln">116  </span></a>     <span class="s4">* Provides an alternative Gaxios request implementation with auth credentials 
+<a name="l117"><span class="ln">117  </span></a>     </span><span class="s2">*/</span>
+<a name="l118"><span class="ln">118  </span></a>    <span class="s5">request</span><span class="s2">&lt;T&gt;(opts: GaxiosOptions): GaxiosPromise&lt;T&gt;;</span>
+<a name="l119"><span class="ln">119  </span></a>    <span class="s2">/**</span>
+<a name="l120"><span class="ln">120  </span></a>     <span class="s4">* Sets the auth credentials. 
+<a name="l121"><span class="ln">121  </span></a>     </span><span class="s2">*/</span>
+<a name="l122"><span class="ln">122  </span></a>    <span class="s5">setCredentials</span><span class="s2">(credentials: Credentials): void;</span>
+<a name="l123"><span class="ln">123  </span></a>    <span class="s2">/**</span>
+<a name="l124"><span class="ln">124  </span></a>     <span class="s4">* Subscribes a listener to the tokens event triggered when a token is 
+<a name="l125"><span class="ln">125  </span></a>     * generated. 
+<a name="l126"><span class="ln">126  </span></a>     * 
+<a name="l127"><span class="ln">127  </span></a>     * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">event </span><span class="s4">The tokens event to subscribe to. 
+<a name="l128"><span class="ln">128  </span></a>     * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">listener </span><span class="s4">The listener that triggers on event trigger. 
+<a name="l129"><span class="ln">129  </span></a>     * </span><span class="s2">@</span><span class="s0">return </span><span class="s4">The current client instance. 
+<a name="l130"><span class="ln">130  </span></a>     </span><span class="s2">*/</span>
+<a name="l131"><span class="ln">131  </span></a>    <span class="s5">on</span><span class="s2">(event: '</span><span class="s3">tokens</span><span class="s2">', </span><span class="s5">listener</span><span class="s2">: (tokens: Credentials) </span><span class="s0">=&gt; </span><span class="s2">void): this;</span>
+<a name="l132"><span class="ln">132  </span></a><span class="s2">}</span>
+<a name="l133"><span class="ln">133  </span></a><span class="s0">export declare interface </span><span class="s2">AuthClient {</span>
+<a name="l134"><span class="ln">134  </span></a>    <span class="s5">on</span><span class="s2">(event: '</span><span class="s3">tokens</span><span class="s2">', </span><span class="s5">listener</span><span class="s2">: (tokens: Credentials) </span><span class="s0">=&gt; </span><span class="s2">void): this;</span>
+<a name="l135"><span class="ln">135  </span></a><span class="s2">}</span>
+<a name="l136"><span class="ln">136  </span></a><span class="s0">export declare abstract class </span><span class="s2">AuthClient </span><span class="s0">extends </span><span class="s2">EventEmitter </span><span class="s0">implements </span><span class="s2">CredentialsClient {</span>
+<a name="l137"><span class="ln">137  </span></a>    <span class="s2">apiKey?: string;</span>
+<a name="l138"><span class="ln">138  </span></a>    <span class="s2">projectId?: string | null;</span>
+<a name="l139"><span class="ln">139  </span></a>    <span class="s2">/**</span>
+<a name="l140"><span class="ln">140  </span></a>     <span class="s4">* The quota project ID. The quota project can be used by client libraries for the billing purpose. 
+<a name="l141"><span class="ln">141  </span></a>     * See </span><span class="s2">{@</span><span class="s0">link </span><span class="s2">https://cloud.google.com/docs/quota Working with quotas}</span>
+<a name="l142"><span class="ln">142  </span></a>     <span class="s2">*/</span>
+<a name="l143"><span class="ln">143  </span></a>    <span class="s2">quotaProjectId?: string;</span>
+<a name="l144"><span class="ln">144  </span></a>    <span class="s2">transporter: Transporter;</span>
+<a name="l145"><span class="ln">145  </span></a>    <span class="s2">credentials: Credentials;</span>
+<a name="l146"><span class="ln">146  </span></a>    <span class="s2">eagerRefreshThresholdMillis: number;</span>
+<a name="l147"><span class="ln">147  </span></a>    <span class="s2">forceRefreshOnFailure: boolean;</span>
+<a name="l148"><span class="ln">148  </span></a>    <span class="s2">universeDomain: string;</span>
+<a name="l149"><span class="ln">149  </span></a>    <span class="s0">constructor</span><span class="s2">(opts?: AuthClientOptions);</span>
+<a name="l150"><span class="ln">150  </span></a>    <span class="s2">/**</span>
+<a name="l151"><span class="ln">151  </span></a>     <span class="s4">* Return the </span><span class="s2">{@</span><span class="s0">link </span><span class="s2">Gaxios `Gaxios`} </span><span class="s4">instance from the </span><span class="s2">{@</span><span class="s0">link </span><span class="s2">AuthClient.transporter}</span><span class="s4">. 
+<a name="l152"><span class="ln">152  </span></a>     * 
+<a name="l153"><span class="ln">153  </span></a>     * </span><span class="s2">@</span><span class="s0">expiremental</span>
+<a name="l154"><span class="ln">154  </span></a>     <span class="s2">*/</span>
+<a name="l155"><span class="ln">155  </span></a>    <span class="s0">get </span><span class="s5">gaxios</span><span class="s2">(): Gaxios | null;</span>
+<a name="l156"><span class="ln">156  </span></a>    <span class="s2">/**</span>
+<a name="l157"><span class="ln">157  </span></a>     <span class="s4">* Provides an alternative Gaxios request implementation with auth credentials 
+<a name="l158"><span class="ln">158  </span></a>     </span><span class="s2">*/</span>
+<a name="l159"><span class="ln">159  </span></a>    <span class="s0">abstract </span><span class="s5">request</span><span class="s2">&lt;T&gt;(opts: GaxiosOptions): GaxiosPromise&lt;T&gt;;</span>
+<a name="l160"><span class="ln">160  </span></a>    <span class="s2">/**</span>
+<a name="l161"><span class="ln">161  </span></a>     <span class="s4">* The main authentication interface. It takes an optional url which when 
+<a name="l162"><span class="ln">162  </span></a>     * present is the endpoint being accessed, and returns a Promise which 
+<a name="l163"><span class="ln">163  </span></a>     * resolves with authorization header fields. 
+<a name="l164"><span class="ln">164  </span></a>     * 
+<a name="l165"><span class="ln">165  </span></a>     * The result has the form: 
+<a name="l166"><span class="ln">166  </span></a>     * { Authorization: 'Bearer &lt;access_token_value&gt;' } 
+<a name="l167"><span class="ln">167  </span></a>     * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">url </span><span class="s4">The URI being authorized. 
+<a name="l168"><span class="ln">168  </span></a>     </span><span class="s2">*/</span>
+<a name="l169"><span class="ln">169  </span></a>    <span class="s0">abstract </span><span class="s5">getRequestHeaders</span><span class="s2">(url?: string): Promise&lt;Headers&gt;;</span>
+<a name="l170"><span class="ln">170  </span></a>    <span class="s2">/**</span>
+<a name="l171"><span class="ln">171  </span></a>     <span class="s4">* </span><span class="s2">@</span><span class="s0">return </span><span class="s4">A promise that resolves with the current GCP access token 
+<a name="l172"><span class="ln">172  </span></a>     *   response. If the current credential is expired, a new one is retrieved. 
+<a name="l173"><span class="ln">173  </span></a>     </span><span class="s2">*/</span>
+<a name="l174"><span class="ln">174  </span></a>    <span class="s0">abstract </span><span class="s5">getAccessToken</span><span class="s2">(): Promise&lt;{</span>
+<a name="l175"><span class="ln">175  </span></a>        <span class="s2">token?: string | null;</span>
+<a name="l176"><span class="ln">176  </span></a>        <span class="s2">res?: GaxiosResponse | null;</span>
+<a name="l177"><span class="ln">177  </span></a>    <span class="s2">}&gt;;</span>
+<a name="l178"><span class="ln">178  </span></a>    <span class="s2">/**</span>
+<a name="l179"><span class="ln">179  </span></a>     <span class="s4">* Sets the auth credentials. 
+<a name="l180"><span class="ln">180  </span></a>     </span><span class="s2">*/</span>
+<a name="l181"><span class="ln">181  </span></a>    <span class="s5">setCredentials</span><span class="s2">(credentials: Credentials): void;</span>
+<a name="l182"><span class="ln">182  </span></a>    <span class="s2">/**</span>
+<a name="l183"><span class="ln">183  </span></a>     <span class="s4">* Append additional headers, e.g., x-goog-user-project, shared across the 
+<a name="l184"><span class="ln">184  </span></a>     * classes inheriting AuthClient. This method should be used by any method 
+<a name="l185"><span class="ln">185  </span></a>     * that overrides getRequestMetadataAsync(), which is a shared helper for 
+<a name="l186"><span class="ln">186  </span></a>     * setting request information in both gRPC and HTTP API calls. 
+<a name="l187"><span class="ln">187  </span></a>     * 
+<a name="l188"><span class="ln">188  </span></a>     * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">headers </span><span class="s4">object to append additional headers to. 
+<a name="l189"><span class="ln">189  </span></a>     </span><span class="s2">*/</span>
+<a name="l190"><span class="ln">190  </span></a>    <span class="s0">protected </span><span class="s5">addSharedMetadataHeaders</span><span class="s2">(headers: Headers): Headers;</span>
+<a name="l191"><span class="ln">191  </span></a>    <span class="s2">/**</span>
+<a name="l192"><span class="ln">192  </span></a>     <span class="s4">* Retry config for Auth-related requests. 
+<a name="l193"><span class="ln">193  </span></a>     * 
+<a name="l194"><span class="ln">194  </span></a>     * </span><span class="s2">@</span><span class="s0">remarks</span>
+<a name="l195"><span class="ln">195  </span></a>     <span class="s4">* 
+<a name="l196"><span class="ln">196  </span></a>     * This is not a part of the default </span><span class="s2">{@</span><span class="s0">link </span><span class="s2">AuthClient.transporter transporter/gaxios}</span>
+<a name="l197"><span class="ln">197  </span></a>     <span class="s4">* config as some downstream APIs would prefer if customers explicitly enable retries, 
+<a name="l198"><span class="ln">198  </span></a>     * such as GCS. 
+<a name="l199"><span class="ln">199  </span></a>     </span><span class="s2">*/</span>
+<a name="l200"><span class="ln">200  </span></a>    <span class="s0">protected static get </span><span class="s5">RETRY_CONFIG</span><span class="s2">(): GaxiosOptions;</span>
+<a name="l201"><span class="ln">201  </span></a><span class="s2">}</span>
+<a name="l202"><span class="ln">202  </span></a><span class="s0">export </span><span class="s2">{};</span>
+<a name="l203"><span class="ln">203  </span></a></pre>
+</body>
+</html>

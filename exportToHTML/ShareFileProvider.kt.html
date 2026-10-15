@@ -1,0 +1,31 @@
+<html>
+<head>
+<title>ShareFileProvider.kt</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #cf8e6d;}
+.s1 { color: #bcbec4;}
+.s2 { color: #bcbec4;}
+.s3 { color: #5f826b; font-style: italic;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+ShareFileProvider.kt</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">package </span><span class="s1">dev</span><span class="s2">.</span><span class="s1">fluttercommunity</span><span class="s2">.</span><span class="s1">plus</span><span class="s2">.</span><span class="s1">share</span>
+<a name="l2"><span class="ln">2    </span></a>
+<a name="l3"><span class="ln">3    </span></a><span class="s1">import androidx</span><span class="s2">.</span><span class="s1">core</span><span class="s2">.</span><span class="s1">content</span><span class="s2">.</span><span class="s1">FileProvider</span>
+<a name="l4"><span class="ln">4    </span></a>
+<a name="l5"><span class="ln">5    </span></a><span class="s3">/**</span>
+<a name="l6"><span class="ln">6    </span></a> <span class="s3">* Providing a custom `FileProvider` prevents manifest `&lt;provider&gt;` name collisions.</span>
+<a name="l7"><span class="ln">7    </span></a> <span class="s3">*</span>
+<a name="l8"><span class="ln">8    </span></a> <span class="s3">* See https://developer.android.com/guide/topics/manifest/provider-element.html for details.</span>
+<a name="l9"><span class="ln">9    </span></a> <span class="s3">*/</span>
+<a name="l10"><span class="ln">10   </span></a><span class="s0">class </span><span class="s1">ShareFileProvider : FileProvider</span><span class="s2">()</span>
+<a name="l11"><span class="ln">11   </span></a></pre>
+</body>
+</html>

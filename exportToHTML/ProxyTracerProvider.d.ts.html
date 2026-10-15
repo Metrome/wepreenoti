@@ -1,0 +1,47 @@
+<html>
+<head>
+<title>ProxyTracerProvider.d.ts</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #cf8e6d;}
+.s1 { color: #bcbec4;}
+.s2 { color: #bcbec4;}
+.s3 { color: #6aab73;}
+.s4 { color: #7a7e85;}
+.s5 { color: #56a8f5;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+ProxyTracerProvider.d.ts</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">import </span><span class="s2">{ Tracer } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">./tracer</span><span class="s2">';</span>
+<a name="l2"><span class="ln">2    </span></a><span class="s0">import </span><span class="s2">{ TracerProvider } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">./tracer_provider</span><span class="s2">';</span>
+<a name="l3"><span class="ln">3    </span></a><span class="s0">import </span><span class="s2">{ TracerOptions } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">./tracer_options</span><span class="s2">';</span>
+<a name="l4"><span class="ln">4    </span></a><span class="s2">/**</span>
+<a name="l5"><span class="ln">5    </span></a> <span class="s4">* Tracer provider which provides </span><span class="s2">{@</span><span class="s0">link </span><span class="s2">ProxyTracer}</span><span class="s4">s. 
+<a name="l6"><span class="ln">6    </span></a> * 
+<a name="l7"><span class="ln">7    </span></a> * Before a delegate is set, tracers provided are NoOp. 
+<a name="l8"><span class="ln">8    </span></a> *   When a delegate is set, traces are provided from the delegate. 
+<a name="l9"><span class="ln">9    </span></a> *   When a delegate is set after tracers have already been provided, 
+<a name="l10"><span class="ln">10   </span></a> *   all tracers already provided will use the provided delegate implementation. 
+<a name="l11"><span class="ln">11   </span></a> </span><span class="s2">*/</span>
+<a name="l12"><span class="ln">12   </span></a><span class="s0">export declare class </span><span class="s2">ProxyTracerProvider </span><span class="s0">implements </span><span class="s2">TracerProvider {</span>
+<a name="l13"><span class="ln">13   </span></a>    <span class="s0">private </span><span class="s2">_delegate?;</span>
+<a name="l14"><span class="ln">14   </span></a>    <span class="s2">/**</span>
+<a name="l15"><span class="ln">15   </span></a>     <span class="s4">* Get a </span><span class="s2">{@</span><span class="s0">link </span><span class="s2">ProxyTracer}</span>
+<a name="l16"><span class="ln">16   </span></a>     <span class="s2">*/</span>
+<a name="l17"><span class="ln">17   </span></a>    <span class="s5">getTracer</span><span class="s2">(name: string, version?: string, options?: TracerOptions): Tracer;</span>
+<a name="l18"><span class="ln">18   </span></a>    <span class="s5">getDelegate</span><span class="s2">(): TracerProvider;</span>
+<a name="l19"><span class="ln">19   </span></a>    <span class="s2">/**</span>
+<a name="l20"><span class="ln">20   </span></a>     <span class="s4">* Set the delegate tracer provider 
+<a name="l21"><span class="ln">21   </span></a>     </span><span class="s2">*/</span>
+<a name="l22"><span class="ln">22   </span></a>    <span class="s5">setDelegate</span><span class="s2">(delegate: TracerProvider): void;</span>
+<a name="l23"><span class="ln">23   </span></a>    <span class="s5">getDelegateTracer</span><span class="s2">(name: string, version?: string, options?: TracerOptions): Tracer | undefined;</span>
+<a name="l24"><span class="ln">24   </span></a><span class="s2">}</span>
+<a name="l25"><span class="ln">25   </span></a><span class="s2">//</span><span class="s4"># sourceMappingURL=ProxyTracerProvider.d.ts.map</span></pre>
+</body>
+</html>

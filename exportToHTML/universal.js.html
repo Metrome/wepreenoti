@@ -1,0 +1,29 @@
+<html>
+<head>
+<title>universal.js</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #7a7e85;}
+.s1 { color: #bcbec4;}
+.s2 { color: #6aab73;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+universal.js</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">// Jest (and probably some other runtimes with custom implementations of</span>
+<a name="l2"><span class="ln">2    </span></a><span class="s0">// `require`) doesn't support `exports` in `package.json`, so this file is here</span>
+<a name="l3"><span class="ln">3    </span></a><span class="s0">// to help them load this module. Note that it is also `.js` and not `.cjs` for</span>
+<a name="l4"><span class="ln">4    </span></a><span class="s0">// the same reason - `cjs` files requires to be loaded with an extension, but</span>
+<a name="l5"><span class="ln">5    </span></a><span class="s0">// since Jest doesn't respect `module` outside of ESM mode it still works in</span>
+<a name="l6"><span class="ln">6    </span></a><span class="s0">// this case (and the `require` in _this_ file does specify the extension).</span>
+<a name="l7"><span class="ln">7    </span></a>
+<a name="l8"><span class="ln">8    </span></a><span class="s0">// eslint-disable-next-line no-undef</span>
+<a name="l9"><span class="ln">9    </span></a><span class="s1">module.exports = require(</span><span class="s2">&quot;./dist/eslintrc-universal.cjs&quot;</span><span class="s1">);</span>
+<a name="l10"><span class="ln">10   </span></a></pre>
+</body>
+</html>

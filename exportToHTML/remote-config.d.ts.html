@@ -1,0 +1,144 @@
+<html>
+<head>
+<title>remote-config.d.ts</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4;}
+.s1 { color: #7a7e85;}
+.s2 { color: #bcbec4;}
+.s3 { color: #cf8e6d;}
+.s4 { color: #6aab73;}
+.s5 { color: #56a8f5;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+remote-config.d.ts</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">/*</span><span class="s1">! firebase-admin v13.6.0 </span><span class="s0">*/</span>
+<a name="l2"><span class="ln">2    </span></a><span class="s0">/*</span><span class="s1">! 
+<a name="l3"><span class="ln">3    </span></a> * Copyright 2020 Google LLC 
+<a name="l4"><span class="ln">4    </span></a> * 
+<a name="l5"><span class="ln">5    </span></a> * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;); 
+<a name="l6"><span class="ln">6    </span></a> * you may not use this file except in compliance with the License. 
+<a name="l7"><span class="ln">7    </span></a> * You may obtain a copy of the License at 
+<a name="l8"><span class="ln">8    </span></a> * 
+<a name="l9"><span class="ln">9    </span></a> *   http://www.apache.org/licenses/LICENSE-2.0 
+<a name="l10"><span class="ln">10   </span></a> * 
+<a name="l11"><span class="ln">11   </span></a> * Unless required by applicable law or agreed to in writing, software 
+<a name="l12"><span class="ln">12   </span></a> * distributed under the License is distributed on an &quot;AS IS&quot; BASIS, 
+<a name="l13"><span class="ln">13   </span></a> * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. 
+<a name="l14"><span class="ln">14   </span></a> * See the License for the specific language governing permissions and 
+<a name="l15"><span class="ln">15   </span></a> * limitations under the License. 
+<a name="l16"><span class="ln">16   </span></a> </span><span class="s0">*/</span>
+<a name="l17"><span class="ln">17   </span></a><span class="s3">import </span><span class="s0">{ App } </span><span class="s3">from </span><span class="s0">'</span><span class="s4">../app</span><span class="s0">';</span>
+<a name="l18"><span class="ln">18   </span></a><span class="s3">import </span><span class="s0">{ ListVersionsOptions, ListVersionsResult, ServerTemplate, RemoteConfigTemplate, ServerConfig, GetServerTemplateOptions, InitServerTemplateOptions, FetchResponseData } </span><span class="s3">from </span><span class="s0">'</span><span class="s4">./remote-config-api</span><span class="s0">';</span>
+<a name="l19"><span class="ln">19   </span></a><span class="s0">/**</span>
+<a name="l20"><span class="ln">20   </span></a> <span class="s1">* The Firebase `RemoteConfig` service interface. 
+<a name="l21"><span class="ln">21   </span></a> </span><span class="s0">*/</span>
+<a name="l22"><span class="ln">22   </span></a><span class="s3">export declare class </span><span class="s0">RemoteConfig {</span>
+<a name="l23"><span class="ln">23   </span></a>    <span class="s3">readonly </span><span class="s0">app: App;</span>
+<a name="l24"><span class="ln">24   </span></a>    <span class="s3">private readonly </span><span class="s0">client;</span>
+<a name="l25"><span class="ln">25   </span></a>    <span class="s0">/**</span>
+<a name="l26"><span class="ln">26   </span></a>     <span class="s1">* Gets the current active version of the </span><span class="s0">{@</span><span class="s3">link </span><span class="s0">RemoteConfigTemplate} </span><span class="s1">of the project. 
+<a name="l27"><span class="ln">27   </span></a>     * 
+<a name="l28"><span class="ln">28   </span></a>     * </span><span class="s0">@</span><span class="s3">returns </span><span class="s1">A promise that fulfills with a `RemoteConfigTemplate`. 
+<a name="l29"><span class="ln">29   </span></a>     </span><span class="s0">*/</span>
+<a name="l30"><span class="ln">30   </span></a>    <span class="s5">getTemplate</span><span class="s0">(): Promise&lt;RemoteConfigTemplate&gt;;</span>
+<a name="l31"><span class="ln">31   </span></a>    <span class="s0">/**</span>
+<a name="l32"><span class="ln">32   </span></a>     <span class="s1">* Gets the requested version of the </span><span class="s0">{@</span><span class="s3">link </span><span class="s0">RemoteConfigTemplate} </span><span class="s1">of the project. 
+<a name="l33"><span class="ln">33   </span></a>     * 
+<a name="l34"><span class="ln">34   </span></a>     * </span><span class="s0">@</span><span class="s3">param </span><span class="s0">versionNumber </span><span class="s1">- Version number of the Remote Config template to look up. 
+<a name="l35"><span class="ln">35   </span></a>     * 
+<a name="l36"><span class="ln">36   </span></a>     * </span><span class="s0">@</span><span class="s3">returns </span><span class="s1">A promise that fulfills with a `RemoteConfigTemplate`. 
+<a name="l37"><span class="ln">37   </span></a>     </span><span class="s0">*/</span>
+<a name="l38"><span class="ln">38   </span></a>    <span class="s5">getTemplateAtVersion</span><span class="s0">(versionNumber: number | string): Promise&lt;RemoteConfigTemplate&gt;;</span>
+<a name="l39"><span class="ln">39   </span></a>    <span class="s0">/**</span>
+<a name="l40"><span class="ln">40   </span></a>     <span class="s1">* Validates a </span><span class="s0">{@</span><span class="s3">link </span><span class="s0">RemoteConfigTemplate}</span><span class="s1">. 
+<a name="l41"><span class="ln">41   </span></a>     * 
+<a name="l42"><span class="ln">42   </span></a>     * </span><span class="s0">@</span><span class="s3">param </span><span class="s0">template </span><span class="s1">- The Remote Config template to be validated. 
+<a name="l43"><span class="ln">43   </span></a>     * </span><span class="s0">@</span><span class="s3">returns </span><span class="s1">A promise that fulfills with the validated `RemoteConfigTemplate`. 
+<a name="l44"><span class="ln">44   </span></a>     </span><span class="s0">*/</span>
+<a name="l45"><span class="ln">45   </span></a>    <span class="s5">validateTemplate</span><span class="s0">(template: RemoteConfigTemplate): Promise&lt;RemoteConfigTemplate&gt;;</span>
+<a name="l46"><span class="ln">46   </span></a>    <span class="s0">/**</span>
+<a name="l47"><span class="ln">47   </span></a>     <span class="s1">* Publishes a Remote Config template. 
+<a name="l48"><span class="ln">48   </span></a>     * 
+<a name="l49"><span class="ln">49   </span></a>     * </span><span class="s0">@</span><span class="s3">param </span><span class="s0">template </span><span class="s1">- The Remote Config template to be published. 
+<a name="l50"><span class="ln">50   </span></a>     * </span><span class="s0">@</span><span class="s3">param </span><span class="s0">options </span><span class="s1">- Optional options object when publishing a Remote Config template: 
+<a name="l51"><span class="ln">51   </span></a>     *    - `force`: Setting this to `true` forces the Remote Config template to 
+<a name="l52"><span class="ln">52   </span></a>     *      be updated and circumvent the ETag. This approach is not recommended 
+<a name="l53"><span class="ln">53   </span></a>     *      because it risks causing the loss of updates to your Remote Config 
+<a name="l54"><span class="ln">54   </span></a>     *      template if multiple clients are updating the Remote Config template. 
+<a name="l55"><span class="ln">55   </span></a>     *      See </span><span class="s0">{@</span><span class="s3">link </span><span class="s0">https://firebase.google.com/docs/remote-config/use-config-rest#etag_usage_and_forced_updates | 
+<a name="l56"><span class="ln">56   </span></a>     *      ETag usage and forced updates}</span><span class="s1">. 
+<a name="l57"><span class="ln">57   </span></a>     * 
+<a name="l58"><span class="ln">58   </span></a>     * </span><span class="s0">@</span><span class="s3">returns </span><span class="s1">A Promise that fulfills with the published `RemoteConfigTemplate`. 
+<a name="l59"><span class="ln">59   </span></a>     </span><span class="s0">*/</span>
+<a name="l60"><span class="ln">60   </span></a>    <span class="s5">publishTemplate</span><span class="s0">(template: RemoteConfigTemplate, options?: {</span>
+<a name="l61"><span class="ln">61   </span></a>        <span class="s0">force: boolean;</span>
+<a name="l62"><span class="ln">62   </span></a>    <span class="s0">}): Promise&lt;RemoteConfigTemplate&gt;;</span>
+<a name="l63"><span class="ln">63   </span></a>    <span class="s0">/**</span>
+<a name="l64"><span class="ln">64   </span></a>     <span class="s1">* Rolls back a project's published Remote Config template to the specified version. 
+<a name="l65"><span class="ln">65   </span></a>     * A rollback is equivalent to getting a previously published Remote Config 
+<a name="l66"><span class="ln">66   </span></a>     * template and re-publishing it using a force update. 
+<a name="l67"><span class="ln">67   </span></a>     * 
+<a name="l68"><span class="ln">68   </span></a>     * </span><span class="s0">@</span><span class="s3">param </span><span class="s0">versionNumber </span><span class="s1">- The version number of the Remote Config template to roll back to. 
+<a name="l69"><span class="ln">69   </span></a>     *    The specified version number must be lower than the current version number, and not have 
+<a name="l70"><span class="ln">70   </span></a>     *    been deleted due to staleness. Only the last 300 versions are stored. 
+<a name="l71"><span class="ln">71   </span></a>     *    All versions that correspond to non-active Remote Config templates (that is, all except the 
+<a name="l72"><span class="ln">72   </span></a>     *    template that is being fetched by clients) are also deleted if they are more than 90 days old. 
+<a name="l73"><span class="ln">73   </span></a>     * </span><span class="s0">@</span><span class="s3">returns </span><span class="s1">A promise that fulfills with the published `RemoteConfigTemplate`. 
+<a name="l74"><span class="ln">74   </span></a>     </span><span class="s0">*/</span>
+<a name="l75"><span class="ln">75   </span></a>    <span class="s5">rollback</span><span class="s0">(versionNumber: number | string): Promise&lt;RemoteConfigTemplate&gt;;</span>
+<a name="l76"><span class="ln">76   </span></a>    <span class="s0">/**</span>
+<a name="l77"><span class="ln">77   </span></a>     <span class="s1">* Gets a list of Remote Config template versions that have been published, sorted in reverse 
+<a name="l78"><span class="ln">78   </span></a>     * chronological order. Only the last 300 versions are stored. 
+<a name="l79"><span class="ln">79   </span></a>     * All versions that correspond to non-active Remote Config templates (i.e., all except the 
+<a name="l80"><span class="ln">80   </span></a>     * template that is being fetched by clients) are also deleted if they are older than 90 days. 
+<a name="l81"><span class="ln">81   </span></a>     * 
+<a name="l82"><span class="ln">82   </span></a>     * </span><span class="s0">@</span><span class="s3">param </span><span class="s0">options </span><span class="s1">- Optional options object for getting a list of versions. 
+<a name="l83"><span class="ln">83   </span></a>     * </span><span class="s0">@</span><span class="s3">returns </span><span class="s1">A promise that fulfills with a `ListVersionsResult`. 
+<a name="l84"><span class="ln">84   </span></a>     </span><span class="s0">*/</span>
+<a name="l85"><span class="ln">85   </span></a>    <span class="s5">listVersions</span><span class="s0">(options?: ListVersionsOptions): Promise&lt;ListVersionsResult&gt;;</span>
+<a name="l86"><span class="ln">86   </span></a>    <span class="s0">/**</span>
+<a name="l87"><span class="ln">87   </span></a>     <span class="s1">* Creates and returns a new Remote Config template from a JSON string. 
+<a name="l88"><span class="ln">88   </span></a>     * 
+<a name="l89"><span class="ln">89   </span></a>     * </span><span class="s0">@</span><span class="s3">param </span><span class="s0">json </span><span class="s1">- The JSON string to populate a Remote Config template. 
+<a name="l90"><span class="ln">90   </span></a>     * 
+<a name="l91"><span class="ln">91   </span></a>     * </span><span class="s0">@</span><span class="s3">returns </span><span class="s1">A new template instance. 
+<a name="l92"><span class="ln">92   </span></a>     </span><span class="s0">*/</span>
+<a name="l93"><span class="ln">93   </span></a>    <span class="s5">createTemplateFromJSON</span><span class="s0">(json: string): RemoteConfigTemplate;</span>
+<a name="l94"><span class="ln">94   </span></a>    <span class="s0">/**</span>
+<a name="l95"><span class="ln">95   </span></a>     <span class="s1">* Instantiates </span><span class="s0">{@</span><span class="s3">link </span><span class="s0">ServerTemplate} </span><span class="s1">and then fetches and caches the latest 
+<a name="l96"><span class="ln">96   </span></a>     * template version of the project. 
+<a name="l97"><span class="ln">97   </span></a>     </span><span class="s0">*/</span>
+<a name="l98"><span class="ln">98   </span></a>    <span class="s5">getServerTemplate</span><span class="s0">(options?: GetServerTemplateOptions): Promise&lt;ServerTemplate&gt;;</span>
+<a name="l99"><span class="ln">99   </span></a>    <span class="s0">/**</span>
+<a name="l100"><span class="ln">100  </span></a>     <span class="s1">* Synchronously instantiates </span><span class="s0">{@</span><span class="s3">link </span><span class="s0">ServerTemplate}</span><span class="s1">. 
+<a name="l101"><span class="ln">101  </span></a>     </span><span class="s0">*/</span>
+<a name="l102"><span class="ln">102  </span></a>    <span class="s5">initServerTemplate</span><span class="s0">(options?: InitServerTemplateOptions): ServerTemplate;</span>
+<a name="l103"><span class="ln">103  </span></a><span class="s0">}</span>
+<a name="l104"><span class="ln">104  </span></a><span class="s0">/**</span>
+<a name="l105"><span class="ln">105  </span></a> <span class="s1">* Represents a fetch response that can be used to interact with RC's client SDK. 
+<a name="l106"><span class="ln">106  </span></a> </span><span class="s0">*/</span>
+<a name="l107"><span class="ln">107  </span></a><span class="s3">export declare class </span><span class="s0">RemoteConfigFetchResponse {</span>
+<a name="l108"><span class="ln">108  </span></a>    <span class="s3">private </span><span class="s0">response;</span>
+<a name="l109"><span class="ln">109  </span></a>    <span class="s0">/**</span>
+<a name="l110"><span class="ln">110  </span></a>     <span class="s1">* </span><span class="s0">@</span><span class="s3">param </span><span class="s0">app </span><span class="s1">- The app for this RemoteConfig service. 
+<a name="l111"><span class="ln">111  </span></a>     * </span><span class="s0">@</span><span class="s3">param </span><span class="s0">serverConfig </span><span class="s1">- The server config for which to generate a fetch response. 
+<a name="l112"><span class="ln">112  </span></a>     * </span><span class="s0">@</span><span class="s3">param </span><span class="s0">requestEtag </span><span class="s1">- A request eTag with which to compare the current response. 
+<a name="l113"><span class="ln">113  </span></a>     </span><span class="s0">*/</span>
+<a name="l114"><span class="ln">114  </span></a>    <span class="s3">constructor</span><span class="s0">(app: App, serverConfig: ServerConfig, requestEtag?: string);</span>
+<a name="l115"><span class="ln">115  </span></a>    <span class="s0">/**</span>
+<a name="l116"><span class="ln">116  </span></a>     <span class="s1">* </span><span class="s0">@</span><span class="s3">returns </span><span class="s1">JSON representation of the fetch response that can be consumed 
+<a name="l117"><span class="ln">117  </span></a>     * by the RC client SDK. 
+<a name="l118"><span class="ln">118  </span></a>     </span><span class="s0">*/</span>
+<a name="l119"><span class="ln">119  </span></a>    <span class="s5">toJSON</span><span class="s0">(): FetchResponseData;</span>
+<a name="l120"><span class="ln">120  </span></a>    <span class="s3">private </span><span class="s0">processEtag;</span>
+<a name="l121"><span class="ln">121  </span></a><span class="s0">}</span>
+<a name="l122"><span class="ln">122  </span></a></pre>
+</body>
+</html>

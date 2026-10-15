@@ -1,0 +1,21 @@
+<html>
+<head>
+<title>Attributes.js.map</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4;}
+.s1 { color: #2aacb8; font-style: italic;}
+.s2 { color: #6aab73;}
+.s3 { color: #cf8e6d; font-style: italic;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+Attributes.js.map</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">{&quot;version&quot;:</span><span class="s1">3</span><span class="s0">,&quot;file&quot;:&quot;</span><span class="s2">Attributes.js</span><span class="s0">&quot;,&quot;sourceRoot&quot;:&quot;&quot;,&quot;sources&quot;:[&quot;</span><span class="s2">../../../src/common/Attributes.ts</span><span class="s0">&quot;],&quot;names&quot;:[],&quot;mappings&quot;:&quot;</span><span class="s2">AAAA;;;;;;;;;;;;;;GAcG</span><span class="s0">&quot;,&quot;sourcesContent&quot;:[&quot;</span><span class="s2">/*</span><span class="s3">\n </span><span class="s2">* Copyright The OpenTelemetry Authors</span><span class="s3">\n </span><span class="s2">*</span><span class="s3">\n </span><span class="s2">* Licensed under the Apache License, Version 2.0 (the </span><span class="s3">\&quot;</span><span class="s2">License</span><span class="s3">\&quot;</span><span class="s2">);</span><span class="s3">\n </span><span class="s2">* you may not use this file except in compliance with the License.</span><span class="s3">\n </span><span class="s2">* You may obtain a copy of the License at</span><span class="s3">\n </span><span class="s2">*</span><span class="s3">\n </span><span class="s2">*      https://www.apache.org/licenses/LICENSE-2.0</span><span class="s3">\n </span><span class="s2">*</span><span class="s3">\n </span><span class="s2">* Unless required by applicable law or agreed to in writing, software</span><span class="s3">\n </span><span class="s2">* distributed under the License is distributed on an </span><span class="s3">\&quot;</span><span class="s2">AS IS</span><span class="s3">\&quot; </span><span class="s2">BASIS,</span><span class="s3">\n </span><span class="s2">* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.</span><span class="s3">\n </span><span class="s2">* See the License for the specific language governing permissions and</span><span class="s3">\n </span><span class="s2">* limitations under the License.</span><span class="s3">\n </span><span class="s2">*/</span><span class="s3">\n\n</span><span class="s2">/**</span><span class="s3">\n </span><span class="s2">* Attributes is a map from string to attribute values.</span><span class="s3">\n </span><span class="s2">*</span><span class="s3">\n </span><span class="s2">* Note: only the own enumerable keys are counted as valid attribute keys.</span><span class="s3">\n </span><span class="s2">*/</span><span class="s3">\n</span><span class="s2">export interface Attributes {</span><span class="s3">\n  </span><span class="s2">[attributeKey: string]: AttributeValue | undefined;</span><span class="s3">\n</span><span class="s2">}</span><span class="s3">\n\n</span><span class="s2">/**</span><span class="s3">\n </span><span class="s2">* Attribute values may be any non-nullish primitive value except an object.</span><span class="s3">\n </span><span class="s2">*</span><span class="s3">\n </span><span class="s2">* null or undefined attribute values are invalid and will result in undefined behavior.</span><span class="s3">\n </span><span class="s2">*/</span><span class="s3">\n</span><span class="s2">export type AttributeValue =</span><span class="s3">\n  </span><span class="s2">| string</span><span class="s3">\n  </span><span class="s2">| number</span><span class="s3">\n  </span><span class="s2">| boolean</span><span class="s3">\n  </span><span class="s2">| Array&lt;null | undefined | string&gt;</span><span class="s3">\n  </span><span class="s2">| Array&lt;null | undefined | number&gt;</span><span class="s3">\n  </span><span class="s2">| Array&lt;null | undefined | boolean&gt;;</span><span class="s3">\n</span><span class="s0">&quot;]}</span></pre>
+</body>
+</html>

@@ -1,0 +1,63 @@
+<html>
+<head>
+<title>spancontext-utils.js</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #7a7e85;}
+.s1 { color: #bcbec4;}
+.s2 { color: #6aab73;}
+.s3 { color: #2aacb8;}
+.s4 { color: #cf8e6d;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+spancontext-utils.js</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">/* 
+<a name="l2"><span class="ln">2    </span></a> * Copyright The OpenTelemetry Authors 
+<a name="l3"><span class="ln">3    </span></a> * 
+<a name="l4"><span class="ln">4    </span></a> * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;); 
+<a name="l5"><span class="ln">5    </span></a> * you may not use this file except in compliance with the License. 
+<a name="l6"><span class="ln">6    </span></a> * You may obtain a copy of the License at 
+<a name="l7"><span class="ln">7    </span></a> * 
+<a name="l8"><span class="ln">8    </span></a> *      https://www.apache.org/licenses/LICENSE-2.0 
+<a name="l9"><span class="ln">9    </span></a> * 
+<a name="l10"><span class="ln">10   </span></a> * Unless required by applicable law or agreed to in writing, software 
+<a name="l11"><span class="ln">11   </span></a> * distributed under the License is distributed on an &quot;AS IS&quot; BASIS, 
+<a name="l12"><span class="ln">12   </span></a> * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. 
+<a name="l13"><span class="ln">13   </span></a> * See the License for the specific language governing permissions and 
+<a name="l14"><span class="ln">14   </span></a> * limitations under the License. 
+<a name="l15"><span class="ln">15   </span></a> */</span>
+<a name="l16"><span class="ln">16   </span></a><span class="s1">import { INVALID_SPANID, INVALID_TRACEID } from </span><span class="s2">'./invalid-span-constants'</span><span class="s1">;</span>
+<a name="l17"><span class="ln">17   </span></a><span class="s1">import { NonRecordingSpan } from </span><span class="s2">'./NonRecordingSpan'</span><span class="s1">;</span>
+<a name="l18"><span class="ln">18   </span></a><span class="s1">const VALID_TRACEID_REGEX = /^([</span><span class="s3">0</span><span class="s1">-</span><span class="s3">9</span><span class="s1">a-f]{</span><span class="s3">32</span><span class="s1">})$/i;</span>
+<a name="l19"><span class="ln">19   </span></a><span class="s1">const VALID_SPANID_REGEX = /^[</span><span class="s3">0</span><span class="s1">-</span><span class="s3">9</span><span class="s1">a-f]{</span><span class="s3">16</span><span class="s1">}$/i;</span>
+<a name="l20"><span class="ln">20   </span></a><span class="s1">export </span><span class="s4">function </span><span class="s1">isValidTraceId(traceId) {</span>
+<a name="l21"><span class="ln">21   </span></a>    <span class="s4">return </span><span class="s1">VALID_TRACEID_REGEX.test(traceId) &amp;&amp; traceId !== INVALID_TRACEID;</span>
+<a name="l22"><span class="ln">22   </span></a><span class="s1">}</span>
+<a name="l23"><span class="ln">23   </span></a><span class="s1">export </span><span class="s4">function </span><span class="s1">isValidSpanId(spanId) {</span>
+<a name="l24"><span class="ln">24   </span></a>    <span class="s4">return </span><span class="s1">VALID_SPANID_REGEX.test(spanId) &amp;&amp; spanId !== INVALID_SPANID;</span>
+<a name="l25"><span class="ln">25   </span></a><span class="s1">}</span>
+<a name="l26"><span class="ln">26   </span></a><span class="s0">/** 
+<a name="l27"><span class="ln">27   </span></a> * Returns true if this {@link SpanContext} is valid. 
+<a name="l28"><span class="ln">28   </span></a> * @return true if this {@link SpanContext} is valid. 
+<a name="l29"><span class="ln">29   </span></a> */</span>
+<a name="l30"><span class="ln">30   </span></a><span class="s1">export </span><span class="s4">function </span><span class="s1">isSpanContextValid(spanContext) {</span>
+<a name="l31"><span class="ln">31   </span></a>    <span class="s4">return </span><span class="s1">(isValidTraceId(spanContext.traceId) &amp;&amp; isValidSpanId(spanContext.spanId));</span>
+<a name="l32"><span class="ln">32   </span></a><span class="s1">}</span>
+<a name="l33"><span class="ln">33   </span></a><span class="s0">/** 
+<a name="l34"><span class="ln">34   </span></a> * Wrap the given {@link SpanContext} in a new non-recording {@link Span} 
+<a name="l35"><span class="ln">35   </span></a> * 
+<a name="l36"><span class="ln">36   </span></a> * @param spanContext span context to be wrapped 
+<a name="l37"><span class="ln">37   </span></a> * @returns a new non-recording {@link Span} with the provided context 
+<a name="l38"><span class="ln">38   </span></a> */</span>
+<a name="l39"><span class="ln">39   </span></a><span class="s1">export </span><span class="s4">function </span><span class="s1">wrapSpanContext(spanContext) {</span>
+<a name="l40"><span class="ln">40   </span></a>    <span class="s4">return new </span><span class="s1">NonRecordingSpan(spanContext);</span>
+<a name="l41"><span class="ln">41   </span></a><span class="s1">}</span>
+<a name="l42"><span class="ln">42   </span></a><span class="s0">//# sourceMappingURL=spancontext-utils.js.map</span></pre>
+</body>
+</html>

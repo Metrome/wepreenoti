@@ -1,0 +1,689 @@
+<html>
+<head>
+<title>write-batch.js</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #6aab73;}
+.s1 { color: #bcbec4;}
+.s2 { color: #7a7e85;}
+.s3 { color: #cf8e6d;}
+.s4 { color: #2aacb8;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+write-batch.js</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">&quot;use strict&quot;</span><span class="s1">;</span>
+<a name="l2"><span class="ln">2    </span></a><span class="s2">/*! 
+<a name="l3"><span class="ln">3    </span></a> * Copyright 2019 Google Inc. All Rights Reserved. 
+<a name="l4"><span class="ln">4    </span></a> * 
+<a name="l5"><span class="ln">5    </span></a> * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;); 
+<a name="l6"><span class="ln">6    </span></a> * you may not use this file except in compliance with the License. 
+<a name="l7"><span class="ln">7    </span></a> * You may obtain a copy of the License at 
+<a name="l8"><span class="ln">8    </span></a> * 
+<a name="l9"><span class="ln">9    </span></a> *      http://www.apache.org/licenses/LICENSE-2.0 
+<a name="l10"><span class="ln">10   </span></a> * 
+<a name="l11"><span class="ln">11   </span></a> * Unless required by applicable law or agreed to in writing, software 
+<a name="l12"><span class="ln">12   </span></a> * distributed under the License is distributed on an &quot;AS IS&quot; BASIS, 
+<a name="l13"><span class="ln">13   </span></a> * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. 
+<a name="l14"><span class="ln">14   </span></a> * See the License for the specific language governing permissions and 
+<a name="l15"><span class="ln">15   </span></a> * limitations under the License. 
+<a name="l16"><span class="ln">16   </span></a> */</span>
+<a name="l17"><span class="ln">17   </span></a><span class="s1">Object.defineProperty(exports, </span><span class="s0">&quot;__esModule&quot;</span><span class="s1">, { value: </span><span class="s3">true </span><span class="s1">});</span>
+<a name="l18"><span class="ln">18   </span></a><span class="s1">exports.WriteBatch = exports.WriteResult = </span><span class="s3">void </span><span class="s4">0</span><span class="s1">;</span>
+<a name="l19"><span class="ln">19   </span></a><span class="s1">exports.validateSetOptions = validateSetOptions;</span>
+<a name="l20"><span class="ln">20   </span></a><span class="s1">exports.validateDocumentData = validateDocumentData;</span>
+<a name="l21"><span class="ln">21   </span></a><span class="s1">exports.validateFieldValue = validateFieldValue;</span>
+<a name="l22"><span class="ln">22   </span></a><span class="s1">const document_1 = require(</span><span class="s0">&quot;./document&quot;</span><span class="s1">);</span>
+<a name="l23"><span class="ln">23   </span></a><span class="s1">const logger_1 = require(</span><span class="s0">&quot;./logger&quot;</span><span class="s1">);</span>
+<a name="l24"><span class="ln">24   </span></a><span class="s1">const path_1 = require(</span><span class="s0">&quot;./path&quot;</span><span class="s1">);</span>
+<a name="l25"><span class="ln">25   </span></a><span class="s1">const helpers_1 = require(</span><span class="s0">&quot;./reference/helpers&quot;</span><span class="s1">);</span>
+<a name="l26"><span class="ln">26   </span></a><span class="s1">const serializer_1 = require(</span><span class="s0">&quot;./serializer&quot;</span><span class="s1">);</span>
+<a name="l27"><span class="ln">27   </span></a><span class="s1">const timestamp_1 = require(</span><span class="s0">&quot;./timestamp&quot;</span><span class="s1">);</span>
+<a name="l28"><span class="ln">28   </span></a><span class="s1">const util_1 = require(</span><span class="s0">&quot;./util&quot;</span><span class="s1">);</span>
+<a name="l29"><span class="ln">29   </span></a><span class="s1">const validate_1 = require(</span><span class="s0">&quot;./validate&quot;</span><span class="s1">);</span>
+<a name="l30"><span class="ln">30   </span></a><span class="s1">const trace_util_1 = require(</span><span class="s0">&quot;./telemetry/trace-util&quot;</span><span class="s1">);</span>
+<a name="l31"><span class="ln">31   </span></a><span class="s2">/** 
+<a name="l32"><span class="ln">32   </span></a> * A WriteResult wraps the write time set by the Firestore servers on sets(), 
+<a name="l33"><span class="ln">33   </span></a> * updates(), and creates(). 
+<a name="l34"><span class="ln">34   </span></a> * 
+<a name="l35"><span class="ln">35   </span></a> * @class WriteResult 
+<a name="l36"><span class="ln">36   </span></a> */</span>
+<a name="l37"><span class="ln">37   </span></a><span class="s1">class WriteResult {</span>
+<a name="l38"><span class="ln">38   </span></a>    <span class="s2">/** 
+<a name="l39"><span class="ln">39   </span></a>     * @private 
+<a name="l40"><span class="ln">40   </span></a>     * 
+<a name="l41"><span class="ln">41   </span></a>     * @param _writeTime The time of the corresponding document write. 
+<a name="l42"><span class="ln">42   </span></a>     */</span>
+<a name="l43"><span class="ln">43   </span></a>    <span class="s1">constructor(_writeTime) {</span>
+<a name="l44"><span class="ln">44   </span></a>        <span class="s3">this</span><span class="s1">._writeTime = _writeTime;</span>
+<a name="l45"><span class="ln">45   </span></a>    <span class="s1">}</span>
+<a name="l46"><span class="ln">46   </span></a>    <span class="s2">/** 
+<a name="l47"><span class="ln">47   </span></a>     * The write time as set by the Firestore servers. 
+<a name="l48"><span class="ln">48   </span></a>     * 
+<a name="l49"><span class="ln">49   </span></a>     * @type {Timestamp} 
+<a name="l50"><span class="ln">50   </span></a>     * @name WriteResult#writeTime 
+<a name="l51"><span class="ln">51   </span></a>     * @readonly 
+<a name="l52"><span class="ln">52   </span></a>     * 
+<a name="l53"><span class="ln">53   </span></a>     * @example 
+<a name="l54"><span class="ln">54   </span></a>     * ``` 
+<a name="l55"><span class="ln">55   </span></a>     * let documentRef = firestore.doc('col/doc'); 
+<a name="l56"><span class="ln">56   </span></a>     * 
+<a name="l57"><span class="ln">57   </span></a>     * documentRef.set({foo: 'bar'}).then(writeResult =&gt; { 
+<a name="l58"><span class="ln">58   </span></a>     *   console.log(`Document written at: ${writeResult.writeTime.toDate()}`); 
+<a name="l59"><span class="ln">59   </span></a>     * }); 
+<a name="l60"><span class="ln">60   </span></a>     * ``` 
+<a name="l61"><span class="ln">61   </span></a>     */</span>
+<a name="l62"><span class="ln">62   </span></a>    <span class="s1">get writeTime() {</span>
+<a name="l63"><span class="ln">63   </span></a>        <span class="s3">return this</span><span class="s1">._writeTime;</span>
+<a name="l64"><span class="ln">64   </span></a>    <span class="s1">}</span>
+<a name="l65"><span class="ln">65   </span></a>    <span class="s2">/** 
+<a name="l66"><span class="ln">66   </span></a>     * Returns true if this `WriteResult` is equal to the provided value. 
+<a name="l67"><span class="ln">67   </span></a>     * 
+<a name="l68"><span class="ln">68   </span></a>     * @param {*} other The value to compare against. 
+<a name="l69"><span class="ln">69   </span></a>     * @return true if this `WriteResult` is equal to the provided value. 
+<a name="l70"><span class="ln">70   </span></a>     */</span>
+<a name="l71"><span class="ln">71   </span></a>    <span class="s1">isEqual(other) {</span>
+<a name="l72"><span class="ln">72   </span></a>        <span class="s3">return </span><span class="s1">(</span><span class="s3">this </span><span class="s1">=== other ||</span>
+<a name="l73"><span class="ln">73   </span></a>            <span class="s1">(other </span><span class="s3">instanceof </span><span class="s1">WriteResult &amp;&amp;</span>
+<a name="l74"><span class="ln">74   </span></a>                <span class="s3">this</span><span class="s1">._writeTime.isEqual(other._writeTime)));</span>
+<a name="l75"><span class="ln">75   </span></a>    <span class="s1">}</span>
+<a name="l76"><span class="ln">76   </span></a><span class="s1">}</span>
+<a name="l77"><span class="ln">77   </span></a><span class="s1">exports.WriteResult = WriteResult;</span>
+<a name="l78"><span class="ln">78   </span></a><span class="s2">/** 
+<a name="l79"><span class="ln">79   </span></a> * A Firestore WriteBatch that can be used to atomically commit multiple write 
+<a name="l80"><span class="ln">80   </span></a> * operations at once. 
+<a name="l81"><span class="ln">81   </span></a> * 
+<a name="l82"><span class="ln">82   </span></a> * @class WriteBatch 
+<a name="l83"><span class="ln">83   </span></a> */</span>
+<a name="l84"><span class="ln">84   </span></a><span class="s1">class WriteBatch {</span>
+<a name="l85"><span class="ln">85   </span></a>    <span class="s2">/** 
+<a name="l86"><span class="ln">86   </span></a>     * The number of writes in this batch. 
+<a name="l87"><span class="ln">87   </span></a>     * @private 
+<a name="l88"><span class="ln">88   </span></a>     * @internal 
+<a name="l89"><span class="ln">89   </span></a>     */</span>
+<a name="l90"><span class="ln">90   </span></a>    <span class="s1">get _opCount() {</span>
+<a name="l91"><span class="ln">91   </span></a>        <span class="s3">return this</span><span class="s1">._ops.length;</span>
+<a name="l92"><span class="ln">92   </span></a>    <span class="s1">}</span>
+<a name="l93"><span class="ln">93   </span></a>    <span class="s2">/** @private */</span>
+<a name="l94"><span class="ln">94   </span></a>    <span class="s1">constructor(firestore) {</span>
+<a name="l95"><span class="ln">95   </span></a>        <span class="s2">/** 
+<a name="l96"><span class="ln">96   </span></a>         * An array of document paths and the corresponding write operations that are 
+<a name="l97"><span class="ln">97   </span></a>         * executed as part of the commit. The resulting `api.IWrite` will be sent to 
+<a name="l98"><span class="ln">98   </span></a>         * the backend. 
+<a name="l99"><span class="ln">99   </span></a>         * 
+<a name="l100"><span class="ln">100  </span></a>         * @private 
+<a name="l101"><span class="ln">101  </span></a>         * @internal 
+<a name="l102"><span class="ln">102  </span></a>         */</span>
+<a name="l103"><span class="ln">103  </span></a>        <span class="s3">this</span><span class="s1">._ops = [];</span>
+<a name="l104"><span class="ln">104  </span></a>        <span class="s3">this</span><span class="s1">._committed = </span><span class="s3">false</span><span class="s1">;</span>
+<a name="l105"><span class="ln">105  </span></a>        <span class="s3">this</span><span class="s1">._firestore = firestore;</span>
+<a name="l106"><span class="ln">106  </span></a>        <span class="s3">this</span><span class="s1">._serializer = </span><span class="s3">new </span><span class="s1">serializer_1.Serializer(firestore);</span>
+<a name="l107"><span class="ln">107  </span></a>        <span class="s3">this</span><span class="s1">._allowUndefined = !!firestore._settings.ignoreUndefinedProperties;</span>
+<a name="l108"><span class="ln">108  </span></a>    <span class="s1">}</span>
+<a name="l109"><span class="ln">109  </span></a>    <span class="s2">/** 
+<a name="l110"><span class="ln">110  </span></a>     * Checks if this write batch has any pending operations. 
+<a name="l111"><span class="ln">111  </span></a>     * 
+<a name="l112"><span class="ln">112  </span></a>     * @private 
+<a name="l113"><span class="ln">113  </span></a>     * @internal 
+<a name="l114"><span class="ln">114  </span></a>     */</span>
+<a name="l115"><span class="ln">115  </span></a>    <span class="s1">get isEmpty() {</span>
+<a name="l116"><span class="ln">116  </span></a>        <span class="s3">return this</span><span class="s1">._ops.length === </span><span class="s4">0</span><span class="s1">;</span>
+<a name="l117"><span class="ln">117  </span></a>    <span class="s1">}</span>
+<a name="l118"><span class="ln">118  </span></a>    <span class="s2">/** 
+<a name="l119"><span class="ln">119  </span></a>     * Throws an error if this batch has already been committed. 
+<a name="l120"><span class="ln">120  </span></a>     * 
+<a name="l121"><span class="ln">121  </span></a>     * @private 
+<a name="l122"><span class="ln">122  </span></a>     * @internal 
+<a name="l123"><span class="ln">123  </span></a>     */</span>
+<a name="l124"><span class="ln">124  </span></a>    <span class="s1">verifyNotCommitted() {</span>
+<a name="l125"><span class="ln">125  </span></a>        <span class="s3">if </span><span class="s1">(</span><span class="s3">this</span><span class="s1">._committed) {</span>
+<a name="l126"><span class="ln">126  </span></a>            <span class="s3">throw new </span><span class="s1">Error(</span><span class="s0">'Cannot modify a WriteBatch that has been committed.'</span><span class="s1">);</span>
+<a name="l127"><span class="ln">127  </span></a>        <span class="s1">}</span>
+<a name="l128"><span class="ln">128  </span></a>    <span class="s1">}</span>
+<a name="l129"><span class="ln">129  </span></a>    <span class="s2">/** 
+<a name="l130"><span class="ln">130  </span></a>     * Create a document with the provided object values. This will fail the batch 
+<a name="l131"><span class="ln">131  </span></a>     * if a document exists at its location. 
+<a name="l132"><span class="ln">132  </span></a>     * 
+<a name="l133"><span class="ln">133  </span></a>     * @param {DocumentReference} documentRef A reference to the document to be 
+<a name="l134"><span class="ln">134  </span></a>     * created. 
+<a name="l135"><span class="ln">135  </span></a>     * @param {T} data The object to serialize as the document. 
+<a name="l136"><span class="ln">136  </span></a>     * @throws {Error} If the provided input is not a valid Firestore document. 
+<a name="l137"><span class="ln">137  </span></a>     * @returns {WriteBatch} This WriteBatch instance. Used for chaining 
+<a name="l138"><span class="ln">138  </span></a>     * method calls. 
+<a name="l139"><span class="ln">139  </span></a>     * 
+<a name="l140"><span class="ln">140  </span></a>     * @example 
+<a name="l141"><span class="ln">141  </span></a>     * ``` 
+<a name="l142"><span class="ln">142  </span></a>     * let writeBatch = firestore.batch(); 
+<a name="l143"><span class="ln">143  </span></a>     * let documentRef = firestore.collection('col').doc(); 
+<a name="l144"><span class="ln">144  </span></a>     * 
+<a name="l145"><span class="ln">145  </span></a>     * writeBatch.create(documentRef, {foo: 'bar'}); 
+<a name="l146"><span class="ln">146  </span></a>     * 
+<a name="l147"><span class="ln">147  </span></a>     * writeBatch.commit().then(() =&gt; { 
+<a name="l148"><span class="ln">148  </span></a>     *   console.log('Successfully executed batch.'); 
+<a name="l149"><span class="ln">149  </span></a>     * }); 
+<a name="l150"><span class="ln">150  </span></a>     * ``` 
+<a name="l151"><span class="ln">151  </span></a>     */</span>
+<a name="l152"><span class="ln">152  </span></a>    <span class="s1">create(documentRef, data) {</span>
+<a name="l153"><span class="ln">153  </span></a>        <span class="s1">const ref = (</span><span class="s4">0</span><span class="s1">, helpers_1.validateDocumentReference)(</span><span class="s0">'documentRef'</span><span class="s1">, documentRef);</span>
+<a name="l154"><span class="ln">154  </span></a>        <span class="s1">const firestoreData = ref._converter.toFirestore(data);</span>
+<a name="l155"><span class="ln">155  </span></a>        <span class="s1">validateDocumentData(</span><span class="s0">'data'</span><span class="s1">, firestoreData, </span>
+<a name="l156"><span class="ln">156  </span></a>        <span class="s2">/* allowDeletes= */ </span><span class="s3">false</span><span class="s1">, </span><span class="s3">this</span><span class="s1">._allowUndefined);</span>
+<a name="l157"><span class="ln">157  </span></a>        <span class="s3">this</span><span class="s1">.verifyNotCommitted();</span>
+<a name="l158"><span class="ln">158  </span></a>        <span class="s1">const transform = document_1.DocumentTransform.fromObject(ref, firestoreData);</span>
+<a name="l159"><span class="ln">159  </span></a>        <span class="s1">transform.validate();</span>
+<a name="l160"><span class="ln">160  </span></a>        <span class="s1">const precondition = </span><span class="s3">new </span><span class="s1">document_1.Precondition({ exists: </span><span class="s3">false </span><span class="s1">});</span>
+<a name="l161"><span class="ln">161  </span></a>        <span class="s1">const op = () =&gt; {</span>
+<a name="l162"><span class="ln">162  </span></a>            <span class="s1">const document = document_1.DocumentSnapshot.fromObject(ref, firestoreData);</span>
+<a name="l163"><span class="ln">163  </span></a>            <span class="s1">const write = document.toWriteProto();</span>
+<a name="l164"><span class="ln">164  </span></a>            <span class="s3">if </span><span class="s1">(!transform.isEmpty) {</span>
+<a name="l165"><span class="ln">165  </span></a>                <span class="s1">write.updateTransforms = transform.toProto(</span><span class="s3">this</span><span class="s1">._serializer);</span>
+<a name="l166"><span class="ln">166  </span></a>            <span class="s1">}</span>
+<a name="l167"><span class="ln">167  </span></a>            <span class="s1">write.currentDocument = precondition.toProto();</span>
+<a name="l168"><span class="ln">168  </span></a>            <span class="s3">return </span><span class="s1">write;</span>
+<a name="l169"><span class="ln">169  </span></a>        <span class="s1">};</span>
+<a name="l170"><span class="ln">170  </span></a>        <span class="s3">this</span><span class="s1">._ops.push({ docPath: documentRef.path, op });</span>
+<a name="l171"><span class="ln">171  </span></a>        <span class="s3">return this</span><span class="s1">;</span>
+<a name="l172"><span class="ln">172  </span></a>    <span class="s1">}</span>
+<a name="l173"><span class="ln">173  </span></a>    <span class="s2">/** 
+<a name="l174"><span class="ln">174  </span></a>     * Deletes a document from the database. 
+<a name="l175"><span class="ln">175  </span></a>     * 
+<a name="l176"><span class="ln">176  </span></a>     * @param {DocumentReference} documentRef A reference to the document to be 
+<a name="l177"><span class="ln">177  </span></a>     * deleted. 
+<a name="l178"><span class="ln">178  </span></a>     * @param {Precondition=} precondition A precondition to enforce for this 
+<a name="l179"><span class="ln">179  </span></a>     * delete. 
+<a name="l180"><span class="ln">180  </span></a>     * @param {Timestamp=} precondition.lastUpdateTime If set, enforces that the 
+<a name="l181"><span class="ln">181  </span></a>     * document was last updated at lastUpdateTime. Fails the batch if the 
+<a name="l182"><span class="ln">182  </span></a>     * document doesn't exist or was last updated at a different time. 
+<a name="l183"><span class="ln">183  </span></a>     * @param {boolean= } precondition.exists If set to true, enforces that the target 
+<a name="l184"><span class="ln">184  </span></a>     * document must or must not exist. 
+<a name="l185"><span class="ln">185  </span></a>     * @returns {WriteBatch} This WriteBatch instance. Used for chaining 
+<a name="l186"><span class="ln">186  </span></a>     * method calls. 
+<a name="l187"><span class="ln">187  </span></a>     * 
+<a name="l188"><span class="ln">188  </span></a>     * @example 
+<a name="l189"><span class="ln">189  </span></a>     * ``` 
+<a name="l190"><span class="ln">190  </span></a>     * let writeBatch = firestore.batch(); 
+<a name="l191"><span class="ln">191  </span></a>     * let documentRef = firestore.doc('col/doc'); 
+<a name="l192"><span class="ln">192  </span></a>     * 
+<a name="l193"><span class="ln">193  </span></a>     * writeBatch.delete(documentRef); 
+<a name="l194"><span class="ln">194  </span></a>     * 
+<a name="l195"><span class="ln">195  </span></a>     * writeBatch.commit().then(() =&gt; { 
+<a name="l196"><span class="ln">196  </span></a>     *   console.log('Successfully executed batch.'); 
+<a name="l197"><span class="ln">197  </span></a>     * }); 
+<a name="l198"><span class="ln">198  </span></a>     * ``` 
+<a name="l199"><span class="ln">199  </span></a>     */</span>
+<a name="l200"><span class="ln">200  </span></a>    <span class="s3">delete</span><span class="s1">(</span>
+<a name="l201"><span class="ln">201  </span></a>    <span class="s2">// eslint-disable-next-line @typescript-eslint/no-explicit-any</span>
+<a name="l202"><span class="ln">202  </span></a>    <span class="s1">documentRef, precondition) {</span>
+<a name="l203"><span class="ln">203  </span></a>        <span class="s1">const ref = (</span><span class="s4">0</span><span class="s1">, helpers_1.validateDocumentReference)(</span><span class="s0">'documentRef'</span><span class="s1">, documentRef);</span>
+<a name="l204"><span class="ln">204  </span></a>        <span class="s1">validateDeletePrecondition(</span><span class="s0">'precondition'</span><span class="s1">, precondition, { optional: </span><span class="s3">true </span><span class="s1">});</span>
+<a name="l205"><span class="ln">205  </span></a>        <span class="s3">this</span><span class="s1">.verifyNotCommitted();</span>
+<a name="l206"><span class="ln">206  </span></a>        <span class="s1">const conditions = </span><span class="s3">new </span><span class="s1">document_1.Precondition(precondition);</span>
+<a name="l207"><span class="ln">207  </span></a>        <span class="s1">const op = () =&gt; {</span>
+<a name="l208"><span class="ln">208  </span></a>            <span class="s1">const write = { </span><span class="s3">delete</span><span class="s1">: ref.formattedName };</span>
+<a name="l209"><span class="ln">209  </span></a>            <span class="s3">if </span><span class="s1">(!conditions.isEmpty) {</span>
+<a name="l210"><span class="ln">210  </span></a>                <span class="s1">write.currentDocument = conditions.toProto();</span>
+<a name="l211"><span class="ln">211  </span></a>            <span class="s1">}</span>
+<a name="l212"><span class="ln">212  </span></a>            <span class="s3">return </span><span class="s1">write;</span>
+<a name="l213"><span class="ln">213  </span></a>        <span class="s1">};</span>
+<a name="l214"><span class="ln">214  </span></a>        <span class="s3">this</span><span class="s1">._ops.push({ docPath: documentRef.path, op });</span>
+<a name="l215"><span class="ln">215  </span></a>        <span class="s3">return this</span><span class="s1">;</span>
+<a name="l216"><span class="ln">216  </span></a>    <span class="s1">}</span>
+<a name="l217"><span class="ln">217  </span></a>    <span class="s2">/** 
+<a name="l218"><span class="ln">218  </span></a>     * Write to the document referred to by the provided 
+<a name="l219"><span class="ln">219  </span></a>     * [DocumentReference]{@link DocumentReference}. If the document does not 
+<a name="l220"><span class="ln">220  </span></a>     * exist yet, it will be created. If you pass [SetOptions]{@link SetOptions}, 
+<a name="l221"><span class="ln">221  </span></a>     * the provided data can be merged into the existing document. 
+<a name="l222"><span class="ln">222  </span></a>     * 
+<a name="l223"><span class="ln">223  </span></a>     * @param {DocumentReference} documentRef A reference to the document to be 
+<a name="l224"><span class="ln">224  </span></a>     * set. 
+<a name="l225"><span class="ln">225  </span></a>     * @param {T|Partial&lt;T&gt;} data The object to serialize as the document. 
+<a name="l226"><span class="ln">226  </span></a>     * @param {SetOptions=} options An object to configure the set behavior. 
+<a name="l227"><span class="ln">227  </span></a>     * @param {boolean=} options.merge - If true, set() merges the values 
+<a name="l228"><span class="ln">228  </span></a>     * specified in its data argument. Fields omitted from this set() call 
+<a name="l229"><span class="ln">229  </span></a>     * remain untouched. If your input sets any field to an empty map, all nested 
+<a name="l230"><span class="ln">230  </span></a>     * fields are overwritten. 
+<a name="l231"><span class="ln">231  </span></a>     * @param {Array.&lt;string|FieldPath&gt;=} options.mergeFields - If provided, 
+<a name="l232"><span class="ln">232  </span></a>     * set() only replaces the specified field paths. Any field path that is no 
+<a name="l233"><span class="ln">233  </span></a>     * specified is ignored and remains untouched. If your input sets any field to 
+<a name="l234"><span class="ln">234  </span></a>     * an empty map, all nested fields are overwritten. 
+<a name="l235"><span class="ln">235  </span></a>     * @throws {Error} If the provided input is not a valid Firestore document. 
+<a name="l236"><span class="ln">236  </span></a>     * @returns {WriteBatch} This WriteBatch instance. Used for chaining 
+<a name="l237"><span class="ln">237  </span></a>     * method calls. 
+<a name="l238"><span class="ln">238  </span></a>     * 
+<a name="l239"><span class="ln">239  </span></a>     * @example 
+<a name="l240"><span class="ln">240  </span></a>     * ``` 
+<a name="l241"><span class="ln">241  </span></a>     * let writeBatch = firestore.batch(); 
+<a name="l242"><span class="ln">242  </span></a>     * let documentRef = firestore.doc('col/doc'); 
+<a name="l243"><span class="ln">243  </span></a>     * 
+<a name="l244"><span class="ln">244  </span></a>     * writeBatch.set(documentRef, {foo: 'bar'}); 
+<a name="l245"><span class="ln">245  </span></a>     * 
+<a name="l246"><span class="ln">246  </span></a>     * writeBatch.commit().then(() =&gt; { 
+<a name="l247"><span class="ln">247  </span></a>     *   console.log('Successfully executed batch.'); 
+<a name="l248"><span class="ln">248  </span></a>     * }); 
+<a name="l249"><span class="ln">249  </span></a>     * ``` 
+<a name="l250"><span class="ln">250  </span></a>     */</span>
+<a name="l251"><span class="ln">251  </span></a>    <span class="s1">set(documentRef, data, options) {</span>
+<a name="l252"><span class="ln">252  </span></a>        <span class="s1">validateSetOptions(</span><span class="s0">'options'</span><span class="s1">, options, { optional: </span><span class="s3">true </span><span class="s1">});</span>
+<a name="l253"><span class="ln">253  </span></a>        <span class="s1">const mergeLeaves = options &amp;&amp; </span><span class="s0">'merge' </span><span class="s3">in </span><span class="s1">options &amp;&amp; options.merge;</span>
+<a name="l254"><span class="ln">254  </span></a>        <span class="s1">const mergePaths = options &amp;&amp; </span><span class="s0">'mergeFields' </span><span class="s3">in </span><span class="s1">options;</span>
+<a name="l255"><span class="ln">255  </span></a>        <span class="s1">const ref = (</span><span class="s4">0</span><span class="s1">, helpers_1.validateDocumentReference)(</span><span class="s0">'documentRef'</span><span class="s1">, documentRef);</span>
+<a name="l256"><span class="ln">256  </span></a>        <span class="s1">let firestoreData;</span>
+<a name="l257"><span class="ln">257  </span></a>        <span class="s3">if </span><span class="s1">(mergeLeaves || mergePaths) {</span>
+<a name="l258"><span class="ln">258  </span></a>            <span class="s1">firestoreData = ref._converter.toFirestore(data, options);</span>
+<a name="l259"><span class="ln">259  </span></a>        <span class="s1">}</span>
+<a name="l260"><span class="ln">260  </span></a>        <span class="s3">else </span><span class="s1">{</span>
+<a name="l261"><span class="ln">261  </span></a>            <span class="s1">firestoreData = ref._converter.toFirestore(data);</span>
+<a name="l262"><span class="ln">262  </span></a>        <span class="s1">}</span>
+<a name="l263"><span class="ln">263  </span></a>        <span class="s1">validateDocumentData(</span><span class="s0">'data'</span><span class="s1">, firestoreData, </span>
+<a name="l264"><span class="ln">264  </span></a>        <span class="s2">/* allowDeletes= */ </span><span class="s1">!!(mergePaths || mergeLeaves), </span><span class="s3">this</span><span class="s1">._allowUndefined);</span>
+<a name="l265"><span class="ln">265  </span></a>        <span class="s3">this</span><span class="s1">.verifyNotCommitted();</span>
+<a name="l266"><span class="ln">266  </span></a>        <span class="s1">let documentMask;</span>
+<a name="l267"><span class="ln">267  </span></a>        <span class="s3">if </span><span class="s1">(mergePaths) {</span>
+<a name="l268"><span class="ln">268  </span></a>            <span class="s1">documentMask = document_1.DocumentMask.fromFieldMask(options.mergeFields);</span>
+<a name="l269"><span class="ln">269  </span></a>            <span class="s1">firestoreData = documentMask.applyTo(firestoreData);</span>
+<a name="l270"><span class="ln">270  </span></a>        <span class="s1">}</span>
+<a name="l271"><span class="ln">271  </span></a>        <span class="s1">const transform = document_1.DocumentTransform.fromObject(ref, firestoreData);</span>
+<a name="l272"><span class="ln">272  </span></a>        <span class="s1">transform.validate();</span>
+<a name="l273"><span class="ln">273  </span></a>        <span class="s1">const op = () =&gt; {</span>
+<a name="l274"><span class="ln">274  </span></a>            <span class="s1">const document = document_1.DocumentSnapshot.fromObject(ref, firestoreData);</span>
+<a name="l275"><span class="ln">275  </span></a>            <span class="s3">if </span><span class="s1">(mergePaths) {</span>
+<a name="l276"><span class="ln">276  </span></a>                <span class="s1">documentMask.removeFields(transform.fields);</span>
+<a name="l277"><span class="ln">277  </span></a>            <span class="s1">}</span>
+<a name="l278"><span class="ln">278  </span></a>            <span class="s3">else if </span><span class="s1">(mergeLeaves) {</span>
+<a name="l279"><span class="ln">279  </span></a>                <span class="s1">documentMask = document_1.DocumentMask.fromObject(firestoreData);</span>
+<a name="l280"><span class="ln">280  </span></a>            <span class="s1">}</span>
+<a name="l281"><span class="ln">281  </span></a>            <span class="s1">const write = document.toWriteProto();</span>
+<a name="l282"><span class="ln">282  </span></a>            <span class="s3">if </span><span class="s1">(!transform.isEmpty) {</span>
+<a name="l283"><span class="ln">283  </span></a>                <span class="s1">write.updateTransforms = transform.toProto(</span><span class="s3">this</span><span class="s1">._serializer);</span>
+<a name="l284"><span class="ln">284  </span></a>            <span class="s1">}</span>
+<a name="l285"><span class="ln">285  </span></a>            <span class="s3">if </span><span class="s1">(mergePaths || mergeLeaves) {</span>
+<a name="l286"><span class="ln">286  </span></a>                <span class="s1">write.updateMask = documentMask.toProto();</span>
+<a name="l287"><span class="ln">287  </span></a>            <span class="s1">}</span>
+<a name="l288"><span class="ln">288  </span></a>            <span class="s3">return </span><span class="s1">write;</span>
+<a name="l289"><span class="ln">289  </span></a>        <span class="s1">};</span>
+<a name="l290"><span class="ln">290  </span></a>        <span class="s3">this</span><span class="s1">._ops.push({ docPath: documentRef.path, op });</span>
+<a name="l291"><span class="ln">291  </span></a>        <span class="s3">return this</span><span class="s1">;</span>
+<a name="l292"><span class="ln">292  </span></a>    <span class="s1">}</span>
+<a name="l293"><span class="ln">293  </span></a>    <span class="s2">/** 
+<a name="l294"><span class="ln">294  </span></a>     * Update fields of the document referred to by the provided 
+<a name="l295"><span class="ln">295  </span></a>     * [DocumentReference]{@link DocumentReference}. If the document 
+<a name="l296"><span class="ln">296  </span></a>     * doesn't yet exist, the update fails and the entire batch will be rejected. 
+<a name="l297"><span class="ln">297  </span></a>     * 
+<a name="l298"><span class="ln">298  </span></a>     * The update() method accepts either an object with field paths encoded as 
+<a name="l299"><span class="ln">299  </span></a>     * keys and field values encoded as values, or a variable number of arguments 
+<a name="l300"><span class="ln">300  </span></a>     * that alternate between field paths and field values. Nested fields can be 
+<a name="l301"><span class="ln">301  </span></a>     * updated by providing dot-separated field path strings or by providing 
+<a name="l302"><span class="ln">302  </span></a>     * FieldPath objects. 
+<a name="l303"><span class="ln">303  </span></a>     * 
+<a name="l304"><span class="ln">304  </span></a>     * A Precondition restricting this update can be specified as the last 
+<a name="l305"><span class="ln">305  </span></a>     * argument. 
+<a name="l306"><span class="ln">306  </span></a>     * 
+<a name="l307"><span class="ln">307  </span></a>     * @param {DocumentReference} documentRef A reference to the document to be 
+<a name="l308"><span class="ln">308  </span></a>     * updated. 
+<a name="l309"><span class="ln">309  </span></a>     * @param {UpdateData|string|FieldPath} dataOrField An object 
+<a name="l310"><span class="ln">310  </span></a>     * containing the fields and values with which to update the document 
+<a name="l311"><span class="ln">311  </span></a>     * or the path of the first field to update. 
+<a name="l312"><span class="ln">312  </span></a>     * @param { 
+<a name="l313"><span class="ln">313  </span></a>     * ...(Precondition|*|string|FieldPath)} preconditionOrValues - 
+<a name="l314"><span class="ln">314  </span></a>     * An alternating list of field paths and values to update or a Precondition 
+<a name="l315"><span class="ln">315  </span></a>     * to restrict this update. 
+<a name="l316"><span class="ln">316  </span></a>     * @throws {Error} If the provided input is not valid Firestore data. 
+<a name="l317"><span class="ln">317  </span></a>     * @returns {WriteBatch} This WriteBatch instance. Used for chaining 
+<a name="l318"><span class="ln">318  </span></a>     * method calls. 
+<a name="l319"><span class="ln">319  </span></a>     * 
+<a name="l320"><span class="ln">320  </span></a>     * @example 
+<a name="l321"><span class="ln">321  </span></a>     * ``` 
+<a name="l322"><span class="ln">322  </span></a>     * let writeBatch = firestore.batch(); 
+<a name="l323"><span class="ln">323  </span></a>     * let documentRef = firestore.doc('col/doc'); 
+<a name="l324"><span class="ln">324  </span></a>     * 
+<a name="l325"><span class="ln">325  </span></a>     * writeBatch.update(documentRef, {foo: 'bar'}); 
+<a name="l326"><span class="ln">326  </span></a>     * 
+<a name="l327"><span class="ln">327  </span></a>     * writeBatch.commit().then(() =&gt; { 
+<a name="l328"><span class="ln">328  </span></a>     *   console.log('Successfully executed batch.'); 
+<a name="l329"><span class="ln">329  </span></a>     * }); 
+<a name="l330"><span class="ln">330  </span></a>     * ``` 
+<a name="l331"><span class="ln">331  </span></a>     */</span>
+<a name="l332"><span class="ln">332  </span></a>    <span class="s1">update(documentRef, dataOrField, ...preconditionOrValues) {</span>
+<a name="l333"><span class="ln">333  </span></a>        <span class="s2">// eslint-disable-next-line prefer-rest-params</span>
+<a name="l334"><span class="ln">334  </span></a>        <span class="s1">(</span><span class="s4">0</span><span class="s1">, validate_1.validateMinNumberOfArguments)(</span><span class="s0">'WriteBatch.update'</span><span class="s1">, arguments, </span><span class="s4">2</span><span class="s1">);</span>
+<a name="l335"><span class="ln">335  </span></a>        <span class="s1">(</span><span class="s4">0</span><span class="s1">, helpers_1.validateDocumentReference)(</span><span class="s0">'documentRef'</span><span class="s1">, documentRef);</span>
+<a name="l336"><span class="ln">336  </span></a>        <span class="s3">this</span><span class="s1">.verifyNotCommitted();</span>
+<a name="l337"><span class="ln">337  </span></a>        <span class="s1">const updateMap = </span><span class="s3">new </span><span class="s1">Map();</span>
+<a name="l338"><span class="ln">338  </span></a>        <span class="s1">let precondition = </span><span class="s3">new </span><span class="s1">document_1.Precondition({ exists: </span><span class="s3">true </span><span class="s1">});</span>
+<a name="l339"><span class="ln">339  </span></a>        <span class="s1">const argumentError = </span><span class="s0">'Update() requires either a single JavaScript ' </span><span class="s1">+</span>
+<a name="l340"><span class="ln">340  </span></a>            <span class="s0">'object or an alternating list of field/value pairs that can be ' </span><span class="s1">+</span>
+<a name="l341"><span class="ln">341  </span></a>            <span class="s0">'followed by an optional precondition.'</span><span class="s1">;</span>
+<a name="l342"><span class="ln">342  </span></a>        <span class="s1">const usesVarargs = </span><span class="s3">typeof </span><span class="s1">dataOrField === </span><span class="s0">'string' </span><span class="s1">|| dataOrField </span><span class="s3">instanceof </span><span class="s1">path_1.FieldPath;</span>
+<a name="l343"><span class="ln">343  </span></a>        <span class="s3">if </span><span class="s1">(usesVarargs) {</span>
+<a name="l344"><span class="ln">344  </span></a>            <span class="s1">const argumentOffset = </span><span class="s4">1</span><span class="s1">; </span><span class="s2">// Respect 'documentRef' in the error message</span>
+<a name="l345"><span class="ln">345  </span></a>            <span class="s1">const fieldOrValues = [dataOrField, ...preconditionOrValues];</span>
+<a name="l346"><span class="ln">346  </span></a>            <span class="s3">try </span><span class="s1">{</span>
+<a name="l347"><span class="ln">347  </span></a>                <span class="s3">for </span><span class="s1">(let i = </span><span class="s4">0</span><span class="s1">; i &lt; fieldOrValues.length; i += </span><span class="s4">2</span><span class="s1">) {</span>
+<a name="l348"><span class="ln">348  </span></a>                    <span class="s3">if </span><span class="s1">(i === fieldOrValues.length - </span><span class="s4">1</span><span class="s1">) {</span>
+<a name="l349"><span class="ln">349  </span></a>                        <span class="s1">const maybePrecondition = fieldOrValues[i];</span>
+<a name="l350"><span class="ln">350  </span></a>                        <span class="s1">validateUpdatePrecondition(i + argumentOffset, maybePrecondition);</span>
+<a name="l351"><span class="ln">351  </span></a>                        <span class="s1">precondition = </span><span class="s3">new </span><span class="s1">document_1.Precondition(maybePrecondition);</span>
+<a name="l352"><span class="ln">352  </span></a>                    <span class="s1">}</span>
+<a name="l353"><span class="ln">353  </span></a>                    <span class="s3">else </span><span class="s1">{</span>
+<a name="l354"><span class="ln">354  </span></a>                        <span class="s1">const maybeFieldPath = fieldOrValues[i];</span>
+<a name="l355"><span class="ln">355  </span></a>                        <span class="s1">(</span><span class="s4">0</span><span class="s1">, path_1.validateFieldPath)(i + argumentOffset, maybeFieldPath);</span>
+<a name="l356"><span class="ln">356  </span></a>                        <span class="s2">// Unlike the `validateMinNumberOfArguments` invocation above, this</span>
+<a name="l357"><span class="ln">357  </span></a>                        <span class="s2">// validation can be triggered both from `WriteBatch.update()` and</span>
+<a name="l358"><span class="ln">358  </span></a>                        <span class="s2">// `DocumentReference.update()`. Hence, we don't use the fully</span>
+<a name="l359"><span class="ln">359  </span></a>                        <span class="s2">// qualified API name in the error message.</span>
+<a name="l360"><span class="ln">360  </span></a>                        <span class="s1">(</span><span class="s4">0</span><span class="s1">, validate_1.validateMinNumberOfArguments)(</span><span class="s0">'update'</span><span class="s1">, fieldOrValues, i + </span><span class="s4">1</span><span class="s1">);</span>
+<a name="l361"><span class="ln">361  </span></a>                        <span class="s1">const fieldPath = path_1.FieldPath.fromArgument(maybeFieldPath);</span>
+<a name="l362"><span class="ln">362  </span></a>                        <span class="s1">validateFieldValue(i + argumentOffset, fieldOrValues[i + </span><span class="s4">1</span><span class="s1">], </span><span class="s3">this</span><span class="s1">._allowUndefined, fieldPath);</span>
+<a name="l363"><span class="ln">363  </span></a>                        <span class="s1">updateMap.set(fieldPath, fieldOrValues[i + </span><span class="s4">1</span><span class="s1">]);</span>
+<a name="l364"><span class="ln">364  </span></a>                    <span class="s1">}</span>
+<a name="l365"><span class="ln">365  </span></a>                <span class="s1">}</span>
+<a name="l366"><span class="ln">366  </span></a>            <span class="s1">}</span>
+<a name="l367"><span class="ln">367  </span></a>            <span class="s3">catch </span><span class="s1">(err) {</span>
+<a name="l368"><span class="ln">368  </span></a>                <span class="s1">(</span><span class="s4">0</span><span class="s1">, logger_1.logger)(</span><span class="s0">'WriteBatch.update'</span><span class="s1">, </span><span class="s3">null</span><span class="s1">, </span><span class="s0">'Varargs validation failed:'</span><span class="s1">, err);</span>
+<a name="l369"><span class="ln">369  </span></a>                <span class="s2">// We catch the validation error here and re-throw to provide a better</span>
+<a name="l370"><span class="ln">370  </span></a>                <span class="s2">// error message.</span>
+<a name="l371"><span class="ln">371  </span></a>                <span class="s3">throw new </span><span class="s1">Error(`${argumentError} ${err.message}`);</span>
+<a name="l372"><span class="ln">372  </span></a>            <span class="s1">}</span>
+<a name="l373"><span class="ln">373  </span></a>        <span class="s1">}</span>
+<a name="l374"><span class="ln">374  </span></a>        <span class="s3">else </span><span class="s1">{</span>
+<a name="l375"><span class="ln">375  </span></a>            <span class="s3">try </span><span class="s1">{</span>
+<a name="l376"><span class="ln">376  </span></a>                <span class="s1">validateUpdateMap(</span><span class="s0">'dataOrField'</span><span class="s1">, dataOrField, </span><span class="s3">this</span><span class="s1">._allowUndefined);</span>
+<a name="l377"><span class="ln">377  </span></a>                <span class="s2">// eslint-disable-next-line prefer-rest-params</span>
+<a name="l378"><span class="ln">378  </span></a>                <span class="s1">(</span><span class="s4">0</span><span class="s1">, validate_1.validateMaxNumberOfArguments)(</span><span class="s0">'update'</span><span class="s1">, arguments, </span><span class="s4">3</span><span class="s1">);</span>
+<a name="l379"><span class="ln">379  </span></a>                <span class="s1">Object.entries(dataOrField).forEach(([key, value]) =&gt; {</span>
+<a name="l380"><span class="ln">380  </span></a>                    <span class="s2">// Skip `undefined` values (can be hit if `ignoreUndefinedProperties`</span>
+<a name="l381"><span class="ln">381  </span></a>                    <span class="s2">// is set)</span>
+<a name="l382"><span class="ln">382  </span></a>                    <span class="s3">if </span><span class="s1">(value !== undefined) {</span>
+<a name="l383"><span class="ln">383  </span></a>                        <span class="s1">(</span><span class="s4">0</span><span class="s1">, path_1.validateFieldPath)(key, key);</span>
+<a name="l384"><span class="ln">384  </span></a>                        <span class="s1">updateMap.set(path_1.FieldPath.fromArgument(key), value);</span>
+<a name="l385"><span class="ln">385  </span></a>                    <span class="s1">}</span>
+<a name="l386"><span class="ln">386  </span></a>                <span class="s1">});</span>
+<a name="l387"><span class="ln">387  </span></a>                <span class="s3">if </span><span class="s1">(preconditionOrValues.length &gt; </span><span class="s4">0</span><span class="s1">) {</span>
+<a name="l388"><span class="ln">388  </span></a>                    <span class="s1">validateUpdatePrecondition(</span><span class="s0">'preconditionOrValues'</span><span class="s1">, preconditionOrValues[</span><span class="s4">0</span><span class="s1">]);</span>
+<a name="l389"><span class="ln">389  </span></a>                    <span class="s1">precondition = </span><span class="s3">new </span><span class="s1">document_1.Precondition(preconditionOrValues[</span><span class="s4">0</span><span class="s1">]);</span>
+<a name="l390"><span class="ln">390  </span></a>                <span class="s1">}</span>
+<a name="l391"><span class="ln">391  </span></a>            <span class="s1">}</span>
+<a name="l392"><span class="ln">392  </span></a>            <span class="s3">catch </span><span class="s1">(err) {</span>
+<a name="l393"><span class="ln">393  </span></a>                <span class="s1">(</span><span class="s4">0</span><span class="s1">, logger_1.logger)(</span><span class="s0">'WriteBatch.update'</span><span class="s1">, </span><span class="s3">null</span><span class="s1">, </span><span class="s0">'Non-varargs validation failed:'</span><span class="s1">, err);</span>
+<a name="l394"><span class="ln">394  </span></a>                <span class="s2">// We catch the validation error here and prefix the error with a custom</span>
+<a name="l395"><span class="ln">395  </span></a>                <span class="s2">// message to describe the usage of update() better.</span>
+<a name="l396"><span class="ln">396  </span></a>                <span class="s3">throw new </span><span class="s1">Error(`${argumentError} ${err.message}`);</span>
+<a name="l397"><span class="ln">397  </span></a>            <span class="s1">}</span>
+<a name="l398"><span class="ln">398  </span></a>        <span class="s1">}</span>
+<a name="l399"><span class="ln">399  </span></a>        <span class="s1">validateNoConflictingFields(</span><span class="s0">'dataOrField'</span><span class="s1">, updateMap);</span>
+<a name="l400"><span class="ln">400  </span></a>        <span class="s1">const transform = document_1.DocumentTransform.fromUpdateMap(documentRef, updateMap);</span>
+<a name="l401"><span class="ln">401  </span></a>        <span class="s1">transform.validate();</span>
+<a name="l402"><span class="ln">402  </span></a>        <span class="s1">const documentMask = document_1.DocumentMask.fromUpdateMap(updateMap);</span>
+<a name="l403"><span class="ln">403  </span></a>        <span class="s1">const op = () =&gt; {</span>
+<a name="l404"><span class="ln">404  </span></a>            <span class="s1">const document = document_1.DocumentSnapshot.fromUpdateMap(documentRef, updateMap);</span>
+<a name="l405"><span class="ln">405  </span></a>            <span class="s1">const write = document.toWriteProto();</span>
+<a name="l406"><span class="ln">406  </span></a>            <span class="s1">write.updateMask = documentMask.toProto();</span>
+<a name="l407"><span class="ln">407  </span></a>            <span class="s3">if </span><span class="s1">(!transform.isEmpty) {</span>
+<a name="l408"><span class="ln">408  </span></a>                <span class="s1">write.updateTransforms = transform.toProto(</span><span class="s3">this</span><span class="s1">._serializer);</span>
+<a name="l409"><span class="ln">409  </span></a>            <span class="s1">}</span>
+<a name="l410"><span class="ln">410  </span></a>            <span class="s1">write.currentDocument = precondition.toProto();</span>
+<a name="l411"><span class="ln">411  </span></a>            <span class="s3">return </span><span class="s1">write;</span>
+<a name="l412"><span class="ln">412  </span></a>        <span class="s1">};</span>
+<a name="l413"><span class="ln">413  </span></a>        <span class="s3">this</span><span class="s1">._ops.push({ docPath: documentRef.path, op });</span>
+<a name="l414"><span class="ln">414  </span></a>        <span class="s3">return this</span><span class="s1">;</span>
+<a name="l415"><span class="ln">415  </span></a>    <span class="s1">}</span>
+<a name="l416"><span class="ln">416  </span></a>    <span class="s2">/** 
+<a name="l417"><span class="ln">417  </span></a>     * Atomically commits all pending operations to the database and verifies all 
+<a name="l418"><span class="ln">418  </span></a>     * preconditions. Fails the entire write if any precondition is not met. 
+<a name="l419"><span class="ln">419  </span></a>     * 
+<a name="l420"><span class="ln">420  </span></a>     * @returns {Promise.&lt;Array.&lt;WriteResult&gt;&gt;} A Promise that resolves 
+<a name="l421"><span class="ln">421  </span></a>     * when this batch completes. 
+<a name="l422"><span class="ln">422  </span></a>     * 
+<a name="l423"><span class="ln">423  </span></a>     * @example 
+<a name="l424"><span class="ln">424  </span></a>     * ``` 
+<a name="l425"><span class="ln">425  </span></a>     * let writeBatch = firestore.batch(); 
+<a name="l426"><span class="ln">426  </span></a>     * let documentRef = firestore.doc('col/doc'); 
+<a name="l427"><span class="ln">427  </span></a>     * 
+<a name="l428"><span class="ln">428  </span></a>     * writeBatch.set(documentRef, {foo: 'bar'}); 
+<a name="l429"><span class="ln">429  </span></a>     * 
+<a name="l430"><span class="ln">430  </span></a>     * writeBatch.commit().then(() =&gt; { 
+<a name="l431"><span class="ln">431  </span></a>     *   console.log('Successfully executed batch.'); 
+<a name="l432"><span class="ln">432  </span></a>     * }); 
+<a name="l433"><span class="ln">433  </span></a>     * ``` 
+<a name="l434"><span class="ln">434  </span></a>     */</span>
+<a name="l435"><span class="ln">435  </span></a>    <span class="s1">commit() {</span>
+<a name="l436"><span class="ln">436  </span></a>        <span class="s3">return this</span><span class="s1">._firestore._traceUtil.startActiveSpan(trace_util_1.SPAN_NAME_BATCH_COMMIT, async () =&gt; {</span>
+<a name="l437"><span class="ln">437  </span></a>            <span class="s2">// Capture the error stack to preserve stack tracing across async calls.</span>
+<a name="l438"><span class="ln">438  </span></a>            <span class="s1">const stack = Error().stack;</span>
+<a name="l439"><span class="ln">439  </span></a>            <span class="s2">// Commits should also be retried when they fail with status code ABORTED.</span>
+<a name="l440"><span class="ln">440  </span></a>            <span class="s1">const retryCodes = [</span><span class="s4">10 </span><span class="s2">/* StatusCode.ABORTED */</span><span class="s1">, ...(</span><span class="s4">0</span><span class="s1">, util_1.getRetryCodes)(</span><span class="s0">'commit'</span><span class="s1">)];</span>
+<a name="l441"><span class="ln">441  </span></a>            <span class="s3">return this</span><span class="s1">._commit({ retryCodes })</span>
+<a name="l442"><span class="ln">442  </span></a>                <span class="s1">.then(response =&gt; {</span>
+<a name="l443"><span class="ln">443  </span></a>                <span class="s3">return </span><span class="s1">(response.writeResults || []).map(writeResult =&gt; </span><span class="s3">new </span><span class="s1">WriteResult(timestamp_1.Timestamp.fromProto(writeResult.updateTime || response.commitTime)));</span>
+<a name="l444"><span class="ln">444  </span></a>            <span class="s1">})</span>
+<a name="l445"><span class="ln">445  </span></a>                <span class="s1">.</span><span class="s3">catch</span><span class="s1">(err =&gt; {</span>
+<a name="l446"><span class="ln">446  </span></a>                <span class="s3">throw </span><span class="s1">(</span><span class="s4">0</span><span class="s1">, util_1.wrapError)(err, stack);</span>
+<a name="l447"><span class="ln">447  </span></a>            <span class="s1">});</span>
+<a name="l448"><span class="ln">448  </span></a>        <span class="s1">}, {</span>
+<a name="l449"><span class="ln">449  </span></a>            <span class="s1">[trace_util_1.ATTRIBUTE_KEY_IS_TRANSACTIONAL]: </span><span class="s3">false</span><span class="s1">,</span>
+<a name="l450"><span class="ln">450  </span></a>            <span class="s1">[trace_util_1.ATTRIBUTE_KEY_DOC_COUNT]: </span><span class="s3">this</span><span class="s1">._opCount,</span>
+<a name="l451"><span class="ln">451  </span></a>        <span class="s1">});</span>
+<a name="l452"><span class="ln">452  </span></a>    <span class="s1">}</span>
+<a name="l453"><span class="ln">453  </span></a>    <span class="s2">/** 
+<a name="l454"><span class="ln">454  </span></a>     * Commit method that takes an optional transaction ID. 
+<a name="l455"><span class="ln">455  </span></a>     * 
+<a name="l456"><span class="ln">456  </span></a>     * @private 
+<a name="l457"><span class="ln">457  </span></a>     * @internal 
+<a name="l458"><span class="ln">458  </span></a>     * @param commitOptions Options to use for this commit. 
+<a name="l459"><span class="ln">459  </span></a>     * @param commitOptions.transactionId The transaction ID of this commit. 
+<a name="l460"><span class="ln">460  </span></a>     * @param commitOptions.requestTag A unique client-assigned identifier for 
+<a name="l461"><span class="ln">461  </span></a>     * this request. 
+<a name="l462"><span class="ln">462  </span></a>     * @returns  A Promise that resolves when this batch completes. 
+<a name="l463"><span class="ln">463  </span></a>     */</span>
+<a name="l464"><span class="ln">464  </span></a>    <span class="s1">async _commit(commitOptions) {</span>
+<a name="l465"><span class="ln">465  </span></a>        <span class="s3">var </span><span class="s1">_a;</span>
+<a name="l466"><span class="ln">466  </span></a>        <span class="s2">// Note: We don't call `verifyNotCommitted()` to allow for retries.</span>
+<a name="l467"><span class="ln">467  </span></a>        <span class="s3">this</span><span class="s1">._committed = </span><span class="s3">true</span><span class="s1">;</span>
+<a name="l468"><span class="ln">468  </span></a>        <span class="s1">const tag = (_a = commitOptions === </span><span class="s3">null </span><span class="s1">|| commitOptions === </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">? </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">: commitOptions.requestTag) !== </span><span class="s3">null </span><span class="s1">&amp;&amp; _a !== </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">? _a : (</span><span class="s4">0</span><span class="s1">, util_1.requestTag)();</span>
+<a name="l469"><span class="ln">469  </span></a>        <span class="s1">await </span><span class="s3">this</span><span class="s1">._firestore.initializeIfNeeded(tag);</span>
+<a name="l470"><span class="ln">470  </span></a>        <span class="s2">// Note that the request may not always be of type ICommitRequest. This is</span>
+<a name="l471"><span class="ln">471  </span></a>        <span class="s2">// just here to ensure type safety.</span>
+<a name="l472"><span class="ln">472  </span></a>        <span class="s1">const request = {</span>
+<a name="l473"><span class="ln">473  </span></a>            <span class="s1">database: </span><span class="s3">this</span><span class="s1">._firestore.formattedName,</span>
+<a name="l474"><span class="ln">474  </span></a>            <span class="s1">writes: </span><span class="s3">this</span><span class="s1">._ops.map(op =&gt; op.op()),</span>
+<a name="l475"><span class="ln">475  </span></a>        <span class="s1">};</span>
+<a name="l476"><span class="ln">476  </span></a>        <span class="s3">if </span><span class="s1">(commitOptions === </span><span class="s3">null </span><span class="s1">|| commitOptions === </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">? </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">: commitOptions.transactionId) {</span>
+<a name="l477"><span class="ln">477  </span></a>            <span class="s1">request.transaction = commitOptions.transactionId;</span>
+<a name="l478"><span class="ln">478  </span></a>        <span class="s1">}</span>
+<a name="l479"><span class="ln">479  </span></a>        <span class="s1">(</span><span class="s4">0</span><span class="s1">, logger_1.logger)(</span><span class="s0">'WriteBatch.commit'</span><span class="s1">, tag, </span><span class="s0">'Sending %d writes'</span><span class="s1">, request.writes.length);</span>
+<a name="l480"><span class="ln">480  </span></a>        <span class="s3">return this</span><span class="s1">._firestore.request((commitOptions === </span><span class="s3">null </span><span class="s1">|| commitOptions === </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">? </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">: commitOptions.methodName) || </span><span class="s0">'commit'</span><span class="s1">, request, tag, commitOptions === </span><span class="s3">null </span><span class="s1">|| commitOptions === </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">? </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">: commitOptions.retryCodes);</span>
+<a name="l481"><span class="ln">481  </span></a>    <span class="s1">}</span>
+<a name="l482"><span class="ln">482  </span></a>    <span class="s2">/** 
+<a name="l483"><span class="ln">483  </span></a>     * Resets the WriteBatch and dequeues all pending operations. 
+<a name="l484"><span class="ln">484  </span></a>     * @private 
+<a name="l485"><span class="ln">485  </span></a>     * @internal 
+<a name="l486"><span class="ln">486  </span></a>     */</span>
+<a name="l487"><span class="ln">487  </span></a>    <span class="s1">_reset() {</span>
+<a name="l488"><span class="ln">488  </span></a>        <span class="s3">this</span><span class="s1">._ops.splice(</span><span class="s4">0</span><span class="s1">);</span>
+<a name="l489"><span class="ln">489  </span></a>        <span class="s3">this</span><span class="s1">._committed = </span><span class="s3">false</span><span class="s1">;</span>
+<a name="l490"><span class="ln">490  </span></a>    <span class="s1">}</span>
+<a name="l491"><span class="ln">491  </span></a><span class="s1">}</span>
+<a name="l492"><span class="ln">492  </span></a><span class="s1">exports.WriteBatch = WriteBatch;</span>
+<a name="l493"><span class="ln">493  </span></a><span class="s2">/** 
+<a name="l494"><span class="ln">494  </span></a> * Validates the use of 'value' as a Precondition and enforces that 'exists' 
+<a name="l495"><span class="ln">495  </span></a> * and 'lastUpdateTime' use valid types. 
+<a name="l496"><span class="ln">496  </span></a> * 
+<a name="l497"><span class="ln">497  </span></a> * @private 
+<a name="l498"><span class="ln">498  </span></a> * @internal 
+<a name="l499"><span class="ln">499  </span></a> * @param arg The argument name or argument index (for varargs methods). 
+<a name="l500"><span class="ln">500  </span></a> * @param value The object to validate 
+<a name="l501"><span class="ln">501  </span></a> * @param options Options describing other things for this function to validate. 
+<a name="l502"><span class="ln">502  </span></a> */</span>
+<a name="l503"><span class="ln">503  </span></a><span class="s3">function </span><span class="s1">validatePrecondition(arg, value, options) {</span>
+<a name="l504"><span class="ln">504  </span></a>    <span class="s3">if </span><span class="s1">(</span><span class="s3">typeof </span><span class="s1">value !== </span><span class="s0">'object' </span><span class="s1">|| value === </span><span class="s3">null</span><span class="s1">) {</span>
+<a name="l505"><span class="ln">505  </span></a>        <span class="s3">throw new </span><span class="s1">Error(</span><span class="s0">'Input is not an object.'</span><span class="s1">);</span>
+<a name="l506"><span class="ln">506  </span></a>    <span class="s1">}</span>
+<a name="l507"><span class="ln">507  </span></a>    <span class="s1">const precondition = value;</span>
+<a name="l508"><span class="ln">508  </span></a>    <span class="s1">let conditions = </span><span class="s4">0</span><span class="s1">;</span>
+<a name="l509"><span class="ln">509  </span></a>    <span class="s3">if </span><span class="s1">(precondition.exists !== undefined) {</span>
+<a name="l510"><span class="ln">510  </span></a>        <span class="s1">++conditions;</span>
+<a name="l511"><span class="ln">511  </span></a>        <span class="s3">if </span><span class="s1">(</span><span class="s3">typeof </span><span class="s1">precondition.exists !== </span><span class="s0">'boolean'</span><span class="s1">) {</span>
+<a name="l512"><span class="ln">512  </span></a>            <span class="s3">throw new </span><span class="s1">Error(`${(</span><span class="s4">0</span><span class="s1">, validate_1.invalidArgumentMessage)(arg, </span><span class="s0">'precondition'</span><span class="s1">)} </span><span class="s0">&quot;exists&quot; </span><span class="s1">is not a boolean.</span><span class="s0">'`);</span>
+<a name="l513"><span class="ln">513  </span></a>        <span class="s1">}</span>
+<a name="l514"><span class="ln">514  </span></a>        <span class="s3">if </span><span class="s1">((options === </span><span class="s3">null </span><span class="s1">|| options === </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">? </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">: options.allowedExistsValues) &amp;&amp;</span>
+<a name="l515"><span class="ln">515  </span></a>            <span class="s1">options.allowedExistsValues.indexOf(precondition.exists) &lt; </span><span class="s4">0</span><span class="s1">) {</span>
+<a name="l516"><span class="ln">516  </span></a>            <span class="s3">throw new </span><span class="s1">Error(`${(</span><span class="s4">0</span><span class="s1">, validate_1.invalidArgumentMessage)(arg, </span><span class="s0">'precondition'</span><span class="s1">)} ` +</span>
+<a name="l517"><span class="ln">517  </span></a>                <span class="s1">`</span><span class="s0">&quot;exists&quot; </span><span class="s1">is not allowed to have the value ${precondition.exists} ` +</span>
+<a name="l518"><span class="ln">518  </span></a>                <span class="s1">`(allowed values: ${options.allowedExistsValues.join(</span><span class="s0">', '</span><span class="s1">)})`);</span>
+<a name="l519"><span class="ln">519  </span></a>        <span class="s1">}</span>
+<a name="l520"><span class="ln">520  </span></a>    <span class="s1">}</span>
+<a name="l521"><span class="ln">521  </span></a>    <span class="s3">if </span><span class="s1">(precondition.lastUpdateTime !== undefined) {</span>
+<a name="l522"><span class="ln">522  </span></a>        <span class="s1">++conditions;</span>
+<a name="l523"><span class="ln">523  </span></a>        <span class="s3">if </span><span class="s1">(!(precondition.lastUpdateTime </span><span class="s3">instanceof </span><span class="s1">timestamp_1.Timestamp)) {</span>
+<a name="l524"><span class="ln">524  </span></a>            <span class="s3">throw new </span><span class="s1">Error(`${(</span><span class="s4">0</span><span class="s1">, validate_1.invalidArgumentMessage)(arg, </span><span class="s0">'precondition'</span><span class="s1">)} </span><span class="s0">&quot;lastUpdateTime&quot; </span><span class="s1">is not a Firestore Timestamp.`);</span>
+<a name="l525"><span class="ln">525  </span></a>        <span class="s1">}</span>
+<a name="l526"><span class="ln">526  </span></a>    <span class="s1">}</span>
+<a name="l527"><span class="ln">527  </span></a>    <span class="s3">if </span><span class="s1">(conditions &gt; </span><span class="s4">1</span><span class="s1">) {</span>
+<a name="l528"><span class="ln">528  </span></a>        <span class="s3">throw new </span><span class="s1">Error(`${(</span><span class="s4">0</span><span class="s1">, validate_1.invalidArgumentMessage)(arg, </span><span class="s0">'precondition'</span><span class="s1">)} Input specifies more than one precondition.`);</span>
+<a name="l529"><span class="ln">529  </span></a>    <span class="s1">}</span>
+<a name="l530"><span class="ln">530  </span></a><span class="s1">}</span>
+<a name="l531"><span class="ln">531  </span></a><span class="s2">/** 
+<a name="l532"><span class="ln">532  </span></a> * Validates the use of 'value' as an update Precondition. 
+<a name="l533"><span class="ln">533  </span></a> * 
+<a name="l534"><span class="ln">534  </span></a> * @private 
+<a name="l535"><span class="ln">535  </span></a> * @internal 
+<a name="l536"><span class="ln">536  </span></a> * @param arg The argument name or argument index (for varargs methods). 
+<a name="l537"><span class="ln">537  </span></a> * @param value The object to validate. 
+<a name="l538"><span class="ln">538  </span></a> * @param options Optional validation options specifying whether the value can 
+<a name="l539"><span class="ln">539  </span></a> * be omitted. 
+<a name="l540"><span class="ln">540  </span></a> */</span>
+<a name="l541"><span class="ln">541  </span></a><span class="s3">function </span><span class="s1">validateUpdatePrecondition(arg, value, options) {</span>
+<a name="l542"><span class="ln">542  </span></a>    <span class="s3">if </span><span class="s1">(!(</span><span class="s4">0</span><span class="s1">, validate_1.validateOptional)(value, options)) {</span>
+<a name="l543"><span class="ln">543  </span></a>        <span class="s1">validatePrecondition(arg, value, { allowedExistsValues: [</span><span class="s3">true</span><span class="s1">] });</span>
+<a name="l544"><span class="ln">544  </span></a>    <span class="s1">}</span>
+<a name="l545"><span class="ln">545  </span></a><span class="s1">}</span>
+<a name="l546"><span class="ln">546  </span></a><span class="s2">/** 
+<a name="l547"><span class="ln">547  </span></a> * Validates the use of 'value' as a delete Precondition. 
+<a name="l548"><span class="ln">548  </span></a> * 
+<a name="l549"><span class="ln">549  </span></a> * @private 
+<a name="l550"><span class="ln">550  </span></a> * @internal 
+<a name="l551"><span class="ln">551  </span></a> * @param arg The argument name or argument index (for varargs methods). 
+<a name="l552"><span class="ln">552  </span></a> * @param value The object to validate. 
+<a name="l553"><span class="ln">553  </span></a> * @param options Optional validation options specifying whether the value can 
+<a name="l554"><span class="ln">554  </span></a> * be omitted. 
+<a name="l555"><span class="ln">555  </span></a> */</span>
+<a name="l556"><span class="ln">556  </span></a><span class="s3">function </span><span class="s1">validateDeletePrecondition(arg, value, options) {</span>
+<a name="l557"><span class="ln">557  </span></a>    <span class="s3">if </span><span class="s1">(!(</span><span class="s4">0</span><span class="s1">, validate_1.validateOptional)(value, options)) {</span>
+<a name="l558"><span class="ln">558  </span></a>        <span class="s1">validatePrecondition(arg, value);</span>
+<a name="l559"><span class="ln">559  </span></a>    <span class="s1">}</span>
+<a name="l560"><span class="ln">560  </span></a><span class="s1">}</span>
+<a name="l561"><span class="ln">561  </span></a><span class="s2">/** 
+<a name="l562"><span class="ln">562  </span></a> * Validates the use of 'value' as SetOptions and enforces that 'merge' is a 
+<a name="l563"><span class="ln">563  </span></a> * boolean. 
+<a name="l564"><span class="ln">564  </span></a> * 
+<a name="l565"><span class="ln">565  </span></a> * @private 
+<a name="l566"><span class="ln">566  </span></a> * @internal 
+<a name="l567"><span class="ln">567  </span></a> * @param arg The argument name or argument index (for varargs methods). 
+<a name="l568"><span class="ln">568  </span></a> * @param value The object to validate. 
+<a name="l569"><span class="ln">569  </span></a> * @param options Optional validation options specifying whether the value can 
+<a name="l570"><span class="ln">570  </span></a> * be omitted. 
+<a name="l571"><span class="ln">571  </span></a> * @throws if the input is not a valid SetOptions object. 
+<a name="l572"><span class="ln">572  </span></a> */</span>
+<a name="l573"><span class="ln">573  </span></a><span class="s3">function </span><span class="s1">validateSetOptions(arg, value, options) {</span>
+<a name="l574"><span class="ln">574  </span></a>    <span class="s3">if </span><span class="s1">(!(</span><span class="s4">0</span><span class="s1">, validate_1.validateOptional)(value, options)) {</span>
+<a name="l575"><span class="ln">575  </span></a>        <span class="s3">if </span><span class="s1">(!(</span><span class="s4">0</span><span class="s1">, util_1.isObject)(value)) {</span>
+<a name="l576"><span class="ln">576  </span></a>            <span class="s3">throw new </span><span class="s1">Error(`${(</span><span class="s4">0</span><span class="s1">, validate_1.invalidArgumentMessage)(arg, </span><span class="s0">'set() options argument'</span><span class="s1">)} Input is not an object.`);</span>
+<a name="l577"><span class="ln">577  </span></a>        <span class="s1">}</span>
+<a name="l578"><span class="ln">578  </span></a>        <span class="s1">const setOptions = value;</span>
+<a name="l579"><span class="ln">579  </span></a>        <span class="s3">if </span><span class="s1">(</span><span class="s0">'mergeFields' </span><span class="s3">in </span><span class="s1">setOptions) {</span>
+<a name="l580"><span class="ln">580  </span></a>            <span class="s3">for </span><span class="s1">(let i = </span><span class="s4">0</span><span class="s1">; i &lt; setOptions.mergeFields.length; ++i) {</span>
+<a name="l581"><span class="ln">581  </span></a>                <span class="s3">try </span><span class="s1">{</span>
+<a name="l582"><span class="ln">582  </span></a>                    <span class="s1">(</span><span class="s4">0</span><span class="s1">, path_1.validateFieldPath)(i, setOptions.mergeFields[i]);</span>
+<a name="l583"><span class="ln">583  </span></a>                <span class="s1">}</span>
+<a name="l584"><span class="ln">584  </span></a>                <span class="s3">catch </span><span class="s1">(err) {</span>
+<a name="l585"><span class="ln">585  </span></a>                    <span class="s3">throw new </span><span class="s1">Error(`${(</span><span class="s4">0</span><span class="s1">, validate_1.invalidArgumentMessage)(arg, </span><span class="s0">'set() options argument'</span><span class="s1">)} </span><span class="s0">&quot;mergeFields&quot; </span><span class="s1">is not valid: ${err.message}`);</span>
+<a name="l586"><span class="ln">586  </span></a>                <span class="s1">}</span>
+<a name="l587"><span class="ln">587  </span></a>            <span class="s1">}</span>
+<a name="l588"><span class="ln">588  </span></a>        <span class="s1">}</span>
+<a name="l589"><span class="ln">589  </span></a>        <span class="s3">if </span><span class="s1">(</span><span class="s0">'merge' </span><span class="s3">in </span><span class="s1">setOptions &amp;&amp; </span><span class="s0">'mergeFields' </span><span class="s3">in </span><span class="s1">setOptions) {</span>
+<a name="l590"><span class="ln">590  </span></a>            <span class="s3">throw new </span><span class="s1">Error(`${(</span><span class="s4">0</span><span class="s1">, validate_1.invalidArgumentMessage)(arg, </span><span class="s0">'set() options argument'</span><span class="s1">)} You cannot specify both </span><span class="s0">&quot;merge&quot; </span><span class="s1">and </span><span class="s0">&quot;mergeFields&quot;</span><span class="s1">.`);</span>
+<a name="l591"><span class="ln">591  </span></a>        <span class="s1">}</span>
+<a name="l592"><span class="ln">592  </span></a>    <span class="s1">}</span>
+<a name="l593"><span class="ln">593  </span></a><span class="s1">}</span>
+<a name="l594"><span class="ln">594  </span></a><span class="s2">/** 
+<a name="l595"><span class="ln">595  </span></a> * Validates a JavaScript object for usage as a Firestore document. 
+<a name="l596"><span class="ln">596  </span></a> * 
+<a name="l597"><span class="ln">597  </span></a> * @private 
+<a name="l598"><span class="ln">598  </span></a> * @internal 
+<a name="l599"><span class="ln">599  </span></a> * @param arg The argument name or argument index (for varargs methods). 
+<a name="l600"><span class="ln">600  </span></a> * @param obj JavaScript object to validate. 
+<a name="l601"><span class="ln">601  </span></a> * @param allowDeletes Whether to allow FieldValue.delete() sentinels. 
+<a name="l602"><span class="ln">602  </span></a> * @param allowUndefined Whether to allow nested properties that are `undefined`. 
+<a name="l603"><span class="ln">603  </span></a> * @throws when the object is invalid. 
+<a name="l604"><span class="ln">604  </span></a> */</span>
+<a name="l605"><span class="ln">605  </span></a><span class="s3">function </span><span class="s1">validateDocumentData(arg, obj, allowDeletes, allowUndefined) {</span>
+<a name="l606"><span class="ln">606  </span></a>    <span class="s3">if </span><span class="s1">(!(</span><span class="s4">0</span><span class="s1">, util_1.isPlainObject)(obj)) {</span>
+<a name="l607"><span class="ln">607  </span></a>        <span class="s3">throw new </span><span class="s1">Error((</span><span class="s4">0</span><span class="s1">, validate_1.customObjectMessage)(arg, obj));</span>
+<a name="l608"><span class="ln">608  </span></a>    <span class="s1">}</span>
+<a name="l609"><span class="ln">609  </span></a>    <span class="s1">(</span><span class="s4">0</span><span class="s1">, serializer_1.validateUserInput)(arg, obj, </span><span class="s0">'Firestore document'</span><span class="s1">, {</span>
+<a name="l610"><span class="ln">610  </span></a>        <span class="s1">allowDeletes: allowDeletes ? </span><span class="s0">'all' </span><span class="s1">: </span><span class="s0">'none'</span><span class="s1">,</span>
+<a name="l611"><span class="ln">611  </span></a>        <span class="s1">allowTransforms: </span><span class="s3">true</span><span class="s1">,</span>
+<a name="l612"><span class="ln">612  </span></a>        <span class="s1">allowUndefined,</span>
+<a name="l613"><span class="ln">613  </span></a>    <span class="s1">});</span>
+<a name="l614"><span class="ln">614  </span></a><span class="s1">}</span>
+<a name="l615"><span class="ln">615  </span></a><span class="s2">/** 
+<a name="l616"><span class="ln">616  </span></a> * Validates that a value can be used as field value during an update. 
+<a name="l617"><span class="ln">617  </span></a> * 
+<a name="l618"><span class="ln">618  </span></a> * @private 
+<a name="l619"><span class="ln">619  </span></a> * @internal 
+<a name="l620"><span class="ln">620  </span></a> * @param arg The argument name or argument index (for varargs methods). 
+<a name="l621"><span class="ln">621  </span></a> * @param val The value to verify. 
+<a name="l622"><span class="ln">622  </span></a> * @param allowUndefined Whether to allow nested properties that are `undefined`. 
+<a name="l623"><span class="ln">623  </span></a> * @param path The path to show in the error message. 
+<a name="l624"><span class="ln">624  </span></a> */</span>
+<a name="l625"><span class="ln">625  </span></a><span class="s3">function </span><span class="s1">validateFieldValue(arg, val, allowUndefined, path) {</span>
+<a name="l626"><span class="ln">626  </span></a>    <span class="s1">(</span><span class="s4">0</span><span class="s1">, serializer_1.validateUserInput)(arg, val, </span><span class="s0">'Firestore value'</span><span class="s1">, { allowDeletes: </span><span class="s0">'root'</span><span class="s1">, allowTransforms: </span><span class="s3">true</span><span class="s1">, allowUndefined }, path);</span>
+<a name="l627"><span class="ln">627  </span></a><span class="s1">}</span>
+<a name="l628"><span class="ln">628  </span></a><span class="s2">/** 
+<a name="l629"><span class="ln">629  </span></a> * Validates that the update data does not contain any ambiguous field 
+<a name="l630"><span class="ln">630  </span></a> * definitions (such as 'a.b' and 'a'). 
+<a name="l631"><span class="ln">631  </span></a> * 
+<a name="l632"><span class="ln">632  </span></a> * @private 
+<a name="l633"><span class="ln">633  </span></a> * @internal 
+<a name="l634"><span class="ln">634  </span></a> * @param arg The argument name or argument index (for varargs methods). 
+<a name="l635"><span class="ln">635  </span></a> * @param data An update map with field/value pairs. 
+<a name="l636"><span class="ln">636  </span></a> */</span>
+<a name="l637"><span class="ln">637  </span></a><span class="s3">function </span><span class="s1">validateNoConflictingFields(arg, data) {</span>
+<a name="l638"><span class="ln">638  </span></a>    <span class="s1">const fields = [];</span>
+<a name="l639"><span class="ln">639  </span></a>    <span class="s1">data.forEach((value, key) =&gt; {</span>
+<a name="l640"><span class="ln">640  </span></a>        <span class="s1">fields.push(key);</span>
+<a name="l641"><span class="ln">641  </span></a>    <span class="s1">});</span>
+<a name="l642"><span class="ln">642  </span></a>    <span class="s1">fields.sort((left, right) =&gt; left.compareTo(right));</span>
+<a name="l643"><span class="ln">643  </span></a>    <span class="s3">for </span><span class="s1">(let i = </span><span class="s4">1</span><span class="s1">; i &lt; fields.length; ++i) {</span>
+<a name="l644"><span class="ln">644  </span></a>        <span class="s3">if </span><span class="s1">(fields[i - </span><span class="s4">1</span><span class="s1">].isPrefixOf(fields[i])) {</span>
+<a name="l645"><span class="ln">645  </span></a>            <span class="s3">throw new </span><span class="s1">Error(`${(</span><span class="s4">0</span><span class="s1">, validate_1.invalidArgumentMessage)(arg, </span><span class="s0">'update map'</span><span class="s1">)} Field </span><span class="s0">&quot;${fields[i - 1]}&quot; </span><span class="s1">was specified multiple times.`);</span>
+<a name="l646"><span class="ln">646  </span></a>        <span class="s1">}</span>
+<a name="l647"><span class="ln">647  </span></a>    <span class="s1">}</span>
+<a name="l648"><span class="ln">648  </span></a><span class="s1">}</span>
+<a name="l649"><span class="ln">649  </span></a><span class="s2">/** 
+<a name="l650"><span class="ln">650  </span></a> * Validates that a JavaScript object is a map of field paths to field values. 
+<a name="l651"><span class="ln">651  </span></a> * 
+<a name="l652"><span class="ln">652  </span></a> * @private 
+<a name="l653"><span class="ln">653  </span></a> * @internal 
+<a name="l654"><span class="ln">654  </span></a> * @param arg The argument name or argument index (for varargs methods). 
+<a name="l655"><span class="ln">655  </span></a> * @param obj JavaScript object to validate. 
+<a name="l656"><span class="ln">656  </span></a> * @param allowUndefined Whether to allow nested properties that are `undefined`. 
+<a name="l657"><span class="ln">657  </span></a> * @throws when the object is invalid. 
+<a name="l658"><span class="ln">658  </span></a> */</span>
+<a name="l659"><span class="ln">659  </span></a><span class="s3">function </span><span class="s1">validateUpdateMap(arg, obj, allowUndefined) {</span>
+<a name="l660"><span class="ln">660  </span></a>    <span class="s3">if </span><span class="s1">(!(</span><span class="s4">0</span><span class="s1">, util_1.isPlainObject)(obj)) {</span>
+<a name="l661"><span class="ln">661  </span></a>        <span class="s3">throw new </span><span class="s1">Error((</span><span class="s4">0</span><span class="s1">, validate_1.customObjectMessage)(arg, obj));</span>
+<a name="l662"><span class="ln">662  </span></a>    <span class="s1">}</span>
+<a name="l663"><span class="ln">663  </span></a>    <span class="s3">if </span><span class="s1">(Object.keys(obj).length === </span><span class="s4">0</span><span class="s1">) {</span>
+<a name="l664"><span class="ln">664  </span></a>        <span class="s3">throw new </span><span class="s1">Error(</span><span class="s0">'At least one field must be updated.'</span><span class="s1">);</span>
+<a name="l665"><span class="ln">665  </span></a>    <span class="s1">}</span>
+<a name="l666"><span class="ln">666  </span></a>    <span class="s1">validateFieldValue(arg, obj, allowUndefined);</span>
+<a name="l667"><span class="ln">667  </span></a><span class="s1">}</span>
+<a name="l668"><span class="ln">668  </span></a><span class="s2">//# sourceMappingURL=write-batch.js.map</span></pre>
+</body>
+</html>

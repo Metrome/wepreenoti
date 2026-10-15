@@ -1,0 +1,108 @@
+<html>
+<head>
+<title>variable.js</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #7a7e85;}
+.s1 { color: #bcbec4;}
+.s2 { color: #cf8e6d;}
+.s3 { color: #6aab73;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+variable.js</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">/* 
+<a name="l2"><span class="ln">2    </span></a>  Copyright (C) 2015 Yusuke Suzuki &lt;utatane.tea@gmail.com&gt; 
+<a name="l3"><span class="ln">3    </span></a> 
+<a name="l4"><span class="ln">4    </span></a>  Redistribution and use in source and binary forms, with or without 
+<a name="l5"><span class="ln">5    </span></a>  modification, are permitted provided that the following conditions are met: 
+<a name="l6"><span class="ln">6    </span></a> 
+<a name="l7"><span class="ln">7    </span></a>    * Redistributions of source code must retain the above copyright 
+<a name="l8"><span class="ln">8    </span></a>      notice, this list of conditions and the following disclaimer. 
+<a name="l9"><span class="ln">9    </span></a>    * Redistributions in binary form must reproduce the above copyright 
+<a name="l10"><span class="ln">10   </span></a>      notice, this list of conditions and the following disclaimer in the 
+<a name="l11"><span class="ln">11   </span></a>      documentation and/or other materials provided with the distribution. 
+<a name="l12"><span class="ln">12   </span></a> 
+<a name="l13"><span class="ln">13   </span></a>  THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS &quot;AS IS&quot; 
+<a name="l14"><span class="ln">14   </span></a>  AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE 
+<a name="l15"><span class="ln">15   </span></a>  IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE 
+<a name="l16"><span class="ln">16   </span></a>  ARE DISCLAIMED. IN NO EVENT SHALL &lt;COPYRIGHT HOLDER&gt; BE LIABLE FOR ANY 
+<a name="l17"><span class="ln">17   </span></a>  DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES 
+<a name="l18"><span class="ln">18   </span></a>  (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; 
+<a name="l19"><span class="ln">19   </span></a>  LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND 
+<a name="l20"><span class="ln">20   </span></a>  ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT 
+<a name="l21"><span class="ln">21   </span></a>  (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF 
+<a name="l22"><span class="ln">22   </span></a>  THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. 
+<a name="l23"><span class="ln">23   </span></a>*/</span>
+<a name="l24"><span class="ln">24   </span></a>
+<a name="l25"><span class="ln">25   </span></a><span class="s0">/** 
+<a name="l26"><span class="ln">26   </span></a> * A Variable represents a locally scoped identifier. These include arguments to 
+<a name="l27"><span class="ln">27   </span></a> * functions. 
+<a name="l28"><span class="ln">28   </span></a> * @constructor Variable 
+<a name="l29"><span class="ln">29   </span></a> */</span>
+<a name="l30"><span class="ln">30   </span></a><span class="s1">class Variable {</span>
+<a name="l31"><span class="ln">31   </span></a>    <span class="s1">constructor(name, scope) {</span>
+<a name="l32"><span class="ln">32   </span></a>
+<a name="l33"><span class="ln">33   </span></a>        <span class="s0">/** 
+<a name="l34"><span class="ln">34   </span></a>         * The variable name, as given in the source code. 
+<a name="l35"><span class="ln">35   </span></a>         * @member {string} Variable#name 
+<a name="l36"><span class="ln">36   </span></a>         */</span>
+<a name="l37"><span class="ln">37   </span></a>        <span class="s2">this</span><span class="s1">.name = name;</span>
+<a name="l38"><span class="ln">38   </span></a>
+<a name="l39"><span class="ln">39   </span></a>        <span class="s0">/** 
+<a name="l40"><span class="ln">40   </span></a>         * List of defining occurrences of this variable (like in 'var ...' 
+<a name="l41"><span class="ln">41   </span></a>         * statements or as parameter), as AST nodes. 
+<a name="l42"><span class="ln">42   </span></a>         * @member {espree.Identifier[]} Variable#identifiers 
+<a name="l43"><span class="ln">43   </span></a>         */</span>
+<a name="l44"><span class="ln">44   </span></a>        <span class="s2">this</span><span class="s1">.identifiers = [];</span>
+<a name="l45"><span class="ln">45   </span></a>
+<a name="l46"><span class="ln">46   </span></a>        <span class="s0">/** 
+<a name="l47"><span class="ln">47   </span></a>         * List of {@link Reference|references} of this variable (excluding parameter entries) 
+<a name="l48"><span class="ln">48   </span></a>         * in its defining scope and all nested scopes. For defining 
+<a name="l49"><span class="ln">49   </span></a>         * occurrences only see {@link Variable#defs}. 
+<a name="l50"><span class="ln">50   </span></a>         * @member {Reference[]} Variable#references 
+<a name="l51"><span class="ln">51   </span></a>         */</span>
+<a name="l52"><span class="ln">52   </span></a>        <span class="s2">this</span><span class="s1">.references = [];</span>
+<a name="l53"><span class="ln">53   </span></a>
+<a name="l54"><span class="ln">54   </span></a>        <span class="s0">/** 
+<a name="l55"><span class="ln">55   </span></a>         * List of defining occurrences of this variable (like in 'var ...' 
+<a name="l56"><span class="ln">56   </span></a>         * statements or as parameter), as custom objects. 
+<a name="l57"><span class="ln">57   </span></a>         * @member {Definition[]} Variable#defs 
+<a name="l58"><span class="ln">58   </span></a>         */</span>
+<a name="l59"><span class="ln">59   </span></a>        <span class="s2">this</span><span class="s1">.defs = [];</span>
+<a name="l60"><span class="ln">60   </span></a>
+<a name="l61"><span class="ln">61   </span></a>        <span class="s2">this</span><span class="s1">.tainted = </span><span class="s2">false</span><span class="s1">;</span>
+<a name="l62"><span class="ln">62   </span></a>
+<a name="l63"><span class="ln">63   </span></a>        <span class="s0">/** 
+<a name="l64"><span class="ln">64   </span></a>         * Whether this is a stack variable. 
+<a name="l65"><span class="ln">65   </span></a>         * @member {boolean} Variable#stack 
+<a name="l66"><span class="ln">66   </span></a>         */</span>
+<a name="l67"><span class="ln">67   </span></a>        <span class="s2">this</span><span class="s1">.stack = </span><span class="s2">true</span><span class="s1">;</span>
+<a name="l68"><span class="ln">68   </span></a>
+<a name="l69"><span class="ln">69   </span></a>        <span class="s0">/** 
+<a name="l70"><span class="ln">70   </span></a>         * Reference to the enclosing Scope. 
+<a name="l71"><span class="ln">71   </span></a>         * @member {Scope} Variable#scope 
+<a name="l72"><span class="ln">72   </span></a>         */</span>
+<a name="l73"><span class="ln">73   </span></a>        <span class="s2">this</span><span class="s1">.scope = scope;</span>
+<a name="l74"><span class="ln">74   </span></a>    <span class="s1">}</span>
+<a name="l75"><span class="ln">75   </span></a><span class="s1">}</span>
+<a name="l76"><span class="ln">76   </span></a>
+<a name="l77"><span class="ln">77   </span></a><span class="s1">Variable.CatchClause = </span><span class="s3">&quot;CatchClause&quot;</span><span class="s1">;</span>
+<a name="l78"><span class="ln">78   </span></a><span class="s1">Variable.Parameter = </span><span class="s3">&quot;Parameter&quot;</span><span class="s1">;</span>
+<a name="l79"><span class="ln">79   </span></a><span class="s1">Variable.FunctionName = </span><span class="s3">&quot;FunctionName&quot;</span><span class="s1">;</span>
+<a name="l80"><span class="ln">80   </span></a><span class="s1">Variable.ClassName = </span><span class="s3">&quot;ClassName&quot;</span><span class="s1">;</span>
+<a name="l81"><span class="ln">81   </span></a><span class="s1">Variable.Variable = </span><span class="s3">&quot;Variable&quot;</span><span class="s1">;</span>
+<a name="l82"><span class="ln">82   </span></a><span class="s1">Variable.ImportBinding = </span><span class="s3">&quot;ImportBinding&quot;</span><span class="s1">;</span>
+<a name="l83"><span class="ln">83   </span></a><span class="s1">Variable.ImplicitGlobalVariable = </span><span class="s3">&quot;ImplicitGlobalVariable&quot;</span><span class="s1">;</span>
+<a name="l84"><span class="ln">84   </span></a>
+<a name="l85"><span class="ln">85   </span></a><span class="s1">export </span><span class="s2">default </span><span class="s1">Variable;</span>
+<a name="l86"><span class="ln">86   </span></a>
+<a name="l87"><span class="ln">87   </span></a><span class="s0">/* vim: set sw=4 ts=4 et tw=80 : */</span>
+<a name="l88"><span class="ln">88   </span></a></pre>
+</body>
+</html>

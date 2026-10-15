@@ -1,0 +1,44 @@
+<html>
+<head>
+<title>tracestate-impl.d.ts</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #cf8e6d;}
+.s1 { color: #bcbec4;}
+.s2 { color: #bcbec4;}
+.s3 { color: #6aab73;}
+.s4 { color: #7a7e85;}
+.s5 { color: #56a8f5;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+tracestate-impl.d.ts</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">import </span><span class="s2">{ TraceState } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">../trace_state</span><span class="s2">';</span>
+<a name="l2"><span class="ln">2    </span></a><span class="s2">/**</span>
+<a name="l3"><span class="ln">3    </span></a> <span class="s4">* TraceState must be a class and not a simple object type because of the spec 
+<a name="l4"><span class="ln">4    </span></a> * requirement (https://www.w3.org/TR/trace-context/#tracestate-field). 
+<a name="l5"><span class="ln">5    </span></a> * 
+<a name="l6"><span class="ln">6    </span></a> * Here is the list of allowed mutations: 
+<a name="l7"><span class="ln">7    </span></a> * - New key-value pair should be added into the beginning of the list 
+<a name="l8"><span class="ln">8    </span></a> * - The value of any key can be updated. Modified keys MUST be moved to the 
+<a name="l9"><span class="ln">9    </span></a> * beginning of the list. 
+<a name="l10"><span class="ln">10   </span></a> </span><span class="s2">*/</span>
+<a name="l11"><span class="ln">11   </span></a><span class="s0">export declare class </span><span class="s2">TraceStateImpl </span><span class="s0">implements </span><span class="s2">TraceState {</span>
+<a name="l12"><span class="ln">12   </span></a>    <span class="s0">private </span><span class="s2">_internalState;</span>
+<a name="l13"><span class="ln">13   </span></a>    <span class="s0">constructor</span><span class="s2">(rawTraceState?: string);</span>
+<a name="l14"><span class="ln">14   </span></a>    <span class="s5">set</span><span class="s2">(key: string, value: string): TraceStateImpl;</span>
+<a name="l15"><span class="ln">15   </span></a>    <span class="s5">unset</span><span class="s2">(key: string): TraceStateImpl;</span>
+<a name="l16"><span class="ln">16   </span></a>    <span class="s5">get</span><span class="s2">(key: string): string | undefined;</span>
+<a name="l17"><span class="ln">17   </span></a>    <span class="s5">serialize</span><span class="s2">(): string;</span>
+<a name="l18"><span class="ln">18   </span></a>    <span class="s0">private </span><span class="s2">_parse;</span>
+<a name="l19"><span class="ln">19   </span></a>    <span class="s0">private </span><span class="s2">_keys;</span>
+<a name="l20"><span class="ln">20   </span></a>    <span class="s0">private </span><span class="s2">_clone;</span>
+<a name="l21"><span class="ln">21   </span></a><span class="s2">}</span>
+<a name="l22"><span class="ln">22   </span></a><span class="s2">//</span><span class="s4"># sourceMappingURL=tracestate-impl.d.ts.map</span></pre>
+</body>
+</html>

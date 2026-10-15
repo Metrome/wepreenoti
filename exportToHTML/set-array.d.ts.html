@@ -1,0 +1,54 @@
+<html>
+<head>
+<title>set-array.d.ts</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #cf8e6d;}
+.s1 { color: #bcbec4;}
+.s2 { color: #bcbec4;}
+.s3 { color: #7a7e85;}
+.s4 { color: #56a8f5;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+set-array.d.ts</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">type </span><span class="s2">Key = string | number | symbol;</span>
+<a name="l2"><span class="ln">2    </span></a><span class="s2">/**</span>
+<a name="l3"><span class="ln">3    </span></a> <span class="s3">* SetArray acts like a `Set` (allowing only one occurrence of a string `key`), but provides the 
+<a name="l4"><span class="ln">4    </span></a> * index of the `key` in the backing array. 
+<a name="l5"><span class="ln">5    </span></a> * 
+<a name="l6"><span class="ln">6    </span></a> * This is designed to allow synchronizing a second array with the contents of the backing array, 
+<a name="l7"><span class="ln">7    </span></a> * like how in a sourcemap `sourcesContent[i]` is the source content associated with `source[i]`, 
+<a name="l8"><span class="ln">8    </span></a> * and there are never duplicates. 
+<a name="l9"><span class="ln">9    </span></a> </span><span class="s2">*/</span>
+<a name="l10"><span class="ln">10   </span></a><span class="s0">export declare class </span><span class="s2">SetArray&lt;T </span><span class="s0">extends </span><span class="s2">Key = Key&gt; {</span>
+<a name="l11"><span class="ln">11   </span></a>    <span class="s0">private </span><span class="s2">_indexes;</span>
+<a name="l12"><span class="ln">12   </span></a>    <span class="s2">array: </span><span class="s0">readonly </span><span class="s2">T</span><span class="s1">[]</span><span class="s2">;</span>
+<a name="l13"><span class="ln">13   </span></a>    <span class="s0">constructor</span><span class="s2">();</span>
+<a name="l14"><span class="ln">14   </span></a><span class="s2">}</span>
+<a name="l15"><span class="ln">15   </span></a><span class="s2">/**</span>
+<a name="l16"><span class="ln">16   </span></a> <span class="s3">* Gets the index associated with `key` in the backing array, if it is already present. 
+<a name="l17"><span class="ln">17   </span></a> </span><span class="s2">*/</span>
+<a name="l18"><span class="ln">18   </span></a><span class="s0">export declare function </span><span class="s4">get</span><span class="s2">&lt;T </span><span class="s0">extends </span><span class="s2">Key&gt;(setarr: SetArray&lt;T&gt;, key: T): number | undefined;</span>
+<a name="l19"><span class="ln">19   </span></a><span class="s2">/**</span>
+<a name="l20"><span class="ln">20   </span></a> <span class="s3">* Puts `key` into the backing array, if it is not already present. Returns 
+<a name="l21"><span class="ln">21   </span></a> * the index of the `key` in the backing array. 
+<a name="l22"><span class="ln">22   </span></a> </span><span class="s2">*/</span>
+<a name="l23"><span class="ln">23   </span></a><span class="s0">export declare function </span><span class="s4">put</span><span class="s2">&lt;T </span><span class="s0">extends </span><span class="s2">Key&gt;(setarr: SetArray&lt;T&gt;, key: T): number;</span>
+<a name="l24"><span class="ln">24   </span></a><span class="s2">/**</span>
+<a name="l25"><span class="ln">25   </span></a> <span class="s3">* Pops the last added item out of the SetArray. 
+<a name="l26"><span class="ln">26   </span></a> </span><span class="s2">*/</span>
+<a name="l27"><span class="ln">27   </span></a><span class="s0">export declare function </span><span class="s4">pop</span><span class="s2">&lt;T </span><span class="s0">extends </span><span class="s2">Key&gt;(setarr: SetArray&lt;T&gt;): void;</span>
+<a name="l28"><span class="ln">28   </span></a><span class="s2">/**</span>
+<a name="l29"><span class="ln">29   </span></a> <span class="s3">* Removes the key, if it exists in the set. 
+<a name="l30"><span class="ln">30   </span></a> </span><span class="s2">*/</span>
+<a name="l31"><span class="ln">31   </span></a><span class="s0">export declare function </span><span class="s4">remove</span><span class="s2">&lt;T </span><span class="s0">extends </span><span class="s2">Key&gt;(setarr: SetArray&lt;T&gt;, key: T): void;</span>
+<a name="l32"><span class="ln">32   </span></a><span class="s0">export </span><span class="s2">{};</span>
+<a name="l33"><span class="ln">33   </span></a></pre>
+</body>
+</html>

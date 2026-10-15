@@ -1,0 +1,21 @@
+<html>
+<head>
+<title>instanceof.js.map</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4;}
+.s1 { color: #2aacb8; font-style: italic;}
+.s2 { color: #6aab73;}
+.s3 { color: #cf8e6d; font-style: italic;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+instanceof.js.map</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">{&quot;version&quot;:</span><span class="s1">3</span><span class="s0">,&quot;names&quot;:[&quot;</span><span class="s2">_instanceof</span><span class="s0">&quot;,&quot;</span><span class="s2">left</span><span class="s0">&quot;,&quot;</span><span class="s2">right</span><span class="s0">&quot;,&quot;</span><span class="s2">Symbol</span><span class="s0">&quot;,&quot;</span><span class="s2">hasInstance</span><span class="s0">&quot;],&quot;sources&quot;:[&quot;</span><span class="s2">../../src/helpers/instanceof.ts</span><span class="s0">&quot;],&quot;sourcesContent&quot;:[&quot;</span><span class="s2">/* @minVersion 7.0.0-beta.0 */</span><span class="s3">\n\n</span><span class="s2">export default function _instanceof(left: any, right: Function) {</span><span class="s3">\n  </span><span class="s2">if (</span><span class="s3">\n    </span><span class="s2">right != null &amp;&amp;</span><span class="s3">\n    </span><span class="s2">typeof Symbol !== </span><span class="s3">\&quot;</span><span class="s2">undefined</span><span class="s3">\&quot; </span><span class="s2">&amp;&amp;</span><span class="s3">\n    </span><span class="s2">right[Symbol.hasInstance]</span><span class="s3">\n  </span><span class="s2">) {</span><span class="s3">\n    </span><span class="s2">return !!right[Symbol.hasInstance](left);</span><span class="s3">\n  </span><span class="s2">} else {</span><span class="s3">\n    </span><span class="s2">return left instanceof right;</span><span class="s3">\n  </span><span class="s2">}</span><span class="s3">\n</span><span class="s2">}</span><span class="s3">\n</span><span class="s0">&quot;],&quot;mappings&quot;:&quot;</span><span class="s2">;;;;;;AAEe,SAASA,WAAWA,CAACC,IAAS,EAAEC,KAAe,EAAE;EAC9D,IACEA,KAAK,IAAI,IAAI,IACb,OAAOC,MAAM,KAAK,WAAW,IAC7BD,KAAK,CAACC,MAAM,CAACC,WAAW,CAAC,EACzB;IACA,OAAO,CAAC,CAACF,KAAK,CAACC,MAAM,CAACC,WAAW,CAAC,CAACH,IAAI,CAAC;EAC1C,CAAC,MAAM;IACL,OAAOA,IAAI,YAAYC,KAAK;EAC9B;AACF</span><span class="s0">&quot;,&quot;ignoreList&quot;:[]}</span></pre>
+</body>
+</html>

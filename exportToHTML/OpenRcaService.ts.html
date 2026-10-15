@@ -1,0 +1,67 @@
+<html>
+<head>
+<title>OpenRcaService.ts</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4;}
+.s1 { color: #7a7e85;}
+.s2 { color: #bcbec4;}
+.s3 { color: #cf8e6d;}
+.s4 { color: #c77dbb; font-style: italic;}
+.s5 { color: #6aab73;}
+.s6 { color: #56a8f5;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+OpenRcaService.ts</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">// </span><span class="s1">Original file: proto/xds/xds/service/orca/v3/orca.proto</span>
+<a name="l2"><span class="ln">2    </span></a>
+<a name="l3"><span class="ln">3    </span></a><span class="s3">import type </span><span class="s4">* </span><span class="s3">as </span><span class="s0">grpc </span><span class="s3">from </span><span class="s0">'</span><span class="s5">../../../../../index</span><span class="s0">'</span>
+<a name="l4"><span class="ln">4    </span></a><span class="s3">import type </span><span class="s0">{ MethodDefinition } </span><span class="s3">from </span><span class="s0">'</span><span class="s5">@grpc/proto-loader</span><span class="s0">'</span>
+<a name="l5"><span class="ln">5    </span></a><span class="s3">import type </span><span class="s0">{ OrcaLoadReport </span><span class="s3">as </span><span class="s0">_xds_data_orca_v3_OrcaLoadReport, OrcaLoadReport__Output </span><span class="s3">as </span><span class="s0">_xds_data_orca_v3_OrcaLoadReport__Output } </span><span class="s3">from </span><span class="s0">'</span><span class="s5">../../../../xds/data/orca/v3/OrcaLoadReport</span><span class="s0">';</span>
+<a name="l6"><span class="ln">6    </span></a><span class="s3">import type </span><span class="s0">{ OrcaLoadReportRequest </span><span class="s3">as </span><span class="s0">_xds_service_orca_v3_OrcaLoadReportRequest, OrcaLoadReportRequest__Output </span><span class="s3">as </span><span class="s0">_xds_service_orca_v3_OrcaLoadReportRequest__Output } </span><span class="s3">from </span><span class="s0">'</span><span class="s5">../../../../xds/service/orca/v3/OrcaLoadReportRequest</span><span class="s0">';</span>
+<a name="l7"><span class="ln">7    </span></a>
+<a name="l8"><span class="ln">8    </span></a><span class="s0">/**</span>
+<a name="l9"><span class="ln">9    </span></a> <span class="s1">* Out-of-band (OOB) load reporting service for the additional load reporting 
+<a name="l10"><span class="ln">10   </span></a> * agent that does not sit in the request path. Reports are periodically sampled 
+<a name="l11"><span class="ln">11   </span></a> * with sufficient frequency to provide temporal association with requests. 
+<a name="l12"><span class="ln">12   </span></a> * OOB reporting compensates the limitation of in-band reporting in revealing 
+<a name="l13"><span class="ln">13   </span></a> * costs for backends that do not provide a steady stream of telemetry such as 
+<a name="l14"><span class="ln">14   </span></a> * long running stream operations and zero QPS services. This is a server 
+<a name="l15"><span class="ln">15   </span></a> * streaming service, client needs to terminate current RPC and initiate 
+<a name="l16"><span class="ln">16   </span></a> * a new call to change backend reporting frequency. 
+<a name="l17"><span class="ln">17   </span></a> </span><span class="s0">*/</span>
+<a name="l18"><span class="ln">18   </span></a><span class="s3">export interface </span><span class="s0">OpenRcaServiceClient </span><span class="s3">extends </span><span class="s0">grpc.Client {</span>
+<a name="l19"><span class="ln">19   </span></a>  <span class="s6">StreamCoreMetrics</span><span class="s0">(argument: _xds_service_orca_v3_OrcaLoadReportRequest, metadata: grpc.Metadata, options?: grpc.CallOptions): grpc.ClientReadableStream&lt;_xds_data_orca_v3_OrcaLoadReport__Output&gt;;</span>
+<a name="l20"><span class="ln">20   </span></a>  <span class="s6">StreamCoreMetrics</span><span class="s0">(argument: _xds_service_orca_v3_OrcaLoadReportRequest, options?: grpc.CallOptions): grpc.ClientReadableStream&lt;_xds_data_orca_v3_OrcaLoadReport__Output&gt;;</span>
+<a name="l21"><span class="ln">21   </span></a>  <span class="s6">streamCoreMetrics</span><span class="s0">(argument: _xds_service_orca_v3_OrcaLoadReportRequest, metadata: grpc.Metadata, options?: grpc.CallOptions): grpc.ClientReadableStream&lt;_xds_data_orca_v3_OrcaLoadReport__Output&gt;;</span>
+<a name="l22"><span class="ln">22   </span></a>  <span class="s6">streamCoreMetrics</span><span class="s0">(argument: _xds_service_orca_v3_OrcaLoadReportRequest, options?: grpc.CallOptions): grpc.ClientReadableStream&lt;_xds_data_orca_v3_OrcaLoadReport__Output&gt;;</span>
+<a name="l23"><span class="ln">23   </span></a>  
+<a name="l24"><span class="ln">24   </span></a><span class="s0">}</span>
+<a name="l25"><span class="ln">25   </span></a>
+<a name="l26"><span class="ln">26   </span></a><span class="s0">/**</span>
+<a name="l27"><span class="ln">27   </span></a> <span class="s1">* Out-of-band (OOB) load reporting service for the additional load reporting 
+<a name="l28"><span class="ln">28   </span></a> * agent that does not sit in the request path. Reports are periodically sampled 
+<a name="l29"><span class="ln">29   </span></a> * with sufficient frequency to provide temporal association with requests. 
+<a name="l30"><span class="ln">30   </span></a> * OOB reporting compensates the limitation of in-band reporting in revealing 
+<a name="l31"><span class="ln">31   </span></a> * costs for backends that do not provide a steady stream of telemetry such as 
+<a name="l32"><span class="ln">32   </span></a> * long running stream operations and zero QPS services. This is a server 
+<a name="l33"><span class="ln">33   </span></a> * streaming service, client needs to terminate current RPC and initiate 
+<a name="l34"><span class="ln">34   </span></a> * a new call to change backend reporting frequency. 
+<a name="l35"><span class="ln">35   </span></a> </span><span class="s0">*/</span>
+<a name="l36"><span class="ln">36   </span></a><span class="s3">export interface </span><span class="s0">OpenRcaServiceHandlers </span><span class="s3">extends </span><span class="s0">grpc.UntypedServiceImplementation {</span>
+<a name="l37"><span class="ln">37   </span></a>  <span class="s0">StreamCoreMetrics: grpc.handleServerStreamingCall&lt;_xds_service_orca_v3_OrcaLoadReportRequest__Output, _xds_data_orca_v3_OrcaLoadReport&gt;;</span>
+<a name="l38"><span class="ln">38   </span></a>  
+<a name="l39"><span class="ln">39   </span></a><span class="s0">}</span>
+<a name="l40"><span class="ln">40   </span></a>
+<a name="l41"><span class="ln">41   </span></a><span class="s3">export interface </span><span class="s0">OpenRcaServiceDefinition </span><span class="s3">extends </span><span class="s0">grpc.ServiceDefinition {</span>
+<a name="l42"><span class="ln">42   </span></a>  <span class="s0">StreamCoreMetrics: MethodDefinition&lt;_xds_service_orca_v3_OrcaLoadReportRequest, _xds_data_orca_v3_OrcaLoadReport, _xds_service_orca_v3_OrcaLoadReportRequest__Output, _xds_data_orca_v3_OrcaLoadReport__Output&gt;</span>
+<a name="l43"><span class="ln">43   </span></a><span class="s0">}</span>
+<a name="l44"><span class="ln">44   </span></a></pre>
+</body>
+</html>

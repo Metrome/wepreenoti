@@ -1,0 +1,661 @@
+<html>
+<head>
+<title>transport.js</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #6aab73;}
+.s1 { color: #bcbec4;}
+.s2 { color: #7a7e85;}
+.s3 { color: #cf8e6d;}
+.s4 { color: #2aacb8;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+transport.js</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">&quot;use strict&quot;</span><span class="s1">;</span>
+<a name="l2"><span class="ln">2    </span></a><span class="s2">/* 
+<a name="l3"><span class="ln">3    </span></a> * Copyright 2023 gRPC authors. 
+<a name="l4"><span class="ln">4    </span></a> * 
+<a name="l5"><span class="ln">5    </span></a> * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;); 
+<a name="l6"><span class="ln">6    </span></a> * you may not use this file except in compliance with the License. 
+<a name="l7"><span class="ln">7    </span></a> * You may obtain a copy of the License at 
+<a name="l8"><span class="ln">8    </span></a> * 
+<a name="l9"><span class="ln">9    </span></a> *     http://www.apache.org/licenses/LICENSE-2.0 
+<a name="l10"><span class="ln">10   </span></a> * 
+<a name="l11"><span class="ln">11   </span></a> * Unless required by applicable law or agreed to in writing, software 
+<a name="l12"><span class="ln">12   </span></a> * distributed under the License is distributed on an &quot;AS IS&quot; BASIS, 
+<a name="l13"><span class="ln">13   </span></a> * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. 
+<a name="l14"><span class="ln">14   </span></a> * See the License for the specific language governing permissions and 
+<a name="l15"><span class="ln">15   </span></a> * limitations under the License. 
+<a name="l16"><span class="ln">16   </span></a> * 
+<a name="l17"><span class="ln">17   </span></a> */</span>
+<a name="l18"><span class="ln">18   </span></a><span class="s1">Object.defineProperty(exports, </span><span class="s0">&quot;__esModule&quot;</span><span class="s1">, { value: </span><span class="s3">true </span><span class="s1">});</span>
+<a name="l19"><span class="ln">19   </span></a><span class="s1">exports.Http2SubchannelConnector = </span><span class="s3">void </span><span class="s4">0</span><span class="s1">;</span>
+<a name="l20"><span class="ln">20   </span></a><span class="s1">const http2 = require(</span><span class="s0">&quot;http2&quot;</span><span class="s1">);</span>
+<a name="l21"><span class="ln">21   </span></a><span class="s1">const tls_1 = require(</span><span class="s0">&quot;tls&quot;</span><span class="s1">);</span>
+<a name="l22"><span class="ln">22   </span></a><span class="s1">const channelz_1 = require(</span><span class="s0">&quot;./channelz&quot;</span><span class="s1">);</span>
+<a name="l23"><span class="ln">23   </span></a><span class="s1">const constants_1 = require(</span><span class="s0">&quot;./constants&quot;</span><span class="s1">);</span>
+<a name="l24"><span class="ln">24   </span></a><span class="s1">const http_proxy_1 = require(</span><span class="s0">&quot;./http_proxy&quot;</span><span class="s1">);</span>
+<a name="l25"><span class="ln">25   </span></a><span class="s1">const logging = require(</span><span class="s0">&quot;./logging&quot;</span><span class="s1">);</span>
+<a name="l26"><span class="ln">26   </span></a><span class="s1">const resolver_1 = require(</span><span class="s0">&quot;./resolver&quot;</span><span class="s1">);</span>
+<a name="l27"><span class="ln">27   </span></a><span class="s1">const subchannel_address_1 = require(</span><span class="s0">&quot;./subchannel-address&quot;</span><span class="s1">);</span>
+<a name="l28"><span class="ln">28   </span></a><span class="s1">const uri_parser_1 = require(</span><span class="s0">&quot;./uri-parser&quot;</span><span class="s1">);</span>
+<a name="l29"><span class="ln">29   </span></a><span class="s1">const net = require(</span><span class="s0">&quot;net&quot;</span><span class="s1">);</span>
+<a name="l30"><span class="ln">30   </span></a><span class="s1">const subchannel_call_1 = require(</span><span class="s0">&quot;./subchannel-call&quot;</span><span class="s1">);</span>
+<a name="l31"><span class="ln">31   </span></a><span class="s1">const call_number_1 = require(</span><span class="s0">&quot;./call-number&quot;</span><span class="s1">);</span>
+<a name="l32"><span class="ln">32   </span></a><span class="s1">const TRACER_NAME = </span><span class="s0">'transport'</span><span class="s1">;</span>
+<a name="l33"><span class="ln">33   </span></a><span class="s1">const FLOW_CONTROL_TRACER_NAME = </span><span class="s0">'transport_flowctrl'</span><span class="s1">;</span>
+<a name="l34"><span class="ln">34   </span></a><span class="s1">const clientVersion = require(</span><span class="s0">'../../package.json'</span><span class="s1">).version;</span>
+<a name="l35"><span class="ln">35   </span></a><span class="s1">const { HTTP2_HEADER_AUTHORITY, HTTP2_HEADER_CONTENT_TYPE, HTTP2_HEADER_METHOD, HTTP2_HEADER_PATH, HTTP2_HEADER_TE, HTTP2_HEADER_USER_AGENT, } = http2.constants;</span>
+<a name="l36"><span class="ln">36   </span></a><span class="s1">const KEEPALIVE_TIMEOUT_MS = </span><span class="s4">20000</span><span class="s1">;</span>
+<a name="l37"><span class="ln">37   </span></a><span class="s1">const tooManyPingsData = Buffer.from(</span><span class="s0">'too_many_pings'</span><span class="s1">, </span><span class="s0">'ascii'</span><span class="s1">);</span>
+<a name="l38"><span class="ln">38   </span></a><span class="s1">class Http2Transport {</span>
+<a name="l39"><span class="ln">39   </span></a>    <span class="s1">constructor(session, subchannelAddress, options, </span>
+<a name="l40"><span class="ln">40   </span></a>    <span class="s2">/** 
+<a name="l41"><span class="ln">41   </span></a>     * Name of the remote server, if it is not the same as the subchannel 
+<a name="l42"><span class="ln">42   </span></a>     * address, i.e. if connecting through an HTTP CONNECT proxy. 
+<a name="l43"><span class="ln">43   </span></a>     */</span>
+<a name="l44"><span class="ln">44   </span></a>    <span class="s1">remoteName) {</span>
+<a name="l45"><span class="ln">45   </span></a>        <span class="s3">this</span><span class="s1">.session = session;</span>
+<a name="l46"><span class="ln">46   </span></a>        <span class="s3">this</span><span class="s1">.options = options;</span>
+<a name="l47"><span class="ln">47   </span></a>        <span class="s3">this</span><span class="s1">.remoteName = remoteName;</span>
+<a name="l48"><span class="ln">48   </span></a>        <span class="s2">/** 
+<a name="l49"><span class="ln">49   </span></a>         * Timer reference indicating when to send the next ping or when the most recent ping will be considered lost. 
+<a name="l50"><span class="ln">50   </span></a>         */</span>
+<a name="l51"><span class="ln">51   </span></a>        <span class="s3">this</span><span class="s1">.keepaliveTimer = </span><span class="s3">null</span><span class="s1">;</span>
+<a name="l52"><span class="ln">52   </span></a>        <span class="s2">/** 
+<a name="l53"><span class="ln">53   </span></a>         * Indicates that the keepalive timer ran out while there were no active 
+<a name="l54"><span class="ln">54   </span></a>         * calls, and a ping should be sent the next time a call starts. 
+<a name="l55"><span class="ln">55   </span></a>         */</span>
+<a name="l56"><span class="ln">56   </span></a>        <span class="s3">this</span><span class="s1">.pendingSendKeepalivePing = </span><span class="s3">false</span><span class="s1">;</span>
+<a name="l57"><span class="ln">57   </span></a>        <span class="s3">this</span><span class="s1">.activeCalls = </span><span class="s3">new </span><span class="s1">Set();</span>
+<a name="l58"><span class="ln">58   </span></a>        <span class="s3">this</span><span class="s1">.disconnectListeners = [];</span>
+<a name="l59"><span class="ln">59   </span></a>        <span class="s3">this</span><span class="s1">.disconnectHandled = </span><span class="s3">false</span><span class="s1">;</span>
+<a name="l60"><span class="ln">60   </span></a>        <span class="s3">this</span><span class="s1">.channelzEnabled = </span><span class="s3">true</span><span class="s1">;</span>
+<a name="l61"><span class="ln">61   </span></a>        <span class="s3">this</span><span class="s1">.keepalivesSent = </span><span class="s4">0</span><span class="s1">;</span>
+<a name="l62"><span class="ln">62   </span></a>        <span class="s3">this</span><span class="s1">.messagesSent = </span><span class="s4">0</span><span class="s1">;</span>
+<a name="l63"><span class="ln">63   </span></a>        <span class="s3">this</span><span class="s1">.messagesReceived = </span><span class="s4">0</span><span class="s1">;</span>
+<a name="l64"><span class="ln">64   </span></a>        <span class="s3">this</span><span class="s1">.lastMessageSentTimestamp = </span><span class="s3">null</span><span class="s1">;</span>
+<a name="l65"><span class="ln">65   </span></a>        <span class="s3">this</span><span class="s1">.lastMessageReceivedTimestamp = </span><span class="s3">null</span><span class="s1">;</span>
+<a name="l66"><span class="ln">66   </span></a>        <span class="s2">/* Populate subchannelAddressString and channelzRef before doing anything 
+<a name="l67"><span class="ln">67   </span></a>         * else, because they are used in the trace methods. */</span>
+<a name="l68"><span class="ln">68   </span></a>        <span class="s3">this</span><span class="s1">.subchannelAddressString = (</span><span class="s4">0</span><span class="s1">, subchannel_address_1.subchannelAddressToString)(subchannelAddress);</span>
+<a name="l69"><span class="ln">69   </span></a>        <span class="s3">if </span><span class="s1">(options[</span><span class="s0">'grpc.enable_channelz'</span><span class="s1">] === </span><span class="s4">0</span><span class="s1">) {</span>
+<a name="l70"><span class="ln">70   </span></a>            <span class="s3">this</span><span class="s1">.channelzEnabled = </span><span class="s3">false</span><span class="s1">;</span>
+<a name="l71"><span class="ln">71   </span></a>            <span class="s3">this</span><span class="s1">.streamTracker = </span><span class="s3">new </span><span class="s1">channelz_1.ChannelzCallTrackerStub();</span>
+<a name="l72"><span class="ln">72   </span></a>        <span class="s1">}</span>
+<a name="l73"><span class="ln">73   </span></a>        <span class="s3">else </span><span class="s1">{</span>
+<a name="l74"><span class="ln">74   </span></a>            <span class="s3">this</span><span class="s1">.streamTracker = </span><span class="s3">new </span><span class="s1">channelz_1.ChannelzCallTracker();</span>
+<a name="l75"><span class="ln">75   </span></a>        <span class="s1">}</span>
+<a name="l76"><span class="ln">76   </span></a>        <span class="s3">this</span><span class="s1">.channelzRef = (</span><span class="s4">0</span><span class="s1">, channelz_1.registerChannelzSocket)(</span><span class="s3">this</span><span class="s1">.subchannelAddressString, () =&gt; </span><span class="s3">this</span><span class="s1">.getChannelzInfo(), </span><span class="s3">this</span><span class="s1">.channelzEnabled);</span>
+<a name="l77"><span class="ln">77   </span></a>        <span class="s2">// Build user-agent string.</span>
+<a name="l78"><span class="ln">78   </span></a>        <span class="s3">this</span><span class="s1">.userAgent = [</span>
+<a name="l79"><span class="ln">79   </span></a>            <span class="s1">options[</span><span class="s0">'grpc.primary_user_agent'</span><span class="s1">],</span>
+<a name="l80"><span class="ln">80   </span></a>            <span class="s1">`grpc-node-js/${clientVersion}`,</span>
+<a name="l81"><span class="ln">81   </span></a>            <span class="s1">options[</span><span class="s0">'grpc.secondary_user_agent'</span><span class="s1">],</span>
+<a name="l82"><span class="ln">82   </span></a>        <span class="s1">]</span>
+<a name="l83"><span class="ln">83   </span></a>            <span class="s1">.filter(e =&gt; e)</span>
+<a name="l84"><span class="ln">84   </span></a>            <span class="s1">.join(</span><span class="s0">' '</span><span class="s1">); </span><span class="s2">// remove falsey values first</span>
+<a name="l85"><span class="ln">85   </span></a>        <span class="s3">if </span><span class="s1">(</span><span class="s0">'grpc.keepalive_time_ms' </span><span class="s3">in </span><span class="s1">options) {</span>
+<a name="l86"><span class="ln">86   </span></a>            <span class="s3">this</span><span class="s1">.keepaliveTimeMs = options[</span><span class="s0">'grpc.keepalive_time_ms'</span><span class="s1">];</span>
+<a name="l87"><span class="ln">87   </span></a>        <span class="s1">}</span>
+<a name="l88"><span class="ln">88   </span></a>        <span class="s3">else </span><span class="s1">{</span>
+<a name="l89"><span class="ln">89   </span></a>            <span class="s3">this</span><span class="s1">.keepaliveTimeMs = -</span><span class="s4">1</span><span class="s1">;</span>
+<a name="l90"><span class="ln">90   </span></a>        <span class="s1">}</span>
+<a name="l91"><span class="ln">91   </span></a>        <span class="s3">if </span><span class="s1">(</span><span class="s0">'grpc.keepalive_timeout_ms' </span><span class="s3">in </span><span class="s1">options) {</span>
+<a name="l92"><span class="ln">92   </span></a>            <span class="s3">this</span><span class="s1">.keepaliveTimeoutMs = options[</span><span class="s0">'grpc.keepalive_timeout_ms'</span><span class="s1">];</span>
+<a name="l93"><span class="ln">93   </span></a>        <span class="s1">}</span>
+<a name="l94"><span class="ln">94   </span></a>        <span class="s3">else </span><span class="s1">{</span>
+<a name="l95"><span class="ln">95   </span></a>            <span class="s3">this</span><span class="s1">.keepaliveTimeoutMs = KEEPALIVE_TIMEOUT_MS;</span>
+<a name="l96"><span class="ln">96   </span></a>        <span class="s1">}</span>
+<a name="l97"><span class="ln">97   </span></a>        <span class="s3">if </span><span class="s1">(</span><span class="s0">'grpc.keepalive_permit_without_calls' </span><span class="s3">in </span><span class="s1">options) {</span>
+<a name="l98"><span class="ln">98   </span></a>            <span class="s3">this</span><span class="s1">.keepaliveWithoutCalls =</span>
+<a name="l99"><span class="ln">99   </span></a>                <span class="s1">options[</span><span class="s0">'grpc.keepalive_permit_without_calls'</span><span class="s1">] === </span><span class="s4">1</span><span class="s1">;</span>
+<a name="l100"><span class="ln">100  </span></a>        <span class="s1">}</span>
+<a name="l101"><span class="ln">101  </span></a>        <span class="s3">else </span><span class="s1">{</span>
+<a name="l102"><span class="ln">102  </span></a>            <span class="s3">this</span><span class="s1">.keepaliveWithoutCalls = </span><span class="s3">false</span><span class="s1">;</span>
+<a name="l103"><span class="ln">103  </span></a>        <span class="s1">}</span>
+<a name="l104"><span class="ln">104  </span></a>        <span class="s1">session.once(</span><span class="s0">'close'</span><span class="s1">, () =&gt; {</span>
+<a name="l105"><span class="ln">105  </span></a>            <span class="s3">this</span><span class="s1">.trace(</span><span class="s0">'session closed'</span><span class="s1">);</span>
+<a name="l106"><span class="ln">106  </span></a>            <span class="s3">this</span><span class="s1">.handleDisconnect();</span>
+<a name="l107"><span class="ln">107  </span></a>        <span class="s1">});</span>
+<a name="l108"><span class="ln">108  </span></a>        <span class="s1">session.once(</span><span class="s0">'goaway'</span><span class="s1">, (errorCode, lastStreamID, opaqueData) =&gt; {</span>
+<a name="l109"><span class="ln">109  </span></a>            <span class="s1">let tooManyPings = </span><span class="s3">false</span><span class="s1">;</span>
+<a name="l110"><span class="ln">110  </span></a>            <span class="s2">/* See the last paragraph of 
+<a name="l111"><span class="ln">111  </span></a>             * https://github.com/grpc/proposal/blob/master/A8-client-side-keepalive.md#basic-keepalive */</span>
+<a name="l112"><span class="ln">112  </span></a>            <span class="s3">if </span><span class="s1">(errorCode === http2.constants.NGHTTP2_ENHANCE_YOUR_CALM &amp;&amp;</span>
+<a name="l113"><span class="ln">113  </span></a>                <span class="s1">opaqueData &amp;&amp;</span>
+<a name="l114"><span class="ln">114  </span></a>                <span class="s1">opaqueData.equals(tooManyPingsData)) {</span>
+<a name="l115"><span class="ln">115  </span></a>                <span class="s1">tooManyPings = </span><span class="s3">true</span><span class="s1">;</span>
+<a name="l116"><span class="ln">116  </span></a>            <span class="s1">}</span>
+<a name="l117"><span class="ln">117  </span></a>            <span class="s3">this</span><span class="s1">.trace(</span><span class="s0">'connection closed by GOAWAY with code ' </span><span class="s1">+</span>
+<a name="l118"><span class="ln">118  </span></a>                <span class="s1">errorCode +</span>
+<a name="l119"><span class="ln">119  </span></a>                <span class="s0">' and data ' </span><span class="s1">+</span>
+<a name="l120"><span class="ln">120  </span></a>                <span class="s1">(opaqueData === </span><span class="s3">null </span><span class="s1">|| opaqueData === </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">? </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">: opaqueData.toString()));</span>
+<a name="l121"><span class="ln">121  </span></a>            <span class="s3">this</span><span class="s1">.reportDisconnectToOwner(tooManyPings);</span>
+<a name="l122"><span class="ln">122  </span></a>        <span class="s1">});</span>
+<a name="l123"><span class="ln">123  </span></a>        <span class="s1">session.once(</span><span class="s0">'error'</span><span class="s1">, error =&gt; {</span>
+<a name="l124"><span class="ln">124  </span></a>            <span class="s3">this</span><span class="s1">.trace(</span><span class="s0">'connection closed with error ' </span><span class="s1">+ error.message);</span>
+<a name="l125"><span class="ln">125  </span></a>            <span class="s3">this</span><span class="s1">.handleDisconnect();</span>
+<a name="l126"><span class="ln">126  </span></a>        <span class="s1">});</span>
+<a name="l127"><span class="ln">127  </span></a>        <span class="s1">session.socket.once(</span><span class="s0">'close'</span><span class="s1">, (hadError) =&gt; {</span>
+<a name="l128"><span class="ln">128  </span></a>            <span class="s3">this</span><span class="s1">.trace(</span><span class="s0">'connection closed. hadError=' </span><span class="s1">+ hadError);</span>
+<a name="l129"><span class="ln">129  </span></a>            <span class="s3">this</span><span class="s1">.handleDisconnect();</span>
+<a name="l130"><span class="ln">130  </span></a>        <span class="s1">});</span>
+<a name="l131"><span class="ln">131  </span></a>        <span class="s3">if </span><span class="s1">(logging.isTracerEnabled(TRACER_NAME)) {</span>
+<a name="l132"><span class="ln">132  </span></a>            <span class="s1">session.on(</span><span class="s0">'remoteSettings'</span><span class="s1">, (settings) =&gt; {</span>
+<a name="l133"><span class="ln">133  </span></a>                <span class="s3">this</span><span class="s1">.trace(</span><span class="s0">'new settings received' </span><span class="s1">+</span>
+<a name="l134"><span class="ln">134  </span></a>                    <span class="s1">(</span><span class="s3">this</span><span class="s1">.session !== session ? </span><span class="s0">' on the old connection' </span><span class="s1">: </span><span class="s0">''</span><span class="s1">) +</span>
+<a name="l135"><span class="ln">135  </span></a>                    <span class="s0">': ' </span><span class="s1">+</span>
+<a name="l136"><span class="ln">136  </span></a>                    <span class="s1">JSON.stringify(settings));</span>
+<a name="l137"><span class="ln">137  </span></a>            <span class="s1">});</span>
+<a name="l138"><span class="ln">138  </span></a>            <span class="s1">session.on(</span><span class="s0">'localSettings'</span><span class="s1">, (settings) =&gt; {</span>
+<a name="l139"><span class="ln">139  </span></a>                <span class="s3">this</span><span class="s1">.trace(</span><span class="s0">'local settings acknowledged by remote' </span><span class="s1">+</span>
+<a name="l140"><span class="ln">140  </span></a>                    <span class="s1">(</span><span class="s3">this</span><span class="s1">.session !== session ? </span><span class="s0">' on the old connection' </span><span class="s1">: </span><span class="s0">''</span><span class="s1">) +</span>
+<a name="l141"><span class="ln">141  </span></a>                    <span class="s0">': ' </span><span class="s1">+</span>
+<a name="l142"><span class="ln">142  </span></a>                    <span class="s1">JSON.stringify(settings));</span>
+<a name="l143"><span class="ln">143  </span></a>            <span class="s1">});</span>
+<a name="l144"><span class="ln">144  </span></a>        <span class="s1">}</span>
+<a name="l145"><span class="ln">145  </span></a>        <span class="s2">/* Start the keepalive timer last, because this can trigger trace logs, 
+<a name="l146"><span class="ln">146  </span></a>         * which should only happen after everything else is set up. */</span>
+<a name="l147"><span class="ln">147  </span></a>        <span class="s3">if </span><span class="s1">(</span><span class="s3">this</span><span class="s1">.keepaliveWithoutCalls) {</span>
+<a name="l148"><span class="ln">148  </span></a>            <span class="s3">this</span><span class="s1">.maybeStartKeepalivePingTimer();</span>
+<a name="l149"><span class="ln">149  </span></a>        <span class="s1">}</span>
+<a name="l150"><span class="ln">150  </span></a>        <span class="s3">if </span><span class="s1">(session.socket </span><span class="s3">instanceof </span><span class="s1">tls_1.TLSSocket) {</span>
+<a name="l151"><span class="ln">151  </span></a>            <span class="s3">this</span><span class="s1">.authContext = {</span>
+<a name="l152"><span class="ln">152  </span></a>                <span class="s1">transportSecurityType: </span><span class="s0">'ssl'</span><span class="s1">,</span>
+<a name="l153"><span class="ln">153  </span></a>                <span class="s1">sslPeerCertificate: session.socket.getPeerCertificate()</span>
+<a name="l154"><span class="ln">154  </span></a>            <span class="s1">};</span>
+<a name="l155"><span class="ln">155  </span></a>        <span class="s1">}</span>
+<a name="l156"><span class="ln">156  </span></a>        <span class="s3">else </span><span class="s1">{</span>
+<a name="l157"><span class="ln">157  </span></a>            <span class="s3">this</span><span class="s1">.authContext = {};</span>
+<a name="l158"><span class="ln">158  </span></a>        <span class="s1">}</span>
+<a name="l159"><span class="ln">159  </span></a>    <span class="s1">}</span>
+<a name="l160"><span class="ln">160  </span></a>    <span class="s1">getChannelzInfo() {</span>
+<a name="l161"><span class="ln">161  </span></a>        <span class="s3">var </span><span class="s1">_a, _b, _c;</span>
+<a name="l162"><span class="ln">162  </span></a>        <span class="s1">const sessionSocket = </span><span class="s3">this</span><span class="s1">.session.socket;</span>
+<a name="l163"><span class="ln">163  </span></a>        <span class="s1">const remoteAddress = sessionSocket.remoteAddress</span>
+<a name="l164"><span class="ln">164  </span></a>            <span class="s1">? (</span><span class="s4">0</span><span class="s1">, subchannel_address_1.stringToSubchannelAddress)(sessionSocket.remoteAddress, sessionSocket.remotePort)</span>
+<a name="l165"><span class="ln">165  </span></a>            <span class="s1">: </span><span class="s3">null</span><span class="s1">;</span>
+<a name="l166"><span class="ln">166  </span></a>        <span class="s1">const localAddress = sessionSocket.localAddress</span>
+<a name="l167"><span class="ln">167  </span></a>            <span class="s1">? (</span><span class="s4">0</span><span class="s1">, subchannel_address_1.stringToSubchannelAddress)(sessionSocket.localAddress, sessionSocket.localPort)</span>
+<a name="l168"><span class="ln">168  </span></a>            <span class="s1">: </span><span class="s3">null</span><span class="s1">;</span>
+<a name="l169"><span class="ln">169  </span></a>        <span class="s1">let tlsInfo;</span>
+<a name="l170"><span class="ln">170  </span></a>        <span class="s3">if </span><span class="s1">(</span><span class="s3">this</span><span class="s1">.session.encrypted) {</span>
+<a name="l171"><span class="ln">171  </span></a>            <span class="s1">const tlsSocket = sessionSocket;</span>
+<a name="l172"><span class="ln">172  </span></a>            <span class="s1">const cipherInfo = tlsSocket.getCipher();</span>
+<a name="l173"><span class="ln">173  </span></a>            <span class="s1">const certificate = tlsSocket.getCertificate();</span>
+<a name="l174"><span class="ln">174  </span></a>            <span class="s1">const peerCertificate = tlsSocket.getPeerCertificate();</span>
+<a name="l175"><span class="ln">175  </span></a>            <span class="s1">tlsInfo = {</span>
+<a name="l176"><span class="ln">176  </span></a>                <span class="s1">cipherSuiteStandardName: (_a = cipherInfo.standardName) !== </span><span class="s3">null </span><span class="s1">&amp;&amp; _a !== </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">? _a : </span><span class="s3">null</span><span class="s1">,</span>
+<a name="l177"><span class="ln">177  </span></a>                <span class="s1">cipherSuiteOtherName: cipherInfo.standardName ? </span><span class="s3">null </span><span class="s1">: cipherInfo.name,</span>
+<a name="l178"><span class="ln">178  </span></a>                <span class="s1">localCertificate: certificate &amp;&amp; </span><span class="s0">'raw' </span><span class="s3">in </span><span class="s1">certificate ? certificate.raw : </span><span class="s3">null</span><span class="s1">,</span>
+<a name="l179"><span class="ln">179  </span></a>                <span class="s1">remoteCertificate: peerCertificate &amp;&amp; </span><span class="s0">'raw' </span><span class="s3">in </span><span class="s1">peerCertificate</span>
+<a name="l180"><span class="ln">180  </span></a>                    <span class="s1">? peerCertificate.raw</span>
+<a name="l181"><span class="ln">181  </span></a>                    <span class="s1">: </span><span class="s3">null</span><span class="s1">,</span>
+<a name="l182"><span class="ln">182  </span></a>            <span class="s1">};</span>
+<a name="l183"><span class="ln">183  </span></a>        <span class="s1">}</span>
+<a name="l184"><span class="ln">184  </span></a>        <span class="s3">else </span><span class="s1">{</span>
+<a name="l185"><span class="ln">185  </span></a>            <span class="s1">tlsInfo = </span><span class="s3">null</span><span class="s1">;</span>
+<a name="l186"><span class="ln">186  </span></a>        <span class="s1">}</span>
+<a name="l187"><span class="ln">187  </span></a>        <span class="s1">const socketInfo = {</span>
+<a name="l188"><span class="ln">188  </span></a>            <span class="s1">remoteAddress: remoteAddress,</span>
+<a name="l189"><span class="ln">189  </span></a>            <span class="s1">localAddress: localAddress,</span>
+<a name="l190"><span class="ln">190  </span></a>            <span class="s1">security: tlsInfo,</span>
+<a name="l191"><span class="ln">191  </span></a>            <span class="s1">remoteName: </span><span class="s3">this</span><span class="s1">.remoteName,</span>
+<a name="l192"><span class="ln">192  </span></a>            <span class="s1">streamsStarted: </span><span class="s3">this</span><span class="s1">.streamTracker.callsStarted,</span>
+<a name="l193"><span class="ln">193  </span></a>            <span class="s1">streamsSucceeded: </span><span class="s3">this</span><span class="s1">.streamTracker.callsSucceeded,</span>
+<a name="l194"><span class="ln">194  </span></a>            <span class="s1">streamsFailed: </span><span class="s3">this</span><span class="s1">.streamTracker.callsFailed,</span>
+<a name="l195"><span class="ln">195  </span></a>            <span class="s1">messagesSent: </span><span class="s3">this</span><span class="s1">.messagesSent,</span>
+<a name="l196"><span class="ln">196  </span></a>            <span class="s1">messagesReceived: </span><span class="s3">this</span><span class="s1">.messagesReceived,</span>
+<a name="l197"><span class="ln">197  </span></a>            <span class="s1">keepAlivesSent: </span><span class="s3">this</span><span class="s1">.keepalivesSent,</span>
+<a name="l198"><span class="ln">198  </span></a>            <span class="s1">lastLocalStreamCreatedTimestamp: </span><span class="s3">this</span><span class="s1">.streamTracker.lastCallStartedTimestamp,</span>
+<a name="l199"><span class="ln">199  </span></a>            <span class="s1">lastRemoteStreamCreatedTimestamp: </span><span class="s3">null</span><span class="s1">,</span>
+<a name="l200"><span class="ln">200  </span></a>            <span class="s1">lastMessageSentTimestamp: </span><span class="s3">this</span><span class="s1">.lastMessageSentTimestamp,</span>
+<a name="l201"><span class="ln">201  </span></a>            <span class="s1">lastMessageReceivedTimestamp: </span><span class="s3">this</span><span class="s1">.lastMessageReceivedTimestamp,</span>
+<a name="l202"><span class="ln">202  </span></a>            <span class="s1">localFlowControlWindow: (_b = </span><span class="s3">this</span><span class="s1">.session.state.localWindowSize) !== </span><span class="s3">null </span><span class="s1">&amp;&amp; _b !== </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">? _b : </span><span class="s3">null</span><span class="s1">,</span>
+<a name="l203"><span class="ln">203  </span></a>            <span class="s1">remoteFlowControlWindow: (_c = </span><span class="s3">this</span><span class="s1">.session.state.remoteWindowSize) !== </span><span class="s3">null </span><span class="s1">&amp;&amp; _c !== </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">? _c : </span><span class="s3">null</span><span class="s1">,</span>
+<a name="l204"><span class="ln">204  </span></a>        <span class="s1">};</span>
+<a name="l205"><span class="ln">205  </span></a>        <span class="s3">return </span><span class="s1">socketInfo;</span>
+<a name="l206"><span class="ln">206  </span></a>    <span class="s1">}</span>
+<a name="l207"><span class="ln">207  </span></a>    <span class="s1">trace(text) {</span>
+<a name="l208"><span class="ln">208  </span></a>        <span class="s1">logging.trace(constants_1.LogVerbosity.DEBUG, TRACER_NAME, </span><span class="s0">'(' </span><span class="s1">+</span>
+<a name="l209"><span class="ln">209  </span></a>            <span class="s3">this</span><span class="s1">.channelzRef.id +</span>
+<a name="l210"><span class="ln">210  </span></a>            <span class="s0">') ' </span><span class="s1">+</span>
+<a name="l211"><span class="ln">211  </span></a>            <span class="s3">this</span><span class="s1">.subchannelAddressString +</span>
+<a name="l212"><span class="ln">212  </span></a>            <span class="s0">' ' </span><span class="s1">+</span>
+<a name="l213"><span class="ln">213  </span></a>            <span class="s1">text);</span>
+<a name="l214"><span class="ln">214  </span></a>    <span class="s1">}</span>
+<a name="l215"><span class="ln">215  </span></a>    <span class="s1">keepaliveTrace(text) {</span>
+<a name="l216"><span class="ln">216  </span></a>        <span class="s1">logging.trace(constants_1.LogVerbosity.DEBUG, </span><span class="s0">'keepalive'</span><span class="s1">, </span><span class="s0">'(' </span><span class="s1">+</span>
+<a name="l217"><span class="ln">217  </span></a>            <span class="s3">this</span><span class="s1">.channelzRef.id +</span>
+<a name="l218"><span class="ln">218  </span></a>            <span class="s0">') ' </span><span class="s1">+</span>
+<a name="l219"><span class="ln">219  </span></a>            <span class="s3">this</span><span class="s1">.subchannelAddressString +</span>
+<a name="l220"><span class="ln">220  </span></a>            <span class="s0">' ' </span><span class="s1">+</span>
+<a name="l221"><span class="ln">221  </span></a>            <span class="s1">text);</span>
+<a name="l222"><span class="ln">222  </span></a>    <span class="s1">}</span>
+<a name="l223"><span class="ln">223  </span></a>    <span class="s1">flowControlTrace(text) {</span>
+<a name="l224"><span class="ln">224  </span></a>        <span class="s1">logging.trace(constants_1.LogVerbosity.DEBUG, FLOW_CONTROL_TRACER_NAME, </span><span class="s0">'(' </span><span class="s1">+</span>
+<a name="l225"><span class="ln">225  </span></a>            <span class="s3">this</span><span class="s1">.channelzRef.id +</span>
+<a name="l226"><span class="ln">226  </span></a>            <span class="s0">') ' </span><span class="s1">+</span>
+<a name="l227"><span class="ln">227  </span></a>            <span class="s3">this</span><span class="s1">.subchannelAddressString +</span>
+<a name="l228"><span class="ln">228  </span></a>            <span class="s0">' ' </span><span class="s1">+</span>
+<a name="l229"><span class="ln">229  </span></a>            <span class="s1">text);</span>
+<a name="l230"><span class="ln">230  </span></a>    <span class="s1">}</span>
+<a name="l231"><span class="ln">231  </span></a>    <span class="s1">internalsTrace(text) {</span>
+<a name="l232"><span class="ln">232  </span></a>        <span class="s1">logging.trace(constants_1.LogVerbosity.DEBUG, </span><span class="s0">'transport_internals'</span><span class="s1">, </span><span class="s0">'(' </span><span class="s1">+</span>
+<a name="l233"><span class="ln">233  </span></a>            <span class="s3">this</span><span class="s1">.channelzRef.id +</span>
+<a name="l234"><span class="ln">234  </span></a>            <span class="s0">') ' </span><span class="s1">+</span>
+<a name="l235"><span class="ln">235  </span></a>            <span class="s3">this</span><span class="s1">.subchannelAddressString +</span>
+<a name="l236"><span class="ln">236  </span></a>            <span class="s0">' ' </span><span class="s1">+</span>
+<a name="l237"><span class="ln">237  </span></a>            <span class="s1">text);</span>
+<a name="l238"><span class="ln">238  </span></a>    <span class="s1">}</span>
+<a name="l239"><span class="ln">239  </span></a>    <span class="s2">/** 
+<a name="l240"><span class="ln">240  </span></a>     * Indicate to the owner of this object that this transport should no longer 
+<a name="l241"><span class="ln">241  </span></a>     * be used. That happens if the connection drops, or if the server sends a 
+<a name="l242"><span class="ln">242  </span></a>     * GOAWAY. 
+<a name="l243"><span class="ln">243  </span></a>     * @param tooManyPings If true, this was triggered by a GOAWAY with data 
+<a name="l244"><span class="ln">244  </span></a>     * indicating that the session was closed becaues the client sent too many 
+<a name="l245"><span class="ln">245  </span></a>     * pings. 
+<a name="l246"><span class="ln">246  </span></a>     * @returns 
+<a name="l247"><span class="ln">247  </span></a>     */</span>
+<a name="l248"><span class="ln">248  </span></a>    <span class="s1">reportDisconnectToOwner(tooManyPings) {</span>
+<a name="l249"><span class="ln">249  </span></a>        <span class="s3">if </span><span class="s1">(</span><span class="s3">this</span><span class="s1">.disconnectHandled) {</span>
+<a name="l250"><span class="ln">250  </span></a>            <span class="s3">return</span><span class="s1">;</span>
+<a name="l251"><span class="ln">251  </span></a>        <span class="s1">}</span>
+<a name="l252"><span class="ln">252  </span></a>        <span class="s3">this</span><span class="s1">.disconnectHandled = </span><span class="s3">true</span><span class="s1">;</span>
+<a name="l253"><span class="ln">253  </span></a>        <span class="s3">this</span><span class="s1">.disconnectListeners.forEach(listener =&gt; listener(tooManyPings));</span>
+<a name="l254"><span class="ln">254  </span></a>    <span class="s1">}</span>
+<a name="l255"><span class="ln">255  </span></a>    <span class="s2">/** 
+<a name="l256"><span class="ln">256  </span></a>     * Handle connection drops, but not GOAWAYs. 
+<a name="l257"><span class="ln">257  </span></a>     */</span>
+<a name="l258"><span class="ln">258  </span></a>    <span class="s1">handleDisconnect() {</span>
+<a name="l259"><span class="ln">259  </span></a>        <span class="s3">this</span><span class="s1">.clearKeepaliveTimeout();</span>
+<a name="l260"><span class="ln">260  </span></a>        <span class="s3">this</span><span class="s1">.reportDisconnectToOwner(</span><span class="s3">false</span><span class="s1">);</span>
+<a name="l261"><span class="ln">261  </span></a>        <span class="s3">for </span><span class="s1">(const call of </span><span class="s3">this</span><span class="s1">.activeCalls) {</span>
+<a name="l262"><span class="ln">262  </span></a>            <span class="s1">call.onDisconnect();</span>
+<a name="l263"><span class="ln">263  </span></a>        <span class="s1">}</span>
+<a name="l264"><span class="ln">264  </span></a>        <span class="s2">// Wait an event loop cycle before destroying the connection</span>
+<a name="l265"><span class="ln">265  </span></a>        <span class="s1">setImmediate(() =&gt; {</span>
+<a name="l266"><span class="ln">266  </span></a>            <span class="s3">this</span><span class="s1">.session.destroy();</span>
+<a name="l267"><span class="ln">267  </span></a>        <span class="s1">});</span>
+<a name="l268"><span class="ln">268  </span></a>    <span class="s1">}</span>
+<a name="l269"><span class="ln">269  </span></a>    <span class="s1">addDisconnectListener(listener) {</span>
+<a name="l270"><span class="ln">270  </span></a>        <span class="s3">this</span><span class="s1">.disconnectListeners.push(listener);</span>
+<a name="l271"><span class="ln">271  </span></a>    <span class="s1">}</span>
+<a name="l272"><span class="ln">272  </span></a>    <span class="s1">canSendPing() {</span>
+<a name="l273"><span class="ln">273  </span></a>        <span class="s3">return </span><span class="s1">(!</span><span class="s3">this</span><span class="s1">.session.destroyed &amp;&amp;</span>
+<a name="l274"><span class="ln">274  </span></a>            <span class="s3">this</span><span class="s1">.keepaliveTimeMs &gt; </span><span class="s4">0 </span><span class="s1">&amp;&amp;</span>
+<a name="l275"><span class="ln">275  </span></a>            <span class="s1">(</span><span class="s3">this</span><span class="s1">.keepaliveWithoutCalls || </span><span class="s3">this</span><span class="s1">.activeCalls.size &gt; </span><span class="s4">0</span><span class="s1">));</span>
+<a name="l276"><span class="ln">276  </span></a>    <span class="s1">}</span>
+<a name="l277"><span class="ln">277  </span></a>    <span class="s1">maybeSendPing() {</span>
+<a name="l278"><span class="ln">278  </span></a>        <span class="s3">var </span><span class="s1">_a, _b;</span>
+<a name="l279"><span class="ln">279  </span></a>        <span class="s3">if </span><span class="s1">(!</span><span class="s3">this</span><span class="s1">.canSendPing()) {</span>
+<a name="l280"><span class="ln">280  </span></a>            <span class="s3">this</span><span class="s1">.pendingSendKeepalivePing = </span><span class="s3">true</span><span class="s1">;</span>
+<a name="l281"><span class="ln">281  </span></a>            <span class="s3">return</span><span class="s1">;</span>
+<a name="l282"><span class="ln">282  </span></a>        <span class="s1">}</span>
+<a name="l283"><span class="ln">283  </span></a>        <span class="s3">if </span><span class="s1">(</span><span class="s3">this</span><span class="s1">.keepaliveTimer) {</span>
+<a name="l284"><span class="ln">284  </span></a>            <span class="s1">console.error(</span><span class="s0">'keepaliveTimeout is not null'</span><span class="s1">);</span>
+<a name="l285"><span class="ln">285  </span></a>            <span class="s3">return</span><span class="s1">;</span>
+<a name="l286"><span class="ln">286  </span></a>        <span class="s1">}</span>
+<a name="l287"><span class="ln">287  </span></a>        <span class="s3">if </span><span class="s1">(</span><span class="s3">this</span><span class="s1">.channelzEnabled) {</span>
+<a name="l288"><span class="ln">288  </span></a>            <span class="s3">this</span><span class="s1">.keepalivesSent += </span><span class="s4">1</span><span class="s1">;</span>
+<a name="l289"><span class="ln">289  </span></a>        <span class="s1">}</span>
+<a name="l290"><span class="ln">290  </span></a>        <span class="s3">this</span><span class="s1">.keepaliveTrace(</span><span class="s0">'Sending ping with timeout ' </span><span class="s1">+ </span><span class="s3">this</span><span class="s1">.keepaliveTimeoutMs + </span><span class="s0">'ms'</span><span class="s1">);</span>
+<a name="l291"><span class="ln">291  </span></a>        <span class="s3">this</span><span class="s1">.keepaliveTimer = setTimeout(() =&gt; {</span>
+<a name="l292"><span class="ln">292  </span></a>            <span class="s3">this</span><span class="s1">.keepaliveTimer = </span><span class="s3">null</span><span class="s1">;</span>
+<a name="l293"><span class="ln">293  </span></a>            <span class="s3">this</span><span class="s1">.keepaliveTrace(</span><span class="s0">'Ping timeout passed without response'</span><span class="s1">);</span>
+<a name="l294"><span class="ln">294  </span></a>            <span class="s3">this</span><span class="s1">.handleDisconnect();</span>
+<a name="l295"><span class="ln">295  </span></a>        <span class="s1">}, </span><span class="s3">this</span><span class="s1">.keepaliveTimeoutMs);</span>
+<a name="l296"><span class="ln">296  </span></a>        <span class="s1">(_b = (_a = </span><span class="s3">this</span><span class="s1">.keepaliveTimer).unref) === </span><span class="s3">null </span><span class="s1">|| _b === </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">? </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">: _b.call(_a);</span>
+<a name="l297"><span class="ln">297  </span></a>        <span class="s1">let pingSendError = </span><span class="s0">''</span><span class="s1">;</span>
+<a name="l298"><span class="ln">298  </span></a>        <span class="s3">try </span><span class="s1">{</span>
+<a name="l299"><span class="ln">299  </span></a>            <span class="s1">const pingSentSuccessfully = </span><span class="s3">this</span><span class="s1">.session.ping((err, duration, payload) =&gt; {</span>
+<a name="l300"><span class="ln">300  </span></a>                <span class="s3">this</span><span class="s1">.clearKeepaliveTimeout();</span>
+<a name="l301"><span class="ln">301  </span></a>                <span class="s3">if </span><span class="s1">(err) {</span>
+<a name="l302"><span class="ln">302  </span></a>                    <span class="s3">this</span><span class="s1">.keepaliveTrace(</span><span class="s0">'Ping failed with error ' </span><span class="s1">+ err.message);</span>
+<a name="l303"><span class="ln">303  </span></a>                    <span class="s3">this</span><span class="s1">.handleDisconnect();</span>
+<a name="l304"><span class="ln">304  </span></a>                <span class="s1">}</span>
+<a name="l305"><span class="ln">305  </span></a>                <span class="s3">else </span><span class="s1">{</span>
+<a name="l306"><span class="ln">306  </span></a>                    <span class="s3">this</span><span class="s1">.keepaliveTrace(</span><span class="s0">'Received ping response'</span><span class="s1">);</span>
+<a name="l307"><span class="ln">307  </span></a>                    <span class="s3">this</span><span class="s1">.maybeStartKeepalivePingTimer();</span>
+<a name="l308"><span class="ln">308  </span></a>                <span class="s1">}</span>
+<a name="l309"><span class="ln">309  </span></a>            <span class="s1">});</span>
+<a name="l310"><span class="ln">310  </span></a>            <span class="s3">if </span><span class="s1">(!pingSentSuccessfully) {</span>
+<a name="l311"><span class="ln">311  </span></a>                <span class="s1">pingSendError = </span><span class="s0">'Ping returned false'</span><span class="s1">;</span>
+<a name="l312"><span class="ln">312  </span></a>            <span class="s1">}</span>
+<a name="l313"><span class="ln">313  </span></a>        <span class="s1">}</span>
+<a name="l314"><span class="ln">314  </span></a>        <span class="s3">catch </span><span class="s1">(e) {</span>
+<a name="l315"><span class="ln">315  </span></a>            <span class="s2">// grpc/grpc-node#2139</span>
+<a name="l316"><span class="ln">316  </span></a>            <span class="s1">pingSendError = (e </span><span class="s3">instanceof </span><span class="s1">Error ? e.message : </span><span class="s0">''</span><span class="s1">) || </span><span class="s0">'Unknown error'</span><span class="s1">;</span>
+<a name="l317"><span class="ln">317  </span></a>        <span class="s1">}</span>
+<a name="l318"><span class="ln">318  </span></a>        <span class="s3">if </span><span class="s1">(pingSendError) {</span>
+<a name="l319"><span class="ln">319  </span></a>            <span class="s3">this</span><span class="s1">.keepaliveTrace(</span><span class="s0">'Ping send failed: ' </span><span class="s1">+ pingSendError);</span>
+<a name="l320"><span class="ln">320  </span></a>            <span class="s3">this</span><span class="s1">.handleDisconnect();</span>
+<a name="l321"><span class="ln">321  </span></a>        <span class="s1">}</span>
+<a name="l322"><span class="ln">322  </span></a>    <span class="s1">}</span>
+<a name="l323"><span class="ln">323  </span></a>    <span class="s2">/** 
+<a name="l324"><span class="ln">324  </span></a>     * Starts the keepalive ping timer if appropriate. If the timer already ran 
+<a name="l325"><span class="ln">325  </span></a>     * out while there were no active requests, instead send a ping immediately. 
+<a name="l326"><span class="ln">326  </span></a>     * If the ping timer is already running or a ping is currently in flight, 
+<a name="l327"><span class="ln">327  </span></a>     * instead do nothing and wait for them to resolve. 
+<a name="l328"><span class="ln">328  </span></a>     */</span>
+<a name="l329"><span class="ln">329  </span></a>    <span class="s1">maybeStartKeepalivePingTimer() {</span>
+<a name="l330"><span class="ln">330  </span></a>        <span class="s3">var </span><span class="s1">_a, _b;</span>
+<a name="l331"><span class="ln">331  </span></a>        <span class="s3">if </span><span class="s1">(!</span><span class="s3">this</span><span class="s1">.canSendPing()) {</span>
+<a name="l332"><span class="ln">332  </span></a>            <span class="s3">return</span><span class="s1">;</span>
+<a name="l333"><span class="ln">333  </span></a>        <span class="s1">}</span>
+<a name="l334"><span class="ln">334  </span></a>        <span class="s3">if </span><span class="s1">(</span><span class="s3">this</span><span class="s1">.pendingSendKeepalivePing) {</span>
+<a name="l335"><span class="ln">335  </span></a>            <span class="s3">this</span><span class="s1">.pendingSendKeepalivePing = </span><span class="s3">false</span><span class="s1">;</span>
+<a name="l336"><span class="ln">336  </span></a>            <span class="s3">this</span><span class="s1">.maybeSendPing();</span>
+<a name="l337"><span class="ln">337  </span></a>        <span class="s1">}</span>
+<a name="l338"><span class="ln">338  </span></a>        <span class="s3">else if </span><span class="s1">(!</span><span class="s3">this</span><span class="s1">.keepaliveTimer) {</span>
+<a name="l339"><span class="ln">339  </span></a>            <span class="s3">this</span><span class="s1">.keepaliveTrace(</span><span class="s0">'Starting keepalive timer for ' </span><span class="s1">+ </span><span class="s3">this</span><span class="s1">.keepaliveTimeMs + </span><span class="s0">'ms'</span><span class="s1">);</span>
+<a name="l340"><span class="ln">340  </span></a>            <span class="s3">this</span><span class="s1">.keepaliveTimer = setTimeout(() =&gt; {</span>
+<a name="l341"><span class="ln">341  </span></a>                <span class="s3">this</span><span class="s1">.keepaliveTimer = </span><span class="s3">null</span><span class="s1">;</span>
+<a name="l342"><span class="ln">342  </span></a>                <span class="s3">this</span><span class="s1">.maybeSendPing();</span>
+<a name="l343"><span class="ln">343  </span></a>            <span class="s1">}, </span><span class="s3">this</span><span class="s1">.keepaliveTimeMs);</span>
+<a name="l344"><span class="ln">344  </span></a>            <span class="s1">(_b = (_a = </span><span class="s3">this</span><span class="s1">.keepaliveTimer).unref) === </span><span class="s3">null </span><span class="s1">|| _b === </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">? </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">: _b.call(_a);</span>
+<a name="l345"><span class="ln">345  </span></a>        <span class="s1">}</span>
+<a name="l346"><span class="ln">346  </span></a>        <span class="s2">/* Otherwise, there is already either a keepalive timer or a ping pending, 
+<a name="l347"><span class="ln">347  </span></a>         * wait for those to resolve. */</span>
+<a name="l348"><span class="ln">348  </span></a>    <span class="s1">}</span>
+<a name="l349"><span class="ln">349  </span></a>    <span class="s2">/** 
+<a name="l350"><span class="ln">350  </span></a>     * Clears whichever keepalive timeout is currently active, if any. 
+<a name="l351"><span class="ln">351  </span></a>     */</span>
+<a name="l352"><span class="ln">352  </span></a>    <span class="s1">clearKeepaliveTimeout() {</span>
+<a name="l353"><span class="ln">353  </span></a>        <span class="s3">if </span><span class="s1">(</span><span class="s3">this</span><span class="s1">.keepaliveTimer) {</span>
+<a name="l354"><span class="ln">354  </span></a>            <span class="s1">clearTimeout(</span><span class="s3">this</span><span class="s1">.keepaliveTimer);</span>
+<a name="l355"><span class="ln">355  </span></a>            <span class="s3">this</span><span class="s1">.keepaliveTimer = </span><span class="s3">null</span><span class="s1">;</span>
+<a name="l356"><span class="ln">356  </span></a>        <span class="s1">}</span>
+<a name="l357"><span class="ln">357  </span></a>    <span class="s1">}</span>
+<a name="l358"><span class="ln">358  </span></a>    <span class="s1">removeActiveCall(call) {</span>
+<a name="l359"><span class="ln">359  </span></a>        <span class="s3">this</span><span class="s1">.activeCalls.</span><span class="s3">delete</span><span class="s1">(call);</span>
+<a name="l360"><span class="ln">360  </span></a>        <span class="s3">if </span><span class="s1">(</span><span class="s3">this</span><span class="s1">.activeCalls.size === </span><span class="s4">0</span><span class="s1">) {</span>
+<a name="l361"><span class="ln">361  </span></a>            <span class="s3">this</span><span class="s1">.session.unref();</span>
+<a name="l362"><span class="ln">362  </span></a>        <span class="s1">}</span>
+<a name="l363"><span class="ln">363  </span></a>    <span class="s1">}</span>
+<a name="l364"><span class="ln">364  </span></a>    <span class="s1">addActiveCall(call) {</span>
+<a name="l365"><span class="ln">365  </span></a>        <span class="s3">this</span><span class="s1">.activeCalls.add(call);</span>
+<a name="l366"><span class="ln">366  </span></a>        <span class="s3">if </span><span class="s1">(</span><span class="s3">this</span><span class="s1">.activeCalls.size === </span><span class="s4">1</span><span class="s1">) {</span>
+<a name="l367"><span class="ln">367  </span></a>            <span class="s3">this</span><span class="s1">.session.ref();</span>
+<a name="l368"><span class="ln">368  </span></a>            <span class="s3">if </span><span class="s1">(!</span><span class="s3">this</span><span class="s1">.keepaliveWithoutCalls) {</span>
+<a name="l369"><span class="ln">369  </span></a>                <span class="s3">this</span><span class="s1">.maybeStartKeepalivePingTimer();</span>
+<a name="l370"><span class="ln">370  </span></a>            <span class="s1">}</span>
+<a name="l371"><span class="ln">371  </span></a>        <span class="s1">}</span>
+<a name="l372"><span class="ln">372  </span></a>    <span class="s1">}</span>
+<a name="l373"><span class="ln">373  </span></a>    <span class="s1">createCall(metadata, host, method, listener, subchannelCallStatsTracker) {</span>
+<a name="l374"><span class="ln">374  </span></a>        <span class="s1">const headers = metadata.toHttp2Headers();</span>
+<a name="l375"><span class="ln">375  </span></a>        <span class="s1">headers[HTTP2_HEADER_AUTHORITY] = host;</span>
+<a name="l376"><span class="ln">376  </span></a>        <span class="s1">headers[HTTP2_HEADER_USER_AGENT] = </span><span class="s3">this</span><span class="s1">.userAgent;</span>
+<a name="l377"><span class="ln">377  </span></a>        <span class="s1">headers[HTTP2_HEADER_CONTENT_TYPE] = </span><span class="s0">'application/grpc'</span><span class="s1">;</span>
+<a name="l378"><span class="ln">378  </span></a>        <span class="s1">headers[HTTP2_HEADER_METHOD] = </span><span class="s0">'POST'</span><span class="s1">;</span>
+<a name="l379"><span class="ln">379  </span></a>        <span class="s1">headers[HTTP2_HEADER_PATH] = method;</span>
+<a name="l380"><span class="ln">380  </span></a>        <span class="s1">headers[HTTP2_HEADER_TE] = </span><span class="s0">'trailers'</span><span class="s1">;</span>
+<a name="l381"><span class="ln">381  </span></a>        <span class="s1">let http2Stream;</span>
+<a name="l382"><span class="ln">382  </span></a>        <span class="s2">/* In theory, if an error is thrown by session.request because session has 
+<a name="l383"><span class="ln">383  </span></a>         * become unusable (e.g. because it has received a goaway), this subchannel 
+<a name="l384"><span class="ln">384  </span></a>         * should soon see the corresponding close or goaway event anyway and leave 
+<a name="l385"><span class="ln">385  </span></a>         * READY. But we have seen reports that this does not happen 
+<a name="l386"><span class="ln">386  </span></a>         * (https://github.com/googleapis/nodejs-firestore/issues/1023#issuecomment-653204096) 
+<a name="l387"><span class="ln">387  </span></a>         * so for defense in depth, we just discard the session when we see an 
+<a name="l388"><span class="ln">388  </span></a>         * error here. 
+<a name="l389"><span class="ln">389  </span></a>         */</span>
+<a name="l390"><span class="ln">390  </span></a>        <span class="s3">try </span><span class="s1">{</span>
+<a name="l391"><span class="ln">391  </span></a>            <span class="s1">http2Stream = </span><span class="s3">this</span><span class="s1">.session.request(headers);</span>
+<a name="l392"><span class="ln">392  </span></a>        <span class="s1">}</span>
+<a name="l393"><span class="ln">393  </span></a>        <span class="s3">catch </span><span class="s1">(e) {</span>
+<a name="l394"><span class="ln">394  </span></a>            <span class="s3">this</span><span class="s1">.handleDisconnect();</span>
+<a name="l395"><span class="ln">395  </span></a>            <span class="s3">throw </span><span class="s1">e;</span>
+<a name="l396"><span class="ln">396  </span></a>        <span class="s1">}</span>
+<a name="l397"><span class="ln">397  </span></a>        <span class="s3">this</span><span class="s1">.flowControlTrace(</span><span class="s0">'local window size: ' </span><span class="s1">+</span>
+<a name="l398"><span class="ln">398  </span></a>            <span class="s3">this</span><span class="s1">.session.state.localWindowSize +</span>
+<a name="l399"><span class="ln">399  </span></a>            <span class="s0">' remote window size: ' </span><span class="s1">+</span>
+<a name="l400"><span class="ln">400  </span></a>            <span class="s3">this</span><span class="s1">.session.state.remoteWindowSize);</span>
+<a name="l401"><span class="ln">401  </span></a>        <span class="s3">this</span><span class="s1">.internalsTrace(</span><span class="s0">'session.closed=' </span><span class="s1">+</span>
+<a name="l402"><span class="ln">402  </span></a>            <span class="s3">this</span><span class="s1">.session.closed +</span>
+<a name="l403"><span class="ln">403  </span></a>            <span class="s0">' session.destroyed=' </span><span class="s1">+</span>
+<a name="l404"><span class="ln">404  </span></a>            <span class="s3">this</span><span class="s1">.session.destroyed +</span>
+<a name="l405"><span class="ln">405  </span></a>            <span class="s0">' session.socket.destroyed=' </span><span class="s1">+</span>
+<a name="l406"><span class="ln">406  </span></a>            <span class="s3">this</span><span class="s1">.session.socket.destroyed);</span>
+<a name="l407"><span class="ln">407  </span></a>        <span class="s1">let eventTracker;</span>
+<a name="l408"><span class="ln">408  </span></a>        <span class="s2">// eslint-disable-next-line prefer-const</span>
+<a name="l409"><span class="ln">409  </span></a>        <span class="s1">let call;</span>
+<a name="l410"><span class="ln">410  </span></a>        <span class="s3">if </span><span class="s1">(</span><span class="s3">this</span><span class="s1">.channelzEnabled) {</span>
+<a name="l411"><span class="ln">411  </span></a>            <span class="s3">this</span><span class="s1">.streamTracker.addCallStarted();</span>
+<a name="l412"><span class="ln">412  </span></a>            <span class="s1">eventTracker = {</span>
+<a name="l413"><span class="ln">413  </span></a>                <span class="s1">addMessageSent: () =&gt; {</span>
+<a name="l414"><span class="ln">414  </span></a>                    <span class="s3">var </span><span class="s1">_a;</span>
+<a name="l415"><span class="ln">415  </span></a>                    <span class="s3">this</span><span class="s1">.messagesSent += </span><span class="s4">1</span><span class="s1">;</span>
+<a name="l416"><span class="ln">416  </span></a>                    <span class="s3">this</span><span class="s1">.lastMessageSentTimestamp = </span><span class="s3">new </span><span class="s1">Date();</span>
+<a name="l417"><span class="ln">417  </span></a>                    <span class="s1">(_a = subchannelCallStatsTracker.addMessageSent) === </span><span class="s3">null </span><span class="s1">|| _a === </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">? </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">: _a.call(subchannelCallStatsTracker);</span>
+<a name="l418"><span class="ln">418  </span></a>                <span class="s1">},</span>
+<a name="l419"><span class="ln">419  </span></a>                <span class="s1">addMessageReceived: () =&gt; {</span>
+<a name="l420"><span class="ln">420  </span></a>                    <span class="s3">var </span><span class="s1">_a;</span>
+<a name="l421"><span class="ln">421  </span></a>                    <span class="s3">this</span><span class="s1">.messagesReceived += </span><span class="s4">1</span><span class="s1">;</span>
+<a name="l422"><span class="ln">422  </span></a>                    <span class="s3">this</span><span class="s1">.lastMessageReceivedTimestamp = </span><span class="s3">new </span><span class="s1">Date();</span>
+<a name="l423"><span class="ln">423  </span></a>                    <span class="s1">(_a = subchannelCallStatsTracker.addMessageReceived) === </span><span class="s3">null </span><span class="s1">|| _a === </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">? </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">: _a.call(subchannelCallStatsTracker);</span>
+<a name="l424"><span class="ln">424  </span></a>                <span class="s1">},</span>
+<a name="l425"><span class="ln">425  </span></a>                <span class="s1">onCallEnd: status =&gt; {</span>
+<a name="l426"><span class="ln">426  </span></a>                    <span class="s3">var </span><span class="s1">_a;</span>
+<a name="l427"><span class="ln">427  </span></a>                    <span class="s1">(_a = subchannelCallStatsTracker.onCallEnd) === </span><span class="s3">null </span><span class="s1">|| _a === </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">? </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">: _a.call(subchannelCallStatsTracker, status);</span>
+<a name="l428"><span class="ln">428  </span></a>                    <span class="s3">this</span><span class="s1">.removeActiveCall(call);</span>
+<a name="l429"><span class="ln">429  </span></a>                <span class="s1">},</span>
+<a name="l430"><span class="ln">430  </span></a>                <span class="s1">onStreamEnd: success =&gt; {</span>
+<a name="l431"><span class="ln">431  </span></a>                    <span class="s3">var </span><span class="s1">_a;</span>
+<a name="l432"><span class="ln">432  </span></a>                    <span class="s3">if </span><span class="s1">(success) {</span>
+<a name="l433"><span class="ln">433  </span></a>                        <span class="s3">this</span><span class="s1">.streamTracker.addCallSucceeded();</span>
+<a name="l434"><span class="ln">434  </span></a>                    <span class="s1">}</span>
+<a name="l435"><span class="ln">435  </span></a>                    <span class="s3">else </span><span class="s1">{</span>
+<a name="l436"><span class="ln">436  </span></a>                        <span class="s3">this</span><span class="s1">.streamTracker.addCallFailed();</span>
+<a name="l437"><span class="ln">437  </span></a>                    <span class="s1">}</span>
+<a name="l438"><span class="ln">438  </span></a>                    <span class="s1">(_a = subchannelCallStatsTracker.onStreamEnd) === </span><span class="s3">null </span><span class="s1">|| _a === </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">? </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">: _a.call(subchannelCallStatsTracker, success);</span>
+<a name="l439"><span class="ln">439  </span></a>                <span class="s1">},</span>
+<a name="l440"><span class="ln">440  </span></a>            <span class="s1">};</span>
+<a name="l441"><span class="ln">441  </span></a>        <span class="s1">}</span>
+<a name="l442"><span class="ln">442  </span></a>        <span class="s3">else </span><span class="s1">{</span>
+<a name="l443"><span class="ln">443  </span></a>            <span class="s1">eventTracker = {</span>
+<a name="l444"><span class="ln">444  </span></a>                <span class="s1">addMessageSent: () =&gt; {</span>
+<a name="l445"><span class="ln">445  </span></a>                    <span class="s3">var </span><span class="s1">_a;</span>
+<a name="l446"><span class="ln">446  </span></a>                    <span class="s1">(_a = subchannelCallStatsTracker.addMessageSent) === </span><span class="s3">null </span><span class="s1">|| _a === </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">? </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">: _a.call(subchannelCallStatsTracker);</span>
+<a name="l447"><span class="ln">447  </span></a>                <span class="s1">},</span>
+<a name="l448"><span class="ln">448  </span></a>                <span class="s1">addMessageReceived: () =&gt; {</span>
+<a name="l449"><span class="ln">449  </span></a>                    <span class="s3">var </span><span class="s1">_a;</span>
+<a name="l450"><span class="ln">450  </span></a>                    <span class="s1">(_a = subchannelCallStatsTracker.addMessageReceived) === </span><span class="s3">null </span><span class="s1">|| _a === </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">? </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">: _a.call(subchannelCallStatsTracker);</span>
+<a name="l451"><span class="ln">451  </span></a>                <span class="s1">},</span>
+<a name="l452"><span class="ln">452  </span></a>                <span class="s1">onCallEnd: status =&gt; {</span>
+<a name="l453"><span class="ln">453  </span></a>                    <span class="s3">var </span><span class="s1">_a;</span>
+<a name="l454"><span class="ln">454  </span></a>                    <span class="s1">(_a = subchannelCallStatsTracker.onCallEnd) === </span><span class="s3">null </span><span class="s1">|| _a === </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">? </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">: _a.call(subchannelCallStatsTracker, status);</span>
+<a name="l455"><span class="ln">455  </span></a>                    <span class="s3">this</span><span class="s1">.removeActiveCall(call);</span>
+<a name="l456"><span class="ln">456  </span></a>                <span class="s1">},</span>
+<a name="l457"><span class="ln">457  </span></a>                <span class="s1">onStreamEnd: success =&gt; {</span>
+<a name="l458"><span class="ln">458  </span></a>                    <span class="s3">var </span><span class="s1">_a;</span>
+<a name="l459"><span class="ln">459  </span></a>                    <span class="s1">(_a = subchannelCallStatsTracker.onStreamEnd) === </span><span class="s3">null </span><span class="s1">|| _a === </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">? </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">: _a.call(subchannelCallStatsTracker, success);</span>
+<a name="l460"><span class="ln">460  </span></a>                <span class="s1">},</span>
+<a name="l461"><span class="ln">461  </span></a>            <span class="s1">};</span>
+<a name="l462"><span class="ln">462  </span></a>        <span class="s1">}</span>
+<a name="l463"><span class="ln">463  </span></a>        <span class="s1">call = </span><span class="s3">new </span><span class="s1">subchannel_call_1.Http2SubchannelCall(http2Stream, eventTracker, listener, </span><span class="s3">this</span><span class="s1">, (</span><span class="s4">0</span><span class="s1">, call_number_1.getNextCallNumber)());</span>
+<a name="l464"><span class="ln">464  </span></a>        <span class="s3">this</span><span class="s1">.addActiveCall(call);</span>
+<a name="l465"><span class="ln">465  </span></a>        <span class="s3">return </span><span class="s1">call;</span>
+<a name="l466"><span class="ln">466  </span></a>    <span class="s1">}</span>
+<a name="l467"><span class="ln">467  </span></a>    <span class="s1">getChannelzRef() {</span>
+<a name="l468"><span class="ln">468  </span></a>        <span class="s3">return this</span><span class="s1">.channelzRef;</span>
+<a name="l469"><span class="ln">469  </span></a>    <span class="s1">}</span>
+<a name="l470"><span class="ln">470  </span></a>    <span class="s1">getPeerName() {</span>
+<a name="l471"><span class="ln">471  </span></a>        <span class="s3">return this</span><span class="s1">.subchannelAddressString;</span>
+<a name="l472"><span class="ln">472  </span></a>    <span class="s1">}</span>
+<a name="l473"><span class="ln">473  </span></a>    <span class="s1">getOptions() {</span>
+<a name="l474"><span class="ln">474  </span></a>        <span class="s3">return this</span><span class="s1">.options;</span>
+<a name="l475"><span class="ln">475  </span></a>    <span class="s1">}</span>
+<a name="l476"><span class="ln">476  </span></a>    <span class="s1">getAuthContext() {</span>
+<a name="l477"><span class="ln">477  </span></a>        <span class="s3">return this</span><span class="s1">.authContext;</span>
+<a name="l478"><span class="ln">478  </span></a>    <span class="s1">}</span>
+<a name="l479"><span class="ln">479  </span></a>    <span class="s1">shutdown() {</span>
+<a name="l480"><span class="ln">480  </span></a>        <span class="s3">this</span><span class="s1">.session.close();</span>
+<a name="l481"><span class="ln">481  </span></a>        <span class="s1">(</span><span class="s4">0</span><span class="s1">, channelz_1.unregisterChannelzRef)(</span><span class="s3">this</span><span class="s1">.channelzRef);</span>
+<a name="l482"><span class="ln">482  </span></a>    <span class="s1">}</span>
+<a name="l483"><span class="ln">483  </span></a><span class="s1">}</span>
+<a name="l484"><span class="ln">484  </span></a><span class="s1">class Http2SubchannelConnector {</span>
+<a name="l485"><span class="ln">485  </span></a>    <span class="s1">constructor(channelTarget) {</span>
+<a name="l486"><span class="ln">486  </span></a>        <span class="s3">this</span><span class="s1">.channelTarget = channelTarget;</span>
+<a name="l487"><span class="ln">487  </span></a>        <span class="s3">this</span><span class="s1">.session = </span><span class="s3">null</span><span class="s1">;</span>
+<a name="l488"><span class="ln">488  </span></a>        <span class="s3">this</span><span class="s1">.isShutdown = </span><span class="s3">false</span><span class="s1">;</span>
+<a name="l489"><span class="ln">489  </span></a>    <span class="s1">}</span>
+<a name="l490"><span class="ln">490  </span></a>    <span class="s1">trace(text) {</span>
+<a name="l491"><span class="ln">491  </span></a>        <span class="s1">logging.trace(constants_1.LogVerbosity.DEBUG, TRACER_NAME, (</span><span class="s4">0</span><span class="s1">, uri_parser_1.uriToString)(</span><span class="s3">this</span><span class="s1">.channelTarget) + </span><span class="s0">' ' </span><span class="s1">+ text);</span>
+<a name="l492"><span class="ln">492  </span></a>    <span class="s1">}</span>
+<a name="l493"><span class="ln">493  </span></a>    <span class="s1">createSession(secureConnectResult, address, options) {</span>
+<a name="l494"><span class="ln">494  </span></a>        <span class="s3">if </span><span class="s1">(</span><span class="s3">this</span><span class="s1">.isShutdown) {</span>
+<a name="l495"><span class="ln">495  </span></a>            <span class="s3">return </span><span class="s1">Promise.reject();</span>
+<a name="l496"><span class="ln">496  </span></a>        <span class="s1">}</span>
+<a name="l497"><span class="ln">497  </span></a>        <span class="s3">if </span><span class="s1">(secureConnectResult.socket.closed) {</span>
+<a name="l498"><span class="ln">498  </span></a>            <span class="s3">return </span><span class="s1">Promise.reject(</span><span class="s0">'Connection closed before starting HTTP/2 handshake'</span><span class="s1">);</span>
+<a name="l499"><span class="ln">499  </span></a>        <span class="s1">}</span>
+<a name="l500"><span class="ln">500  </span></a>        <span class="s3">return new </span><span class="s1">Promise((resolve, reject) =&gt; {</span>
+<a name="l501"><span class="ln">501  </span></a>            <span class="s3">var </span><span class="s1">_a, _b, _c, _d, _e, _f, _g, _h;</span>
+<a name="l502"><span class="ln">502  </span></a>            <span class="s1">let remoteName = </span><span class="s3">null</span><span class="s1">;</span>
+<a name="l503"><span class="ln">503  </span></a>            <span class="s1">let realTarget = </span><span class="s3">this</span><span class="s1">.channelTarget;</span>
+<a name="l504"><span class="ln">504  </span></a>            <span class="s3">if </span><span class="s1">(</span><span class="s0">'grpc.http_connect_target' </span><span class="s3">in </span><span class="s1">options) {</span>
+<a name="l505"><span class="ln">505  </span></a>                <span class="s1">const parsedTarget = (</span><span class="s4">0</span><span class="s1">, uri_parser_1.parseUri)(options[</span><span class="s0">'grpc.http_connect_target'</span><span class="s1">]);</span>
+<a name="l506"><span class="ln">506  </span></a>                <span class="s3">if </span><span class="s1">(parsedTarget) {</span>
+<a name="l507"><span class="ln">507  </span></a>                    <span class="s1">realTarget = parsedTarget;</span>
+<a name="l508"><span class="ln">508  </span></a>                    <span class="s1">remoteName = (</span><span class="s4">0</span><span class="s1">, uri_parser_1.uriToString)(parsedTarget);</span>
+<a name="l509"><span class="ln">509  </span></a>                <span class="s1">}</span>
+<a name="l510"><span class="ln">510  </span></a>            <span class="s1">}</span>
+<a name="l511"><span class="ln">511  </span></a>            <span class="s1">const scheme = secureConnectResult.secure ? </span><span class="s0">'https' </span><span class="s1">: </span><span class="s0">'http'</span><span class="s1">;</span>
+<a name="l512"><span class="ln">512  </span></a>            <span class="s1">const targetPath = (</span><span class="s4">0</span><span class="s1">, resolver_1.getDefaultAuthority)(realTarget);</span>
+<a name="l513"><span class="ln">513  </span></a>            <span class="s1">const closeHandler = () =&gt; {</span>
+<a name="l514"><span class="ln">514  </span></a>                <span class="s3">var </span><span class="s1">_a;</span>
+<a name="l515"><span class="ln">515  </span></a>                <span class="s1">(_a = </span><span class="s3">this</span><span class="s1">.session) === </span><span class="s3">null </span><span class="s1">|| _a === </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">? </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">: _a.destroy();</span>
+<a name="l516"><span class="ln">516  </span></a>                <span class="s3">this</span><span class="s1">.session = </span><span class="s3">null</span><span class="s1">;</span>
+<a name="l517"><span class="ln">517  </span></a>                <span class="s2">// Leave time for error event to happen before rejecting</span>
+<a name="l518"><span class="ln">518  </span></a>                <span class="s1">setImmediate(() =&gt; {</span>
+<a name="l519"><span class="ln">519  </span></a>                    <span class="s3">if </span><span class="s1">(!reportedError) {</span>
+<a name="l520"><span class="ln">520  </span></a>                        <span class="s1">reportedError = </span><span class="s3">true</span><span class="s1">;</span>
+<a name="l521"><span class="ln">521  </span></a>                        <span class="s1">reject(`${errorMessage.trim()} (${</span><span class="s3">new </span><span class="s1">Date().toISOString()})`);</span>
+<a name="l522"><span class="ln">522  </span></a>                    <span class="s1">}</span>
+<a name="l523"><span class="ln">523  </span></a>                <span class="s1">});</span>
+<a name="l524"><span class="ln">524  </span></a>            <span class="s1">};</span>
+<a name="l525"><span class="ln">525  </span></a>            <span class="s1">const errorHandler = (error) =&gt; {</span>
+<a name="l526"><span class="ln">526  </span></a>                <span class="s3">var </span><span class="s1">_a;</span>
+<a name="l527"><span class="ln">527  </span></a>                <span class="s1">(_a = </span><span class="s3">this</span><span class="s1">.session) === </span><span class="s3">null </span><span class="s1">|| _a === </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">? </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">: _a.destroy();</span>
+<a name="l528"><span class="ln">528  </span></a>                <span class="s1">errorMessage = error.message;</span>
+<a name="l529"><span class="ln">529  </span></a>                <span class="s3">this</span><span class="s1">.trace(</span><span class="s0">'connection failed with error ' </span><span class="s1">+ errorMessage);</span>
+<a name="l530"><span class="ln">530  </span></a>                <span class="s3">if </span><span class="s1">(!reportedError) {</span>
+<a name="l531"><span class="ln">531  </span></a>                    <span class="s1">reportedError = </span><span class="s3">true</span><span class="s1">;</span>
+<a name="l532"><span class="ln">532  </span></a>                    <span class="s1">reject(`${errorMessage} (${</span><span class="s3">new </span><span class="s1">Date().toISOString()})`);</span>
+<a name="l533"><span class="ln">533  </span></a>                <span class="s1">}</span>
+<a name="l534"><span class="ln">534  </span></a>            <span class="s1">};</span>
+<a name="l535"><span class="ln">535  </span></a>            <span class="s1">const sessionOptions = {</span>
+<a name="l536"><span class="ln">536  </span></a>                <span class="s1">createConnection: (authority, option) =&gt; {</span>
+<a name="l537"><span class="ln">537  </span></a>                    <span class="s3">return </span><span class="s1">secureConnectResult.socket;</span>
+<a name="l538"><span class="ln">538  </span></a>                <span class="s1">},</span>
+<a name="l539"><span class="ln">539  </span></a>                <span class="s1">settings: {</span>
+<a name="l540"><span class="ln">540  </span></a>                    <span class="s1">initialWindowSize: (_d = (_a = options[</span><span class="s0">'grpc-node.flow_control_window'</span><span class="s1">]) !== </span><span class="s3">null </span><span class="s1">&amp;&amp; _a !== </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">? _a : (_c = (_b = http2.getDefaultSettings) === </span><span class="s3">null </span><span class="s1">|| _b === </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">? </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">: _b.call(http2)) === </span><span class="s3">null </span><span class="s1">|| _c === </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">? </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">: _c.initialWindowSize) !== </span><span class="s3">null </span><span class="s1">&amp;&amp; _d !== </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">? _d : </span><span class="s4">65535</span><span class="s1">,</span>
+<a name="l541"><span class="ln">541  </span></a>                <span class="s1">},</span>
+<a name="l542"><span class="ln">542  </span></a>                <span class="s1">maxSendHeaderBlockLength: Number.MAX_SAFE_INTEGER,</span>
+<a name="l543"><span class="ln">543  </span></a>                <span class="s2">/* By default, set a very large max session memory limit, to effectively 
+<a name="l544"><span class="ln">544  </span></a>                 * disable enforcement of the limit. Some testing indicates that Node's 
+<a name="l545"><span class="ln">545  </span></a>                 * behavior degrades badly when this limit is reached, so we solve that 
+<a name="l546"><span class="ln">546  </span></a>                 * by disabling the check entirely. */</span>
+<a name="l547"><span class="ln">547  </span></a>                <span class="s1">maxSessionMemory: (_e = options[</span><span class="s0">'grpc-node.max_session_memory'</span><span class="s1">]) !== </span><span class="s3">null </span><span class="s1">&amp;&amp; _e !== </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">? _e : Number.MAX_SAFE_INTEGER</span>
+<a name="l548"><span class="ln">548  </span></a>            <span class="s1">};</span>
+<a name="l549"><span class="ln">549  </span></a>            <span class="s1">const session = http2.connect(`${scheme}:</span><span class="s2">//${targetPath}`, sessionOptions);</span>
+<a name="l550"><span class="ln">550  </span></a>            <span class="s2">// Prepare window size configuration for remoteSettings handler</span>
+<a name="l551"><span class="ln">551  </span></a>            <span class="s1">const defaultWin = (_h = (_g = (_f = http2.getDefaultSettings) === </span><span class="s3">null </span><span class="s1">|| _f === </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">? </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">: _f.call(http2)) === </span><span class="s3">null </span><span class="s1">|| _g === </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">? </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">: _g.initialWindowSize) !== </span><span class="s3">null </span><span class="s1">&amp;&amp; _h !== </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">? _h : </span><span class="s4">65535</span><span class="s1">; </span><span class="s2">// 65 535 B</span>
+<a name="l552"><span class="ln">552  </span></a>            <span class="s1">const connWin = options[</span><span class="s0">'grpc-node.flow_control_window'</span><span class="s1">];</span>
+<a name="l553"><span class="ln">553  </span></a>            <span class="s3">this</span><span class="s1">.session = session;</span>
+<a name="l554"><span class="ln">554  </span></a>            <span class="s1">let errorMessage = </span><span class="s0">'Failed to connect'</span><span class="s1">;</span>
+<a name="l555"><span class="ln">555  </span></a>            <span class="s1">let reportedError = </span><span class="s3">false</span><span class="s1">;</span>
+<a name="l556"><span class="ln">556  </span></a>            <span class="s1">session.unref();</span>
+<a name="l557"><span class="ln">557  </span></a>            <span class="s1">session.once(</span><span class="s0">'remoteSettings'</span><span class="s1">, () =&gt; {</span>
+<a name="l558"><span class="ln">558  </span></a>                <span class="s3">var </span><span class="s1">_a;</span>
+<a name="l559"><span class="ln">559  </span></a>                <span class="s2">// Send WINDOW_UPDATE now to avoid 65 KB start-window stall.</span>
+<a name="l560"><span class="ln">560  </span></a>                <span class="s3">if </span><span class="s1">(connWin &amp;&amp; connWin &gt; defaultWin) {</span>
+<a name="l561"><span class="ln">561  </span></a>                    <span class="s3">try </span><span class="s1">{</span>
+<a name="l562"><span class="ln">562  </span></a>                        <span class="s2">// Node ≥ 14.18</span>
+<a name="l563"><span class="ln">563  </span></a>                        <span class="s1">session.setLocalWindowSize(connWin);</span>
+<a name="l564"><span class="ln">564  </span></a>                    <span class="s1">}</span>
+<a name="l565"><span class="ln">565  </span></a>                    <span class="s3">catch </span><span class="s1">(_b) {</span>
+<a name="l566"><span class="ln">566  </span></a>                        <span class="s2">// Older Node: bump by the delta</span>
+<a name="l567"><span class="ln">567  </span></a>                        <span class="s1">const delta = connWin - ((_a = session.state.localWindowSize) !== </span><span class="s3">null </span><span class="s1">&amp;&amp; _a !== </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">? _a : defaultWin);</span>
+<a name="l568"><span class="ln">568  </span></a>                        <span class="s3">if </span><span class="s1">(delta &gt; </span><span class="s4">0</span><span class="s1">)</span>
+<a name="l569"><span class="ln">569  </span></a>                            <span class="s1">session.incrementWindowSize(delta);</span>
+<a name="l570"><span class="ln">570  </span></a>                    <span class="s1">}</span>
+<a name="l571"><span class="ln">571  </span></a>                <span class="s1">}</span>
+<a name="l572"><span class="ln">572  </span></a>                <span class="s1">session.removeAllListeners();</span>
+<a name="l573"><span class="ln">573  </span></a>                <span class="s1">secureConnectResult.socket.removeListener(</span><span class="s0">'close'</span><span class="s1">, closeHandler);</span>
+<a name="l574"><span class="ln">574  </span></a>                <span class="s1">secureConnectResult.socket.removeListener(</span><span class="s0">'error'</span><span class="s1">, errorHandler);</span>
+<a name="l575"><span class="ln">575  </span></a>                <span class="s1">resolve(</span><span class="s3">new </span><span class="s1">Http2Transport(session, address, options, remoteName));</span>
+<a name="l576"><span class="ln">576  </span></a>                <span class="s3">this</span><span class="s1">.session = </span><span class="s3">null</span><span class="s1">;</span>
+<a name="l577"><span class="ln">577  </span></a>            <span class="s1">});</span>
+<a name="l578"><span class="ln">578  </span></a>            <span class="s1">session.once(</span><span class="s0">'close'</span><span class="s1">, closeHandler);</span>
+<a name="l579"><span class="ln">579  </span></a>            <span class="s1">session.once(</span><span class="s0">'error'</span><span class="s1">, errorHandler);</span>
+<a name="l580"><span class="ln">580  </span></a>            <span class="s1">secureConnectResult.socket.once(</span><span class="s0">'close'</span><span class="s1">, closeHandler);</span>
+<a name="l581"><span class="ln">581  </span></a>            <span class="s1">secureConnectResult.socket.once(</span><span class="s0">'error'</span><span class="s1">, errorHandler);</span>
+<a name="l582"><span class="ln">582  </span></a>        <span class="s1">});</span>
+<a name="l583"><span class="ln">583  </span></a>    <span class="s1">}</span>
+<a name="l584"><span class="ln">584  </span></a>    <span class="s1">tcpConnect(address, options) {</span>
+<a name="l585"><span class="ln">585  </span></a>        <span class="s3">return </span><span class="s1">(</span><span class="s4">0</span><span class="s1">, http_proxy_1.getProxiedConnection)(address, options).then(proxiedSocket =&gt; {</span>
+<a name="l586"><span class="ln">586  </span></a>            <span class="s3">if </span><span class="s1">(proxiedSocket) {</span>
+<a name="l587"><span class="ln">587  </span></a>                <span class="s3">return </span><span class="s1">proxiedSocket;</span>
+<a name="l588"><span class="ln">588  </span></a>            <span class="s1">}</span>
+<a name="l589"><span class="ln">589  </span></a>            <span class="s3">else </span><span class="s1">{</span>
+<a name="l590"><span class="ln">590  </span></a>                <span class="s3">return new </span><span class="s1">Promise((resolve, reject) =&gt; {</span>
+<a name="l591"><span class="ln">591  </span></a>                    <span class="s1">const closeCallback = () =&gt; {</span>
+<a name="l592"><span class="ln">592  </span></a>                        <span class="s1">reject(</span><span class="s3">new </span><span class="s1">Error(</span><span class="s0">'Socket closed'</span><span class="s1">));</span>
+<a name="l593"><span class="ln">593  </span></a>                    <span class="s1">};</span>
+<a name="l594"><span class="ln">594  </span></a>                    <span class="s1">const errorCallback = (error) =&gt; {</span>
+<a name="l595"><span class="ln">595  </span></a>                        <span class="s1">reject(error);</span>
+<a name="l596"><span class="ln">596  </span></a>                    <span class="s1">};</span>
+<a name="l597"><span class="ln">597  </span></a>                    <span class="s1">const socket = net.connect(address, () =&gt; {</span>
+<a name="l598"><span class="ln">598  </span></a>                        <span class="s1">socket.removeListener(</span><span class="s0">'close'</span><span class="s1">, closeCallback);</span>
+<a name="l599"><span class="ln">599  </span></a>                        <span class="s1">socket.removeListener(</span><span class="s0">'error'</span><span class="s1">, errorCallback);</span>
+<a name="l600"><span class="ln">600  </span></a>                        <span class="s1">resolve(socket);</span>
+<a name="l601"><span class="ln">601  </span></a>                    <span class="s1">});</span>
+<a name="l602"><span class="ln">602  </span></a>                    <span class="s1">socket.once(</span><span class="s0">'close'</span><span class="s1">, closeCallback);</span>
+<a name="l603"><span class="ln">603  </span></a>                    <span class="s1">socket.once(</span><span class="s0">'error'</span><span class="s1">, errorCallback);</span>
+<a name="l604"><span class="ln">604  </span></a>                <span class="s1">});</span>
+<a name="l605"><span class="ln">605  </span></a>            <span class="s1">}</span>
+<a name="l606"><span class="ln">606  </span></a>        <span class="s1">});</span>
+<a name="l607"><span class="ln">607  </span></a>    <span class="s1">}</span>
+<a name="l608"><span class="ln">608  </span></a>    <span class="s1">async connect(address, secureConnector, options) {</span>
+<a name="l609"><span class="ln">609  </span></a>        <span class="s3">if </span><span class="s1">(</span><span class="s3">this</span><span class="s1">.isShutdown) {</span>
+<a name="l610"><span class="ln">610  </span></a>            <span class="s3">return </span><span class="s1">Promise.reject();</span>
+<a name="l611"><span class="ln">611  </span></a>        <span class="s1">}</span>
+<a name="l612"><span class="ln">612  </span></a>        <span class="s1">let tcpConnection = </span><span class="s3">null</span><span class="s1">;</span>
+<a name="l613"><span class="ln">613  </span></a>        <span class="s1">let secureConnectResult = </span><span class="s3">null</span><span class="s1">;</span>
+<a name="l614"><span class="ln">614  </span></a>        <span class="s1">const addressString = (</span><span class="s4">0</span><span class="s1">, subchannel_address_1.subchannelAddressToString)(address);</span>
+<a name="l615"><span class="ln">615  </span></a>        <span class="s3">try </span><span class="s1">{</span>
+<a name="l616"><span class="ln">616  </span></a>            <span class="s3">this</span><span class="s1">.trace(addressString + </span><span class="s0">' Waiting for secureConnector to be ready'</span><span class="s1">);</span>
+<a name="l617"><span class="ln">617  </span></a>            <span class="s1">await secureConnector.waitForReady();</span>
+<a name="l618"><span class="ln">618  </span></a>            <span class="s3">this</span><span class="s1">.trace(addressString + </span><span class="s0">' secureConnector is ready'</span><span class="s1">);</span>
+<a name="l619"><span class="ln">619  </span></a>            <span class="s1">tcpConnection = await </span><span class="s3">this</span><span class="s1">.tcpConnect(address, options);</span>
+<a name="l620"><span class="ln">620  </span></a>            <span class="s1">tcpConnection.setNoDelay();</span>
+<a name="l621"><span class="ln">621  </span></a>            <span class="s3">this</span><span class="s1">.trace(addressString + </span><span class="s0">' Established TCP connection'</span><span class="s1">);</span>
+<a name="l622"><span class="ln">622  </span></a>            <span class="s1">secureConnectResult = await secureConnector.connect(tcpConnection);</span>
+<a name="l623"><span class="ln">623  </span></a>            <span class="s3">this</span><span class="s1">.trace(addressString + </span><span class="s0">' Established secure connection'</span><span class="s1">);</span>
+<a name="l624"><span class="ln">624  </span></a>            <span class="s3">return this</span><span class="s1">.createSession(secureConnectResult, address, options);</span>
+<a name="l625"><span class="ln">625  </span></a>        <span class="s1">}</span>
+<a name="l626"><span class="ln">626  </span></a>        <span class="s3">catch </span><span class="s1">(e) {</span>
+<a name="l627"><span class="ln">627  </span></a>            <span class="s1">tcpConnection === </span><span class="s3">null </span><span class="s1">|| tcpConnection === </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">? </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">: tcpConnection.destroy();</span>
+<a name="l628"><span class="ln">628  </span></a>            <span class="s1">secureConnectResult === </span><span class="s3">null </span><span class="s1">|| secureConnectResult === </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">? </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">: secureConnectResult.socket.destroy();</span>
+<a name="l629"><span class="ln">629  </span></a>            <span class="s3">throw </span><span class="s1">e;</span>
+<a name="l630"><span class="ln">630  </span></a>        <span class="s1">}</span>
+<a name="l631"><span class="ln">631  </span></a>    <span class="s1">}</span>
+<a name="l632"><span class="ln">632  </span></a>    <span class="s1">shutdown() {</span>
+<a name="l633"><span class="ln">633  </span></a>        <span class="s3">var </span><span class="s1">_a;</span>
+<a name="l634"><span class="ln">634  </span></a>        <span class="s3">this</span><span class="s1">.isShutdown = </span><span class="s3">true</span><span class="s1">;</span>
+<a name="l635"><span class="ln">635  </span></a>        <span class="s1">(_a = </span><span class="s3">this</span><span class="s1">.session) === </span><span class="s3">null </span><span class="s1">|| _a === </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">? </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">: _a.close();</span>
+<a name="l636"><span class="ln">636  </span></a>        <span class="s3">this</span><span class="s1">.session = </span><span class="s3">null</span><span class="s1">;</span>
+<a name="l637"><span class="ln">637  </span></a>    <span class="s1">}</span>
+<a name="l638"><span class="ln">638  </span></a><span class="s1">}</span>
+<a name="l639"><span class="ln">639  </span></a><span class="s1">exports.Http2SubchannelConnector = Http2SubchannelConnector;</span>
+<a name="l640"><span class="ln">640  </span></a><span class="s2">//# sourceMappingURL=transport.js.map</span></pre>
+</body>
+</html>

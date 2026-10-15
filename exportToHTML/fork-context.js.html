@@ -1,0 +1,371 @@
+<html>
+<head>
+<title>fork-context.js</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #7a7e85;}
+.s1 { color: #bcbec4;}
+.s2 { color: #6aab73;}
+.s3 { color: #cf8e6d;}
+.s4 { color: #2aacb8;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+fork-context.js</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">/** 
+<a name="l2"><span class="ln">2    </span></a> * @fileoverview A class to operate forking. 
+<a name="l3"><span class="ln">3    </span></a> * 
+<a name="l4"><span class="ln">4    </span></a> * This is state of forking. 
+<a name="l5"><span class="ln">5    </span></a> * This has a fork list and manages it. 
+<a name="l6"><span class="ln">6    </span></a> * 
+<a name="l7"><span class="ln">7    </span></a> * @author Toru Nagashima 
+<a name="l8"><span class="ln">8    </span></a> */</span>
+<a name="l9"><span class="ln">9    </span></a>
+<a name="l10"><span class="ln">10   </span></a><span class="s2">&quot;use strict&quot;</span><span class="s1">;</span>
+<a name="l11"><span class="ln">11   </span></a>
+<a name="l12"><span class="ln">12   </span></a><span class="s0">//------------------------------------------------------------------------------</span>
+<a name="l13"><span class="ln">13   </span></a><span class="s0">// Requirements</span>
+<a name="l14"><span class="ln">14   </span></a><span class="s0">//------------------------------------------------------------------------------</span>
+<a name="l15"><span class="ln">15   </span></a>
+<a name="l16"><span class="ln">16   </span></a><span class="s1">const assert = require(</span><span class="s2">&quot;assert&quot;</span><span class="s1">),</span>
+<a name="l17"><span class="ln">17   </span></a>    <span class="s1">CodePathSegment = require(</span><span class="s2">&quot;./code-path-segment&quot;</span><span class="s1">);</span>
+<a name="l18"><span class="ln">18   </span></a>
+<a name="l19"><span class="ln">19   </span></a><span class="s0">//------------------------------------------------------------------------------</span>
+<a name="l20"><span class="ln">20   </span></a><span class="s0">// Helpers</span>
+<a name="l21"><span class="ln">21   </span></a><span class="s0">//------------------------------------------------------------------------------</span>
+<a name="l22"><span class="ln">22   </span></a>
+<a name="l23"><span class="ln">23   </span></a><span class="s0">/** 
+<a name="l24"><span class="ln">24   </span></a> * Determines whether or not a given segment is reachable. 
+<a name="l25"><span class="ln">25   </span></a> * @param {CodePathSegment} segment The segment to check. 
+<a name="l26"><span class="ln">26   </span></a> * @returns {boolean} `true` if the segment is reachable. 
+<a name="l27"><span class="ln">27   </span></a> */</span>
+<a name="l28"><span class="ln">28   </span></a><span class="s3">function </span><span class="s1">isReachable(segment) {</span>
+<a name="l29"><span class="ln">29   </span></a>    <span class="s3">return </span><span class="s1">segment.reachable;</span>
+<a name="l30"><span class="ln">30   </span></a><span class="s1">}</span>
+<a name="l31"><span class="ln">31   </span></a>
+<a name="l32"><span class="ln">32   </span></a><span class="s0">/** 
+<a name="l33"><span class="ln">33   </span></a> * Creates a new segment for each fork in the given context and appends it 
+<a name="l34"><span class="ln">34   </span></a> * to the end of the specified range of segments. Ultimately, this ends up calling 
+<a name="l35"><span class="ln">35   </span></a> * `new CodePathSegment()` for each of the forks using the `create` argument 
+<a name="l36"><span class="ln">36   </span></a> * as a wrapper around special behavior. 
+<a name="l37"><span class="ln">37   </span></a> * 
+<a name="l38"><span class="ln">38   </span></a> * The `startIndex` and `endIndex` arguments specify a range of segments in 
+<a name="l39"><span class="ln">39   </span></a> * `context` that should become `allPrevSegments` for the newly created 
+<a name="l40"><span class="ln">40   </span></a> * `CodePathSegment` objects. 
+<a name="l41"><span class="ln">41   </span></a> * 
+<a name="l42"><span class="ln">42   </span></a> * When `context.segmentsList` is `[[a, b], [c, d], [e, f]]`, `begin` is `0`, and 
+<a name="l43"><span class="ln">43   </span></a> * `end` is `-1`, this creates two new segments, `[g, h]`. This `g` is appended to 
+<a name="l44"><span class="ln">44   </span></a> * the end of the path from `a`, `c`, and `e`. This `h` is appended to the end of 
+<a name="l45"><span class="ln">45   </span></a> * `b`, `d`, and `f`. 
+<a name="l46"><span class="ln">46   </span></a> * @param {ForkContext} context An instance from which the previous segments 
+<a name="l47"><span class="ln">47   </span></a> *      will be obtained. 
+<a name="l48"><span class="ln">48   </span></a> * @param {number} startIndex The index of the first segment in the context 
+<a name="l49"><span class="ln">49   </span></a> *      that should be specified as previous segments for the newly created segments. 
+<a name="l50"><span class="ln">50   </span></a> * @param {number} endIndex The index of the last segment in the context 
+<a name="l51"><span class="ln">51   </span></a> *      that should be specified as previous segments for the newly created segments. 
+<a name="l52"><span class="ln">52   </span></a> * @param {Function} create A function that creates new `CodePathSegment` 
+<a name="l53"><span class="ln">53   </span></a> *      instances in a particular way. See the `CodePathSegment.new*` methods. 
+<a name="l54"><span class="ln">54   </span></a> * @returns {Array&lt;CodePathSegment&gt;} An array of the newly-created segments. 
+<a name="l55"><span class="ln">55   </span></a> */</span>
+<a name="l56"><span class="ln">56   </span></a><span class="s3">function </span><span class="s1">createSegments(context, startIndex, endIndex, create) {</span>
+<a name="l57"><span class="ln">57   </span></a>
+<a name="l58"><span class="ln">58   </span></a>    <span class="s0">/** @type {Array&lt;Array&lt;CodePathSegment&gt;&gt;} */</span>
+<a name="l59"><span class="ln">59   </span></a>    <span class="s1">const list = context.segmentsList;</span>
+<a name="l60"><span class="ln">60   </span></a>
+<a name="l61"><span class="ln">61   </span></a>    <span class="s0">/* 
+<a name="l62"><span class="ln">62   </span></a>     * Both `startIndex` and `endIndex` work the same way: if the number is zero 
+<a name="l63"><span class="ln">63   </span></a>     * or more, then the number is used as-is. If the number is negative, 
+<a name="l64"><span class="ln">64   </span></a>     * then that number is added to the length of the segments list to 
+<a name="l65"><span class="ln">65   </span></a>     * determine the index to use. That means -1 for either argument 
+<a name="l66"><span class="ln">66   </span></a>     * is the last element, -2 is the second to last, and so on. 
+<a name="l67"><span class="ln">67   </span></a>     * 
+<a name="l68"><span class="ln">68   </span></a>     * So if `startIndex` is 0, `endIndex` is -1, and `list.length` is 3, the 
+<a name="l69"><span class="ln">69   </span></a>     * effective `startIndex` is 0 and the effective `endIndex` is 2, so this function 
+<a name="l70"><span class="ln">70   </span></a>     * will include items at indices 0, 1, and 2. 
+<a name="l71"><span class="ln">71   </span></a>     * 
+<a name="l72"><span class="ln">72   </span></a>     * Therefore, if `startIndex` is -1 and `endIndex` is -1, that means we'll only 
+<a name="l73"><span class="ln">73   </span></a>     * be using the last segment in `list`. 
+<a name="l74"><span class="ln">74   </span></a>     */</span>
+<a name="l75"><span class="ln">75   </span></a>    <span class="s1">const normalizedBegin = startIndex &gt;= </span><span class="s4">0 </span><span class="s1">? startIndex : list.length + startIndex;</span>
+<a name="l76"><span class="ln">76   </span></a>    <span class="s1">const normalizedEnd = endIndex &gt;= </span><span class="s4">0 </span><span class="s1">? endIndex : list.length + endIndex;</span>
+<a name="l77"><span class="ln">77   </span></a>
+<a name="l78"><span class="ln">78   </span></a>    <span class="s0">/** @type {Array&lt;CodePathSegment&gt;} */</span>
+<a name="l79"><span class="ln">79   </span></a>    <span class="s1">const segments = [];</span>
+<a name="l80"><span class="ln">80   </span></a>
+<a name="l81"><span class="ln">81   </span></a>    <span class="s3">for </span><span class="s1">(let i = </span><span class="s4">0</span><span class="s1">; i &lt; context.count; ++i) {</span>
+<a name="l82"><span class="ln">82   </span></a>
+<a name="l83"><span class="ln">83   </span></a>        <span class="s0">// this is passed into `new CodePathSegment` to add to code path.</span>
+<a name="l84"><span class="ln">84   </span></a>        <span class="s1">const allPrevSegments = [];</span>
+<a name="l85"><span class="ln">85   </span></a>
+<a name="l86"><span class="ln">86   </span></a>        <span class="s3">for </span><span class="s1">(let j = normalizedBegin; j &lt;= normalizedEnd; ++j) {</span>
+<a name="l87"><span class="ln">87   </span></a>            <span class="s1">allPrevSegments.push(list[j][i]);</span>
+<a name="l88"><span class="ln">88   </span></a>        <span class="s1">}</span>
+<a name="l89"><span class="ln">89   </span></a>
+<a name="l90"><span class="ln">90   </span></a>        <span class="s0">// note: `create` is just a wrapper that augments `new CodePathSegment`.</span>
+<a name="l91"><span class="ln">91   </span></a>        <span class="s1">segments.push(create(context.idGenerator.next(), allPrevSegments));</span>
+<a name="l92"><span class="ln">92   </span></a>    <span class="s1">}</span>
+<a name="l93"><span class="ln">93   </span></a>
+<a name="l94"><span class="ln">94   </span></a>    <span class="s3">return </span><span class="s1">segments;</span>
+<a name="l95"><span class="ln">95   </span></a><span class="s1">}</span>
+<a name="l96"><span class="ln">96   </span></a>
+<a name="l97"><span class="ln">97   </span></a><span class="s0">/** 
+<a name="l98"><span class="ln">98   </span></a> * Inside of a `finally` block we end up with two parallel paths. If the code path 
+<a name="l99"><span class="ln">99   </span></a> * exits by a control statement (such as `break` or `continue`) from the `finally` 
+<a name="l100"><span class="ln">100  </span></a> * block, then we need to merge the remaining parallel paths back into one. 
+<a name="l101"><span class="ln">101  </span></a> * @param {ForkContext} context The fork context to work on. 
+<a name="l102"><span class="ln">102  </span></a> * @param {Array&lt;CodePathSegment&gt;} segments Segments to merge. 
+<a name="l103"><span class="ln">103  </span></a> * @returns {Array&lt;CodePathSegment&gt;} The merged segments. 
+<a name="l104"><span class="ln">104  </span></a> */</span>
+<a name="l105"><span class="ln">105  </span></a><span class="s3">function </span><span class="s1">mergeExtraSegments(context, segments) {</span>
+<a name="l106"><span class="ln">106  </span></a>    <span class="s1">let currentSegments = segments;</span>
+<a name="l107"><span class="ln">107  </span></a>
+<a name="l108"><span class="ln">108  </span></a>    <span class="s0">/* 
+<a name="l109"><span class="ln">109  </span></a>     * We need to ensure that the array returned from this function contains no more 
+<a name="l110"><span class="ln">110  </span></a>     * than the number of segments that the context allows. `context.count` indicates 
+<a name="l111"><span class="ln">111  </span></a>     * how many items should be in the returned array to ensure that the new segment 
+<a name="l112"><span class="ln">112  </span></a>     * entries will line up with the already existing segment entries. 
+<a name="l113"><span class="ln">113  </span></a>     */</span>
+<a name="l114"><span class="ln">114  </span></a>    <span class="s3">while </span><span class="s1">(currentSegments.length &gt; context.count) {</span>
+<a name="l115"><span class="ln">115  </span></a>        <span class="s1">const merged = [];</span>
+<a name="l116"><span class="ln">116  </span></a>
+<a name="l117"><span class="ln">117  </span></a>        <span class="s0">/* 
+<a name="l118"><span class="ln">118  </span></a>         * Because `context.count` is a factor of 2 inside of a `finally` block, 
+<a name="l119"><span class="ln">119  </span></a>         * we can divide the segment count by 2 to merge the paths together. 
+<a name="l120"><span class="ln">120  </span></a>         * This loops through each segment in the list and creates a new `CodePathSegment` 
+<a name="l121"><span class="ln">121  </span></a>         * that has the segment and the segment two slots away as previous segments. 
+<a name="l122"><span class="ln">122  </span></a>         * 
+<a name="l123"><span class="ln">123  </span></a>         * If `currentSegments` is [a,b,c,d], this will create new segments e and f, such 
+<a name="l124"><span class="ln">124  </span></a>         * that: 
+<a name="l125"><span class="ln">125  </span></a>         * 
+<a name="l126"><span class="ln">126  </span></a>         * When `i` is 0: 
+<a name="l127"><span class="ln">127  </span></a>         * a-&gt;e 
+<a name="l128"><span class="ln">128  </span></a>         * c-&gt;e 
+<a name="l129"><span class="ln">129  </span></a>         * 
+<a name="l130"><span class="ln">130  </span></a>         * When `i` is 1: 
+<a name="l131"><span class="ln">131  </span></a>         * b-&gt;f 
+<a name="l132"><span class="ln">132  </span></a>         * d-&gt;f 
+<a name="l133"><span class="ln">133  </span></a>         */</span>
+<a name="l134"><span class="ln">134  </span></a>        <span class="s3">for </span><span class="s1">(let i = </span><span class="s4">0</span><span class="s1">, length = Math.floor(currentSegments.length / </span><span class="s4">2</span><span class="s1">); i &lt; length; ++i) {</span>
+<a name="l135"><span class="ln">135  </span></a>            <span class="s1">merged.push(CodePathSegment.newNext(</span>
+<a name="l136"><span class="ln">136  </span></a>                <span class="s1">context.idGenerator.next(),</span>
+<a name="l137"><span class="ln">137  </span></a>                <span class="s1">[currentSegments[i], currentSegments[i + length]]</span>
+<a name="l138"><span class="ln">138  </span></a>            <span class="s1">));</span>
+<a name="l139"><span class="ln">139  </span></a>        <span class="s1">}</span>
+<a name="l140"><span class="ln">140  </span></a>
+<a name="l141"><span class="ln">141  </span></a>        <span class="s0">/* 
+<a name="l142"><span class="ln">142  </span></a>         * Go through the loop condition one more time to see if we have the 
+<a name="l143"><span class="ln">143  </span></a>         * number of segments for the context. If not, we'll keep merging paths 
+<a name="l144"><span class="ln">144  </span></a>         * of the merged segments until we get there. 
+<a name="l145"><span class="ln">145  </span></a>         */</span>
+<a name="l146"><span class="ln">146  </span></a>        <span class="s1">currentSegments = merged;</span>
+<a name="l147"><span class="ln">147  </span></a>    <span class="s1">}</span>
+<a name="l148"><span class="ln">148  </span></a>
+<a name="l149"><span class="ln">149  </span></a>    <span class="s3">return </span><span class="s1">currentSegments;</span>
+<a name="l150"><span class="ln">150  </span></a><span class="s1">}</span>
+<a name="l151"><span class="ln">151  </span></a>
+<a name="l152"><span class="ln">152  </span></a><span class="s0">//------------------------------------------------------------------------------</span>
+<a name="l153"><span class="ln">153  </span></a><span class="s0">// Public Interface</span>
+<a name="l154"><span class="ln">154  </span></a><span class="s0">//------------------------------------------------------------------------------</span>
+<a name="l155"><span class="ln">155  </span></a>
+<a name="l156"><span class="ln">156  </span></a><span class="s0">/** 
+<a name="l157"><span class="ln">157  </span></a> * Manages the forking of code paths. 
+<a name="l158"><span class="ln">158  </span></a> */</span>
+<a name="l159"><span class="ln">159  </span></a><span class="s1">class ForkContext {</span>
+<a name="l160"><span class="ln">160  </span></a>
+<a name="l161"><span class="ln">161  </span></a>    <span class="s0">/** 
+<a name="l162"><span class="ln">162  </span></a>     * Creates a new instance. 
+<a name="l163"><span class="ln">163  </span></a>     * @param {IdGenerator} idGenerator An identifier generator for segments. 
+<a name="l164"><span class="ln">164  </span></a>     * @param {ForkContext|null} upper The preceding fork context. 
+<a name="l165"><span class="ln">165  </span></a>     * @param {number} count The number of parallel segments in each element 
+<a name="l166"><span class="ln">166  </span></a>     *      of `segmentsList`. 
+<a name="l167"><span class="ln">167  </span></a>     */</span>
+<a name="l168"><span class="ln">168  </span></a>    <span class="s1">constructor(idGenerator, upper, count) {</span>
+<a name="l169"><span class="ln">169  </span></a>
+<a name="l170"><span class="ln">170  </span></a>        <span class="s0">/** 
+<a name="l171"><span class="ln">171  </span></a>         * The ID generator that will generate segment IDs for any new 
+<a name="l172"><span class="ln">172  </span></a>         * segments that are created. 
+<a name="l173"><span class="ln">173  </span></a>         * @type {IdGenerator} 
+<a name="l174"><span class="ln">174  </span></a>         */</span>
+<a name="l175"><span class="ln">175  </span></a>        <span class="s3">this</span><span class="s1">.idGenerator = idGenerator;</span>
+<a name="l176"><span class="ln">176  </span></a>
+<a name="l177"><span class="ln">177  </span></a>        <span class="s0">/** 
+<a name="l178"><span class="ln">178  </span></a>         * The preceding fork context. 
+<a name="l179"><span class="ln">179  </span></a>         * @type {ForkContext|null} 
+<a name="l180"><span class="ln">180  </span></a>         */</span>
+<a name="l181"><span class="ln">181  </span></a>        <span class="s3">this</span><span class="s1">.upper = upper;</span>
+<a name="l182"><span class="ln">182  </span></a>
+<a name="l183"><span class="ln">183  </span></a>        <span class="s0">/** 
+<a name="l184"><span class="ln">184  </span></a>         * The number of elements in each element of `segmentsList`. In most 
+<a name="l185"><span class="ln">185  </span></a>         * cases, this is 1 but can be 2 when there is a `finally` present, 
+<a name="l186"><span class="ln">186  </span></a>         * which forks the code path outside of normal flow. In the case of nested 
+<a name="l187"><span class="ln">187  </span></a>         * `finally` blocks, this can be a multiple of 2. 
+<a name="l188"><span class="ln">188  </span></a>         * @type {number} 
+<a name="l189"><span class="ln">189  </span></a>         */</span>
+<a name="l190"><span class="ln">190  </span></a>        <span class="s3">this</span><span class="s1">.count = count;</span>
+<a name="l191"><span class="ln">191  </span></a>
+<a name="l192"><span class="ln">192  </span></a>        <span class="s0">/** 
+<a name="l193"><span class="ln">193  </span></a>         * The segments within this context. Each element in this array has 
+<a name="l194"><span class="ln">194  </span></a>         * `count` elements that represent one step in each fork. For example, 
+<a name="l195"><span class="ln">195  </span></a>         * when `segmentsList` is `[[a, b], [c, d], [e, f]]`, there is one path 
+<a name="l196"><span class="ln">196  </span></a>         * a-&gt;c-&gt;e and one path b-&gt;d-&gt;f, and `count` is 2 because each element 
+<a name="l197"><span class="ln">197  </span></a>         * is an array with two elements. 
+<a name="l198"><span class="ln">198  </span></a>         * @type {Array&lt;Array&lt;CodePathSegment&gt;&gt;} 
+<a name="l199"><span class="ln">199  </span></a>         */</span>
+<a name="l200"><span class="ln">200  </span></a>        <span class="s3">this</span><span class="s1">.segmentsList = [];</span>
+<a name="l201"><span class="ln">201  </span></a>    <span class="s1">}</span>
+<a name="l202"><span class="ln">202  </span></a>
+<a name="l203"><span class="ln">203  </span></a>    <span class="s0">/** 
+<a name="l204"><span class="ln">204  </span></a>     * The segments that begin this fork context. 
+<a name="l205"><span class="ln">205  </span></a>     * @type {Array&lt;CodePathSegment&gt;} 
+<a name="l206"><span class="ln">206  </span></a>     */</span>
+<a name="l207"><span class="ln">207  </span></a>    <span class="s1">get head() {</span>
+<a name="l208"><span class="ln">208  </span></a>        <span class="s1">const list = </span><span class="s3">this</span><span class="s1">.segmentsList;</span>
+<a name="l209"><span class="ln">209  </span></a>
+<a name="l210"><span class="ln">210  </span></a>        <span class="s3">return </span><span class="s1">list.length === </span><span class="s4">0 </span><span class="s1">? [] : list[list.length - </span><span class="s4">1</span><span class="s1">];</span>
+<a name="l211"><span class="ln">211  </span></a>    <span class="s1">}</span>
+<a name="l212"><span class="ln">212  </span></a>
+<a name="l213"><span class="ln">213  </span></a>    <span class="s0">/** 
+<a name="l214"><span class="ln">214  </span></a>     * Indicates if the context contains no segments. 
+<a name="l215"><span class="ln">215  </span></a>     * @type {boolean} 
+<a name="l216"><span class="ln">216  </span></a>     */</span>
+<a name="l217"><span class="ln">217  </span></a>    <span class="s1">get empty() {</span>
+<a name="l218"><span class="ln">218  </span></a>        <span class="s3">return this</span><span class="s1">.segmentsList.length === </span><span class="s4">0</span><span class="s1">;</span>
+<a name="l219"><span class="ln">219  </span></a>    <span class="s1">}</span>
+<a name="l220"><span class="ln">220  </span></a>
+<a name="l221"><span class="ln">221  </span></a>    <span class="s0">/** 
+<a name="l222"><span class="ln">222  </span></a>     * Indicates if there are any segments that are reachable. 
+<a name="l223"><span class="ln">223  </span></a>     * @type {boolean} 
+<a name="l224"><span class="ln">224  </span></a>     */</span>
+<a name="l225"><span class="ln">225  </span></a>    <span class="s1">get reachable() {</span>
+<a name="l226"><span class="ln">226  </span></a>        <span class="s1">const segments = </span><span class="s3">this</span><span class="s1">.head;</span>
+<a name="l227"><span class="ln">227  </span></a>
+<a name="l228"><span class="ln">228  </span></a>        <span class="s3">return </span><span class="s1">segments.length &gt; </span><span class="s4">0 </span><span class="s1">&amp;&amp; segments.some(isReachable);</span>
+<a name="l229"><span class="ln">229  </span></a>    <span class="s1">}</span>
+<a name="l230"><span class="ln">230  </span></a>
+<a name="l231"><span class="ln">231  </span></a>    <span class="s0">/** 
+<a name="l232"><span class="ln">232  </span></a>     * Creates new segments in this context and appends them to the end of the 
+<a name="l233"><span class="ln">233  </span></a>     * already existing `CodePathSegment`s specified by `startIndex` and 
+<a name="l234"><span class="ln">234  </span></a>     * `endIndex`. 
+<a name="l235"><span class="ln">235  </span></a>     * @param {number} startIndex The index of the first segment in the context 
+<a name="l236"><span class="ln">236  </span></a>     *      that should be specified as previous segments for the newly created segments. 
+<a name="l237"><span class="ln">237  </span></a>     * @param {number} endIndex The index of the last segment in the context 
+<a name="l238"><span class="ln">238  </span></a>     *      that should be specified as previous segments for the newly created segments. 
+<a name="l239"><span class="ln">239  </span></a>     * @returns {Array&lt;CodePathSegment&gt;} An array of the newly created segments. 
+<a name="l240"><span class="ln">240  </span></a>     */</span>
+<a name="l241"><span class="ln">241  </span></a>    <span class="s1">makeNext(startIndex, endIndex) {</span>
+<a name="l242"><span class="ln">242  </span></a>        <span class="s3">return </span><span class="s1">createSegments(</span><span class="s3">this</span><span class="s1">, startIndex, endIndex, CodePathSegment.newNext);</span>
+<a name="l243"><span class="ln">243  </span></a>    <span class="s1">}</span>
+<a name="l244"><span class="ln">244  </span></a>
+<a name="l245"><span class="ln">245  </span></a>    <span class="s0">/** 
+<a name="l246"><span class="ln">246  </span></a>     * Creates new unreachable segments in this context and appends them to the end of the 
+<a name="l247"><span class="ln">247  </span></a>     * already existing `CodePathSegment`s specified by `startIndex` and 
+<a name="l248"><span class="ln">248  </span></a>     * `endIndex`. 
+<a name="l249"><span class="ln">249  </span></a>     * @param {number} startIndex The index of the first segment in the context 
+<a name="l250"><span class="ln">250  </span></a>     *      that should be specified as previous segments for the newly created segments. 
+<a name="l251"><span class="ln">251  </span></a>     * @param {number} endIndex The index of the last segment in the context 
+<a name="l252"><span class="ln">252  </span></a>     *      that should be specified as previous segments for the newly created segments. 
+<a name="l253"><span class="ln">253  </span></a>     * @returns {Array&lt;CodePathSegment&gt;} An array of the newly created segments. 
+<a name="l254"><span class="ln">254  </span></a>     */</span>
+<a name="l255"><span class="ln">255  </span></a>    <span class="s1">makeUnreachable(startIndex, endIndex) {</span>
+<a name="l256"><span class="ln">256  </span></a>        <span class="s3">return </span><span class="s1">createSegments(</span><span class="s3">this</span><span class="s1">, startIndex, endIndex, CodePathSegment.newUnreachable);</span>
+<a name="l257"><span class="ln">257  </span></a>    <span class="s1">}</span>
+<a name="l258"><span class="ln">258  </span></a>
+<a name="l259"><span class="ln">259  </span></a>    <span class="s0">/** 
+<a name="l260"><span class="ln">260  </span></a>     * Creates new segments in this context and does not append them to the end 
+<a name="l261"><span class="ln">261  </span></a>     *  of the already existing `CodePathSegment`s specified by `startIndex` and 
+<a name="l262"><span class="ln">262  </span></a>     * `endIndex`. The `startIndex` and `endIndex` are only used to determine if 
+<a name="l263"><span class="ln">263  </span></a>     * the new segments should be reachable. If any of the segments in this range 
+<a name="l264"><span class="ln">264  </span></a>     * are reachable then the new segments are also reachable; otherwise, the new 
+<a name="l265"><span class="ln">265  </span></a>     * segments are unreachable. 
+<a name="l266"><span class="ln">266  </span></a>     * @param {number} startIndex The index of the first segment in the context 
+<a name="l267"><span class="ln">267  </span></a>     *      that should be considered for reachability. 
+<a name="l268"><span class="ln">268  </span></a>     * @param {number} endIndex The index of the last segment in the context 
+<a name="l269"><span class="ln">269  </span></a>     *      that should be considered for reachability. 
+<a name="l270"><span class="ln">270  </span></a>     * @returns {Array&lt;CodePathSegment&gt;} An array of the newly created segments. 
+<a name="l271"><span class="ln">271  </span></a>     */</span>
+<a name="l272"><span class="ln">272  </span></a>    <span class="s1">makeDisconnected(startIndex, endIndex) {</span>
+<a name="l273"><span class="ln">273  </span></a>        <span class="s3">return </span><span class="s1">createSegments(</span><span class="s3">this</span><span class="s1">, startIndex, endIndex, CodePathSegment.newDisconnected);</span>
+<a name="l274"><span class="ln">274  </span></a>    <span class="s1">}</span>
+<a name="l275"><span class="ln">275  </span></a>
+<a name="l276"><span class="ln">276  </span></a>    <span class="s0">/** 
+<a name="l277"><span class="ln">277  </span></a>     * Adds segments to the head of this context. 
+<a name="l278"><span class="ln">278  </span></a>     * @param {Array&lt;CodePathSegment&gt;} segments The segments to add. 
+<a name="l279"><span class="ln">279  </span></a>     * @returns {void} 
+<a name="l280"><span class="ln">280  </span></a>     */</span>
+<a name="l281"><span class="ln">281  </span></a>    <span class="s1">add(segments) {</span>
+<a name="l282"><span class="ln">282  </span></a>        <span class="s1">assert(segments.length &gt;= </span><span class="s3">this</span><span class="s1">.count, `${segments.length} &gt;= ${</span><span class="s3">this</span><span class="s1">.count}`);</span>
+<a name="l283"><span class="ln">283  </span></a>        <span class="s3">this</span><span class="s1">.segmentsList.push(mergeExtraSegments(</span><span class="s3">this</span><span class="s1">, segments));</span>
+<a name="l284"><span class="ln">284  </span></a>    <span class="s1">}</span>
+<a name="l285"><span class="ln">285  </span></a>
+<a name="l286"><span class="ln">286  </span></a>    <span class="s0">/** 
+<a name="l287"><span class="ln">287  </span></a>     * Replaces the head segments with the given segments. 
+<a name="l288"><span class="ln">288  </span></a>     * The current head segments are removed. 
+<a name="l289"><span class="ln">289  </span></a>     * @param {Array&lt;CodePathSegment&gt;} replacementHeadSegments The new head segments. 
+<a name="l290"><span class="ln">290  </span></a>     * @returns {void} 
+<a name="l291"><span class="ln">291  </span></a>     */</span>
+<a name="l292"><span class="ln">292  </span></a>    <span class="s1">replaceHead(replacementHeadSegments) {</span>
+<a name="l293"><span class="ln">293  </span></a>        <span class="s1">assert(</span>
+<a name="l294"><span class="ln">294  </span></a>            <span class="s1">replacementHeadSegments.length &gt;= </span><span class="s3">this</span><span class="s1">.count,</span>
+<a name="l295"><span class="ln">295  </span></a>            <span class="s1">`${replacementHeadSegments.length} &gt;= ${</span><span class="s3">this</span><span class="s1">.count}`</span>
+<a name="l296"><span class="ln">296  </span></a>        <span class="s1">);</span>
+<a name="l297"><span class="ln">297  </span></a>        <span class="s3">this</span><span class="s1">.segmentsList.splice(-</span><span class="s4">1</span><span class="s1">, </span><span class="s4">1</span><span class="s1">, mergeExtraSegments(</span><span class="s3">this</span><span class="s1">, replacementHeadSegments));</span>
+<a name="l298"><span class="ln">298  </span></a>    <span class="s1">}</span>
+<a name="l299"><span class="ln">299  </span></a>
+<a name="l300"><span class="ln">300  </span></a>    <span class="s0">/** 
+<a name="l301"><span class="ln">301  </span></a>     * Adds all segments of a given fork context into this context. 
+<a name="l302"><span class="ln">302  </span></a>     * @param {ForkContext} otherForkContext The fork context to add from. 
+<a name="l303"><span class="ln">303  </span></a>     * @returns {void} 
+<a name="l304"><span class="ln">304  </span></a>     */</span>
+<a name="l305"><span class="ln">305  </span></a>    <span class="s1">addAll(otherForkContext) {</span>
+<a name="l306"><span class="ln">306  </span></a>        <span class="s1">assert(otherForkContext.count === </span><span class="s3">this</span><span class="s1">.count);</span>
+<a name="l307"><span class="ln">307  </span></a>        <span class="s3">this</span><span class="s1">.segmentsList.push(...otherForkContext.segmentsList);</span>
+<a name="l308"><span class="ln">308  </span></a>    <span class="s1">}</span>
+<a name="l309"><span class="ln">309  </span></a>
+<a name="l310"><span class="ln">310  </span></a>    <span class="s0">/** 
+<a name="l311"><span class="ln">311  </span></a>     * Clears all segments in this context. 
+<a name="l312"><span class="ln">312  </span></a>     * @returns {void} 
+<a name="l313"><span class="ln">313  </span></a>     */</span>
+<a name="l314"><span class="ln">314  </span></a>    <span class="s1">clear() {</span>
+<a name="l315"><span class="ln">315  </span></a>        <span class="s3">this</span><span class="s1">.segmentsList = [];</span>
+<a name="l316"><span class="ln">316  </span></a>    <span class="s1">}</span>
+<a name="l317"><span class="ln">317  </span></a>
+<a name="l318"><span class="ln">318  </span></a>    <span class="s0">/** 
+<a name="l319"><span class="ln">319  </span></a>     * Creates a new root context, meaning that there are no parent 
+<a name="l320"><span class="ln">320  </span></a>     * fork contexts. 
+<a name="l321"><span class="ln">321  </span></a>     * @param {IdGenerator} idGenerator An identifier generator for segments. 
+<a name="l322"><span class="ln">322  </span></a>     * @returns {ForkContext} New fork context. 
+<a name="l323"><span class="ln">323  </span></a>     */</span>
+<a name="l324"><span class="ln">324  </span></a>    <span class="s1">static newRoot(idGenerator) {</span>
+<a name="l325"><span class="ln">325  </span></a>        <span class="s1">const context = </span><span class="s3">new </span><span class="s1">ForkContext(idGenerator, </span><span class="s3">null</span><span class="s1">, </span><span class="s4">1</span><span class="s1">);</span>
+<a name="l326"><span class="ln">326  </span></a>
+<a name="l327"><span class="ln">327  </span></a>        <span class="s1">context.add([CodePathSegment.newRoot(idGenerator.next())]);</span>
+<a name="l328"><span class="ln">328  </span></a>
+<a name="l329"><span class="ln">329  </span></a>        <span class="s3">return </span><span class="s1">context;</span>
+<a name="l330"><span class="ln">330  </span></a>    <span class="s1">}</span>
+<a name="l331"><span class="ln">331  </span></a>
+<a name="l332"><span class="ln">332  </span></a>    <span class="s0">/** 
+<a name="l333"><span class="ln">333  </span></a>     * Creates an empty fork context preceded by a given context. 
+<a name="l334"><span class="ln">334  </span></a>     * @param {ForkContext} parentContext The parent fork context. 
+<a name="l335"><span class="ln">335  </span></a>     * @param {boolean} shouldForkLeavingPath Indicates that we are inside of 
+<a name="l336"><span class="ln">336  </span></a>     *      a `finally` block and should therefore fork the path that leaves 
+<a name="l337"><span class="ln">337  </span></a>     *      `finally`. 
+<a name="l338"><span class="ln">338  </span></a>     * @returns {ForkContext} New fork context. 
+<a name="l339"><span class="ln">339  </span></a>     */</span>
+<a name="l340"><span class="ln">340  </span></a>    <span class="s1">static newEmpty(parentContext, shouldForkLeavingPath) {</span>
+<a name="l341"><span class="ln">341  </span></a>        <span class="s3">return new </span><span class="s1">ForkContext(</span>
+<a name="l342"><span class="ln">342  </span></a>            <span class="s1">parentContext.idGenerator,</span>
+<a name="l343"><span class="ln">343  </span></a>            <span class="s1">parentContext,</span>
+<a name="l344"><span class="ln">344  </span></a>            <span class="s1">(shouldForkLeavingPath ? </span><span class="s4">2 </span><span class="s1">: </span><span class="s4">1</span><span class="s1">) * parentContext.count</span>
+<a name="l345"><span class="ln">345  </span></a>        <span class="s1">);</span>
+<a name="l346"><span class="ln">346  </span></a>    <span class="s1">}</span>
+<a name="l347"><span class="ln">347  </span></a><span class="s1">}</span>
+<a name="l348"><span class="ln">348  </span></a>
+<a name="l349"><span class="ln">349  </span></a><span class="s1">module.exports = ForkContext;</span>
+<a name="l350"><span class="ln">350  </span></a></pre>
+</body>
+</html>

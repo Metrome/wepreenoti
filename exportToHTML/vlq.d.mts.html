@@ -1,0 +1,29 @@
+<html>
+<head>
+<title>vlq.d.mts</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #cf8e6d;}
+.s1 { color: #bcbec4;}
+.s2 { color: #bcbec4;}
+.s3 { color: #6aab73;}
+.s4 { color: #56a8f5;}
+.s5 { color: #7a7e85;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+vlq.d.mts</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">import type </span><span class="s2">{ StringReader, StringWriter } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">./strings.mts</span><span class="s2">';</span>
+<a name="l2"><span class="ln">2    </span></a><span class="s0">export declare const </span><span class="s2">comma: number;</span>
+<a name="l3"><span class="ln">3    </span></a><span class="s0">export declare const </span><span class="s2">semicolon: number;</span>
+<a name="l4"><span class="ln">4    </span></a><span class="s0">export declare function </span><span class="s4">decodeInteger</span><span class="s2">(reader: StringReader, relative: number): number;</span>
+<a name="l5"><span class="ln">5    </span></a><span class="s0">export declare function </span><span class="s4">encodeInteger</span><span class="s2">(builder: StringWriter, num: number, relative: number): number;</span>
+<a name="l6"><span class="ln">6    </span></a><span class="s0">export declare function </span><span class="s4">hasMoreVlq</span><span class="s2">(reader: StringReader, max: number): boolean;</span>
+<a name="l7"><span class="ln">7    </span></a><span class="s2">//</span><span class="s5"># sourceMappingURL=vlq.d.ts.map</span></pre>
+</body>
+</html>

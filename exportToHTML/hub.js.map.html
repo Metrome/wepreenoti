@@ -1,0 +1,21 @@
+<html>
+<head>
+<title>hub.js.map</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4;}
+.s1 { color: #2aacb8; font-style: italic;}
+.s2 { color: #6aab73;}
+.s3 { color: #cf8e6d; font-style: italic;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+hub.js.map</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">{&quot;version&quot;:</span><span class="s1">3</span><span class="s0">,&quot;names&quot;:[&quot;</span><span class="s2">Hub</span><span class="s0">&quot;,&quot;</span><span class="s2">getCode</span><span class="s0">&quot;,&quot;</span><span class="s2">getScope</span><span class="s0">&quot;,&quot;</span><span class="s2">addHelper</span><span class="s0">&quot;,&quot;</span><span class="s2">Error</span><span class="s0">&quot;,&quot;</span><span class="s2">buildError</span><span class="s0">&quot;,&quot;</span><span class="s2">node</span><span class="s0">&quot;,&quot;</span><span class="s2">msg</span><span class="s0">&quot;,&quot;</span><span class="s2">TypeError</span><span class="s0">&quot;,&quot;</span><span class="s2">exports</span><span class="s0">&quot;,&quot;</span><span class="s2">default</span><span class="s0">&quot;],&quot;sources&quot;:[&quot;</span><span class="s2">../src/hub.ts</span><span class="s0">&quot;],&quot;sourcesContent&quot;:[&quot;</span><span class="s2">import type Scope from </span><span class="s3">\&quot;</span><span class="s2">./scope/index.ts</span><span class="s3">\&quot;</span><span class="s2">;</span><span class="s3">\n</span><span class="s2">import type { Node } from </span><span class="s3">\&quot;</span><span class="s2">@babel/types</span><span class="s3">\&quot;</span><span class="s2">;</span><span class="s3">\n\n</span><span class="s2">export interface HubInterface {</span><span class="s3">\n  </span><span class="s2">getCode(): string | void;</span><span class="s3">\n  </span><span class="s2">getScope(): Scope | void;</span><span class="s3">\n  </span><span class="s2">addHelper(name: string): any;</span><span class="s3">\n  </span><span class="s2">buildError(node: Node, msg: string, Error: new (msg: string) =&gt; Error): Error;</span><span class="s3">\n</span><span class="s2">}</span><span class="s3">\n\n</span><span class="s2">export default class Hub implements HubInterface {</span><span class="s3">\n  </span><span class="s2">getCode() {}</span><span class="s3">\n\n  </span><span class="s2">getScope() {}</span><span class="s3">\n\n  </span><span class="s2">addHelper() {</span><span class="s3">\n    </span><span class="s2">throw new Error(</span><span class="s3">\&quot;</span><span class="s2">Helpers are not supported by the default hub.</span><span class="s3">\&quot;</span><span class="s2">);</span><span class="s3">\n  </span><span class="s2">}</span><span class="s3">\n\n  </span><span class="s2">buildError(</span><span class="s3">\n    </span><span class="s2">node: Node,</span><span class="s3">\n    </span><span class="s2">msg: string,</span><span class="s3">\n    </span><span class="s2">Error: new (msg: string) =&gt; Error = TypeError,</span><span class="s3">\n  </span><span class="s2">): Error {</span><span class="s3">\n    </span><span class="s2">return new Error(msg);</span><span class="s3">\n  </span><span class="s2">}</span><span class="s3">\n</span><span class="s2">}</span><span class="s3">\n</span><span class="s0">&quot;],&quot;mappings&quot;:&quot;</span><span class="s2">;;;;;;AAUe,MAAMA,GAAG,CAAyB;EAC/CC,OAAOA,CAAA,EAAG,CAAC;EAEXC,QAAQA,CAAA,EAAG,CAAC;EAEZC,SAASA,CAAA,EAAG;IACV,MAAM,IAAIC,KAAK,CAAC,+CAA+C,CAAC;EAClE;EAEAC,UAAUA,CACRC,IAAU,EACVC,GAAW,EACXH,KAAiC,GAAGI,SAAS,EACtC;IACP,OAAO,IAAIJ,KAAK,CAACG,GAAG,CAAC;EACvB;AACF;AAACE,OAAA,CAAAC,OAAA,GAAAV,GAAA</span><span class="s0">&quot;,&quot;ignoreList&quot;:[]}</span></pre>
+</body>
+</html>

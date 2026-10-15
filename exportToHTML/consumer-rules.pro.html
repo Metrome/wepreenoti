@@ -1,0 +1,28 @@
+<html>
+<head>
+<title>consumer-rules.pro</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4;}
+.s1 { color: #6aab73;}
+.s2 { color: #bcbec4;}
+.s3 { color: #7a7e85;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+consumer-rules.pro</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">-keepattributes </span><span class="s1">*Annotation*</span>
+<a name="l2"><span class="ln">2    </span></a><span class="s0">-keep class </span><span class="s2">kotlin</span><span class="s0">.** </span><span class="s2">{ </span><span class="s0">*</span><span class="s2">; }</span>
+<a name="l3"><span class="ln">3    </span></a><span class="s0">-keep class </span><span class="s2">org</span><span class="s0">.</span><span class="s2">jetbrains</span><span class="s0">.** </span><span class="s2">{ </span><span class="s0">*</span><span class="s2">; }</span>
+<a name="l4"><span class="ln">4    </span></a>
+<a name="l5"><span class="ln">5    </span></a><span class="s0">-keep class </span><span class="s2">io</span><span class="s0">.</span><span class="s2">agora</span><span class="s0">.**</span><span class="s2">{</span><span class="s0">*</span><span class="s2">;}</span>
+<a name="l6"><span class="ln">6    </span></a><span class="s3"># Suppress ERROR: R8: Missing class com.google.devtools.build.android.desugar.runtime.ThrowableExtension</span>
+<a name="l7"><span class="ln">7    </span></a><span class="s0">-dontwarn </span><span class="s2">com</span><span class="s0">.</span><span class="s2">google</span><span class="s0">.</span><span class="s2">devtools</span><span class="s0">.</span><span class="s2">build</span><span class="s0">.</span><span class="s2">android</span><span class="s0">.</span><span class="s2">desugar</span><span class="s0">.</span><span class="s2">runtime</span><span class="s0">.</span><span class="s2">ThrowableExtension</span>
+<a name="l8"><span class="ln">8    </span></a></pre>
+</body>
+</html>

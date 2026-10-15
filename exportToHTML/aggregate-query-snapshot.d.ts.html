@@ -1,0 +1,87 @@
+<html>
+<head>
+<title>aggregate-query-snapshot.d.ts</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4;}
+.s1 { color: #7a7e85;}
+.s2 { color: #bcbec4;}
+.s3 { color: #cf8e6d;}
+.s4 { color: #c77dbb; font-style: italic;}
+.s5 { color: #6aab73;}
+.s6 { color: #56a8f5;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+aggregate-query-snapshot.d.ts</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">/**</span>
+<a name="l2"><span class="ln">2    </span></a> <span class="s1">* Copyright 2024 Google LLC. All Rights Reserved. 
+<a name="l3"><span class="ln">3    </span></a> * 
+<a name="l4"><span class="ln">4    </span></a> * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;); 
+<a name="l5"><span class="ln">5    </span></a> * you may not use this file except in compliance with the License. 
+<a name="l6"><span class="ln">6    </span></a> * You may obtain a copy of the License at 
+<a name="l7"><span class="ln">7    </span></a> * 
+<a name="l8"><span class="ln">8    </span></a> *      http://www.apache.org/licenses/LICENSE-2.0 
+<a name="l9"><span class="ln">9    </span></a> * 
+<a name="l10"><span class="ln">10   </span></a> * Unless required by applicable law or agreed to in writing, software 
+<a name="l11"><span class="ln">11   </span></a> * distributed under the License is distributed on an &quot;AS IS&quot; BASIS, 
+<a name="l12"><span class="ln">12   </span></a> * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. 
+<a name="l13"><span class="ln">13   </span></a> * See the License for the specific language governing permissions and 
+<a name="l14"><span class="ln">14   </span></a> * limitations under the License. 
+<a name="l15"><span class="ln">15   </span></a> </span><span class="s0">*/</span>
+<a name="l16"><span class="ln">16   </span></a><span class="s3">import </span><span class="s4">* </span><span class="s3">as </span><span class="s0">firestore </span><span class="s3">from </span><span class="s0">'</span><span class="s5">@google-cloud/firestore</span><span class="s0">';</span>
+<a name="l17"><span class="ln">17   </span></a><span class="s3">import </span><span class="s0">{ Timestamp } </span><span class="s3">from </span><span class="s0">'</span><span class="s5">../timestamp</span><span class="s0">';</span>
+<a name="l18"><span class="ln">18   </span></a><span class="s3">import </span><span class="s0">{ AggregateQuery } </span><span class="s3">from </span><span class="s0">'</span><span class="s5">./aggregate-query</span><span class="s0">';</span>
+<a name="l19"><span class="ln">19   </span></a><span class="s0">/**</span>
+<a name="l20"><span class="ln">20   </span></a> <span class="s1">* The results of executing an aggregation query. 
+<a name="l21"><span class="ln">21   </span></a> </span><span class="s0">*/</span>
+<a name="l22"><span class="ln">22   </span></a><span class="s3">export declare class </span><span class="s0">AggregateQuerySnapshot&lt;AggregateSpecType </span><span class="s3">extends </span><span class="s0">firestore.AggregateSpec, AppModelType = firestore.DocumentData, DbModelType </span><span class="s3">extends </span><span class="s0">firestore.DocumentData = firestore.DocumentData&gt; </span><span class="s3">implements </span><span class="s0">firestore.AggregateQuerySnapshot&lt;AggregateSpecType, AppModelType, DbModelType&gt; {</span>
+<a name="l23"><span class="ln">23   </span></a>    <span class="s3">private readonly </span><span class="s0">_query;</span>
+<a name="l24"><span class="ln">24   </span></a>    <span class="s3">private readonly </span><span class="s0">_readTime;</span>
+<a name="l25"><span class="ln">25   </span></a>    <span class="s3">private readonly </span><span class="s0">_data;</span>
+<a name="l26"><span class="ln">26   </span></a>    <span class="s0">/**</span>
+<a name="l27"><span class="ln">27   </span></a>     <span class="s1">* </span><span class="s0">@</span><span class="s3">internal</span>
+<a name="l28"><span class="ln">28   </span></a>     <span class="s1">* 
+<a name="l29"><span class="ln">29   </span></a>     * </span><span class="s0">@</span><span class="s3">param </span><span class="s0">_query </span><span class="s1">The query that was executed to produce this result. 
+<a name="l30"><span class="ln">30   </span></a>     * </span><span class="s0">@</span><span class="s3">param </span><span class="s0">_readTime </span><span class="s1">The time this snapshot was read. 
+<a name="l31"><span class="ln">31   </span></a>     * </span><span class="s0">@</span><span class="s3">param </span><span class="s0">_data </span><span class="s1">The results of the aggregations performed over the underlying 
+<a name="l32"><span class="ln">32   </span></a>     * query. 
+<a name="l33"><span class="ln">33   </span></a>     </span><span class="s0">*/</span>
+<a name="l34"><span class="ln">34   </span></a>    <span class="s3">constructor</span><span class="s0">(_query: AggregateQuery&lt;AggregateSpecType, AppModelType, DbModelType&gt;, _readTime: Timestamp, _data: firestore.AggregateSpecData&lt;AggregateSpecType&gt;);</span>
+<a name="l35"><span class="ln">35   </span></a>    <span class="s0">/** </span><span class="s1">The query that was executed to produce this result. </span><span class="s0">*/</span>
+<a name="l36"><span class="ln">36   </span></a>    <span class="s3">get </span><span class="s6">query</span><span class="s0">(): AggregateQuery&lt;AggregateSpecType, AppModelType, DbModelType&gt;;</span>
+<a name="l37"><span class="ln">37   </span></a>    <span class="s0">/** </span><span class="s1">The time this snapshot was read. </span><span class="s0">*/</span>
+<a name="l38"><span class="ln">38   </span></a>    <span class="s3">get </span><span class="s6">readTime</span><span class="s0">(): Timestamp;</span>
+<a name="l39"><span class="ln">39   </span></a>    <span class="s0">/**</span>
+<a name="l40"><span class="ln">40   </span></a>     <span class="s1">* Returns the results of the aggregations performed over the underlying 
+<a name="l41"><span class="ln">41   </span></a>     * query. 
+<a name="l42"><span class="ln">42   </span></a>     * 
+<a name="l43"><span class="ln">43   </span></a>     * The keys of the returned object will be the same as those of the 
+<a name="l44"><span class="ln">44   </span></a>     * `AggregateSpec` object specified to the aggregation method, and the 
+<a name="l45"><span class="ln">45   </span></a>     * values will be the corresponding aggregation result. 
+<a name="l46"><span class="ln">46   </span></a>     * 
+<a name="l47"><span class="ln">47   </span></a>     * </span><span class="s0">@</span><span class="s3">returns </span><span class="s1">The results of the aggregations performed over the underlying 
+<a name="l48"><span class="ln">48   </span></a>     * query. 
+<a name="l49"><span class="ln">49   </span></a>     </span><span class="s0">*/</span>
+<a name="l50"><span class="ln">50   </span></a>    <span class="s6">data</span><span class="s0">(): firestore.AggregateSpecData&lt;AggregateSpecType&gt;;</span>
+<a name="l51"><span class="ln">51   </span></a>    <span class="s0">/**</span>
+<a name="l52"><span class="ln">52   </span></a>     <span class="s1">* Compares this object with the given object for equality. 
+<a name="l53"><span class="ln">53   </span></a>     * 
+<a name="l54"><span class="ln">54   </span></a>     * Two `AggregateQuerySnapshot` instances are considered &quot;equal&quot; if they 
+<a name="l55"><span class="ln">55   </span></a>     * have the same data and their underlying queries compare &quot;equal&quot; using 
+<a name="l56"><span class="ln">56   </span></a>     * `AggregateQuery.isEqual()`. 
+<a name="l57"><span class="ln">57   </span></a>     * 
+<a name="l58"><span class="ln">58   </span></a>     * </span><span class="s0">@</span><span class="s3">param </span><span class="s0">other </span><span class="s1">The object to compare to this object for equality. 
+<a name="l59"><span class="ln">59   </span></a>     * </span><span class="s0">@</span><span class="s3">return </span><span class="s1">`true` if this object is &quot;equal&quot; to the given object, as 
+<a name="l60"><span class="ln">60   </span></a>     * defined above, or `false` otherwise. 
+<a name="l61"><span class="ln">61   </span></a>     </span><span class="s0">*/</span>
+<a name="l62"><span class="ln">62   </span></a>    <span class="s6">isEqual</span><span class="s0">(other: firestore.AggregateQuerySnapshot&lt;AggregateSpecType, AppModelType, DbModelType&gt;): boolean;</span>
+<a name="l63"><span class="ln">63   </span></a><span class="s0">}</span>
+<a name="l64"><span class="ln">64   </span></a></pre>
+</body>
+</html>

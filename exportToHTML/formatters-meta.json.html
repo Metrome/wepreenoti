@@ -1,0 +1,66 @@
+<html>
+<head>
+<title>formatters-meta.json</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4;}
+.s1 { color: #bcbec4;}
+.s2 { color: #6aab73;}
+.s3 { color: #cf8e6d;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+formatters-meta.json</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">[</span>
+<a name="l2"><span class="ln">2    </span></a>    <span class="s0">{</span>
+<a name="l3"><span class="ln">3    </span></a>        <span class="s2">&quot;name&quot;</span><span class="s0">: </span><span class="s2">&quot;checkstyle&quot;</span><span class="s0">,</span>
+<a name="l4"><span class="ln">4    </span></a>        <span class="s2">&quot;description&quot;</span><span class="s0">: </span><span class="s2">&quot;Outputs results to the [Checkstyle](https://checkstyle.sourceforge.io/) format.&quot;</span>
+<a name="l5"><span class="ln">5    </span></a>    <span class="s0">},</span>
+<a name="l6"><span class="ln">6    </span></a>    <span class="s0">{</span>
+<a name="l7"><span class="ln">7    </span></a>        <span class="s2">&quot;name&quot;</span><span class="s0">: </span><span class="s2">&quot;compact&quot;</span><span class="s0">,</span>
+<a name="l8"><span class="ln">8    </span></a>        <span class="s2">&quot;description&quot;</span><span class="s0">: </span><span class="s2">&quot;Human-readable output format. Mimics the default output of JSHint.&quot;</span>
+<a name="l9"><span class="ln">9    </span></a>    <span class="s0">},</span>
+<a name="l10"><span class="ln">10   </span></a>    <span class="s0">{</span>
+<a name="l11"><span class="ln">11   </span></a>        <span class="s2">&quot;name&quot;</span><span class="s0">: </span><span class="s2">&quot;html&quot;</span><span class="s0">,</span>
+<a name="l12"><span class="ln">12   </span></a>        <span class="s2">&quot;description&quot;</span><span class="s0">: </span><span class="s2">&quot;Outputs results to HTML. The `html` formatter is useful for visual presentation in the browser.&quot;</span>
+<a name="l13"><span class="ln">13   </span></a>    <span class="s0">},</span>
+<a name="l14"><span class="ln">14   </span></a>    <span class="s0">{</span>
+<a name="l15"><span class="ln">15   </span></a>        <span class="s2">&quot;name&quot;</span><span class="s0">: </span><span class="s2">&quot;jslint-xml&quot;</span><span class="s0">,</span>
+<a name="l16"><span class="ln">16   </span></a>        <span class="s2">&quot;description&quot;</span><span class="s0">: </span><span class="s2">&quot;Outputs results to format compatible with the [JSLint Jenkins plugin](https://plugins.jenkins.io/jslint/).&quot;</span>
+<a name="l17"><span class="ln">17   </span></a>    <span class="s0">},</span>
+<a name="l18"><span class="ln">18   </span></a>    <span class="s0">{</span>
+<a name="l19"><span class="ln">19   </span></a>        <span class="s2">&quot;name&quot;</span><span class="s0">: </span><span class="s2">&quot;json-with-metadata&quot;</span><span class="s0">,</span>
+<a name="l20"><span class="ln">20   </span></a>        <span class="s2">&quot;description&quot;</span><span class="s0">: </span><span class="s2">&quot;Outputs JSON-serialized results. The `json-with-metadata` provides the same linting results as the [`json`](#json) formatter with additional metadata about the rules applied. The linting results are included in the `results` property and the rules metadata is included in the `metadata` property.</span><span class="s3">\n\n</span><span class="s2">Alternatively, you can use the [ESLint Node.js API](../../integrate/nodejs-api) to programmatically use ESLint.&quot;</span>
+<a name="l21"><span class="ln">21   </span></a>    <span class="s0">},</span>
+<a name="l22"><span class="ln">22   </span></a>    <span class="s0">{</span>
+<a name="l23"><span class="ln">23   </span></a>        <span class="s2">&quot;name&quot;</span><span class="s0">: </span><span class="s2">&quot;json&quot;</span><span class="s0">,</span>
+<a name="l24"><span class="ln">24   </span></a>        <span class="s2">&quot;description&quot;</span><span class="s0">: </span><span class="s2">&quot;Outputs JSON-serialized results. The `json` formatter is useful when you want to programmatically work with the CLI's linting results.</span><span class="s3">\n\n</span><span class="s2">Alternatively, you can use the [ESLint Node.js API](../../integrate/nodejs-api) to programmatically use ESLint.&quot;</span>
+<a name="l25"><span class="ln">25   </span></a>    <span class="s0">},</span>
+<a name="l26"><span class="ln">26   </span></a>    <span class="s0">{</span>
+<a name="l27"><span class="ln">27   </span></a>        <span class="s2">&quot;name&quot;</span><span class="s0">: </span><span class="s2">&quot;junit&quot;</span><span class="s0">,</span>
+<a name="l28"><span class="ln">28   </span></a>        <span class="s2">&quot;description&quot;</span><span class="s0">: </span><span class="s2">&quot;Outputs results to format compatible with the [JUnit Jenkins plugin](https://plugins.jenkins.io/junit/).&quot;</span>
+<a name="l29"><span class="ln">29   </span></a>    <span class="s0">},</span>
+<a name="l30"><span class="ln">30   </span></a>    <span class="s0">{</span>
+<a name="l31"><span class="ln">31   </span></a>        <span class="s2">&quot;name&quot;</span><span class="s0">: </span><span class="s2">&quot;stylish&quot;</span><span class="s0">,</span>
+<a name="l32"><span class="ln">32   </span></a>        <span class="s2">&quot;description&quot;</span><span class="s0">: </span><span class="s2">&quot;Human-readable output format. This is the default formatter.&quot;</span>
+<a name="l33"><span class="ln">33   </span></a>    <span class="s0">},</span>
+<a name="l34"><span class="ln">34   </span></a>    <span class="s0">{</span>
+<a name="l35"><span class="ln">35   </span></a>        <span class="s2">&quot;name&quot;</span><span class="s0">: </span><span class="s2">&quot;tap&quot;</span><span class="s0">,</span>
+<a name="l36"><span class="ln">36   </span></a>        <span class="s2">&quot;description&quot;</span><span class="s0">: </span><span class="s2">&quot;Outputs results to the [Test Anything Protocol (TAP)](https://testanything.org/) specification format.&quot;</span>
+<a name="l37"><span class="ln">37   </span></a>    <span class="s0">},</span>
+<a name="l38"><span class="ln">38   </span></a>    <span class="s0">{</span>
+<a name="l39"><span class="ln">39   </span></a>        <span class="s2">&quot;name&quot;</span><span class="s0">: </span><span class="s2">&quot;unix&quot;</span><span class="s0">,</span>
+<a name="l40"><span class="ln">40   </span></a>        <span class="s2">&quot;description&quot;</span><span class="s0">: </span><span class="s2">&quot;Outputs results to a format similar to many commands in UNIX-like systems. Parsable with tools such as [grep](https://www.gnu.org/software/grep/manual/grep.html), [sed](https://www.gnu.org/software/sed/manual/sed.html), and [awk](https://www.gnu.org/software/gawk/manual/gawk.html).&quot;</span>
+<a name="l41"><span class="ln">41   </span></a>    <span class="s0">},</span>
+<a name="l42"><span class="ln">42   </span></a>    <span class="s0">{</span>
+<a name="l43"><span class="ln">43   </span></a>        <span class="s2">&quot;name&quot;</span><span class="s0">: </span><span class="s2">&quot;visualstudio&quot;</span><span class="s0">,</span>
+<a name="l44"><span class="ln">44   </span></a>        <span class="s2">&quot;description&quot;</span><span class="s0">: </span><span class="s2">&quot;Outputs results to format compatible with the integrated terminal of the [Visual Studio](https://visualstudio.microsoft.com/) IDE. When using Visual Studio, you can click on the linting results in the integrated terminal to go to the issue in the source code.&quot;</span>
+<a name="l45"><span class="ln">45   </span></a>    <span class="s0">}</span>
+<a name="l46"><span class="ln">46   </span></a><span class="s0">]</span></pre>
+</body>
+</html>

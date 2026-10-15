@@ -1,0 +1,34 @@
+<html>
+<head>
+<title>iris_method_channel_plugin_c_api.cpp</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #b3ae60;}
+.s1 { color: #bcbec4;}
+.s2 { color: #6aab73;}
+.s3 { color: #cf8e6d;}
+.s4 { color: #bcbec4;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+iris_method_channel_plugin_c_api.cpp</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">#include </span><span class="s2">&quot;include/iris_method_channel/iris_method_channel_plugin_c_api.h&quot;</span>
+<a name="l2"><span class="ln">2    </span></a>
+<a name="l3"><span class="ln">3    </span></a><span class="s0">#include </span><span class="s2">&lt;flutter/plugin_registrar_windows.h&gt;</span>
+<a name="l4"><span class="ln">4    </span></a>
+<a name="l5"><span class="ln">5    </span></a><span class="s0">#include </span><span class="s2">&quot;iris_method_channel_plugin.h&quot;</span>
+<a name="l6"><span class="ln">6    </span></a>
+<a name="l7"><span class="ln">7    </span></a><span class="s3">void </span><span class="s1">IrisMethodChannelPluginCApiRegisterWithRegistrar</span><span class="s4">(</span>
+<a name="l8"><span class="ln">8    </span></a>    <span class="s1">FlutterDesktopPluginRegistrarRef registrar</span><span class="s4">) {</span>
+<a name="l9"><span class="ln">9    </span></a>  <span class="s1">iris_method_channel</span><span class="s4">::</span><span class="s1">IrisMethodChannelPlugin</span><span class="s4">::</span><span class="s1">RegisterWithRegistrar</span><span class="s4">(</span>
+<a name="l10"><span class="ln">10   </span></a>      <span class="s1">flutter</span><span class="s4">::</span><span class="s1">PluginRegistrarManager</span><span class="s4">::</span><span class="s1">GetInstance</span><span class="s4">()</span>
+<a name="l11"><span class="ln">11   </span></a>          <span class="s4">-&gt;</span><span class="s1">GetRegistrar</span><span class="s4">&lt;</span><span class="s1">flutter</span><span class="s4">::</span><span class="s1">PluginRegistrarWindows</span><span class="s4">&gt;(</span><span class="s1">registrar</span><span class="s4">));</span>
+<a name="l12"><span class="ln">12   </span></a><span class="s4">}</span>
+<a name="l13"><span class="ln">13   </span></a></pre>
+</body>
+</html>

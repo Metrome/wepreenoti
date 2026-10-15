@@ -1,0 +1,81 @@
+<html>
+<head>
+<title>cloudinary_uploader.dart</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4;}
+.s1 { color: #6aab73;}
+.s2 { color: #bcbec4;}
+.s3 { color: #cf8e6d;}
+.s4 { color: #7a7e85;}
+.s5 { color: #2aacb8;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+cloudinary_uploader.dart</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">import </span><span class="s1">'dart:convert'</span><span class="s2">;</span>
+<a name="l2"><span class="ln">2    </span></a><span class="s0">import </span><span class="s1">'dart:typed_data'</span><span class="s2">;</span>
+<a name="l3"><span class="ln">3    </span></a><span class="s0">import </span><span class="s1">'package:image_picker/image_picker.dart'</span><span class="s2">;</span>
+<a name="l4"><span class="ln">4    </span></a><span class="s0">import </span><span class="s1">'package:http/http.dart' </span><span class="s0">as http</span><span class="s2">;</span>
+<a name="l5"><span class="ln">5    </span></a>
+<a name="l6"><span class="ln">6    </span></a><span class="s0">Future</span><span class="s2">&lt;</span><span class="s0">XFile</span><span class="s2">?&gt; </span><span class="s0">pickMedia</span><span class="s2">(</span><span class="s0">ImageSource source</span><span class="s2">, {</span><span class="s0">bool allowVideo </span><span class="s2">= </span><span class="s3">true</span><span class="s2">}) </span><span class="s0">async </span><span class="s2">{</span>
+<a name="l7"><span class="ln">7    </span></a>  <span class="s3">final </span><span class="s0">ImagePicker imagePicker </span><span class="s2">= </span><span class="s0">ImagePicker</span><span class="s2">();</span>
+<a name="l8"><span class="ln">8    </span></a>  <span class="s3">if </span><span class="s2">(</span><span class="s0">allowVideo</span><span class="s2">) {</span>
+<a name="l9"><span class="ln">9    </span></a>    <span class="s3">return </span><span class="s0">await imagePicker</span><span class="s2">.</span><span class="s0">pickMedia</span><span class="s2">();</span>
+<a name="l10"><span class="ln">10   </span></a>  <span class="s2">} </span><span class="s3">else </span><span class="s2">{</span>
+<a name="l11"><span class="ln">11   </span></a>    <span class="s3">return </span><span class="s0">await imagePicker</span><span class="s2">.</span><span class="s0">pickImage</span><span class="s2">(</span><span class="s0">source</span><span class="s2">: </span><span class="s0">source</span><span class="s2">);</span>
+<a name="l12"><span class="ln">12   </span></a>  <span class="s2">}</span>
+<a name="l13"><span class="ln">13   </span></a><span class="s2">}</span>
+<a name="l14"><span class="ln">14   </span></a>
+<a name="l15"><span class="ln">15   </span></a><span class="s3">class </span><span class="s0">CloudinaryUploader </span><span class="s2">{</span>
+<a name="l16"><span class="ln">16   </span></a>  <span class="s0">static </span><span class="s3">const </span><span class="s0">String cloudName </span><span class="s2">= </span><span class="s1">'dgawxp9ce'</span><span class="s2">;</span>
+<a name="l17"><span class="ln">17   </span></a>  <span class="s0">static </span><span class="s3">const </span><span class="s0">String uploadPreset </span><span class="s2">= </span><span class="s1">'y_pree_upload'</span><span class="s2">;</span>
+<a name="l18"><span class="ln">18   </span></a>  <span class="s0">static </span><span class="s3">const </span><span class="s0">String imageApiUrl </span><span class="s2">= </span><span class="s1">'https://api.cloudinary.com/v1_1/</span><span class="s2">$</span><span class="s0">cloudName</span><span class="s1">/image/upload'</span><span class="s2">;</span>
+<a name="l19"><span class="ln">19   </span></a>  <span class="s0">static </span><span class="s3">const </span><span class="s0">String videoApiUrl </span><span class="s2">= </span><span class="s1">'https://api.cloudinary.com/v1_1/</span><span class="s2">$</span><span class="s0">cloudName</span><span class="s1">/video/upload'</span><span class="s2">;</span>
+<a name="l20"><span class="ln">20   </span></a>  <span class="s0">static </span><span class="s3">const </span><span class="s0">String rawApiUrl </span><span class="s2">= </span><span class="s1">'https://api.cloudinary.com/v1_1/</span><span class="s2">$</span><span class="s0">cloudName</span><span class="s1">/raw/upload'</span><span class="s2">;</span>
+<a name="l21"><span class="ln">21   </span></a>
+<a name="l22"><span class="ln">22   </span></a>  <span class="s0">static Future</span><span class="s2">&lt;</span><span class="s0">String</span><span class="s2">?&gt; </span><span class="s0">uploadMedia</span><span class="s2">(</span><span class="s0">Uint8List mediaBytes</span><span class="s2">, </span><span class="s0">String mediaType</span><span class="s2">) </span><span class="s0">async </span><span class="s2">{</span>
+<a name="l23"><span class="ln">23   </span></a>    <span class="s3">try </span><span class="s2">{</span>
+<a name="l24"><span class="ln">24   </span></a>      <span class="s0">String apiUrl</span><span class="s2">;</span>
+<a name="l25"><span class="ln">25   </span></a>      <span class="s0">String filename</span><span class="s2">;</span>
+<a name="l26"><span class="ln">26   </span></a>      
+<a name="l27"><span class="ln">27   </span></a>      <span class="s3">if </span><span class="s2">(</span><span class="s0">mediaType </span><span class="s2">== </span><span class="s1">'video'</span><span class="s2">) {</span>
+<a name="l28"><span class="ln">28   </span></a>        <span class="s0">apiUrl </span><span class="s2">= </span><span class="s0">videoApiUrl</span><span class="s2">;</span>
+<a name="l29"><span class="ln">29   </span></a>        <span class="s0">filename </span><span class="s2">= </span><span class="s1">'video_</span><span class="s2">${</span><span class="s0">DateTime</span><span class="s2">.</span><span class="s0">now</span><span class="s2">().</span><span class="s0">millisecondsSinceEpoch</span><span class="s2">}</span><span class="s1">.mp4'</span><span class="s2">;</span>
+<a name="l30"><span class="ln">30   </span></a>      <span class="s2">} </span><span class="s3">else if </span><span class="s2">(</span><span class="s0">mediaType </span><span class="s2">== </span><span class="s1">'auto' </span><span class="s2">|| </span><span class="s0">mediaType </span><span class="s2">== </span><span class="s1">'audio'</span><span class="s2">) {</span>
+<a name="l31"><span class="ln">31   </span></a>        <span class="s0">apiUrl </span><span class="s2">= </span><span class="s0">videoApiUrl</span><span class="s2">; </span><span class="s4">// video endpoint supports audio</span>
+<a name="l32"><span class="ln">32   </span></a>        <span class="s0">filename </span><span class="s2">= </span><span class="s1">'audio_</span><span class="s2">${</span><span class="s0">DateTime</span><span class="s2">.</span><span class="s0">now</span><span class="s2">().</span><span class="s0">millisecondsSinceEpoch</span><span class="s2">}</span><span class="s1">.m4a'</span><span class="s2">;</span>
+<a name="l33"><span class="ln">33   </span></a>      <span class="s2">} </span><span class="s3">else </span><span class="s2">{</span>
+<a name="l34"><span class="ln">34   </span></a>        <span class="s0">apiUrl </span><span class="s2">= </span><span class="s0">imageApiUrl</span><span class="s2">;</span>
+<a name="l35"><span class="ln">35   </span></a>        <span class="s0">filename </span><span class="s2">= </span><span class="s1">'image_</span><span class="s2">${</span><span class="s0">DateTime</span><span class="s2">.</span><span class="s0">now</span><span class="s2">().</span><span class="s0">millisecondsSinceEpoch</span><span class="s2">}</span><span class="s1">.jpg'</span><span class="s2">;</span>
+<a name="l36"><span class="ln">36   </span></a>      <span class="s2">}</span>
+<a name="l37"><span class="ln">37   </span></a>      
+<a name="l38"><span class="ln">38   </span></a>      <span class="s3">final </span><span class="s0">request </span><span class="s2">= </span><span class="s0">http</span><span class="s2">.</span><span class="s0">MultipartRequest</span><span class="s2">(</span><span class="s1">'POST'</span><span class="s2">, </span><span class="s0">Uri</span><span class="s2">.</span><span class="s0">parse</span><span class="s2">(</span><span class="s0">apiUrl</span><span class="s2">));</span>
+<a name="l39"><span class="ln">39   </span></a>      <span class="s0">request</span><span class="s2">.</span><span class="s0">fields</span><span class="s2">[</span><span class="s1">'upload_preset'</span><span class="s2">] = </span><span class="s0">uploadPreset</span><span class="s2">;</span>
+<a name="l40"><span class="ln">40   </span></a>      <span class="s0">request</span><span class="s2">.</span><span class="s0">files</span><span class="s2">.</span><span class="s0">add</span><span class="s2">(</span><span class="s0">http</span><span class="s2">.</span><span class="s0">MultipartFile</span><span class="s2">.</span><span class="s0">fromBytes</span><span class="s2">(</span>
+<a name="l41"><span class="ln">41   </span></a>        <span class="s1">'file'</span><span class="s2">,</span>
+<a name="l42"><span class="ln">42   </span></a>        <span class="s0">mediaBytes</span><span class="s2">,</span>
+<a name="l43"><span class="ln">43   </span></a>        <span class="s0">filename</span><span class="s2">: </span><span class="s0">filename</span><span class="s2">,</span>
+<a name="l44"><span class="ln">44   </span></a>      <span class="s2">));</span>
+<a name="l45"><span class="ln">45   </span></a>
+<a name="l46"><span class="ln">46   </span></a>      <span class="s3">final </span><span class="s0">response </span><span class="s2">= </span><span class="s0">await request</span><span class="s2">.</span><span class="s0">send</span><span class="s2">();</span>
+<a name="l47"><span class="ln">47   </span></a>      <span class="s3">if </span><span class="s2">(</span><span class="s0">response</span><span class="s2">.</span><span class="s0">statusCode </span><span class="s2">== </span><span class="s5">200</span><span class="s2">) {</span>
+<a name="l48"><span class="ln">48   </span></a>        <span class="s3">final </span><span class="s0">responseData </span><span class="s2">= </span><span class="s0">await http</span><span class="s2">.</span><span class="s0">Response</span><span class="s2">.</span><span class="s0">fromStream</span><span class="s2">(</span><span class="s0">response</span><span class="s2">);</span>
+<a name="l49"><span class="ln">49   </span></a>        <span class="s3">final </span><span class="s0">jsonData </span><span class="s2">= </span><span class="s0">jsonDecode</span><span class="s2">(</span><span class="s0">responseData</span><span class="s2">.</span><span class="s0">body</span><span class="s2">);</span>
+<a name="l50"><span class="ln">50   </span></a>        <span class="s3">return </span><span class="s0">jsonData</span><span class="s2">[</span><span class="s1">'secure_url'</span><span class="s2">] </span><span class="s0">as String</span><span class="s2">?;</span>
+<a name="l51"><span class="ln">51   </span></a>      <span class="s2">} </span><span class="s3">else </span><span class="s2">{</span>
+<a name="l52"><span class="ln">52   </span></a>        <span class="s3">throw </span><span class="s0">Exception</span><span class="s2">(</span><span class="s1">'Cloudinary upload failed: </span><span class="s2">${</span><span class="s0">response</span><span class="s2">.</span><span class="s0">statusCode</span><span class="s2">}</span><span class="s1">'</span><span class="s2">);</span>
+<a name="l53"><span class="ln">53   </span></a>      <span class="s2">}</span>
+<a name="l54"><span class="ln">54   </span></a>    <span class="s2">} </span><span class="s3">catch </span><span class="s2">(</span><span class="s0">e</span><span class="s2">) {</span>
+<a name="l55"><span class="ln">55   </span></a>      <span class="s0">print</span><span class="s2">(</span><span class="s1">'Cloudinary upload error: </span><span class="s2">$</span><span class="s0">e</span><span class="s1">'</span><span class="s2">);</span>
+<a name="l56"><span class="ln">56   </span></a>      <span class="s3">return null</span><span class="s2">;</span>
+<a name="l57"><span class="ln">57   </span></a>    <span class="s2">}</span>
+<a name="l58"><span class="ln">58   </span></a>  <span class="s2">}</span>
+<a name="l59"><span class="ln">59   </span></a><span class="s2">}</span></pre>
+</body>
+</html>

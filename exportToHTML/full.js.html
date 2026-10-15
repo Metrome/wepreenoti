@@ -1,0 +1,334 @@
+<html>
+<head>
+<title>full.js</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #6aab73;}
+.s1 { color: #bcbec4;}
+.s2 { color: #cf8e6d;}
+.s3 { color: #2aacb8;}
+.s4 { color: #7a7e85;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+full.js</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">&quot;use strict&quot;</span><span class="s1">;</span>
+<a name="l2"><span class="ln">2    </span></a>
+<a name="l3"><span class="ln">3    </span></a><span class="s1">Object.defineProperty(exports, </span><span class="s0">&quot;__esModule&quot;</span><span class="s1">, {</span>
+<a name="l4"><span class="ln">4    </span></a>  <span class="s1">value: </span><span class="s2">true</span>
+<a name="l5"><span class="ln">5    </span></a><span class="s1">});</span>
+<a name="l6"><span class="ln">6    </span></a><span class="s1">exports.</span><span class="s2">default </span><span class="s1">= </span><span class="s2">void </span><span class="s3">0</span><span class="s1">;</span>
+<a name="l7"><span class="ln">7    </span></a><span class="s2">function </span><span class="s1">_gensync() {</span>
+<a name="l8"><span class="ln">8    </span></a>  <span class="s1">const data = require(</span><span class="s0">&quot;gensync&quot;</span><span class="s1">);</span>
+<a name="l9"><span class="ln">9    </span></a>  <span class="s1">_gensync = </span><span class="s2">function </span><span class="s1">() {</span>
+<a name="l10"><span class="ln">10   </span></a>    <span class="s2">return </span><span class="s1">data;</span>
+<a name="l11"><span class="ln">11   </span></a>  <span class="s1">};</span>
+<a name="l12"><span class="ln">12   </span></a>  <span class="s2">return </span><span class="s1">data;</span>
+<a name="l13"><span class="ln">13   </span></a><span class="s1">}</span>
+<a name="l14"><span class="ln">14   </span></a><span class="s2">var </span><span class="s1">_async = require(</span><span class="s0">&quot;../gensync-utils/async.js&quot;</span><span class="s1">);</span>
+<a name="l15"><span class="ln">15   </span></a><span class="s2">var </span><span class="s1">_util = require(</span><span class="s0">&quot;./util.js&quot;</span><span class="s1">);</span>
+<a name="l16"><span class="ln">16   </span></a><span class="s2">var </span><span class="s1">context = require(</span><span class="s0">&quot;../index.js&quot;</span><span class="s1">);</span>
+<a name="l17"><span class="ln">17   </span></a><span class="s2">var </span><span class="s1">_plugin = require(</span><span class="s0">&quot;./plugin.js&quot;</span><span class="s1">);</span>
+<a name="l18"><span class="ln">18   </span></a><span class="s2">var </span><span class="s1">_item = require(</span><span class="s0">&quot;./item.js&quot;</span><span class="s1">);</span>
+<a name="l19"><span class="ln">19   </span></a><span class="s2">var </span><span class="s1">_configChain = require(</span><span class="s0">&quot;./config-chain.js&quot;</span><span class="s1">);</span>
+<a name="l20"><span class="ln">20   </span></a><span class="s2">var </span><span class="s1">_deepArray = require(</span><span class="s0">&quot;./helpers/deep-array.js&quot;</span><span class="s1">);</span>
+<a name="l21"><span class="ln">21   </span></a><span class="s2">function </span><span class="s1">_traverse() {</span>
+<a name="l22"><span class="ln">22   </span></a>  <span class="s1">const data = require(</span><span class="s0">&quot;@babel/traverse&quot;</span><span class="s1">);</span>
+<a name="l23"><span class="ln">23   </span></a>  <span class="s1">_traverse = </span><span class="s2">function </span><span class="s1">() {</span>
+<a name="l24"><span class="ln">24   </span></a>    <span class="s2">return </span><span class="s1">data;</span>
+<a name="l25"><span class="ln">25   </span></a>  <span class="s1">};</span>
+<a name="l26"><span class="ln">26   </span></a>  <span class="s2">return </span><span class="s1">data;</span>
+<a name="l27"><span class="ln">27   </span></a><span class="s1">}</span>
+<a name="l28"><span class="ln">28   </span></a><span class="s2">var </span><span class="s1">_caching = require(</span><span class="s0">&quot;./caching.js&quot;</span><span class="s1">);</span>
+<a name="l29"><span class="ln">29   </span></a><span class="s2">var </span><span class="s1">_options = require(</span><span class="s0">&quot;./validation/options.js&quot;</span><span class="s1">);</span>
+<a name="l30"><span class="ln">30   </span></a><span class="s2">var </span><span class="s1">_plugins = require(</span><span class="s0">&quot;./validation/plugins.js&quot;</span><span class="s1">);</span>
+<a name="l31"><span class="ln">31   </span></a><span class="s2">var </span><span class="s1">_configApi = require(</span><span class="s0">&quot;./helpers/config-api.js&quot;</span><span class="s1">);</span>
+<a name="l32"><span class="ln">32   </span></a><span class="s2">var </span><span class="s1">_partial = require(</span><span class="s0">&quot;./partial.js&quot;</span><span class="s1">);</span>
+<a name="l33"><span class="ln">33   </span></a><span class="s2">var </span><span class="s1">_configError = require(</span><span class="s0">&quot;../errors/config-error.js&quot;</span><span class="s1">);</span>
+<a name="l34"><span class="ln">34   </span></a><span class="s2">var </span><span class="s1">_default = exports.</span><span class="s2">default </span><span class="s1">= _gensync()(</span><span class="s2">function</span><span class="s1">* loadFullConfig(inputOpts) {</span>
+<a name="l35"><span class="ln">35   </span></a>  <span class="s2">var </span><span class="s1">_opts$assumptions;</span>
+<a name="l36"><span class="ln">36   </span></a>  <span class="s1">const result = yield* (</span><span class="s3">0</span><span class="s1">, _partial.</span><span class="s2">default</span><span class="s1">)(inputOpts);</span>
+<a name="l37"><span class="ln">37   </span></a>  <span class="s2">if </span><span class="s1">(!result) {</span>
+<a name="l38"><span class="ln">38   </span></a>    <span class="s2">return null</span><span class="s1">;</span>
+<a name="l39"><span class="ln">39   </span></a>  <span class="s1">}</span>
+<a name="l40"><span class="ln">40   </span></a>  <span class="s1">const {</span>
+<a name="l41"><span class="ln">41   </span></a>    <span class="s1">options,</span>
+<a name="l42"><span class="ln">42   </span></a>    <span class="s1">context,</span>
+<a name="l43"><span class="ln">43   </span></a>    <span class="s1">fileHandling</span>
+<a name="l44"><span class="ln">44   </span></a>  <span class="s1">} = result;</span>
+<a name="l45"><span class="ln">45   </span></a>  <span class="s2">if </span><span class="s1">(fileHandling === </span><span class="s0">&quot;ignored&quot;</span><span class="s1">) {</span>
+<a name="l46"><span class="ln">46   </span></a>    <span class="s2">return null</span><span class="s1">;</span>
+<a name="l47"><span class="ln">47   </span></a>  <span class="s1">}</span>
+<a name="l48"><span class="ln">48   </span></a>  <span class="s1">const optionDefaults = {};</span>
+<a name="l49"><span class="ln">49   </span></a>  <span class="s1">const {</span>
+<a name="l50"><span class="ln">50   </span></a>    <span class="s1">plugins,</span>
+<a name="l51"><span class="ln">51   </span></a>    <span class="s1">presets</span>
+<a name="l52"><span class="ln">52   </span></a>  <span class="s1">} = options;</span>
+<a name="l53"><span class="ln">53   </span></a>  <span class="s2">if </span><span class="s1">(!plugins || !presets) {</span>
+<a name="l54"><span class="ln">54   </span></a>    <span class="s2">throw new </span><span class="s1">Error(</span><span class="s0">&quot;Assertion failure - plugins and presets exist&quot;</span><span class="s1">);</span>
+<a name="l55"><span class="ln">55   </span></a>  <span class="s1">}</span>
+<a name="l56"><span class="ln">56   </span></a>  <span class="s1">const presetContext = Object.assign({}, context, {</span>
+<a name="l57"><span class="ln">57   </span></a>    <span class="s1">targets: options.targets</span>
+<a name="l58"><span class="ln">58   </span></a>  <span class="s1">});</span>
+<a name="l59"><span class="ln">59   </span></a>  <span class="s1">const toDescriptor = item =&gt; {</span>
+<a name="l60"><span class="ln">60   </span></a>    <span class="s1">const desc = (</span><span class="s3">0</span><span class="s1">, _item.getItemDescriptor)(item);</span>
+<a name="l61"><span class="ln">61   </span></a>    <span class="s2">if </span><span class="s1">(!desc) {</span>
+<a name="l62"><span class="ln">62   </span></a>      <span class="s2">throw new </span><span class="s1">Error(</span><span class="s0">&quot;Assertion failure - must be config item&quot;</span><span class="s1">);</span>
+<a name="l63"><span class="ln">63   </span></a>    <span class="s1">}</span>
+<a name="l64"><span class="ln">64   </span></a>    <span class="s2">return </span><span class="s1">desc;</span>
+<a name="l65"><span class="ln">65   </span></a>  <span class="s1">};</span>
+<a name="l66"><span class="ln">66   </span></a>  <span class="s1">const presetsDescriptors = presets.map(toDescriptor);</span>
+<a name="l67"><span class="ln">67   </span></a>  <span class="s1">const initialPluginsDescriptors = plugins.map(toDescriptor);</span>
+<a name="l68"><span class="ln">68   </span></a>  <span class="s1">const pluginDescriptorsByPass = [[]];</span>
+<a name="l69"><span class="ln">69   </span></a>  <span class="s1">const passes = [];</span>
+<a name="l70"><span class="ln">70   </span></a>  <span class="s1">const externalDependencies = [];</span>
+<a name="l71"><span class="ln">71   </span></a>  <span class="s1">const ignored = yield* enhanceError(context, </span><span class="s2">function</span><span class="s1">* recursePresetDescriptors(rawPresets, pluginDescriptorsPass) {</span>
+<a name="l72"><span class="ln">72   </span></a>    <span class="s1">const presets = [];</span>
+<a name="l73"><span class="ln">73   </span></a>    <span class="s2">for </span><span class="s1">(let i = </span><span class="s3">0</span><span class="s1">; i &lt; rawPresets.length; i++) {</span>
+<a name="l74"><span class="ln">74   </span></a>      <span class="s1">const descriptor = rawPresets[i];</span>
+<a name="l75"><span class="ln">75   </span></a>      <span class="s2">if </span><span class="s1">(descriptor.options !== </span><span class="s2">false</span><span class="s1">) {</span>
+<a name="l76"><span class="ln">76   </span></a>        <span class="s2">try </span><span class="s1">{</span>
+<a name="l77"><span class="ln">77   </span></a>          <span class="s2">var </span><span class="s1">preset = yield* loadPresetDescriptor(descriptor, presetContext);</span>
+<a name="l78"><span class="ln">78   </span></a>        <span class="s1">} </span><span class="s2">catch </span><span class="s1">(e) {</span>
+<a name="l79"><span class="ln">79   </span></a>          <span class="s2">if </span><span class="s1">(e.code === </span><span class="s0">&quot;BABEL_UNKNOWN_OPTION&quot;</span><span class="s1">) {</span>
+<a name="l80"><span class="ln">80   </span></a>            <span class="s1">(</span><span class="s3">0</span><span class="s1">, _options.checkNoUnwrappedItemOptionPairs)(rawPresets, i, </span><span class="s0">&quot;preset&quot;</span><span class="s1">, e);</span>
+<a name="l81"><span class="ln">81   </span></a>          <span class="s1">}</span>
+<a name="l82"><span class="ln">82   </span></a>          <span class="s2">throw </span><span class="s1">e;</span>
+<a name="l83"><span class="ln">83   </span></a>        <span class="s1">}</span>
+<a name="l84"><span class="ln">84   </span></a>        <span class="s1">externalDependencies.push(preset.externalDependencies);</span>
+<a name="l85"><span class="ln">85   </span></a>        <span class="s2">if </span><span class="s1">(descriptor.ownPass) {</span>
+<a name="l86"><span class="ln">86   </span></a>          <span class="s1">presets.push({</span>
+<a name="l87"><span class="ln">87   </span></a>            <span class="s1">preset: preset.chain,</span>
+<a name="l88"><span class="ln">88   </span></a>            <span class="s1">pass: []</span>
+<a name="l89"><span class="ln">89   </span></a>          <span class="s1">});</span>
+<a name="l90"><span class="ln">90   </span></a>        <span class="s1">} </span><span class="s2">else </span><span class="s1">{</span>
+<a name="l91"><span class="ln">91   </span></a>          <span class="s1">presets.unshift({</span>
+<a name="l92"><span class="ln">92   </span></a>            <span class="s1">preset: preset.chain,</span>
+<a name="l93"><span class="ln">93   </span></a>            <span class="s1">pass: pluginDescriptorsPass</span>
+<a name="l94"><span class="ln">94   </span></a>          <span class="s1">});</span>
+<a name="l95"><span class="ln">95   </span></a>        <span class="s1">}</span>
+<a name="l96"><span class="ln">96   </span></a>      <span class="s1">}</span>
+<a name="l97"><span class="ln">97   </span></a>    <span class="s1">}</span>
+<a name="l98"><span class="ln">98   </span></a>    <span class="s2">if </span><span class="s1">(presets.length &gt; </span><span class="s3">0</span><span class="s1">) {</span>
+<a name="l99"><span class="ln">99   </span></a>      <span class="s1">pluginDescriptorsByPass.splice(</span><span class="s3">1</span><span class="s1">, </span><span class="s3">0</span><span class="s1">, ...presets.map(o =&gt; o.pass).filter(p =&gt; p !== pluginDescriptorsPass));</span>
+<a name="l100"><span class="ln">100  </span></a>      <span class="s2">for </span><span class="s1">(const {</span>
+<a name="l101"><span class="ln">101  </span></a>        <span class="s1">preset,</span>
+<a name="l102"><span class="ln">102  </span></a>        <span class="s1">pass</span>
+<a name="l103"><span class="ln">103  </span></a>      <span class="s1">} of presets) {</span>
+<a name="l104"><span class="ln">104  </span></a>        <span class="s2">if </span><span class="s1">(!preset) </span><span class="s2">return true</span><span class="s1">;</span>
+<a name="l105"><span class="ln">105  </span></a>        <span class="s1">pass.push(...preset.plugins);</span>
+<a name="l106"><span class="ln">106  </span></a>        <span class="s1">const ignored = yield* recursePresetDescriptors(preset.presets, pass);</span>
+<a name="l107"><span class="ln">107  </span></a>        <span class="s2">if </span><span class="s1">(ignored) </span><span class="s2">return true</span><span class="s1">;</span>
+<a name="l108"><span class="ln">108  </span></a>        <span class="s1">preset.options.forEach(opts =&gt; {</span>
+<a name="l109"><span class="ln">109  </span></a>          <span class="s1">(</span><span class="s3">0</span><span class="s1">, _util.mergeOptions)(optionDefaults, opts);</span>
+<a name="l110"><span class="ln">110  </span></a>        <span class="s1">});</span>
+<a name="l111"><span class="ln">111  </span></a>      <span class="s1">}</span>
+<a name="l112"><span class="ln">112  </span></a>    <span class="s1">}</span>
+<a name="l113"><span class="ln">113  </span></a>  <span class="s1">})(presetsDescriptors, pluginDescriptorsByPass[</span><span class="s3">0</span><span class="s1">]);</span>
+<a name="l114"><span class="ln">114  </span></a>  <span class="s2">if </span><span class="s1">(ignored) </span><span class="s2">return null</span><span class="s1">;</span>
+<a name="l115"><span class="ln">115  </span></a>  <span class="s1">const opts = optionDefaults;</span>
+<a name="l116"><span class="ln">116  </span></a>  <span class="s1">(</span><span class="s3">0</span><span class="s1">, _util.mergeOptions)(opts, options);</span>
+<a name="l117"><span class="ln">117  </span></a>  <span class="s1">const pluginContext = Object.assign({}, presetContext, {</span>
+<a name="l118"><span class="ln">118  </span></a>    <span class="s1">assumptions: (_opts$assumptions = opts.assumptions) != </span><span class="s2">null </span><span class="s1">? _opts$assumptions : {}</span>
+<a name="l119"><span class="ln">119  </span></a>  <span class="s1">});</span>
+<a name="l120"><span class="ln">120  </span></a>  <span class="s1">yield* enhanceError(context, </span><span class="s2">function</span><span class="s1">* loadPluginDescriptors() {</span>
+<a name="l121"><span class="ln">121  </span></a>    <span class="s1">pluginDescriptorsByPass[</span><span class="s3">0</span><span class="s1">].unshift(...initialPluginsDescriptors);</span>
+<a name="l122"><span class="ln">122  </span></a>    <span class="s2">for </span><span class="s1">(const descs of pluginDescriptorsByPass) {</span>
+<a name="l123"><span class="ln">123  </span></a>      <span class="s1">const pass = [];</span>
+<a name="l124"><span class="ln">124  </span></a>      <span class="s1">passes.push(pass);</span>
+<a name="l125"><span class="ln">125  </span></a>      <span class="s2">for </span><span class="s1">(let i = </span><span class="s3">0</span><span class="s1">; i &lt; descs.length; i++) {</span>
+<a name="l126"><span class="ln">126  </span></a>        <span class="s1">const descriptor = descs[i];</span>
+<a name="l127"><span class="ln">127  </span></a>        <span class="s2">if </span><span class="s1">(descriptor.options !== </span><span class="s2">false</span><span class="s1">) {</span>
+<a name="l128"><span class="ln">128  </span></a>          <span class="s2">try </span><span class="s1">{</span>
+<a name="l129"><span class="ln">129  </span></a>            <span class="s2">var </span><span class="s1">plugin = yield* loadPluginDescriptor(descriptor, pluginContext);</span>
+<a name="l130"><span class="ln">130  </span></a>          <span class="s1">} </span><span class="s2">catch </span><span class="s1">(e) {</span>
+<a name="l131"><span class="ln">131  </span></a>            <span class="s2">if </span><span class="s1">(e.code === </span><span class="s0">&quot;BABEL_UNKNOWN_PLUGIN_PROPERTY&quot;</span><span class="s1">) {</span>
+<a name="l132"><span class="ln">132  </span></a>              <span class="s1">(</span><span class="s3">0</span><span class="s1">, _options.checkNoUnwrappedItemOptionPairs)(descs, i, </span><span class="s0">&quot;plugin&quot;</span><span class="s1">, e);</span>
+<a name="l133"><span class="ln">133  </span></a>            <span class="s1">}</span>
+<a name="l134"><span class="ln">134  </span></a>            <span class="s2">throw </span><span class="s1">e;</span>
+<a name="l135"><span class="ln">135  </span></a>          <span class="s1">}</span>
+<a name="l136"><span class="ln">136  </span></a>          <span class="s1">pass.push(plugin);</span>
+<a name="l137"><span class="ln">137  </span></a>          <span class="s1">externalDependencies.push(plugin.externalDependencies);</span>
+<a name="l138"><span class="ln">138  </span></a>        <span class="s1">}</span>
+<a name="l139"><span class="ln">139  </span></a>      <span class="s1">}</span>
+<a name="l140"><span class="ln">140  </span></a>    <span class="s1">}</span>
+<a name="l141"><span class="ln">141  </span></a>  <span class="s1">})();</span>
+<a name="l142"><span class="ln">142  </span></a>  <span class="s1">opts.plugins = passes[</span><span class="s3">0</span><span class="s1">];</span>
+<a name="l143"><span class="ln">143  </span></a>  <span class="s1">opts.presets = passes.slice(</span><span class="s3">1</span><span class="s1">).filter(plugins =&gt; plugins.length &gt; </span><span class="s3">0</span><span class="s1">).map(plugins =&gt; ({</span>
+<a name="l144"><span class="ln">144  </span></a>    <span class="s1">plugins</span>
+<a name="l145"><span class="ln">145  </span></a>  <span class="s1">}));</span>
+<a name="l146"><span class="ln">146  </span></a>  <span class="s1">opts.passPerPreset = opts.presets.length &gt; </span><span class="s3">0</span><span class="s1">;</span>
+<a name="l147"><span class="ln">147  </span></a>  <span class="s2">return </span><span class="s1">{</span>
+<a name="l148"><span class="ln">148  </span></a>    <span class="s1">options: opts,</span>
+<a name="l149"><span class="ln">149  </span></a>    <span class="s1">passes: passes,</span>
+<a name="l150"><span class="ln">150  </span></a>    <span class="s1">externalDependencies: (</span><span class="s3">0</span><span class="s1">, _deepArray.finalize)(externalDependencies)</span>
+<a name="l151"><span class="ln">151  </span></a>  <span class="s1">};</span>
+<a name="l152"><span class="ln">152  </span></a><span class="s1">});</span>
+<a name="l153"><span class="ln">153  </span></a><span class="s2">function </span><span class="s1">enhanceError(context, fn) {</span>
+<a name="l154"><span class="ln">154  </span></a>  <span class="s2">return function</span><span class="s1">* (arg1, arg2) {</span>
+<a name="l155"><span class="ln">155  </span></a>    <span class="s2">try </span><span class="s1">{</span>
+<a name="l156"><span class="ln">156  </span></a>      <span class="s2">return </span><span class="s1">yield* fn(arg1, arg2);</span>
+<a name="l157"><span class="ln">157  </span></a>    <span class="s1">} </span><span class="s2">catch </span><span class="s1">(e) {</span>
+<a name="l158"><span class="ln">158  </span></a>      <span class="s2">if </span><span class="s1">(!/^\[BABEL\]/.test(e.message)) {</span>
+<a name="l159"><span class="ln">159  </span></a>        <span class="s2">var </span><span class="s1">_context$filename;</span>
+<a name="l160"><span class="ln">160  </span></a>        <span class="s1">e.message = `[BABEL] ${(_context$filename = context.filename) != </span><span class="s2">null </span><span class="s1">? _context$filename : </span><span class="s0">&quot;unknown file&quot;</span><span class="s1">}: ${e.message}`;</span>
+<a name="l161"><span class="ln">161  </span></a>      <span class="s1">}</span>
+<a name="l162"><span class="ln">162  </span></a>      <span class="s2">throw </span><span class="s1">e;</span>
+<a name="l163"><span class="ln">163  </span></a>    <span class="s1">}</span>
+<a name="l164"><span class="ln">164  </span></a>  <span class="s1">};</span>
+<a name="l165"><span class="ln">165  </span></a><span class="s1">}</span>
+<a name="l166"><span class="ln">166  </span></a><span class="s1">const makeDescriptorLoader = apiFactory =&gt; (</span><span class="s3">0</span><span class="s1">, _caching.makeWeakCache)(</span><span class="s2">function</span><span class="s1">* ({</span>
+<a name="l167"><span class="ln">167  </span></a>  <span class="s1">value,</span>
+<a name="l168"><span class="ln">168  </span></a>  <span class="s1">options,</span>
+<a name="l169"><span class="ln">169  </span></a>  <span class="s1">dirname,</span>
+<a name="l170"><span class="ln">170  </span></a>  <span class="s1">alias</span>
+<a name="l171"><span class="ln">171  </span></a><span class="s1">}, cache) {</span>
+<a name="l172"><span class="ln">172  </span></a>  <span class="s2">if </span><span class="s1">(options === </span><span class="s2">false</span><span class="s1">) </span><span class="s2">throw new </span><span class="s1">Error(</span><span class="s0">&quot;Assertion failure&quot;</span><span class="s1">);</span>
+<a name="l173"><span class="ln">173  </span></a>  <span class="s1">options = options || {};</span>
+<a name="l174"><span class="ln">174  </span></a>  <span class="s1">const externalDependencies = [];</span>
+<a name="l175"><span class="ln">175  </span></a>  <span class="s1">let item = value;</span>
+<a name="l176"><span class="ln">176  </span></a>  <span class="s2">if </span><span class="s1">(</span><span class="s2">typeof </span><span class="s1">value === </span><span class="s0">&quot;function&quot;</span><span class="s1">) {</span>
+<a name="l177"><span class="ln">177  </span></a>    <span class="s1">const factory = (</span><span class="s3">0</span><span class="s1">, _async.maybeAsync)(value, `You appear to be using an async plugin/preset, but Babel has been called synchronously`);</span>
+<a name="l178"><span class="ln">178  </span></a>    <span class="s1">const api = Object.assign({}, context, apiFactory(cache, externalDependencies));</span>
+<a name="l179"><span class="ln">179  </span></a>    <span class="s2">try </span><span class="s1">{</span>
+<a name="l180"><span class="ln">180  </span></a>      <span class="s1">item = yield* factory(api, options, dirname);</span>
+<a name="l181"><span class="ln">181  </span></a>    <span class="s1">} </span><span class="s2">catch </span><span class="s1">(e) {</span>
+<a name="l182"><span class="ln">182  </span></a>      <span class="s2">if </span><span class="s1">(alias) {</span>
+<a name="l183"><span class="ln">183  </span></a>        <span class="s1">e.message += ` (While processing: ${JSON.stringify(alias)})`;</span>
+<a name="l184"><span class="ln">184  </span></a>      <span class="s1">}</span>
+<a name="l185"><span class="ln">185  </span></a>      <span class="s2">throw </span><span class="s1">e;</span>
+<a name="l186"><span class="ln">186  </span></a>    <span class="s1">}</span>
+<a name="l187"><span class="ln">187  </span></a>  <span class="s1">}</span>
+<a name="l188"><span class="ln">188  </span></a>  <span class="s2">if </span><span class="s1">(!item || </span><span class="s2">typeof </span><span class="s1">item !== </span><span class="s0">&quot;object&quot;</span><span class="s1">) {</span>
+<a name="l189"><span class="ln">189  </span></a>    <span class="s2">throw new </span><span class="s1">Error(</span><span class="s0">&quot;Plugin/Preset did not return an object.&quot;</span><span class="s1">);</span>
+<a name="l190"><span class="ln">190  </span></a>  <span class="s1">}</span>
+<a name="l191"><span class="ln">191  </span></a>  <span class="s2">if </span><span class="s1">((</span><span class="s3">0</span><span class="s1">, _async.isThenable)(item)) {</span>
+<a name="l192"><span class="ln">192  </span></a>    <span class="s1">yield* [];</span>
+<a name="l193"><span class="ln">193  </span></a>    <span class="s2">throw new </span><span class="s1">Error(`You appear to be using a promise as a plugin, ` + `which your current version of Babel does not support. ` + `If you</span><span class="s0">'re using a published plugin, ` + `you may need to upgrade your @babel/core version. ` + `As an alternative, you can prefix the promise with &quot;await&quot;. ` + `(While processing: ${JSON.stringify(alias)})`);</span>
+<a name="l194"><span class="ln">194  </span></a>  <span class="s1">}</span>
+<a name="l195"><span class="ln">195  </span></a>  <span class="s2">if </span><span class="s1">(externalDependencies.length &gt; </span><span class="s3">0 </span><span class="s1">&amp;&amp; (!cache.configured() || cache.mode() === </span><span class="s0">&quot;forever&quot;</span><span class="s1">)) {</span>
+<a name="l196"><span class="ln">196  </span></a>    <span class="s1">let error = `A plugin/preset has external untracked dependencies ` + `(${externalDependencies[</span><span class="s3">0</span><span class="s1">]}), but the cache `;</span>
+<a name="l197"><span class="ln">197  </span></a>    <span class="s2">if </span><span class="s1">(!cache.configured()) {</span>
+<a name="l198"><span class="ln">198  </span></a>      <span class="s1">error += `has not been configured to be invalidated when the external dependencies change. `;</span>
+<a name="l199"><span class="ln">199  </span></a>    <span class="s1">} </span><span class="s2">else </span><span class="s1">{</span>
+<a name="l200"><span class="ln">200  </span></a>      <span class="s1">error += ` has been configured to never be invalidated. `;</span>
+<a name="l201"><span class="ln">201  </span></a>    <span class="s1">}</span>
+<a name="l202"><span class="ln">202  </span></a>    <span class="s1">error += `Plugins/presets should configure their cache to be invalidated when the external ` + `dependencies change, </span><span class="s2">for </span><span class="s1">example using \`api.cache.invalidate(() =&gt; ` + `statSync(filepath).mtimeMs)\` or \`api.cache.never()\`\n` + `(While processing: ${JSON.stringify(alias)})`;</span>
+<a name="l203"><span class="ln">203  </span></a>    <span class="s2">throw new </span><span class="s1">Error(error);</span>
+<a name="l204"><span class="ln">204  </span></a>  <span class="s1">}</span>
+<a name="l205"><span class="ln">205  </span></a>  <span class="s2">return </span><span class="s1">{</span>
+<a name="l206"><span class="ln">206  </span></a>    <span class="s1">value: item,</span>
+<a name="l207"><span class="ln">207  </span></a>    <span class="s1">options,</span>
+<a name="l208"><span class="ln">208  </span></a>    <span class="s1">dirname,</span>
+<a name="l209"><span class="ln">209  </span></a>    <span class="s1">alias,</span>
+<a name="l210"><span class="ln">210  </span></a>    <span class="s1">externalDependencies: (</span><span class="s3">0</span><span class="s1">, _deepArray.finalize)(externalDependencies)</span>
+<a name="l211"><span class="ln">211  </span></a>  <span class="s1">};</span>
+<a name="l212"><span class="ln">212  </span></a><span class="s1">});</span>
+<a name="l213"><span class="ln">213  </span></a><span class="s1">const pluginDescriptorLoader = makeDescriptorLoader(_configApi.makePluginAPI);</span>
+<a name="l214"><span class="ln">214  </span></a><span class="s1">const presetDescriptorLoader = makeDescriptorLoader(_configApi.makePresetAPI);</span>
+<a name="l215"><span class="ln">215  </span></a><span class="s1">const instantiatePlugin = (</span><span class="s3">0</span><span class="s1">, _caching.makeWeakCache)(</span><span class="s2">function</span><span class="s1">* ({</span>
+<a name="l216"><span class="ln">216  </span></a>  <span class="s1">value,</span>
+<a name="l217"><span class="ln">217  </span></a>  <span class="s1">options,</span>
+<a name="l218"><span class="ln">218  </span></a>  <span class="s1">dirname,</span>
+<a name="l219"><span class="ln">219  </span></a>  <span class="s1">alias,</span>
+<a name="l220"><span class="ln">220  </span></a>  <span class="s1">externalDependencies</span>
+<a name="l221"><span class="ln">221  </span></a><span class="s1">}, cache) {</span>
+<a name="l222"><span class="ln">222  </span></a>  <span class="s1">const pluginObj = (</span><span class="s3">0</span><span class="s1">, _plugins.validatePluginObject)(value);</span>
+<a name="l223"><span class="ln">223  </span></a>  <span class="s1">const plugin = Object.assign({}, pluginObj);</span>
+<a name="l224"><span class="ln">224  </span></a>  <span class="s2">if </span><span class="s1">(plugin.visitor) {</span>
+<a name="l225"><span class="ln">225  </span></a>    <span class="s1">plugin.visitor = _traverse().</span><span class="s2">default</span><span class="s1">.explode(Object.assign({}, plugin.visitor));</span>
+<a name="l226"><span class="ln">226  </span></a>  <span class="s1">}</span>
+<a name="l227"><span class="ln">227  </span></a>  <span class="s2">if </span><span class="s1">(plugin.inherits) {</span>
+<a name="l228"><span class="ln">228  </span></a>    <span class="s1">const inheritsDescriptor = {</span>
+<a name="l229"><span class="ln">229  </span></a>      <span class="s1">name: undefined,</span>
+<a name="l230"><span class="ln">230  </span></a>      <span class="s1">alias: `${alias}$inherits`,</span>
+<a name="l231"><span class="ln">231  </span></a>      <span class="s1">value: plugin.inherits,</span>
+<a name="l232"><span class="ln">232  </span></a>      <span class="s1">options,</span>
+<a name="l233"><span class="ln">233  </span></a>      <span class="s1">dirname</span>
+<a name="l234"><span class="ln">234  </span></a>    <span class="s1">};</span>
+<a name="l235"><span class="ln">235  </span></a>    <span class="s1">const inherits = yield* (</span><span class="s3">0</span><span class="s1">, _async.forwardAsync)(loadPluginDescriptor, run =&gt; {</span>
+<a name="l236"><span class="ln">236  </span></a>      <span class="s2">return </span><span class="s1">cache.invalidate(data =&gt; run(inheritsDescriptor, data));</span>
+<a name="l237"><span class="ln">237  </span></a>    <span class="s1">});</span>
+<a name="l238"><span class="ln">238  </span></a>    <span class="s1">plugin.pre = chainMaybeAsync(inherits.pre, plugin.pre);</span>
+<a name="l239"><span class="ln">239  </span></a>    <span class="s1">plugin.post = chainMaybeAsync(inherits.post, plugin.post);</span>
+<a name="l240"><span class="ln">240  </span></a>    <span class="s1">plugin.manipulateOptions = chainMaybeAsync(inherits.manipulateOptions, plugin.manipulateOptions);</span>
+<a name="l241"><span class="ln">241  </span></a>    <span class="s1">plugin.visitor = _traverse().</span><span class="s2">default</span><span class="s1">.visitors.merge([inherits.visitor || {}, plugin.visitor || {}]);</span>
+<a name="l242"><span class="ln">242  </span></a>    <span class="s2">if </span><span class="s1">(inherits.externalDependencies.length &gt; </span><span class="s3">0</span><span class="s1">) {</span>
+<a name="l243"><span class="ln">243  </span></a>      <span class="s2">if </span><span class="s1">(externalDependencies.length === </span><span class="s3">0</span><span class="s1">) {</span>
+<a name="l244"><span class="ln">244  </span></a>        <span class="s1">externalDependencies = inherits.externalDependencies;</span>
+<a name="l245"><span class="ln">245  </span></a>      <span class="s1">} </span><span class="s2">else </span><span class="s1">{</span>
+<a name="l246"><span class="ln">246  </span></a>        <span class="s1">externalDependencies = (</span><span class="s3">0</span><span class="s1">, _deepArray.finalize)([externalDependencies, inherits.externalDependencies]);</span>
+<a name="l247"><span class="ln">247  </span></a>      <span class="s1">}</span>
+<a name="l248"><span class="ln">248  </span></a>    <span class="s1">}</span>
+<a name="l249"><span class="ln">249  </span></a>  <span class="s1">}</span>
+<a name="l250"><span class="ln">250  </span></a>  <span class="s2">return new </span><span class="s1">_plugin.</span><span class="s2">default</span><span class="s1">(plugin, options, alias, externalDependencies);</span>
+<a name="l251"><span class="ln">251  </span></a><span class="s1">});</span>
+<a name="l252"><span class="ln">252  </span></a><span class="s2">function</span><span class="s1">* loadPluginDescriptor(descriptor, context) {</span>
+<a name="l253"><span class="ln">253  </span></a>  <span class="s2">if </span><span class="s1">(descriptor.value </span><span class="s2">instanceof </span><span class="s1">_plugin.</span><span class="s2">default</span><span class="s1">) {</span>
+<a name="l254"><span class="ln">254  </span></a>    <span class="s2">if </span><span class="s1">(descriptor.options) {</span>
+<a name="l255"><span class="ln">255  </span></a>      <span class="s2">throw new </span><span class="s1">Error(</span><span class="s0">&quot;Passed options to an existing Plugin instance will not work.&quot;</span><span class="s1">);</span>
+<a name="l256"><span class="ln">256  </span></a>    <span class="s1">}</span>
+<a name="l257"><span class="ln">257  </span></a>    <span class="s2">return </span><span class="s1">descriptor.value;</span>
+<a name="l258"><span class="ln">258  </span></a>  <span class="s1">}</span>
+<a name="l259"><span class="ln">259  </span></a>  <span class="s2">return </span><span class="s1">yield* instantiatePlugin(yield* pluginDescriptorLoader(descriptor, context), context);</span>
+<a name="l260"><span class="ln">260  </span></a><span class="s1">}</span>
+<a name="l261"><span class="ln">261  </span></a><span class="s1">const needsFilename = val =&gt; val &amp;&amp; </span><span class="s2">typeof </span><span class="s1">val !== </span><span class="s0">&quot;function&quot;</span><span class="s1">;</span>
+<a name="l262"><span class="ln">262  </span></a><span class="s1">const validateIfOptionNeedsFilename = (options, descriptor) =&gt; {</span>
+<a name="l263"><span class="ln">263  </span></a>  <span class="s2">if </span><span class="s1">(needsFilename(options.test) || needsFilename(options.include) || needsFilename(options.exclude)) {</span>
+<a name="l264"><span class="ln">264  </span></a>    <span class="s1">const formattedPresetName = descriptor.name ? `</span><span class="s0">&quot;${descriptor.name}&quot;</span><span class="s1">` : </span><span class="s0">&quot;/* your preset */&quot;</span><span class="s1">;</span>
+<a name="l265"><span class="ln">265  </span></a>    <span class="s2">throw new </span><span class="s1">_configError.</span><span class="s2">default</span><span class="s1">([`Preset ${formattedPresetName} requires a filename to be set when babel is called directly,`, `\`\`\``, `babel.transformSync(code, { filename: </span><span class="s0">'file.ts'</span><span class="s1">, presets: [${formattedPresetName}] });`, `\`\`\``, `See https:</span><span class="s4">//babeljs.io/docs/en/options#filename for more information.`].join(&quot;\n&quot;));</span>
+<a name="l266"><span class="ln">266  </span></a>  <span class="s1">}</span>
+<a name="l267"><span class="ln">267  </span></a><span class="s1">};</span>
+<a name="l268"><span class="ln">268  </span></a><span class="s1">const validatePreset = (preset, context, descriptor) =&gt; {</span>
+<a name="l269"><span class="ln">269  </span></a>  <span class="s2">if </span><span class="s1">(!context.filename) {</span>
+<a name="l270"><span class="ln">270  </span></a>    <span class="s2">var </span><span class="s1">_options$overrides;</span>
+<a name="l271"><span class="ln">271  </span></a>    <span class="s1">const {</span>
+<a name="l272"><span class="ln">272  </span></a>      <span class="s1">options</span>
+<a name="l273"><span class="ln">273  </span></a>    <span class="s1">} = preset;</span>
+<a name="l274"><span class="ln">274  </span></a>    <span class="s1">validateIfOptionNeedsFilename(options, descriptor);</span>
+<a name="l275"><span class="ln">275  </span></a>    <span class="s1">(_options$overrides = options.overrides) == </span><span class="s2">null </span><span class="s1">|| _options$overrides.forEach(overrideOptions =&gt; validateIfOptionNeedsFilename(overrideOptions, descriptor));</span>
+<a name="l276"><span class="ln">276  </span></a>  <span class="s1">}</span>
+<a name="l277"><span class="ln">277  </span></a><span class="s1">};</span>
+<a name="l278"><span class="ln">278  </span></a><span class="s1">const instantiatePreset = (</span><span class="s3">0</span><span class="s1">, _caching.makeWeakCacheSync)(({</span>
+<a name="l279"><span class="ln">279  </span></a>  <span class="s1">value,</span>
+<a name="l280"><span class="ln">280  </span></a>  <span class="s1">dirname,</span>
+<a name="l281"><span class="ln">281  </span></a>  <span class="s1">alias,</span>
+<a name="l282"><span class="ln">282  </span></a>  <span class="s1">externalDependencies</span>
+<a name="l283"><span class="ln">283  </span></a><span class="s1">}) =&gt; {</span>
+<a name="l284"><span class="ln">284  </span></a>  <span class="s2">return </span><span class="s1">{</span>
+<a name="l285"><span class="ln">285  </span></a>    <span class="s1">options: (</span><span class="s3">0</span><span class="s1">, _options.validate)(</span><span class="s0">&quot;preset&quot;</span><span class="s1">, value),</span>
+<a name="l286"><span class="ln">286  </span></a>    <span class="s1">alias,</span>
+<a name="l287"><span class="ln">287  </span></a>    <span class="s1">dirname,</span>
+<a name="l288"><span class="ln">288  </span></a>    <span class="s1">externalDependencies</span>
+<a name="l289"><span class="ln">289  </span></a>  <span class="s1">};</span>
+<a name="l290"><span class="ln">290  </span></a><span class="s1">});</span>
+<a name="l291"><span class="ln">291  </span></a><span class="s2">function</span><span class="s1">* loadPresetDescriptor(descriptor, context) {</span>
+<a name="l292"><span class="ln">292  </span></a>  <span class="s1">const preset = instantiatePreset(yield* presetDescriptorLoader(descriptor, context));</span>
+<a name="l293"><span class="ln">293  </span></a>  <span class="s1">validatePreset(preset, context, descriptor);</span>
+<a name="l294"><span class="ln">294  </span></a>  <span class="s2">return </span><span class="s1">{</span>
+<a name="l295"><span class="ln">295  </span></a>    <span class="s1">chain: yield* (</span><span class="s3">0</span><span class="s1">, _configChain.buildPresetChain)(preset, context),</span>
+<a name="l296"><span class="ln">296  </span></a>    <span class="s1">externalDependencies: preset.externalDependencies</span>
+<a name="l297"><span class="ln">297  </span></a>  <span class="s1">};</span>
+<a name="l298"><span class="ln">298  </span></a><span class="s1">}</span>
+<a name="l299"><span class="ln">299  </span></a><span class="s2">function </span><span class="s1">chainMaybeAsync(a, b) {</span>
+<a name="l300"><span class="ln">300  </span></a>  <span class="s2">if </span><span class="s1">(!a) </span><span class="s2">return </span><span class="s1">b;</span>
+<a name="l301"><span class="ln">301  </span></a>  <span class="s2">if </span><span class="s1">(!b) </span><span class="s2">return </span><span class="s1">a;</span>
+<a name="l302"><span class="ln">302  </span></a>  <span class="s2">return function </span><span class="s1">(...args) {</span>
+<a name="l303"><span class="ln">303  </span></a>    <span class="s1">const res = a.apply(</span><span class="s2">this</span><span class="s1">, args);</span>
+<a name="l304"><span class="ln">304  </span></a>    <span class="s2">if </span><span class="s1">(res &amp;&amp; </span><span class="s2">typeof </span><span class="s1">res.then === </span><span class="s0">&quot;function&quot;</span><span class="s1">) {</span>
+<a name="l305"><span class="ln">305  </span></a>      <span class="s2">return </span><span class="s1">res.then(() =&gt; b.apply(</span><span class="s2">this</span><span class="s1">, args));</span>
+<a name="l306"><span class="ln">306  </span></a>    <span class="s1">}</span>
+<a name="l307"><span class="ln">307  </span></a>    <span class="s2">return </span><span class="s1">b.apply(</span><span class="s2">this</span><span class="s1">, args);</span>
+<a name="l308"><span class="ln">308  </span></a>  <span class="s1">};</span>
+<a name="l309"><span class="ln">309  </span></a><span class="s1">}</span>
+<a name="l310"><span class="ln">310  </span></a><span class="s3">0 </span><span class="s1">&amp;&amp; </span><span class="s3">0</span><span class="s1">;</span>
+<a name="l311"><span class="ln">311  </span></a>
+<a name="l312"><span class="ln">312  </span></a><span class="s4">//# sourceMappingURL=full.js.map</span>
+<a name="l313"><span class="ln">313  </span></a></pre>
+</body>
+</html>

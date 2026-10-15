@@ -1,0 +1,36 @@
+<html>
+<head>
+<title>plugin-invalid.js</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #6aab73;}
+.s1 { color: #bcbec4;}
+.s2 { color: #cf8e6d;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+plugin-invalid.js</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">&quot;use strict&quot;</span><span class="s1">;</span>
+<a name="l2"><span class="ln">2    </span></a>
+<a name="l3"><span class="ln">3    </span></a><span class="s1">module.exports = </span><span class="s2">function</span><span class="s1">(it) {</span>
+<a name="l4"><span class="ln">4    </span></a>    <span class="s1">const { configName, importerName } = it;</span>
+<a name="l5"><span class="ln">5    </span></a>
+<a name="l6"><span class="ln">6    </span></a>    <span class="s2">return </span><span class="s1">`</span>
+<a name="l7"><span class="ln">7    </span></a><span class="s0">&quot;${configName}&quot; </span><span class="s1">is invalid syntax </span><span class="s2">for </span><span class="s1">a config specifier.</span>
+<a name="l8"><span class="ln">8    </span></a>
+<a name="l9"><span class="ln">9    </span></a><span class="s1">* If your intention is to extend from a configuration exported from the plugin, add the configuration name after a slash: e.g. </span><span class="s0">&quot;${configName}/myConfig&quot;</span><span class="s1">.</span>
+<a name="l10"><span class="ln">10   </span></a><span class="s1">* If </span><span class="s2">this </span><span class="s1">is the name of a shareable config instead of a plugin, remove the </span><span class="s0">&quot;plugin:&quot; </span><span class="s1">prefix: i.e. </span><span class="s0">&quot;${configName.slice(&quot;</span><span class="s1">plugin:</span><span class="s0">&quot;.length)}&quot;</span><span class="s1">.</span>
+<a name="l11"><span class="ln">11   </span></a>
+<a name="l12"><span class="ln">12   </span></a><span class="s0">&quot;${configName}&quot; </span><span class="s1">was referenced from the config file </span><span class="s2">in </span><span class="s0">&quot;${importerName}&quot;</span><span class="s1">.</span>
+<a name="l13"><span class="ln">13   </span></a>
+<a name="l14"><span class="ln">14   </span></a><span class="s1">If you still can</span><span class="s0">'t figure out the problem, please stop by https://eslint.org/chat/help to chat with the team.</span>
+<a name="l15"><span class="ln">15   </span></a><span class="s1">`.trimStart();</span>
+<a name="l16"><span class="ln">16   </span></a><span class="s1">};</span>
+<a name="l17"><span class="ln">17   </span></a></pre>
+</body>
+</html>

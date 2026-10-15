@@ -1,0 +1,27 @@
+<html>
+<head>
+<title>build.bat</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4;}
+.s1 { color: #cf8e6d;}
+.s2 { color: #bcbec4;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+build.bat</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">@</span><span class="s1">echo off</span>
+<a name="l2"><span class="ln">2    </span></a><span class="s1">if </span><span class="s0">not </span><span class="s1">exist </span><span class="s2">build </span><span class="s1">mkdir </span><span class="s2">build 
+<a name="l3"><span class="ln">3    </span></a></span><span class="s1">cd </span><span class="s2">build 
+<a name="l4"><span class="ln">4    </span></a>cmake ../windows 
+<a name="l5"><span class="ln">5    </span></a>cmake --build . 
+<a name="l6"><span class="ln">6    </span></a></span><span class="s1">cd </span><span class="s2">.. 
+<a name="l7"><span class="ln">7    </span></a></span><span class="s1">copy </span><span class="s2">build\shared\Debug\flutter_local_notifications_windows.dll . 
+<a name="l8"><span class="ln">8    </span></a></span></pre>
+</body>
+</html>

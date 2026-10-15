@@ -1,0 +1,116 @@
+<html>
+<head>
+<title>IAgoraRhythmPlayer.h</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #7a7e85;}
+.s1 { color: #bcbec4;}
+.s2 { color: #b3ae60;}
+.s3 { color: #6aab73;}
+.s4 { color: #cf8e6d;}
+.s5 { color: #bcbec4;}
+.s6 { color: #2aacb8;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+IAgoraRhythmPlayer.h</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">//</span>
+<a name="l2"><span class="ln">2    </span></a><span class="s0">//  Agora SDK</span>
+<a name="l3"><span class="ln">3    </span></a><span class="s0">//</span>
+<a name="l4"><span class="ln">4    </span></a><span class="s0">//  Copyright (c) 2021 Agora.io. All rights reserved.</span>
+<a name="l5"><span class="ln">5    </span></a><span class="s0">//</span>
+<a name="l6"><span class="ln">6    </span></a>
+<a name="l7"><span class="ln">7    </span></a><span class="s2">#pragma </span><span class="s1">once  </span><span class="s0">// NOLINT(build/header_guard)</span>
+<a name="l8"><span class="ln">8    </span></a>
+<a name="l9"><span class="ln">9    </span></a><span class="s2">#include </span><span class="s3">&quot;AgoraBase.h&quot;</span>
+<a name="l10"><span class="ln">10   </span></a><span class="s2">#include </span><span class="s3">&quot;AgoraRefPtr.h&quot;</span>
+<a name="l11"><span class="ln">11   </span></a>
+<a name="l12"><span class="ln">12   </span></a><span class="s4">namespace </span><span class="s1">agora </span><span class="s5">{</span>
+<a name="l13"><span class="ln">13   </span></a><span class="s4">namespace </span><span class="s1">base </span><span class="s5">{</span>
+<a name="l14"><span class="ln">14   </span></a><span class="s4">class </span><span class="s1">IAgoraService</span><span class="s5">;</span>
+<a name="l15"><span class="ln">15   </span></a><span class="s5">}</span>
+<a name="l16"><span class="ln">16   </span></a>
+<a name="l17"><span class="ln">17   </span></a><span class="s4">namespace </span><span class="s1">rtc </span><span class="s5">{</span>
+<a name="l18"><span class="ln">18   </span></a><span class="s4">class </span><span class="s1">ILocalAudioTrack</span><span class="s5">;</span>
+<a name="l19"><span class="ln">19   </span></a><span class="s4">class </span><span class="s1">IRtcEngineEventHandler</span><span class="s5">;</span>
+<a name="l20"><span class="ln">20   </span></a>
+<a name="l21"><span class="ln">21   </span></a><span class="s0">/** 
+<a name="l22"><span class="ln">22   </span></a> The states of the rhythm player. 
+<a name="l23"><span class="ln">23   </span></a> */</span>
+<a name="l24"><span class="ln">24   </span></a><span class="s4">enum </span><span class="s1">RHYTHM_PLAYER_STATE_TYPE </span><span class="s5">{</span>
+<a name="l25"><span class="ln">25   </span></a>  <span class="s0">/** 810: The rhythm player is idle. */</span>
+<a name="l26"><span class="ln">26   </span></a>  <span class="s1">RHYTHM_PLAYER_STATE_IDLE </span><span class="s5">= </span><span class="s6">810</span><span class="s5">,</span>
+<a name="l27"><span class="ln">27   </span></a>  <span class="s0">/** 811: The rhythm player is opening files. */</span>
+<a name="l28"><span class="ln">28   </span></a>  <span class="s1">RHYTHM_PLAYER_STATE_OPENING</span><span class="s5">,</span>
+<a name="l29"><span class="ln">29   </span></a>  <span class="s0">/** 812: Files opened successfully, the rhythm player starts decoding files. */</span>
+<a name="l30"><span class="ln">30   </span></a>  <span class="s1">RHYTHM_PLAYER_STATE_DECODING</span><span class="s5">,</span>
+<a name="l31"><span class="ln">31   </span></a>  <span class="s0">/** 813: Files decoded successfully, the rhythm player starts mixing the two files and playing back them locally. */</span>
+<a name="l32"><span class="ln">32   </span></a>  <span class="s1">RHYTHM_PLAYER_STATE_PLAYING</span><span class="s5">,</span>
+<a name="l33"><span class="ln">33   </span></a>  <span class="s0">/** 814: The rhythm player is starting to fail, and you need to check the error code for detailed failure reasons. */</span>
+<a name="l34"><span class="ln">34   </span></a>  <span class="s1">RHYTHM_PLAYER_STATE_FAILED</span><span class="s5">,</span>
+<a name="l35"><span class="ln">35   </span></a><span class="s5">};</span>
+<a name="l36"><span class="ln">36   </span></a>
+<a name="l37"><span class="ln">37   </span></a><span class="s0">/** 
+<a name="l38"><span class="ln">38   </span></a> The reason codes of the rhythm player. 
+<a name="l39"><span class="ln">39   </span></a> */</span>
+<a name="l40"><span class="ln">40   </span></a><span class="s4">enum </span><span class="s1">RHYTHM_PLAYER_REASON </span><span class="s5">{</span>
+<a name="l41"><span class="ln">41   </span></a>  <span class="s0">/** 0: The rhythm player works well. */</span>
+<a name="l42"><span class="ln">42   </span></a>  <span class="s1">RHYTHM_PLAYER_REASON_OK </span><span class="s5">= </span><span class="s6">0</span><span class="s5">,</span>
+<a name="l43"><span class="ln">43   </span></a>  <span class="s0">/** 1: The rhythm player occurs a internal error. */</span>
+<a name="l44"><span class="ln">44   </span></a>  <span class="s1">RHYTHM_PLAYER_REASON_FAILED </span><span class="s5">= </span><span class="s6">1</span><span class="s5">,</span>
+<a name="l45"><span class="ln">45   </span></a>  <span class="s0">/** 801: The rhythm player can not open the file. */</span>
+<a name="l46"><span class="ln">46   </span></a>  <span class="s1">RHYTHM_PLAYER_REASON_CAN_NOT_OPEN </span><span class="s5">= </span><span class="s6">801</span><span class="s5">,</span>
+<a name="l47"><span class="ln">47   </span></a>  <span class="s0">/** 802: The rhythm player can not play the file. */</span>
+<a name="l48"><span class="ln">48   </span></a>  <span class="s1">RHYTHM_PLAYER_REASON_CAN_NOT_PLAY</span><span class="s5">,</span>
+<a name="l49"><span class="ln">49   </span></a>  <span class="s0">/** 803: The file duration over the limit. The file duration limit is 1.2 seconds */</span>
+<a name="l50"><span class="ln">50   </span></a>  <span class="s1">RHYTHM_PLAYER_REASON_FILE_OVER_DURATION_LIMIT</span><span class="s5">,</span>
+<a name="l51"><span class="ln">51   </span></a><span class="s5">};</span>
+<a name="l52"><span class="ln">52   </span></a>
+<a name="l53"><span class="ln">53   </span></a><span class="s0">/** 
+<a name="l54"><span class="ln">54   </span></a> * The configuration of rhythm player, 
+<a name="l55"><span class="ln">55   </span></a> * which is set in startRhythmPlayer or configRhythmPlayer. 
+<a name="l56"><span class="ln">56   </span></a> */</span>
+<a name="l57"><span class="ln">57   </span></a><span class="s4">struct </span><span class="s1">AgoraRhythmPlayerConfig </span><span class="s5">{</span>
+<a name="l58"><span class="ln">58   </span></a>  <span class="s0">/** 
+<a name="l59"><span class="ln">59   </span></a>   * The number of beats per measure. The range is 1 to 9. 
+<a name="l60"><span class="ln">60   </span></a>   * The default value is 4, 
+<a name="l61"><span class="ln">61   </span></a>   * which means that each measure contains one downbeat and three upbeats. 
+<a name="l62"><span class="ln">62   </span></a>   */</span>
+<a name="l63"><span class="ln">63   </span></a>  <span class="s4">int </span><span class="s1">beatsPerMeasure</span><span class="s5">;</span>
+<a name="l64"><span class="ln">64   </span></a>  <span class="s0">/* 
+<a name="l65"><span class="ln">65   </span></a>   * The range is 60 to 360. 
+<a name="l66"><span class="ln">66   </span></a>   * The default value is 60, 
+<a name="l67"><span class="ln">67   </span></a>   * which means that the rhythm player plays 60 beats in one minute. 
+<a name="l68"><span class="ln">68   </span></a>   */</span>
+<a name="l69"><span class="ln">69   </span></a>  <span class="s4">int </span><span class="s1">beatsPerMinute</span><span class="s5">;</span>
+<a name="l70"><span class="ln">70   </span></a>
+<a name="l71"><span class="ln">71   </span></a>  <span class="s1">AgoraRhythmPlayerConfig</span><span class="s5">() : </span><span class="s1">beatsPerMeasure</span><span class="s5">(</span><span class="s6">4</span><span class="s5">), </span><span class="s1">beatsPerMinute</span><span class="s5">(</span><span class="s6">60</span><span class="s5">) {}</span>
+<a name="l72"><span class="ln">72   </span></a><span class="s5">};</span>
+<a name="l73"><span class="ln">73   </span></a>
+<a name="l74"><span class="ln">74   </span></a><span class="s0">/** 
+<a name="l75"><span class="ln">75   </span></a> * The IRhythmPlayer class provides access to a rhythm player entity. 
+<a name="l76"><span class="ln">76   </span></a> * A rhythm player synthesizes beats, plays them locally, and pushes them remotely. 
+<a name="l77"><span class="ln">77   </span></a> */</span>
+<a name="l78"><span class="ln">78   </span></a><span class="s4">class </span><span class="s1">IRhythmPlayer </span><span class="s5">: </span><span class="s4">public </span><span class="s1">RefCountInterface </span><span class="s5">{</span>
+<a name="l79"><span class="ln">79   </span></a><span class="s4">protected</span><span class="s5">:</span>
+<a name="l80"><span class="ln">80   </span></a>  <span class="s4">virtual </span><span class="s5">~</span><span class="s1">IRhythmPlayer</span><span class="s5">() {}</span>
+<a name="l81"><span class="ln">81   </span></a>  
+<a name="l82"><span class="ln">82   </span></a><span class="s4">public</span><span class="s5">:</span>
+<a name="l83"><span class="ln">83   </span></a>  <span class="s4">static </span><span class="s1">agora_refptr</span><span class="s5">&lt;</span><span class="s1">IRhythmPlayer</span><span class="s5">&gt; </span><span class="s1">Create</span><span class="s5">();</span>
+<a name="l84"><span class="ln">84   </span></a>  <span class="s4">virtual int </span><span class="s1">initialize</span><span class="s5">(</span><span class="s1">base</span><span class="s5">::</span><span class="s1">IAgoraService</span><span class="s5">* </span><span class="s1">agora_service</span><span class="s5">, </span><span class="s1">IRtcEngineEventHandler</span><span class="s5">* </span><span class="s1">event_handler</span><span class="s5">, </span><span class="s4">bool </span><span class="s1">is_pass_thru_mode</span><span class="s5">) = </span><span class="s6">0</span><span class="s5">;</span>
+<a name="l85"><span class="ln">85   </span></a>  <span class="s4">virtual int </span><span class="s1">playRhythm</span><span class="s5">(</span><span class="s4">const char</span><span class="s5">* </span><span class="s1">sound1</span><span class="s5">, </span><span class="s4">const char</span><span class="s5">* </span><span class="s1">sound2</span><span class="s5">, </span><span class="s4">const </span><span class="s1">AgoraRhythmPlayerConfig</span><span class="s5">&amp; </span><span class="s1">config</span><span class="s5">) = </span><span class="s6">0</span><span class="s5">;</span>
+<a name="l86"><span class="ln">86   </span></a>  <span class="s4">virtual int </span><span class="s1">stopRhythm</span><span class="s5">() = </span><span class="s6">0</span><span class="s5">;</span>
+<a name="l87"><span class="ln">87   </span></a>  <span class="s4">virtual int </span><span class="s1">configRhythmPlayer</span><span class="s5">(</span><span class="s4">const </span><span class="s1">AgoraRhythmPlayerConfig</span><span class="s5">&amp; </span><span class="s1">config</span><span class="s5">) = </span><span class="s6">0</span><span class="s5">;</span>
+<a name="l88"><span class="ln">88   </span></a>  <span class="s4">virtual </span><span class="s1">agora_refptr</span><span class="s5">&lt;</span><span class="s1">ILocalAudioTrack</span><span class="s5">&gt; </span><span class="s1">getRhythmPlayerTrack</span><span class="s5">() = </span><span class="s6">0</span><span class="s5">;</span>
+<a name="l89"><span class="ln">89   </span></a><span class="s5">};</span>
+<a name="l90"><span class="ln">90   </span></a>
+<a name="l91"><span class="ln">91   </span></a><span class="s5">} </span><span class="s0">//namespace rtc</span>
+<a name="l92"><span class="ln">92   </span></a><span class="s5">} </span><span class="s0">// namespace agora</span>
+<a name="l93"><span class="ln">93   </span></a></pre>
+</body>
+</html>

@@ -1,0 +1,30 @@
+<html>
+<head>
+<title>_root.js</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #cf8e6d;}
+.s1 { color: #bcbec4;}
+.s2 { color: #6aab73;}
+.s3 { color: #7a7e85;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+_root.js</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">var </span><span class="s1">freeGlobal = require(</span><span class="s2">'./_freeGlobal'</span><span class="s1">);</span>
+<a name="l2"><span class="ln">2    </span></a>
+<a name="l3"><span class="ln">3    </span></a><span class="s3">/** Detect free variable `self`. */</span>
+<a name="l4"><span class="ln">4    </span></a><span class="s0">var </span><span class="s1">freeSelf = </span><span class="s0">typeof </span><span class="s1">self == </span><span class="s2">'object' </span><span class="s1">&amp;&amp; self &amp;&amp; self.Object === Object &amp;&amp; self;</span>
+<a name="l5"><span class="ln">5    </span></a>
+<a name="l6"><span class="ln">6    </span></a><span class="s3">/** Used as a reference to the global object. */</span>
+<a name="l7"><span class="ln">7    </span></a><span class="s0">var </span><span class="s1">root = freeGlobal || freeSelf || Function(</span><span class="s2">'return this'</span><span class="s1">)();</span>
+<a name="l8"><span class="ln">8    </span></a>
+<a name="l9"><span class="ln">9    </span></a><span class="s1">module.exports = root;</span>
+<a name="l10"><span class="ln">10   </span></a></pre>
+</body>
+</html>

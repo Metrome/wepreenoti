@@ -1,0 +1,51 @@
+<html>
+<head>
+<title>set-return-type.d.ts</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #cf8e6d;}
+.s1 { color: #bcbec4;}
+.s2 { color: #bcbec4;}
+.s3 { color: #2aacb8; font-style: italic;}
+.s4 { color: #7a7e85;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+set-return-type.d.ts</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">type </span><span class="s2">IsAny&lt;T&gt; = </span><span class="s3">0 </span><span class="s0">extends </span><span class="s1">(</span><span class="s3">1 </span><span class="s2">&amp; T</span><span class="s1">) </span><span class="s2">? true : false; // </span><span class="s4">https://stackoverflow.com/a/49928360/3406963</span>
+<a name="l2"><span class="ln">2    </span></a><span class="s0">type </span><span class="s2">IsNever&lt;T&gt; = </span><span class="s1">[</span><span class="s2">T</span><span class="s1">] </span><span class="s0">extends </span><span class="s1">[</span><span class="s2">never</span><span class="s1">] </span><span class="s2">? true : false;</span>
+<a name="l3"><span class="ln">3    </span></a><span class="s0">type </span><span class="s2">IsUnknown&lt;T&gt; = IsNever&lt;T&gt; </span><span class="s0">extends </span><span class="s2">false ? T </span><span class="s0">extends </span><span class="s2">unknown ? unknown </span><span class="s0">extends </span><span class="s2">T ? IsAny&lt;T&gt; </span><span class="s0">extends </span><span class="s2">false ? true : false : false : false : false;</span>
+<a name="l4"><span class="ln">4    </span></a>
+<a name="l5"><span class="ln">5    </span></a><span class="s2">/**</span>
+<a name="l6"><span class="ln">6    </span></a><span class="s4">Create a function type with a return type of your choice and the same parameters as the given function type. 
+<a name="l7"><span class="ln">7    </span></a></span>
+<a name="l8"><span class="ln">8    </span></a><span class="s4">Use-case: You want to define a wrapped function that returns something different while receiving the same parameters. For example, you might want to wrap a function that can throw an error into one that will return `undefined` instead. 
+<a name="l9"><span class="ln">9    </span></a></span>
+<a name="l10"><span class="ln">10   </span></a><span class="s2">@</span><span class="s0">example</span>
+<a name="l11"><span class="ln">11   </span></a><span class="s1">``` 
+<a name="l12"><span class="ln">12   </span></a>import {SetReturnType} from 'type-fest'; 
+<a name="l13"><span class="ln">13   </span></a></span>
+<a name="l14"><span class="ln">14   </span></a><span class="s1">type MyFunctionThatCanThrow = (foo: SomeType, bar: unknown) =&gt; SomeOtherType; 
+<a name="l15"><span class="ln">15   </span></a></span>
+<a name="l16"><span class="ln">16   </span></a><span class="s1">type MyWrappedFunction = SetReturnType&lt;MyFunctionThatCanThrow, SomeOtherType | undefined&gt;; 
+<a name="l17"><span class="ln">17   </span></a>//=&gt; type MyWrappedFunction = (foo: SomeType, bar: unknown) =&gt; SomeOtherType | undefined; 
+<a name="l18"><span class="ln">18   </span></a>``` 
+<a name="l19"><span class="ln">19   </span></a></span><span class="s2">*/</span>
+<a name="l20"><span class="ln">20   </span></a><span class="s0">export type </span><span class="s2">SetReturnType&lt;Fn </span><span class="s0">extends </span><span class="s2">(...args: any</span><span class="s1">[]</span><span class="s2">) </span><span class="s0">=&gt; </span><span class="s2">any, TypeToReturn&gt; =</span>
+<a name="l21"><span class="ln">21   </span></a>	<span class="s2">// </span><span class="s4">Just using `Parameters&lt;Fn&gt;` isn't ideal because it doesn't handle the `this` fake parameter.</span>
+<a name="l22"><span class="ln">22   </span></a>	<span class="s2">Fn </span><span class="s0">extends </span><span class="s2">(this: infer ThisArg, ...args: infer Arguments) </span><span class="s0">=&gt; </span><span class="s2">any ? </span><span class="s1">(</span>
+<a name="l23"><span class="ln">23   </span></a>		<span class="s2">// </span><span class="s4">If a function did not specify the `this` fake parameter, it will be inferred to `unknown`.</span>
+<a name="l24"><span class="ln">24   </span></a>		<span class="s2">// </span><span class="s4">We want to detect this situation just to display a friendlier type upon hovering on an IntelliSense-powered IDE.</span>
+<a name="l25"><span class="ln">25   </span></a>		<span class="s2">IsUnknown&lt;ThisArg&gt; </span><span class="s0">extends </span><span class="s2">true ? (...args: Arguments) </span><span class="s0">=&gt; </span><span class="s2">TypeToReturn : (this: ThisArg, ...args: Arguments) </span><span class="s0">=&gt; </span><span class="s2">TypeToReturn</span>
+<a name="l26"><span class="ln">26   </span></a>	<span class="s1">) </span><span class="s2">: </span><span class="s1">(</span>
+<a name="l27"><span class="ln">27   </span></a>		<span class="s2">// </span><span class="s4">This part should be unreachable, but we make it meaningful just in case…</span>
+<a name="l28"><span class="ln">28   </span></a>		<span class="s2">(...args: Parameters&lt;Fn&gt;) </span><span class="s0">=&gt; </span><span class="s2">TypeToReturn</span>
+<a name="l29"><span class="ln">29   </span></a>	<span class="s1">)</span><span class="s2">;</span>
+<a name="l30"><span class="ln">30   </span></a></pre>
+</body>
+</html>

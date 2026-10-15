@@ -1,0 +1,97 @@
+<html>
+<head>
+<title>rate-limiter.d.ts</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4;}
+.s1 { color: #7a7e85;}
+.s2 { color: #cf8e6d;}
+.s3 { color: #bcbec4;}
+.s4 { color: #56a8f5;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+rate-limiter.d.ts</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">/**</span>
+<a name="l2"><span class="ln">2    </span></a> <span class="s1">* A helper that uses the Token Bucket algorithm to rate limit the number of 
+<a name="l3"><span class="ln">3    </span></a> * operations that can be made in a second. 
+<a name="l4"><span class="ln">4    </span></a> * 
+<a name="l5"><span class="ln">5    </span></a> * Before a given request containing a number of operations can proceed, 
+<a name="l6"><span class="ln">6    </span></a> * RateLimiter determines doing so stays under the provided rate limits. It can 
+<a name="l7"><span class="ln">7    </span></a> * also determine how much time is required before a request can be made. 
+<a name="l8"><span class="ln">8    </span></a> * 
+<a name="l9"><span class="ln">9    </span></a> * RateLimiter can also implement a gradually increasing rate limit. This is 
+<a name="l10"><span class="ln">10   </span></a> * used to enforce the 500/50/5 rule 
+<a name="l11"><span class="ln">11   </span></a> * (https://firebase.google.com/docs/firestore/best-practices#ramping_up_traffic). 
+<a name="l12"><span class="ln">12   </span></a> * 
+<a name="l13"><span class="ln">13   </span></a> * </span><span class="s0">@</span><span class="s2">private</span>
+<a name="l14"><span class="ln">14   </span></a> <span class="s1">* </span><span class="s0">@</span><span class="s2">internal</span>
+<a name="l15"><span class="ln">15   </span></a> <span class="s0">*/</span>
+<a name="l16"><span class="ln">16   </span></a><span class="s2">export declare class </span><span class="s0">RateLimiter {</span>
+<a name="l17"><span class="ln">17   </span></a>    <span class="s2">private readonly </span><span class="s0">initialCapacity;</span>
+<a name="l18"><span class="ln">18   </span></a>    <span class="s2">private readonly </span><span class="s0">multiplier;</span>
+<a name="l19"><span class="ln">19   </span></a>    <span class="s2">private readonly </span><span class="s0">multiplierMillis;</span>
+<a name="l20"><span class="ln">20   </span></a>    <span class="s2">readonly </span><span class="s0">maximumCapacity: number;</span>
+<a name="l21"><span class="ln">21   </span></a>    <span class="s2">private readonly </span><span class="s0">startTimeMillis;</span>
+<a name="l22"><span class="ln">22   </span></a>    <span class="s0">availableTokens: number;</span>
+<a name="l23"><span class="ln">23   </span></a>    <span class="s0">lastRefillTimeMillis: number;</span>
+<a name="l24"><span class="ln">24   </span></a>    <span class="s0">previousCapacity: number;</span>
+<a name="l25"><span class="ln">25   </span></a>    <span class="s0">/**</span>
+<a name="l26"><span class="ln">26   </span></a>     <span class="s1">* </span><span class="s0">@</span><span class="s2">param </span><span class="s0">initialCapacity </span><span class="s1">Initial maximum number of operations per second. 
+<a name="l27"><span class="ln">27   </span></a>     * </span><span class="s0">@</span><span class="s2">param </span><span class="s0">multiplier </span><span class="s1">Rate by which to increase the capacity. 
+<a name="l28"><span class="ln">28   </span></a>     * </span><span class="s0">@</span><span class="s2">param </span><span class="s0">multiplierMillis </span><span class="s1">How often the capacity should increase in 
+<a name="l29"><span class="ln">29   </span></a>     * milliseconds. 
+<a name="l30"><span class="ln">30   </span></a>     * </span><span class="s0">@</span><span class="s2">param </span><span class="s0">maximumCapacity </span><span class="s1">Maximum number of allowed operations per second. 
+<a name="l31"><span class="ln">31   </span></a>     * The number of tokens added per second will never exceed this number. 
+<a name="l32"><span class="ln">32   </span></a>     * </span><span class="s0">@</span><span class="s2">param </span><span class="s0">startTimeMillis </span><span class="s1">The starting time in epoch milliseconds that the 
+<a name="l33"><span class="ln">33   </span></a>     * rate limit is based on. Used for testing the limiter. 
+<a name="l34"><span class="ln">34   </span></a>     </span><span class="s0">*/</span>
+<a name="l35"><span class="ln">35   </span></a>    <span class="s2">constructor</span><span class="s0">(initialCapacity: number, multiplier: number, multiplierMillis: number, maximumCapacity: number, startTimeMillis?: number);</span>
+<a name="l36"><span class="ln">36   </span></a>    <span class="s0">/**</span>
+<a name="l37"><span class="ln">37   </span></a>     <span class="s1">* Tries to make the number of operations. Returns true if the request 
+<a name="l38"><span class="ln">38   </span></a>     * succeeded and false otherwise. 
+<a name="l39"><span class="ln">39   </span></a>     * 
+<a name="l40"><span class="ln">40   </span></a>     * </span><span class="s0">@</span><span class="s2">param </span><span class="s0">requestTimeMillis </span><span class="s1">The time used to calculate the number of available 
+<a name="l41"><span class="ln">41   </span></a>     * tokens. Used for testing the limiter. 
+<a name="l42"><span class="ln">42   </span></a>     * </span><span class="s0">@</span><span class="s2">private</span>
+<a name="l43"><span class="ln">43   </span></a>     <span class="s1">* </span><span class="s0">@</span><span class="s2">internal</span>
+<a name="l44"><span class="ln">44   </span></a>     <span class="s0">*/</span>
+<a name="l45"><span class="ln">45   </span></a>    <span class="s4">tryMakeRequest</span><span class="s0">(numOperations: number, requestTimeMillis?: number): boolean;</span>
+<a name="l46"><span class="ln">46   </span></a>    <span class="s0">/**</span>
+<a name="l47"><span class="ln">47   </span></a>     <span class="s1">* Returns the number of ms needed to make a request with the provided number 
+<a name="l48"><span class="ln">48   </span></a>     * of operations. Returns 0 if the request can be made with the existing 
+<a name="l49"><span class="ln">49   </span></a>     * capacity. Returns -1 if the request is not possible with the current 
+<a name="l50"><span class="ln">50   </span></a>     * capacity. 
+<a name="l51"><span class="ln">51   </span></a>     * 
+<a name="l52"><span class="ln">52   </span></a>     * </span><span class="s0">@</span><span class="s2">param </span><span class="s0">requestTimeMillis </span><span class="s1">The time used to calculate the number of available 
+<a name="l53"><span class="ln">53   </span></a>     * tokens. Used for testing the limiter. 
+<a name="l54"><span class="ln">54   </span></a>     * </span><span class="s0">@</span><span class="s2">private</span>
+<a name="l55"><span class="ln">55   </span></a>     <span class="s1">* </span><span class="s0">@</span><span class="s2">internal</span>
+<a name="l56"><span class="ln">56   </span></a>     <span class="s0">*/</span>
+<a name="l57"><span class="ln">57   </span></a>    <span class="s4">getNextRequestDelayMs</span><span class="s0">(numOperations: number, requestTimeMillis?: number): number;</span>
+<a name="l58"><span class="ln">58   </span></a>    <span class="s0">/**</span>
+<a name="l59"><span class="ln">59   </span></a>     <span class="s1">* Refills the number of available tokens based on how much time has elapsed 
+<a name="l60"><span class="ln">60   </span></a>     * since the last time the tokens were refilled. 
+<a name="l61"><span class="ln">61   </span></a>     * 
+<a name="l62"><span class="ln">62   </span></a>     * </span><span class="s0">@</span><span class="s2">param </span><span class="s0">requestTimeMillis </span><span class="s1">The time used to calculate the number of available 
+<a name="l63"><span class="ln">63   </span></a>     * tokens. Used for testing the limiter. 
+<a name="l64"><span class="ln">64   </span></a>     * </span><span class="s0">@</span><span class="s2">private</span>
+<a name="l65"><span class="ln">65   </span></a>     <span class="s1">* </span><span class="s0">@</span><span class="s2">internal</span>
+<a name="l66"><span class="ln">66   </span></a>     <span class="s0">*/</span>
+<a name="l67"><span class="ln">67   </span></a>    <span class="s2">private </span><span class="s0">refillTokens;</span>
+<a name="l68"><span class="ln">68   </span></a>    <span class="s0">/**</span>
+<a name="l69"><span class="ln">69   </span></a>     <span class="s1">* Calculates the maximum capacity based on the provided date. 
+<a name="l70"><span class="ln">70   </span></a>     * 
+<a name="l71"><span class="ln">71   </span></a>     * </span><span class="s0">@</span><span class="s2">private</span>
+<a name="l72"><span class="ln">72   </span></a>     <span class="s1">* </span><span class="s0">@</span><span class="s2">internal</span>
+<a name="l73"><span class="ln">73   </span></a>     <span class="s0">*/</span>
+<a name="l74"><span class="ln">74   </span></a>    <span class="s4">calculateCapacity</span><span class="s0">(requestTimeMillis: number): number;</span>
+<a name="l75"><span class="ln">75   </span></a><span class="s0">}</span>
+<a name="l76"><span class="ln">76   </span></a></pre>
+</body>
+</html>

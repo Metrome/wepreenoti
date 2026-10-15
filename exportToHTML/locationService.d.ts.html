@@ -1,0 +1,151 @@
+<html>
+<head>
+<title>locationService.d.ts</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #cf8e6d;}
+.s1 { color: #bcbec4;}
+.s2 { color: #c77dbb; font-style: italic;}
+.s3 { color: #bcbec4;}
+.s4 { color: #6aab73;}
+.s5 { color: #7a7e85;}
+.s6 { color: #56a8f5;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+locationService.d.ts</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">import </span><span class="s2">* </span><span class="s0">as </span><span class="s3">gax </span><span class="s0">from </span><span class="s3">'</span><span class="s4">./gax</span><span class="s3">';</span>
+<a name="l2"><span class="ln">2    </span></a><span class="s0">import type </span><span class="s3">{ GrpcClient } </span><span class="s0">from </span><span class="s3">'</span><span class="s4">./grpc</span><span class="s3">';</span>
+<a name="l3"><span class="ln">3    </span></a><span class="s0">import type </span><span class="s3">{ GrpcClient </span><span class="s0">as </span><span class="s3">FallbackGrpcClient } </span><span class="s0">from </span><span class="s3">'</span><span class="s4">./fallback</span><span class="s3">';</span>
+<a name="l4"><span class="ln">4    </span></a><span class="s0">import type </span><span class="s3">{ GoogleAuth } </span><span class="s0">from </span><span class="s3">'</span><span class="s4">google-auth-library</span><span class="s3">';</span>
+<a name="l5"><span class="ln">5    </span></a><span class="s0">import </span><span class="s2">* </span><span class="s0">as </span><span class="s3">protos </span><span class="s0">from </span><span class="s3">'</span><span class="s4">../protos/locations</span><span class="s3">';</span>
+<a name="l6"><span class="ln">6    </span></a><span class="s0">import type </span><span class="s3">{ Descriptors, ClientOptions, Callback, PaginationCallback } </span><span class="s0">from </span><span class="s3">'</span><span class="s4">./clientInterface</span><span class="s3">';</span>
+<a name="l7"><span class="ln">7    </span></a><span class="s3">/**</span>
+<a name="l8"><span class="ln">8    </span></a> <span class="s5">*  Google Cloud Locations Client. 
+<a name="l9"><span class="ln">9    </span></a> *  This is manually written for providing methods [listLocations, getLocations] to the generated client. 
+<a name="l10"><span class="ln">10   </span></a> </span><span class="s3">*/</span>
+<a name="l11"><span class="ln">11   </span></a><span class="s0">export declare class </span><span class="s3">LocationsClient {</span>
+<a name="l12"><span class="ln">12   </span></a>    <span class="s0">private </span><span class="s3">_terminated;</span>
+<a name="l13"><span class="ln">13   </span></a>    <span class="s0">private </span><span class="s3">_opts;</span>
+<a name="l14"><span class="ln">14   </span></a>    <span class="s0">private </span><span class="s3">_providedCustomServicePath;</span>
+<a name="l15"><span class="ln">15   </span></a>    <span class="s0">private </span><span class="s3">_protos;</span>
+<a name="l16"><span class="ln">16   </span></a>    <span class="s0">private </span><span class="s3">_defaults;</span>
+<a name="l17"><span class="ln">17   </span></a>    <span class="s3">auth: GoogleAuth;</span>
+<a name="l18"><span class="ln">18   </span></a>    <span class="s3">descriptors: Descriptors;</span>
+<a name="l19"><span class="ln">19   </span></a>    <span class="s6">warn</span><span class="s3">: (code: string, message: string, warnType?: string) </span><span class="s0">=&gt; </span><span class="s3">void;</span>
+<a name="l20"><span class="ln">20   </span></a>    <span class="s3">innerApiCalls: {</span>
+<a name="l21"><span class="ln">21   </span></a>        <span class="s1">[</span><span class="s3">name: string</span><span class="s1">]</span><span class="s3">: Function;</span>
+<a name="l22"><span class="ln">22   </span></a>    <span class="s3">};</span>
+<a name="l23"><span class="ln">23   </span></a>    <span class="s3">locationsStub?: Promise&lt;{</span>
+<a name="l24"><span class="ln">24   </span></a>        <span class="s1">[</span><span class="s3">name: string</span><span class="s1">]</span><span class="s3">: Function;</span>
+<a name="l25"><span class="ln">25   </span></a>    <span class="s3">}&gt;;</span>
+<a name="l26"><span class="ln">26   </span></a>    <span class="s3">gaxGrpc: GrpcClient | FallbackGrpcClient;</span>
+<a name="l27"><span class="ln">27   </span></a>    <span class="s3">PageDescriptor: any;</span>
+<a name="l28"><span class="ln">28   </span></a>    <span class="s3">/**</span>
+<a name="l29"><span class="ln">29   </span></a>     <span class="s5">* Construct an instance of LocationsClient. 
+<a name="l30"><span class="ln">30   </span></a>     * 
+<a name="l31"><span class="ln">31   </span></a>     * </span><span class="s3">@</span><span class="s0">param </span><span class="s3">{object} [options] </span><span class="s5">- The configuration object. 
+<a name="l32"><span class="ln">32   </span></a>     * The options accepted by the constructor are described in detail 
+<a name="l33"><span class="ln">33   </span></a>     * in [this document](https://github.com/googleapis/gax-nodejs/blob/main/client-libraries.md#creating-the-client-instance). 
+<a name="l34"><span class="ln">34   </span></a>     * The common options are: 
+<a name="l35"><span class="ln">35   </span></a>     * </span><span class="s3">@</span><span class="s0">param </span><span class="s3">{object} [options.credentials] </span><span class="s5">- Credentials object. 
+<a name="l36"><span class="ln">36   </span></a>     * </span><span class="s3">@</span><span class="s0">param </span><span class="s3">{string} [options.credentials.client_email]</span>
+<a name="l37"><span class="ln">37   </span></a>     <span class="s5">* </span><span class="s3">@</span><span class="s0">param </span><span class="s3">{string} [options.credentials.private_key]</span>
+<a name="l38"><span class="ln">38   </span></a>     <span class="s5">* </span><span class="s3">@</span><span class="s0">param </span><span class="s3">{string} [options.email] </span><span class="s5">- Account email address. Required when 
+<a name="l39"><span class="ln">39   </span></a>     *     using a .pem or .p12 keyFilename. 
+<a name="l40"><span class="ln">40   </span></a>     * </span><span class="s3">@</span><span class="s0">param </span><span class="s3">{string} [options.keyFilename] </span><span class="s5">- Full path to the a .json, .pem, or 
+<a name="l41"><span class="ln">41   </span></a>     *     .p12 key downloaded from the Google Developers Console. If you provide 
+<a name="l42"><span class="ln">42   </span></a>     *     a path to a JSON file, the projectId option below is not necessary. 
+<a name="l43"><span class="ln">43   </span></a>     *     NOTE: .pem and .p12 require you to specify options.email as well. 
+<a name="l44"><span class="ln">44   </span></a>     * </span><span class="s3">@</span><span class="s0">param </span><span class="s3">{number} [options.port] </span><span class="s5">- The port on which to connect to 
+<a name="l45"><span class="ln">45   </span></a>     *     the remote host. 
+<a name="l46"><span class="ln">46   </span></a>     * </span><span class="s3">@</span><span class="s0">param </span><span class="s3">{string} [options.projectId] </span><span class="s5">- The project ID from the Google 
+<a name="l47"><span class="ln">47   </span></a>     *     Developer's Console, e.g. 'grape-spaceship-123'. We will also check 
+<a name="l48"><span class="ln">48   </span></a>     *     the environment variable GCLOUD_PROJECT for your project ID. If your 
+<a name="l49"><span class="ln">49   </span></a>     *     app is running in an environment which supports 
+<a name="l50"><span class="ln">50   </span></a>     *     </span><span class="s3">{@</span><span class="s0">link </span><span class="s3">https://developers.google.com/identity/protocols/application-default-credentials Application Default Credentials}</span><span class="s5">, 
+<a name="l51"><span class="ln">51   </span></a>     *     your project ID will be detected automatically. 
+<a name="l52"><span class="ln">52   </span></a>     * </span><span class="s3">@</span><span class="s0">param </span><span class="s3">{string} [options.apiEndpoint] </span><span class="s5">- The domain name of the 
+<a name="l53"><span class="ln">53   </span></a>     *     API remote host. 
+<a name="l54"><span class="ln">54   </span></a>     * </span><span class="s3">@</span><span class="s0">param </span><span class="s3">{gax.ClientConfig} [options.clientConfig] </span><span class="s5">- Client configuration override. 
+<a name="l55"><span class="ln">55   </span></a>     *     Follows the structure of </span><span class="s3">{@</span><span class="s0">link </span><span class="s3">gapicConfig}</span><span class="s5">. 
+<a name="l56"><span class="ln">56   </span></a>     * </span><span class="s3">@</span><span class="s0">param </span><span class="s3">{boolean} [options.fallback] </span><span class="s5">- Use HTTP fallback mode. 
+<a name="l57"><span class="ln">57   </span></a>     *     In fallback mode, a special browser-compatible transport implementation is used 
+<a name="l58"><span class="ln">58   </span></a>     *     instead of gRPC transport. In browser context (if the `window` object is defined) 
+<a name="l59"><span class="ln">59   </span></a>     *     the fallback mode is enabled automatically; set `options.fallback` to `false` 
+<a name="l60"><span class="ln">60   </span></a>     *     if you need to override this behavior. 
+<a name="l61"><span class="ln">61   </span></a>     </span><span class="s3">*/</span>
+<a name="l62"><span class="ln">62   </span></a>    <span class="s0">constructor</span><span class="s3">(gaxGrpc: GrpcClient | FallbackGrpcClient, opts: ClientOptions);</span>
+<a name="l63"><span class="ln">63   </span></a>    <span class="s3">/**</span>
+<a name="l64"><span class="ln">64   </span></a>     <span class="s5">* Initialize the client. 
+<a name="l65"><span class="ln">65   </span></a>     * Performs asynchronous operations (such as authentication) and prepares the client. 
+<a name="l66"><span class="ln">66   </span></a>     * This function will be called automatically when any class method is called for the 
+<a name="l67"><span class="ln">67   </span></a>     * first time, but if you need to initialize it before calling an actual method, 
+<a name="l68"><span class="ln">68   </span></a>     * feel free to call initialize() directly. 
+<a name="l69"><span class="ln">69   </span></a>     * 
+<a name="l70"><span class="ln">70   </span></a>     * You can await on this method if you want to make sure the client is initialized. 
+<a name="l71"><span class="ln">71   </span></a>     * 
+<a name="l72"><span class="ln">72   </span></a>     * </span><span class="s3">@</span><span class="s0">returns </span><span class="s3">{Promise} </span><span class="s5">A promise that resolves to an authenticated service stub. 
+<a name="l73"><span class="ln">73   </span></a>     </span><span class="s3">*/</span>
+<a name="l74"><span class="ln">74   </span></a>    <span class="s6">initialize</span><span class="s3">(): Promise&lt;{</span>
+<a name="l75"><span class="ln">75   </span></a>        <span class="s1">[</span><span class="s3">name: string</span><span class="s1">]</span><span class="s3">: Function;</span>
+<a name="l76"><span class="ln">76   </span></a>    <span class="s3">}&gt;;</span>
+<a name="l77"><span class="ln">77   </span></a>    <span class="s3">/**</span>
+<a name="l78"><span class="ln">78   </span></a>     <span class="s5">* The DNS address for this API service. 
+<a name="l79"><span class="ln">79   </span></a>     * </span><span class="s3">@</span><span class="s0">returns </span><span class="s3">{string} </span><span class="s5">The DNS address for this service. 
+<a name="l80"><span class="ln">80   </span></a>     </span><span class="s3">*/</span>
+<a name="l81"><span class="ln">81   </span></a>    <span class="s0">static get </span><span class="s6">servicePath</span><span class="s3">(): string;</span>
+<a name="l82"><span class="ln">82   </span></a>    <span class="s3">/**</span>
+<a name="l83"><span class="ln">83   </span></a>     <span class="s5">* The DNS address for this API service - same as servicePath(), 
+<a name="l84"><span class="ln">84   </span></a>     * exists for compatibility reasons. 
+<a name="l85"><span class="ln">85   </span></a>     * </span><span class="s3">@</span><span class="s0">returns </span><span class="s3">{string} </span><span class="s5">The DNS address for this service. 
+<a name="l86"><span class="ln">86   </span></a>     </span><span class="s3">*/</span>
+<a name="l87"><span class="ln">87   </span></a>    <span class="s0">static get </span><span class="s6">apiEndpoint</span><span class="s3">(): string;</span>
+<a name="l88"><span class="ln">88   </span></a>    <span class="s3">/**</span>
+<a name="l89"><span class="ln">89   </span></a>     <span class="s5">* The port for this API service. 
+<a name="l90"><span class="ln">90   </span></a>     * </span><span class="s3">@</span><span class="s0">returns </span><span class="s3">{number} </span><span class="s5">The default port for this service. 
+<a name="l91"><span class="ln">91   </span></a>     </span><span class="s3">*/</span>
+<a name="l92"><span class="ln">92   </span></a>    <span class="s0">static get </span><span class="s6">port</span><span class="s3">(): number;</span>
+<a name="l93"><span class="ln">93   </span></a>    <span class="s3">/**</span>
+<a name="l94"><span class="ln">94   </span></a>     <span class="s5">* The scopes needed to make gRPC calls for every method defined 
+<a name="l95"><span class="ln">95   </span></a>     * in this service. 
+<a name="l96"><span class="ln">96   </span></a>     * </span><span class="s3">@</span><span class="s0">returns </span><span class="s3">{string[]} </span><span class="s5">List of default scopes. 
+<a name="l97"><span class="ln">97   </span></a>     </span><span class="s3">*/</span>
+<a name="l98"><span class="ln">98   </span></a>    <span class="s0">static get </span><span class="s6">scopes</span><span class="s3">(): string</span><span class="s1">[]</span><span class="s3">;</span>
+<a name="l99"><span class="ln">99   </span></a>    <span class="s3">/**</span>
+<a name="l100"><span class="ln">100  </span></a>     <span class="s5">* Return the project ID used by this class. 
+<a name="l101"><span class="ln">101  </span></a>     * </span><span class="s3">@</span><span class="s0">returns </span><span class="s3">{Promise} </span><span class="s5">A promise that resolves to string containing the project ID. 
+<a name="l102"><span class="ln">102  </span></a>     </span><span class="s3">*/</span>
+<a name="l103"><span class="ln">103  </span></a>    <span class="s6">getProjectId</span><span class="s3">(): Promise&lt;string&gt;;</span>
+<a name="l104"><span class="ln">104  </span></a>    <span class="s6">getProjectId</span><span class="s3">(callback: Callback&lt;string, undefined, undefined&gt;): void;</span>
+<a name="l105"><span class="ln">105  </span></a>    <span class="s6">getLocation</span><span class="s3">(request?: protos.google.cloud.location.IGetLocationRequest, options?: gax.CallOptions): Promise&lt;protos.google.cloud.location.ILocation&gt;;</span>
+<a name="l106"><span class="ln">106  </span></a>    <span class="s6">getLocation</span><span class="s3">(request: protos.google.cloud.location.IGetLocationRequest, options: gax.CallOptions, callback: Callback&lt;protos.google.cloud.location.ILocation, protos.google.cloud.location.IGetLocationRequest | null | undefined, {} | null | undefined&gt;): void;</span>
+<a name="l107"><span class="ln">107  </span></a>    <span class="s6">getLocation</span><span class="s3">(request: protos.google.cloud.location.IGetLocationRequest, callback: Callback&lt;protos.google.cloud.location.ILocation, protos.google.cloud.location.IGetLocationRequest | null | undefined, {} | null | undefined&gt;): void;</span>
+<a name="l108"><span class="ln">108  </span></a>    <span class="s6">listLocations</span><span class="s3">(request?: protos.google.cloud.location.IListLocationsRequest, options?: gax.CallOptions): Promise&lt;</span><span class="s1">[</span>
+<a name="l109"><span class="ln">109  </span></a>        <span class="s3">protos.google.cloud.location.ILocation</span><span class="s1">[]</span><span class="s3">,</span>
+<a name="l110"><span class="ln">110  </span></a>        <span class="s3">protos.google.cloud.location.IListLocationsRequest | null,</span>
+<a name="l111"><span class="ln">111  </span></a>        <span class="s3">protos.google.cloud.location.IListLocationsResponse</span>
+<a name="l112"><span class="ln">112  </span></a>    <span class="s1">]</span><span class="s3">&gt;;</span>
+<a name="l113"><span class="ln">113  </span></a>    <span class="s6">listLocations</span><span class="s3">(request: protos.google.cloud.location.IListLocationsRequest, options: gax.CallOptions, callback: PaginationCallback&lt;protos.google.cloud.location.IListLocationsRequest, protos.google.cloud.location.IListLocationsResponse | null | undefined, protos.google.cloud.location.ILocation&gt;): void;</span>
+<a name="l114"><span class="ln">114  </span></a>    <span class="s6">listLocations</span><span class="s3">(request: protos.google.cloud.location.IListLocationsRequest, callback: PaginationCallback&lt;protos.google.cloud.location.IListLocationsRequest, protos.google.cloud.location.IListLocationsResponse | null | undefined, protos.google.cloud.location.ILocation&gt;): void;</span>
+<a name="l115"><span class="ln">115  </span></a>    <span class="s3">/**</span>
+<a name="l116"><span class="ln">116  </span></a>     <span class="s5">* Terminate the gRPC channel and close the client. 
+<a name="l117"><span class="ln">117  </span></a>     * 
+<a name="l118"><span class="ln">118  </span></a>     * The client will no longer be usable and all future behavior is undefined. 
+<a name="l119"><span class="ln">119  </span></a>     * </span><span class="s3">@</span><span class="s0">returns </span><span class="s3">{Promise} </span><span class="s5">A promise that resolves when the client is closed. 
+<a name="l120"><span class="ln">120  </span></a>     </span><span class="s3">*/</span>
+<a name="l121"><span class="ln">121  </span></a>    <span class="s6">close</span><span class="s3">(): Promise&lt;void&gt;;</span>
+<a name="l122"><span class="ln">122  </span></a><span class="s3">}</span>
+<a name="l123"><span class="ln">123  </span></a><span class="s0">export interface </span><span class="s3">LocationsClient {</span>
+<a name="l124"><span class="ln">124  </span></a>    <span class="s6">getLocation</span><span class="s3">(request: protos.google.cloud.location.IGetLocationRequest): void;</span>
+<a name="l125"><span class="ln">125  </span></a>    <span class="s6">getLocation</span><span class="s3">(request: protos.google.cloud.location.IGetLocationRequest, options?: gax.CallOptions | Callback&lt;protos.google.cloud.location.ILocation, protos.google.cloud.location.IGetLocationRequest | null | undefined, {} | null | undefined&gt;, callback?: Callback&lt;protos.google.cloud.location.ILocation, protos.google.cloud.location.IGetLocationRequest | null | undefined, {} | null | undefined&gt;): Promise&lt;protos.google.cloud.location.ILocation&gt;;</span>
+<a name="l126"><span class="ln">126  </span></a>    <span class="s6">listLocationsAsync</span><span class="s3">(request: protos.google.cloud.location.IListLocationsRequest, options?: gax.CallOptions): AsyncIterable&lt;protos.google.cloud.location.ILocation&gt;;</span>
+<a name="l127"><span class="ln">127  </span></a><span class="s3">}</span>
+<a name="l128"><span class="ln">128  </span></a></pre>
+</body>
+</html>

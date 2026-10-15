@@ -1,0 +1,21 @@
+<html>
+<head>
+<title>validateNode.js.map</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4;}
+.s1 { color: #2aacb8; font-style: italic;}
+.s2 { color: #6aab73;}
+.s3 { color: #cf8e6d; font-style: italic;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+validateNode.js.map</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">{&quot;version&quot;:</span><span class="s1">3</span><span class="s0">,&quot;names&quot;:[&quot;</span><span class="s2">_validate</span><span class="s0">&quot;,&quot;</span><span class="s2">require</span><span class="s0">&quot;,&quot;</span><span class="s2">_index</span><span class="s0">&quot;,&quot;</span><span class="s2">validateNode</span><span class="s0">&quot;,&quot;</span><span class="s2">node</span><span class="s0">&quot;,&quot;</span><span class="s2">fields</span><span class="s0">&quot;,&quot;</span><span class="s2">NODE_FIELDS</span><span class="s0">&quot;,&quot;</span><span class="s2">type</span><span class="s0">&quot;,&quot;</span><span class="s2">keys</span><span class="s0">&quot;,&quot;</span><span class="s2">BUILDER_KEYS</span><span class="s0">&quot;,&quot;</span><span class="s2">key</span><span class="s0">&quot;,&quot;</span><span class="s2">field</span><span class="s0">&quot;,&quot;</span><span class="s2">validateInternal</span><span class="s0">&quot;],&quot;sources&quot;:[&quot;</span><span class="s2">../../src/builders/validateNode.ts</span><span class="s0">&quot;],&quot;sourcesContent&quot;:[&quot;</span><span class="s2">import { validateInternal } from </span><span class="s3">\&quot;</span><span class="s2">../validators/validate.ts</span><span class="s3">\&quot;</span><span class="s2">;</span><span class="s3">\n</span><span class="s2">import type * as t from </span><span class="s3">\&quot;</span><span class="s2">../index.ts</span><span class="s3">\&quot;</span><span class="s2">;</span><span class="s3">\n</span><span class="s2">import { BUILDER_KEYS, NODE_FIELDS } from </span><span class="s3">\&quot;</span><span class="s2">../index.ts</span><span class="s3">\&quot;</span><span class="s2">;</span><span class="s3">\n\n</span><span class="s2">export default function validateNode&lt;N extends t.Node&gt;(node: N) {</span><span class="s3">\n  </span><span class="s2">if (node == null || typeof node !== </span><span class="s3">\&quot;</span><span class="s2">object</span><span class="s3">\&quot;</span><span class="s2">) return;</span><span class="s3">\n  </span><span class="s2">const fields = NODE_FIELDS[node.type];</span><span class="s3">\n  </span><span class="s2">if (!fields) return;</span><span class="s3">\n\n  </span><span class="s2">// todo: because keys not in BUILDER_KEYS are not validated - this actually allows invalid nodes in some cases</span><span class="s3">\n  </span><span class="s2">const keys = BUILDER_KEYS[node.type] as (keyof N &amp; string)[];</span><span class="s3">\n  </span><span class="s2">for (const key of keys) {</span><span class="s3">\n    </span><span class="s2">const field = fields[key];</span><span class="s3">\n    </span><span class="s2">if (field != null) validateInternal(field, node, key, node[key]);</span><span class="s3">\n  </span><span class="s2">}</span><span class="s3">\n  </span><span class="s2">return node;</span><span class="s3">\n</span><span class="s2">}</span><span class="s3">\n</span><span class="s0">&quot;],&quot;mappings&quot;:&quot;</span><span class="s2">;;;;;;AAAA,IAAAA,SAAA,GAAAC,OAAA;AAEA,IAAAC,MAAA,GAAAD,OAAA;AAEe,SAASE,YAAYA,CAAmBC,IAAO,EAAE;EAC9D,IAAIA,IAAI,IAAI,IAAI,IAAI,OAAOA,IAAI,KAAK,QAAQ,EAAE;EAC9C,MAAMC,MAAM,GAAGC,kBAAW,CAACF,IAAI,CAACG,IAAI,CAAC;EACrC,IAAI,CAACF,MAAM,EAAE;EAGb,MAAMG,IAAI,GAAGC,mBAAY,CAACL,IAAI,CAACG,IAAI,CAAyB;EAC5D,KAAK,MAAMG,GAAG,IAAIF,IAAI,EAAE;IACtB,MAAMG,KAAK,GAAGN,MAAM,CAACK,GAAG,CAAC;IACzB,IAAIC,KAAK,IAAI,IAAI,EAAE,IAAAC,0BAAgB,EAACD,KAAK,EAAEP,IAAI,EAAEM,GAAG,EAAEN,IAAI,CAACM,GAAG,CAAC,CAAC;EAClE;EACA,OAAON,IAAI;AACb</span><span class="s0">&quot;,&quot;ignoreList&quot;:[]}</span></pre>
+</body>
+</html>

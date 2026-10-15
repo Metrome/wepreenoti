@@ -1,0 +1,21 @@
+<html>
+<head>
+<title>createFlowUnionType.js.map</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4;}
+.s1 { color: #2aacb8; font-style: italic;}
+.s2 { color: #6aab73;}
+.s3 { color: #cf8e6d; font-style: italic;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+createFlowUnionType.js.map</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">{&quot;version&quot;:</span><span class="s1">3</span><span class="s0">,&quot;names&quot;:[&quot;</span><span class="s2">_index</span><span class="s0">&quot;,&quot;</span><span class="s2">require</span><span class="s0">&quot;,&quot;</span><span class="s2">_removeTypeDuplicates</span><span class="s0">&quot;,&quot;</span><span class="s2">createFlowUnionType</span><span class="s0">&quot;,&quot;</span><span class="s2">types</span><span class="s0">&quot;,&quot;</span><span class="s2">flattened</span><span class="s0">&quot;,&quot;</span><span class="s2">removeTypeDuplicates</span><span class="s0">&quot;,&quot;</span><span class="s2">length</span><span class="s0">&quot;,&quot;</span><span class="s2">unionTypeAnnotation</span><span class="s0">&quot;],&quot;sources&quot;:[&quot;</span><span class="s2">../../../src/builders/flow/createFlowUnionType.ts</span><span class="s0">&quot;],&quot;sourcesContent&quot;:[&quot;</span><span class="s2">import { unionTypeAnnotation } from </span><span class="s3">\&quot;</span><span class="s2">../generated/index.ts</span><span class="s3">\&quot;</span><span class="s2">;</span><span class="s3">\n</span><span class="s2">import removeTypeDuplicates from </span><span class="s3">\&quot;</span><span class="s2">../../modifications/flow/removeTypeDuplicates.ts</span><span class="s3">\&quot;</span><span class="s2">;</span><span class="s3">\n</span><span class="s2">import type * as t from </span><span class="s3">\&quot;</span><span class="s2">../../index.ts</span><span class="s3">\&quot;</span><span class="s2">;</span><span class="s3">\n\n</span><span class="s2">/**</span><span class="s3">\n </span><span class="s2">* Takes an array of `types` and flattens them, removing duplicates and</span><span class="s3">\n </span><span class="s2">* returns a `UnionTypeAnnotation` node containing them.</span><span class="s3">\n </span><span class="s2">*/</span><span class="s3">\n</span><span class="s2">export default function createFlowUnionType&lt;T extends t.FlowType&gt;(</span><span class="s3">\n  </span><span class="s2">types: [T] | Array&lt;T&gt;,</span><span class="s3">\n</span><span class="s2">): T | t.UnionTypeAnnotation {</span><span class="s3">\n  </span><span class="s2">const flattened = removeTypeDuplicates(types);</span><span class="s3">\n\n  </span><span class="s2">if (flattened.length === 1) {</span><span class="s3">\n    </span><span class="s2">return flattened[0] as T;</span><span class="s3">\n  </span><span class="s2">} else {</span><span class="s3">\n    </span><span class="s2">return unionTypeAnnotation(flattened);</span><span class="s3">\n  </span><span class="s2">}</span><span class="s3">\n</span><span class="s2">}</span><span class="s3">\n</span><span class="s0">&quot;],&quot;mappings&quot;:&quot;</span><span class="s2">;;;;;;AAAA,IAAAA,MAAA,GAAAC,OAAA;AACA,IAAAC,qBAAA,GAAAD,OAAA;AAOe,SAASE,mBAAmBA,CACzCC,KAAqB,EACM;EAC3B,MAAMC,SAAS,GAAG,IAAAC,6BAAoB,EAACF,KAAK,CAAC;EAE7C,IAAIC,SAAS,CAACE,MAAM,KAAK,CAAC,EAAE;IAC1B,OAAOF,SAAS,CAAC,CAAC,CAAC;EACrB,CAAC,MAAM;IACL,OAAO,IAAAG,0BAAmB,EAACH,SAAS,CAAC;EACvC;AACF</span><span class="s0">&quot;,&quot;ignoreList&quot;:[]}</span></pre>
+</body>
+</html>

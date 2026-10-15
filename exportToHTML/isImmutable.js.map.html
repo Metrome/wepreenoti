@@ -1,0 +1,21 @@
+<html>
+<head>
+<title>isImmutable.js.map</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4;}
+.s1 { color: #2aacb8; font-style: italic;}
+.s2 { color: #6aab73;}
+.s3 { color: #cf8e6d; font-style: italic;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+isImmutable.js.map</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">{&quot;version&quot;:</span><span class="s1">3</span><span class="s0">,&quot;names&quot;:[&quot;</span><span class="s2">_isType</span><span class="s0">&quot;,&quot;</span><span class="s2">require</span><span class="s0">&quot;,&quot;</span><span class="s2">_index</span><span class="s0">&quot;,&quot;</span><span class="s2">isImmutable</span><span class="s0">&quot;,&quot;</span><span class="s2">node</span><span class="s0">&quot;,&quot;</span><span class="s2">isType</span><span class="s0">&quot;,&quot;</span><span class="s2">type</span><span class="s0">&quot;,&quot;</span><span class="s2">isIdentifier</span><span class="s0">&quot;,&quot;</span><span class="s2">name</span><span class="s0">&quot;],&quot;sources&quot;:[&quot;</span><span class="s2">../../src/validators/isImmutable.ts</span><span class="s0">&quot;],&quot;sourcesContent&quot;:[&quot;</span><span class="s2">import isType from </span><span class="s3">\&quot;</span><span class="s2">./isType.ts</span><span class="s3">\&quot;</span><span class="s2">;</span><span class="s3">\n</span><span class="s2">import { isIdentifier } from </span><span class="s3">\&quot;</span><span class="s2">./generated/index.ts</span><span class="s3">\&quot;</span><span class="s2">;</span><span class="s3">\n</span><span class="s2">import type * as t from </span><span class="s3">\&quot;</span><span class="s2">../index.ts</span><span class="s3">\&quot;</span><span class="s2">;</span><span class="s3">\n\n</span><span class="s2">/**</span><span class="s3">\n </span><span class="s2">* Check if the input `node` is definitely immutable.</span><span class="s3">\n </span><span class="s2">*/</span><span class="s3">\n</span><span class="s2">export default function isImmutable(node: t.Node): boolean {</span><span class="s3">\n  </span><span class="s2">if (isType(node.type, </span><span class="s3">\&quot;</span><span class="s2">Immutable</span><span class="s3">\&quot;</span><span class="s2">)) return true;</span><span class="s3">\n\n  </span><span class="s2">if (isIdentifier(node)) {</span><span class="s3">\n    </span><span class="s2">if (node.name === </span><span class="s3">\&quot;</span><span class="s2">undefined</span><span class="s3">\&quot;</span><span class="s2">) {</span><span class="s3">\n      </span><span class="s2">// immutable!</span><span class="s3">\n      </span><span class="s2">return true;</span><span class="s3">\n    </span><span class="s2">} else {</span><span class="s3">\n      </span><span class="s2">// no idea...</span><span class="s3">\n      </span><span class="s2">return false;</span><span class="s3">\n    </span><span class="s2">}</span><span class="s3">\n  </span><span class="s2">}</span><span class="s3">\n\n  </span><span class="s2">return false;</span><span class="s3">\n</span><span class="s2">}</span><span class="s3">\n</span><span class="s0">&quot;],&quot;mappings&quot;:&quot;</span><span class="s2">;;;;;;AAAA,IAAAA,OAAA,GAAAC,OAAA;AACA,IAAAC,MAAA,GAAAD,OAAA;AAMe,SAASE,WAAWA,CAACC,IAAY,EAAW;EACzD,IAAI,IAAAC,eAAM,EAACD,IAAI,CAACE,IAAI,EAAE,WAAW,CAAC,EAAE,OAAO,IAAI;EAE/C,IAAI,IAAAC,mBAAY,EAACH,IAAI,CAAC,EAAE;IACtB,IAAIA,IAAI,CAACI,IAAI,KAAK,WAAW,EAAE;MAE7B,OAAO,IAAI;IACb,CAAC,MAAM;MAEL,OAAO,KAAK;IACd;EACF;EAEA,OAAO,KAAK;AACd</span><span class="s0">&quot;,&quot;ignoreList&quot;:[]}</span></pre>
+</body>
+</html>

@@ -1,0 +1,77 @@
+<html>
+<head>
+<title>import.d.ts</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #cf8e6d;}
+.s1 { color: #bcbec4;}
+.s2 { color: #bcbec4;}
+.s3 { color: #6aab73;}
+.s4 { color: #7a7e85;}
+.s5 { color: #56a8f5;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+import.d.ts</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">import type </span><span class="s2">{ JWK, KeyLike } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">../types</span><span class="s2">';</span>
+<a name="l2"><span class="ln">2    </span></a><span class="s0">export interface </span><span class="s2">PEMImportOptions {</span>
+<a name="l3"><span class="ln">3    </span></a>    <span class="s2">/**</span>
+<a name="l4"><span class="ln">4    </span></a>     <span class="s4">* (Only effective in Web Crypto API runtimes) The value to use as 
+<a name="l5"><span class="ln">5    </span></a>     * </span><span class="s2">{@</span><span class="s0">link </span><span class="s2">https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/importKey SubtleCrypto.importKey()}</span>
+<a name="l6"><span class="ln">6    </span></a>     <span class="s4">* `extractable` argument. Default is false. 
+<a name="l7"><span class="ln">7    </span></a>     </span><span class="s2">*/</span>
+<a name="l8"><span class="ln">8    </span></a>    <span class="s2">extractable?: boolean;</span>
+<a name="l9"><span class="ln">9    </span></a><span class="s2">}</span>
+<a name="l10"><span class="ln">10   </span></a><span class="s2">/**</span>
+<a name="l11"><span class="ln">11   </span></a> <span class="s4">* Imports a PEM-encoded SPKI string as a runtime-specific public key representation (KeyObject or 
+<a name="l12"><span class="ln">12   </span></a> * CryptoKey). 
+<a name="l13"><span class="ln">13   </span></a> * 
+<a name="l14"><span class="ln">14   </span></a> * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">pem </span><span class="s4">PEM-encoded SPKI string 
+<a name="l15"><span class="ln">15   </span></a> * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">alg </span><span class="s4">(Only effective in Web Crypto API runtimes) JSON Web Algorithm identifier to be used 
+<a name="l16"><span class="ln">16   </span></a> *   with the imported key, its presence is only enforced in Web Crypto API runtimes. See 
+<a name="l17"><span class="ln">17   </span></a> *   </span><span class="s2">{@</span><span class="s0">link </span><span class="s2">https://github.com/panva/jose/issues/210 Algorithm Key Requirements}</span><span class="s4">. 
+<a name="l18"><span class="ln">18   </span></a> </span><span class="s2">*/</span>
+<a name="l19"><span class="ln">19   </span></a><span class="s0">export declare function </span><span class="s5">importSPKI</span><span class="s2">&lt;T </span><span class="s0">extends </span><span class="s2">KeyLike = KeyLike&gt;(spki: string, alg: string, options?: PEMImportOptions): Promise&lt;T&gt;;</span>
+<a name="l20"><span class="ln">20   </span></a><span class="s2">/**</span>
+<a name="l21"><span class="ln">21   </span></a> <span class="s4">* Imports the SPKI from an X.509 string certificate as a runtime-specific public key representation 
+<a name="l22"><span class="ln">22   </span></a> * (KeyObject or CryptoKey). 
+<a name="l23"><span class="ln">23   </span></a> * 
+<a name="l24"><span class="ln">24   </span></a> * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">pem </span><span class="s4">X.509 certificate string 
+<a name="l25"><span class="ln">25   </span></a> * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">alg </span><span class="s4">(Only effective in Web Crypto API runtimes) JSON Web Algorithm identifier to be used 
+<a name="l26"><span class="ln">26   </span></a> *   with the imported key, its presence is only enforced in Web Crypto API runtimes. See 
+<a name="l27"><span class="ln">27   </span></a> *   </span><span class="s2">{@</span><span class="s0">link </span><span class="s2">https://github.com/panva/jose/issues/210 Algorithm Key Requirements}</span><span class="s4">. 
+<a name="l28"><span class="ln">28   </span></a> </span><span class="s2">*/</span>
+<a name="l29"><span class="ln">29   </span></a><span class="s0">export declare function </span><span class="s5">importX509</span><span class="s2">&lt;T </span><span class="s0">extends </span><span class="s2">KeyLike = KeyLike&gt;(x509: string, alg: string, options?: PEMImportOptions): Promise&lt;T&gt;;</span>
+<a name="l30"><span class="ln">30   </span></a><span class="s2">/**</span>
+<a name="l31"><span class="ln">31   </span></a> <span class="s4">* Imports a PEM-encoded PKCS#8 string as a runtime-specific private key representation (KeyObject 
+<a name="l32"><span class="ln">32   </span></a> * or CryptoKey). 
+<a name="l33"><span class="ln">33   </span></a> * 
+<a name="l34"><span class="ln">34   </span></a> * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">pem </span><span class="s4">PEM-encoded PKCS#8 string 
+<a name="l35"><span class="ln">35   </span></a> * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">alg </span><span class="s4">(Only effective in Web Crypto API runtimes) JSON Web Algorithm identifier to be used 
+<a name="l36"><span class="ln">36   </span></a> *   with the imported key, its presence is only enforced in Web Crypto API runtimes. See 
+<a name="l37"><span class="ln">37   </span></a> *   </span><span class="s2">{@</span><span class="s0">link </span><span class="s2">https://github.com/panva/jose/issues/210 Algorithm Key Requirements}</span><span class="s4">. 
+<a name="l38"><span class="ln">38   </span></a> </span><span class="s2">*/</span>
+<a name="l39"><span class="ln">39   </span></a><span class="s0">export declare function </span><span class="s5">importPKCS8</span><span class="s2">&lt;T </span><span class="s0">extends </span><span class="s2">KeyLike = KeyLike&gt;(pkcs8: string, alg: string, options?: PEMImportOptions): Promise&lt;T&gt;;</span>
+<a name="l40"><span class="ln">40   </span></a><span class="s2">/**</span>
+<a name="l41"><span class="ln">41   </span></a> <span class="s4">* Imports a JWK to a runtime-specific key representation (KeyLike). Either JWK &quot;alg&quot; (Algorithm) 
+<a name="l42"><span class="ln">42   </span></a> * Parameter must be present or the optional &quot;alg&quot; argument. When running on a runtime using 
+<a name="l43"><span class="ln">43   </span></a> * </span><span class="s2">{@</span><span class="s0">link </span><span class="s2">https://www.w3.org/TR/WebCryptoAPI/ Web Cryptography API} </span><span class="s4">the jwk parameters &quot;use&quot;, 
+<a name="l44"><span class="ln">44   </span></a> * &quot;key_ops&quot;, and &quot;ext&quot; are also used in the resulting `CryptoKey`. 
+<a name="l45"><span class="ln">45   </span></a> * 
+<a name="l46"><span class="ln">46   </span></a> * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">jwk </span><span class="s4">JSON Web Key. 
+<a name="l47"><span class="ln">47   </span></a> * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">alg </span><span class="s4">(Only effective in Web Crypto API runtimes) JSON Web Algorithm identifier to be used 
+<a name="l48"><span class="ln">48   </span></a> *   with the imported key. Default is the &quot;alg&quot; property on the JWK, its presence is only enforced 
+<a name="l49"><span class="ln">49   </span></a> *   in Web Crypto API runtimes. See 
+<a name="l50"><span class="ln">50   </span></a> *   </span><span class="s2">{@</span><span class="s0">link </span><span class="s2">https://github.com/panva/jose/issues/210 Algorithm Key Requirements}</span><span class="s4">. 
+<a name="l51"><span class="ln">51   </span></a> * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">octAsKeyObject </span><span class="s4">Forces a symmetric key to be imported to a KeyObject or CryptoKey. Default 
+<a name="l52"><span class="ln">52   </span></a> *   is true unless JWK &quot;ext&quot; (Extractable) is true. 
+<a name="l53"><span class="ln">53   </span></a> </span><span class="s2">*/</span>
+<a name="l54"><span class="ln">54   </span></a><span class="s0">export declare function </span><span class="s5">importJWK</span><span class="s2">&lt;T </span><span class="s0">extends </span><span class="s2">KeyLike = KeyLike&gt;(jwk: JWK, alg?: string, octAsKeyObject?: boolean): Promise&lt;T | Uint8Array&gt;;</span>
+<a name="l55"><span class="ln">55   </span></a></pre>
+</body>
+</html>

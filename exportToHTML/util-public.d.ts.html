@@ -1,0 +1,1026 @@
+<html>
+<head>
+<title>util-public.d.ts</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4;}
+.s1 { color: #bcbec4;}
+.s2 { color: #7a7e85;}
+.s3 { color: #cf8e6d;}
+.s4 { color: #56a8f5;}
+.s5 { color: #6aab73;}
+.s6 { color: #2aacb8; font-style: italic;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+util-public.d.ts</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a>
+<a name="l2"><span class="ln">2    </span></a><span class="s1">/**</span>
+<a name="l3"><span class="ln">3    </span></a> <span class="s2">* 
+<a name="l4"><span class="ln">4    </span></a> * This method checks whether cookie is enabled within current browser 
+<a name="l5"><span class="ln">5    </span></a> * </span><span class="s1">@</span><span class="s3">return </span><span class="s2">true if cookie is enabled within current browser 
+<a name="l6"><span class="ln">6    </span></a> </span><span class="s1">*/</span>
+<a name="l7"><span class="ln">7    </span></a><span class="s3">export declare function </span><span class="s4">areCookiesEnabled</span><span class="s1">(): boolean;</span>
+<a name="l8"><span class="ln">8    </span></a>
+<a name="l9"><span class="ln">9    </span></a><span class="s1">/**</span>
+<a name="l10"><span class="ln">10   </span></a> <span class="s2">* Throws an error if the provided assertion is falsy 
+<a name="l11"><span class="ln">11   </span></a> </span><span class="s1">*/</span>
+<a name="l12"><span class="ln">12   </span></a><span class="s3">export declare const </span><span class="s4">assert</span><span class="s1">: (assertion: unknown, message: string) </span><span class="s3">=&gt; </span><span class="s1">void;</span>
+<a name="l13"><span class="ln">13   </span></a>
+<a name="l14"><span class="ln">14   </span></a><span class="s1">/**</span>
+<a name="l15"><span class="ln">15   </span></a> <span class="s2">* Returns an Error object suitable for throwing. 
+<a name="l16"><span class="ln">16   </span></a> </span><span class="s1">*/</span>
+<a name="l17"><span class="ln">17   </span></a><span class="s3">export declare const </span><span class="s4">assertionError</span><span class="s1">: (message: string) </span><span class="s3">=&gt; </span><span class="s1">Error;</span>
+<a name="l18"><span class="ln">18   </span></a>
+<a name="l19"><span class="ln">19   </span></a><span class="s1">/** </span><span class="s2">Turn synchronous function into one called asynchronously. </span><span class="s1">*/</span>
+<a name="l20"><span class="ln">20   </span></a><span class="s3">export declare function </span><span class="s4">async</span><span class="s1">(</span><span class="s4">fn</span><span class="s1">: Function, onError?: ErrorFn): Function;</span>
+<a name="l21"><span class="ln">21   </span></a>
+<a name="l22"><span class="ln">22   </span></a><span class="s1">/**</span>
+<a name="l23"><span class="ln">23   </span></a> <span class="s2">* </span><span class="s1">@</span><span class="s3">license</span>
+<a name="l24"><span class="ln">24   </span></a> <span class="s2">* Copyright 2017 Google LLC 
+<a name="l25"><span class="ln">25   </span></a> * 
+<a name="l26"><span class="ln">26   </span></a> * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;); 
+<a name="l27"><span class="ln">27   </span></a> * you may not use this file except in compliance with the License. 
+<a name="l28"><span class="ln">28   </span></a> * You may obtain a copy of the License at 
+<a name="l29"><span class="ln">29   </span></a> * 
+<a name="l30"><span class="ln">30   </span></a> *   http://www.apache.org/licenses/LICENSE-2.0 
+<a name="l31"><span class="ln">31   </span></a> * 
+<a name="l32"><span class="ln">32   </span></a> * Unless required by applicable law or agreed to in writing, software 
+<a name="l33"><span class="ln">33   </span></a> * distributed under the License is distributed on an &quot;AS IS&quot; BASIS, 
+<a name="l34"><span class="ln">34   </span></a> * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. 
+<a name="l35"><span class="ln">35   </span></a> * See the License for the specific language governing permissions and 
+<a name="l36"><span class="ln">36   </span></a> * limitations under the License. 
+<a name="l37"><span class="ln">37   </span></a> </span><span class="s1">*/</span>
+<a name="l38"><span class="ln">38   </span></a><span class="s3">declare interface </span><span class="s1">Base64 {</span>
+<a name="l39"><span class="ln">39   </span></a>    <span class="s1">byteToCharMap_: {</span>
+<a name="l40"><span class="ln">40   </span></a>        <span class="s0">[</span><span class="s1">key: number</span><span class="s0">]</span><span class="s1">: string;</span>
+<a name="l41"><span class="ln">41   </span></a>    <span class="s1">} | null;</span>
+<a name="l42"><span class="ln">42   </span></a>    <span class="s1">charToByteMap_: {</span>
+<a name="l43"><span class="ln">43   </span></a>        <span class="s0">[</span><span class="s1">key: string</span><span class="s0">]</span><span class="s1">: number;</span>
+<a name="l44"><span class="ln">44   </span></a>    <span class="s1">} | null;</span>
+<a name="l45"><span class="ln">45   </span></a>    <span class="s1">byteToCharMapWebSafe_: {</span>
+<a name="l46"><span class="ln">46   </span></a>        <span class="s0">[</span><span class="s1">key: number</span><span class="s0">]</span><span class="s1">: string;</span>
+<a name="l47"><span class="ln">47   </span></a>    <span class="s1">} | null;</span>
+<a name="l48"><span class="ln">48   </span></a>    <span class="s1">charToByteMapWebSafe_: {</span>
+<a name="l49"><span class="ln">49   </span></a>        <span class="s0">[</span><span class="s1">key: string</span><span class="s0">]</span><span class="s1">: number;</span>
+<a name="l50"><span class="ln">50   </span></a>    <span class="s1">} | null;</span>
+<a name="l51"><span class="ln">51   </span></a>    <span class="s1">ENCODED_VALS_BASE: string;</span>
+<a name="l52"><span class="ln">52   </span></a>    <span class="s3">readonly </span><span class="s1">ENCODED_VALS: string;</span>
+<a name="l53"><span class="ln">53   </span></a>    <span class="s3">readonly </span><span class="s1">ENCODED_VALS_WEBSAFE: string;</span>
+<a name="l54"><span class="ln">54   </span></a>    <span class="s1">HAS_NATIVE_SUPPORT: boolean;</span>
+<a name="l55"><span class="ln">55   </span></a>    <span class="s4">encodeByteArray</span><span class="s1">(input: number</span><span class="s0">[] </span><span class="s1">| Uint8Array, webSafe?: boolean): string;</span>
+<a name="l56"><span class="ln">56   </span></a>    <span class="s4">encodeString</span><span class="s1">(input: string, webSafe?: boolean): string;</span>
+<a name="l57"><span class="ln">57   </span></a>    <span class="s4">decodeString</span><span class="s1">(input: string, webSafe: boolean): string;</span>
+<a name="l58"><span class="ln">58   </span></a>    <span class="s4">decodeStringToByteArray</span><span class="s1">(input: string, webSafe: boolean): number</span><span class="s0">[]</span><span class="s1">;</span>
+<a name="l59"><span class="ln">59   </span></a>    <span class="s4">init_</span><span class="s1">(): void;</span>
+<a name="l60"><span class="ln">60   </span></a><span class="s1">}</span>
+<a name="l61"><span class="ln">61   </span></a>
+<a name="l62"><span class="ln">62   </span></a><span class="s3">export declare const </span><span class="s1">base64: Base64;</span>
+<a name="l63"><span class="ln">63   </span></a>
+<a name="l64"><span class="ln">64   </span></a><span class="s1">/**</span>
+<a name="l65"><span class="ln">65   </span></a> <span class="s2">* URL-safe base64 decoding 
+<a name="l66"><span class="ln">66   </span></a> * 
+<a name="l67"><span class="ln">67   </span></a> * NOTE: DO NOT use the global atob() function - it does NOT support the 
+<a name="l68"><span class="ln">68   </span></a> * base64Url variant encoding. 
+<a name="l69"><span class="ln">69   </span></a> * 
+<a name="l70"><span class="ln">70   </span></a> * </span><span class="s1">@</span><span class="s3">param </span><span class="s1">str </span><span class="s2">To be decoded 
+<a name="l71"><span class="ln">71   </span></a> * </span><span class="s1">@</span><span class="s3">return </span><span class="s2">Decoded result, if possible 
+<a name="l72"><span class="ln">72   </span></a> </span><span class="s1">*/</span>
+<a name="l73"><span class="ln">73   </span></a><span class="s3">export declare const </span><span class="s4">base64Decode</span><span class="s1">: (str: string) </span><span class="s3">=&gt; </span><span class="s1">string | null;</span>
+<a name="l74"><span class="ln">74   </span></a>
+<a name="l75"><span class="ln">75   </span></a><span class="s1">/**</span>
+<a name="l76"><span class="ln">76   </span></a> <span class="s2">* URL-safe base64 encoding 
+<a name="l77"><span class="ln">77   </span></a> </span><span class="s1">*/</span>
+<a name="l78"><span class="ln">78   </span></a><span class="s3">export declare const </span><span class="s4">base64Encode</span><span class="s1">: (str: string) </span><span class="s3">=&gt; </span><span class="s1">string;</span>
+<a name="l79"><span class="ln">79   </span></a>
+<a name="l80"><span class="ln">80   </span></a><span class="s1">/**</span>
+<a name="l81"><span class="ln">81   </span></a> <span class="s2">* URL-safe base64 encoding (without &quot;.&quot; padding in the end). 
+<a name="l82"><span class="ln">82   </span></a> * e.g. Used in JSON Web Token (JWT) parts. 
+<a name="l83"><span class="ln">83   </span></a> </span><span class="s1">*/</span>
+<a name="l84"><span class="ln">84   </span></a><span class="s3">export declare const </span><span class="s4">base64urlEncodeWithoutPadding</span><span class="s1">: (str: string) </span><span class="s3">=&gt; </span><span class="s1">string;</span>
+<a name="l85"><span class="ln">85   </span></a>
+<a name="l86"><span class="ln">86   </span></a><span class="s1">/**</span>
+<a name="l87"><span class="ln">87   </span></a> <span class="s2">* Based on the backoff method from 
+<a name="l88"><span class="ln">88   </span></a> * https://github.com/google/closure-library/blob/master/closure/goog/math/exponentialbackoff.js. 
+<a name="l89"><span class="ln">89   </span></a> * Extracted here so we don't need to pass metadata and a stateful ExponentialBackoff object around. 
+<a name="l90"><span class="ln">90   </span></a> </span><span class="s1">*/</span>
+<a name="l91"><span class="ln">91   </span></a><span class="s3">export declare function </span><span class="s4">calculateBackoffMillis</span><span class="s1">(backoffCount: number, intervalMillis?: number, backoffFactor?: number): number;</span>
+<a name="l92"><span class="ln">92   </span></a>
+<a name="l93"><span class="ln">93   </span></a><span class="s1">/**</span>
+<a name="l94"><span class="ln">94   </span></a> <span class="s2">* </span><span class="s1">@</span><span class="s3">license</span>
+<a name="l95"><span class="ln">95   </span></a> <span class="s2">* Copyright 2017 Google LLC 
+<a name="l96"><span class="ln">96   </span></a> * 
+<a name="l97"><span class="ln">97   </span></a> * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;); 
+<a name="l98"><span class="ln">98   </span></a> * you may not use this file except in compliance with the License. 
+<a name="l99"><span class="ln">99   </span></a> * You may obtain a copy of the License at 
+<a name="l100"><span class="ln">100  </span></a> * 
+<a name="l101"><span class="ln">101  </span></a> *   http://www.apache.org/licenses/LICENSE-2.0 
+<a name="l102"><span class="ln">102  </span></a> * 
+<a name="l103"><span class="ln">103  </span></a> * Unless required by applicable law or agreed to in writing, software 
+<a name="l104"><span class="ln">104  </span></a> * distributed under the License is distributed on an &quot;AS IS&quot; BASIS, 
+<a name="l105"><span class="ln">105  </span></a> * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. 
+<a name="l106"><span class="ln">106  </span></a> * See the License for the specific language governing permissions and 
+<a name="l107"><span class="ln">107  </span></a> * limitations under the License. 
+<a name="l108"><span class="ln">108  </span></a> </span><span class="s1">*/</span>
+<a name="l109"><span class="ln">109  </span></a><span class="s3">declare interface </span><span class="s1">Claims {</span>
+<a name="l110"><span class="ln">110  </span></a>    <span class="s0">[</span><span class="s1">key: string</span><span class="s0">]</span><span class="s1">: {};</span>
+<a name="l111"><span class="ln">111  </span></a><span class="s1">}</span>
+<a name="l112"><span class="ln">112  </span></a>
+<a name="l113"><span class="ln">113  </span></a><span class="s1">/**</span>
+<a name="l114"><span class="ln">114  </span></a> <span class="s2">* </span><span class="s1">@</span><span class="s3">license</span>
+<a name="l115"><span class="ln">115  </span></a> <span class="s2">* Copyright 2021 Google LLC 
+<a name="l116"><span class="ln">116  </span></a> * 
+<a name="l117"><span class="ln">117  </span></a> * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;); 
+<a name="l118"><span class="ln">118  </span></a> * you may not use this file except in compliance with the License. 
+<a name="l119"><span class="ln">119  </span></a> * You may obtain a copy of the License at 
+<a name="l120"><span class="ln">120  </span></a> * 
+<a name="l121"><span class="ln">121  </span></a> *   http://www.apache.org/licenses/LICENSE-2.0 
+<a name="l122"><span class="ln">122  </span></a> * 
+<a name="l123"><span class="ln">123  </span></a> * Unless required by applicable law or agreed to in writing, software 
+<a name="l124"><span class="ln">124  </span></a> * distributed under the License is distributed on an &quot;AS IS&quot; BASIS, 
+<a name="l125"><span class="ln">125  </span></a> * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. 
+<a name="l126"><span class="ln">126  </span></a> * See the License for the specific language governing permissions and 
+<a name="l127"><span class="ln">127  </span></a> * limitations under the License. 
+<a name="l128"><span class="ln">128  </span></a> </span><span class="s1">*/</span>
+<a name="l129"><span class="ln">129  </span></a><span class="s3">export declare interface </span><span class="s1">Compat&lt;T&gt; {</span>
+<a name="l130"><span class="ln">130  </span></a>    <span class="s1">_delegate: T;</span>
+<a name="l131"><span class="ln">131  </span></a><span class="s1">}</span>
+<a name="l132"><span class="ln">132  </span></a>
+<a name="l133"><span class="ln">133  </span></a><span class="s3">export declare type </span><span class="s1">CompleteFn = () </span><span class="s3">=&gt; </span><span class="s1">void;</span>
+<a name="l134"><span class="ln">134  </span></a>
+<a name="l135"><span class="ln">135  </span></a><span class="s1">/**</span>
+<a name="l136"><span class="ln">136  </span></a> <span class="s2">* </span><span class="s1">@</span><span class="s3">fileoverview </span><span class="s2">Firebase constants.  Some of these (@defines) can be overridden at compile-time. 
+<a name="l137"><span class="ln">137  </span></a> </span><span class="s1">*/</span>
+<a name="l138"><span class="ln">138  </span></a><span class="s3">export declare const </span><span class="s1">CONSTANTS: {</span>
+<a name="l139"><span class="ln">139  </span></a>    <span class="s1">/**</span>
+<a name="l140"><span class="ln">140  </span></a>     <span class="s2">* </span><span class="s1">@</span><span class="s3">define </span><span class="s1">{boolean} </span><span class="s2">Whether this is the client Node.js SDK. 
+<a name="l141"><span class="ln">141  </span></a>     </span><span class="s1">*/</span>
+<a name="l142"><span class="ln">142  </span></a>    <span class="s1">NODE_CLIENT: boolean;</span>
+<a name="l143"><span class="ln">143  </span></a>    <span class="s1">/**</span>
+<a name="l144"><span class="ln">144  </span></a>     <span class="s2">* </span><span class="s1">@</span><span class="s3">define </span><span class="s1">{boolean} </span><span class="s2">Whether this is the Admin Node.js SDK. 
+<a name="l145"><span class="ln">145  </span></a>     </span><span class="s1">*/</span>
+<a name="l146"><span class="ln">146  </span></a>    <span class="s1">NODE_ADMIN: boolean;</span>
+<a name="l147"><span class="ln">147  </span></a>    <span class="s1">/**</span>
+<a name="l148"><span class="ln">148  </span></a>     <span class="s2">* Firebase SDK Version 
+<a name="l149"><span class="ln">149  </span></a>     </span><span class="s1">*/</span>
+<a name="l150"><span class="ln">150  </span></a>    <span class="s1">SDK_VERSION: string;</span>
+<a name="l151"><span class="ln">151  </span></a><span class="s1">};</span>
+<a name="l152"><span class="ln">152  </span></a>
+<a name="l153"><span class="ln">153  </span></a><span class="s1">/**</span>
+<a name="l154"><span class="ln">154  </span></a> <span class="s2">* </span><span class="s1">@</span><span class="s3">license</span>
+<a name="l155"><span class="ln">155  </span></a> <span class="s2">* Copyright 2017 Google LLC 
+<a name="l156"><span class="ln">156  </span></a> * 
+<a name="l157"><span class="ln">157  </span></a> * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;); 
+<a name="l158"><span class="ln">158  </span></a> * you may not use this file except in compliance with the License. 
+<a name="l159"><span class="ln">159  </span></a> * You may obtain a copy of the License at 
+<a name="l160"><span class="ln">160  </span></a> * 
+<a name="l161"><span class="ln">161  </span></a> *   http://www.apache.org/licenses/LICENSE-2.0 
+<a name="l162"><span class="ln">162  </span></a> * 
+<a name="l163"><span class="ln">163  </span></a> * Unless required by applicable law or agreed to in writing, software 
+<a name="l164"><span class="ln">164  </span></a> * distributed under the License is distributed on an &quot;AS IS&quot; BASIS, 
+<a name="l165"><span class="ln">165  </span></a> * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. 
+<a name="l166"><span class="ln">166  </span></a> * See the License for the specific language governing permissions and 
+<a name="l167"><span class="ln">167  </span></a> * limitations under the License. 
+<a name="l168"><span class="ln">168  </span></a> </span><span class="s1">*/</span>
+<a name="l169"><span class="ln">169  </span></a><span class="s3">export declare function </span><span class="s4">contains</span><span class="s1">&lt;T </span><span class="s3">extends </span><span class="s1">object&gt;(obj: T, key: string): boolean;</span>
+<a name="l170"><span class="ln">170  </span></a>
+<a name="l171"><span class="ln">171  </span></a><span class="s3">export declare function </span><span class="s4">createMockUserToken</span><span class="s1">(token: EmulatorMockTokenOptions, projectId?: string): string;</span>
+<a name="l172"><span class="ln">172  </span></a>
+<a name="l173"><span class="ln">173  </span></a><span class="s1">/**</span>
+<a name="l174"><span class="ln">174  </span></a> <span class="s2">* Helper to make a Subscribe function (just like Promise helps make a 
+<a name="l175"><span class="ln">175  </span></a> * Thenable). 
+<a name="l176"><span class="ln">176  </span></a> * 
+<a name="l177"><span class="ln">177  </span></a> * </span><span class="s1">@</span><span class="s3">param </span><span class="s1">executor </span><span class="s2">Function which can make calls to a single Observer 
+<a name="l178"><span class="ln">178  </span></a> *     as a proxy. 
+<a name="l179"><span class="ln">179  </span></a> * </span><span class="s1">@</span><span class="s3">param </span><span class="s1">onNoObservers </span><span class="s2">Callback when count of Observers goes to zero. 
+<a name="l180"><span class="ln">180  </span></a> </span><span class="s1">*/</span>
+<a name="l181"><span class="ln">181  </span></a><span class="s3">export declare function </span><span class="s4">createSubscribe</span><span class="s1">&lt;T&gt;(executor: Executor&lt;T&gt;, onNoObservers?: Executor&lt;T&gt;): Subscribe&lt;T&gt;;</span>
+<a name="l182"><span class="ln">182  </span></a>
+<a name="l183"><span class="ln">183  </span></a><span class="s1">/**</span>
+<a name="l184"><span class="ln">184  </span></a> <span class="s2">* Decodes a Firebase auth. token into constituent parts. 
+<a name="l185"><span class="ln">185  </span></a> * 
+<a name="l186"><span class="ln">186  </span></a> * Notes: 
+<a name="l187"><span class="ln">187  </span></a> * - May return with invalid / incomplete claims if there's no native base64 decoding support. 
+<a name="l188"><span class="ln">188  </span></a> * - Doesn't check if the token is actually valid. 
+<a name="l189"><span class="ln">189  </span></a> </span><span class="s1">*/</span>
+<a name="l190"><span class="ln">190  </span></a><span class="s3">export declare const </span><span class="s4">decode</span><span class="s1">: (token: string) </span><span class="s3">=&gt; </span><span class="s1">DecodedToken;</span>
+<a name="l191"><span class="ln">191  </span></a>
+<a name="l192"><span class="ln">192  </span></a><span class="s1">/**</span>
+<a name="l193"><span class="ln">193  </span></a> <span class="s2">* An error encountered while decoding base64 string. 
+<a name="l194"><span class="ln">194  </span></a> </span><span class="s1">*/</span>
+<a name="l195"><span class="ln">195  </span></a><span class="s3">export declare class </span><span class="s1">DecodeBase64StringError </span><span class="s3">extends </span><span class="s1">Error {</span>
+<a name="l196"><span class="ln">196  </span></a>    <span class="s3">readonly </span><span class="s1">name = &quot;</span><span class="s5">DecodeBase64StringError</span><span class="s1">&quot;;</span>
+<a name="l197"><span class="ln">197  </span></a><span class="s1">}</span>
+<a name="l198"><span class="ln">198  </span></a>
+<a name="l199"><span class="ln">199  </span></a><span class="s3">declare interface </span><span class="s1">DecodedToken {</span>
+<a name="l200"><span class="ln">200  </span></a>    <span class="s1">header: object;</span>
+<a name="l201"><span class="ln">201  </span></a>    <span class="s1">claims: Claims;</span>
+<a name="l202"><span class="ln">202  </span></a>    <span class="s1">data: object;</span>
+<a name="l203"><span class="ln">203  </span></a>    <span class="s1">signature: string;</span>
+<a name="l204"><span class="ln">204  </span></a><span class="s1">}</span>
+<a name="l205"><span class="ln">205  </span></a>
+<a name="l206"><span class="ln">206  </span></a><span class="s3">declare interface </span><span class="s1">DecodedToken {</span>
+<a name="l207"><span class="ln">207  </span></a>    <span class="s1">header: object;</span>
+<a name="l208"><span class="ln">208  </span></a>    <span class="s1">claims: Claims;</span>
+<a name="l209"><span class="ln">209  </span></a>    <span class="s1">data: object;</span>
+<a name="l210"><span class="ln">210  </span></a>    <span class="s1">signature: string;</span>
+<a name="l211"><span class="ln">211  </span></a><span class="s1">}</span>
+<a name="l212"><span class="ln">212  </span></a>
+<a name="l213"><span class="ln">213  </span></a><span class="s1">/**</span>
+<a name="l214"><span class="ln">214  </span></a> <span class="s2">* </span><span class="s1">@</span><span class="s3">license</span>
+<a name="l215"><span class="ln">215  </span></a> <span class="s2">* Copyright 2017 Google LLC 
+<a name="l216"><span class="ln">216  </span></a> * 
+<a name="l217"><span class="ln">217  </span></a> * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;); 
+<a name="l218"><span class="ln">218  </span></a> * you may not use this file except in compliance with the License. 
+<a name="l219"><span class="ln">219  </span></a> * You may obtain a copy of the License at 
+<a name="l220"><span class="ln">220  </span></a> * 
+<a name="l221"><span class="ln">221  </span></a> *   http://www.apache.org/licenses/LICENSE-2.0 
+<a name="l222"><span class="ln">222  </span></a> * 
+<a name="l223"><span class="ln">223  </span></a> * Unless required by applicable law or agreed to in writing, software 
+<a name="l224"><span class="ln">224  </span></a> * distributed under the License is distributed on an &quot;AS IS&quot; BASIS, 
+<a name="l225"><span class="ln">225  </span></a> * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. 
+<a name="l226"><span class="ln">226  </span></a> * See the License for the specific language governing permissions and 
+<a name="l227"><span class="ln">227  </span></a> * limitations under the License. 
+<a name="l228"><span class="ln">228  </span></a> </span><span class="s1">*/</span>
+<a name="l229"><span class="ln">229  </span></a><span class="s1">/**</span>
+<a name="l230"><span class="ln">230  </span></a> <span class="s2">* Do a deep-copy of basic JavaScript Objects or Arrays. 
+<a name="l231"><span class="ln">231  </span></a> </span><span class="s1">*/</span>
+<a name="l232"><span class="ln">232  </span></a><span class="s3">export declare function </span><span class="s4">deepCopy</span><span class="s1">&lt;T&gt;(value: T): T;</span>
+<a name="l233"><span class="ln">233  </span></a>
+<a name="l234"><span class="ln">234  </span></a><span class="s1">/**</span>
+<a name="l235"><span class="ln">235  </span></a> <span class="s2">* Deep equal two objects. Support Arrays and Objects. 
+<a name="l236"><span class="ln">236  </span></a> </span><span class="s1">*/</span>
+<a name="l237"><span class="ln">237  </span></a><span class="s3">export declare function </span><span class="s4">deepEqual</span><span class="s1">(a: object, b: object): boolean;</span>
+<a name="l238"><span class="ln">238  </span></a>
+<a name="l239"><span class="ln">239  </span></a><span class="s1">/**</span>
+<a name="l240"><span class="ln">240  </span></a> <span class="s2">* Copy properties from source to target (recursively allows extension 
+<a name="l241"><span class="ln">241  </span></a> * of Objects and Arrays).  Scalar values in the target are over-written. 
+<a name="l242"><span class="ln">242  </span></a> * If target is undefined, an object of the appropriate type will be created 
+<a name="l243"><span class="ln">243  </span></a> * (and returned). 
+<a name="l244"><span class="ln">244  </span></a> * 
+<a name="l245"><span class="ln">245  </span></a> * We recursively copy all child properties of plain Objects in the source- so 
+<a name="l246"><span class="ln">246  </span></a> * that namespace- like dictionaries are merged. 
+<a name="l247"><span class="ln">247  </span></a> * 
+<a name="l248"><span class="ln">248  </span></a> * Note that the target can be a function, in which case the properties in 
+<a name="l249"><span class="ln">249  </span></a> * the source Object are copied onto it as static properties of the Function. 
+<a name="l250"><span class="ln">250  </span></a> * 
+<a name="l251"><span class="ln">251  </span></a> * Note: we don't merge __proto__ to prevent prototype pollution 
+<a name="l252"><span class="ln">252  </span></a> </span><span class="s1">*/</span>
+<a name="l253"><span class="ln">253  </span></a><span class="s3">export declare function </span><span class="s4">deepExtend</span><span class="s1">(target: unknown, source: unknown): unknown;</span>
+<a name="l254"><span class="ln">254  </span></a>
+<a name="l255"><span class="ln">255  </span></a><span class="s1">/**</span>
+<a name="l256"><span class="ln">256  </span></a> <span class="s2">* </span><span class="s1">@</span><span class="s3">license</span>
+<a name="l257"><span class="ln">257  </span></a> <span class="s2">* Copyright 2017 Google LLC 
+<a name="l258"><span class="ln">258  </span></a> * 
+<a name="l259"><span class="ln">259  </span></a> * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;); 
+<a name="l260"><span class="ln">260  </span></a> * you may not use this file except in compliance with the License. 
+<a name="l261"><span class="ln">261  </span></a> * You may obtain a copy of the License at 
+<a name="l262"><span class="ln">262  </span></a> * 
+<a name="l263"><span class="ln">263  </span></a> *   http://www.apache.org/licenses/LICENSE-2.0 
+<a name="l264"><span class="ln">264  </span></a> * 
+<a name="l265"><span class="ln">265  </span></a> * Unless required by applicable law or agreed to in writing, software 
+<a name="l266"><span class="ln">266  </span></a> * distributed under the License is distributed on an &quot;AS IS&quot; BASIS, 
+<a name="l267"><span class="ln">267  </span></a> * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. 
+<a name="l268"><span class="ln">268  </span></a> * See the License for the specific language governing permissions and 
+<a name="l269"><span class="ln">269  </span></a> * limitations under the License. 
+<a name="l270"><span class="ln">270  </span></a> </span><span class="s1">*/</span>
+<a name="l271"><span class="ln">271  </span></a><span class="s3">export declare class </span><span class="s1">Deferred&lt;R&gt; {</span>
+<a name="l272"><span class="ln">272  </span></a>    <span class="s1">promise: Promise&lt;R&gt;;</span>
+<a name="l273"><span class="ln">273  </span></a>    <span class="s4">reject</span><span class="s1">: (value?: unknown) </span><span class="s3">=&gt; </span><span class="s1">void;</span>
+<a name="l274"><span class="ln">274  </span></a>    <span class="s4">resolve</span><span class="s1">: (value?: unknown) </span><span class="s3">=&gt; </span><span class="s1">void;</span>
+<a name="l275"><span class="ln">275  </span></a>    <span class="s3">constructor</span><span class="s1">();</span>
+<a name="l276"><span class="ln">276  </span></a>    <span class="s1">/**</span>
+<a name="l277"><span class="ln">277  </span></a>     <span class="s2">* Our API internals are not promisified and cannot because our callback APIs have subtle expectations around 
+<a name="l278"><span class="ln">278  </span></a>     * invoking promises inline, which Promises are forbidden to do. This method accepts an optional node-style callback 
+<a name="l279"><span class="ln">279  </span></a>     * and returns a node-style callback which will resolve or reject the Deferred's promise. 
+<a name="l280"><span class="ln">280  </span></a>     </span><span class="s1">*/</span>
+<a name="l281"><span class="ln">281  </span></a>    <span class="s4">wrapCallback</span><span class="s1">(</span><span class="s4">callback</span><span class="s1">?: (error?: unknown, value?: unknown) </span><span class="s3">=&gt; </span><span class="s1">void): (error: unknown, value?: unknown) </span><span class="s3">=&gt; </span><span class="s1">void;</span>
+<a name="l282"><span class="ln">282  </span></a><span class="s1">}</span>
+<a name="l283"><span class="ln">283  </span></a>
+<a name="l284"><span class="ln">284  </span></a><span class="s3">export declare type </span><span class="s1">EmulatorMockTokenOptions = </span><span class="s0">(</span><span class="s1">{</span>
+<a name="l285"><span class="ln">285  </span></a>    <span class="s1">user_id: string;</span>
+<a name="l286"><span class="ln">286  </span></a><span class="s1">} | {</span>
+<a name="l287"><span class="ln">287  </span></a>    <span class="s1">sub: string;</span>
+<a name="l288"><span class="ln">288  </span></a><span class="s1">}</span><span class="s0">) </span><span class="s1">&amp; Partial&lt;FirebaseIdToken&gt;;</span>
+<a name="l289"><span class="ln">289  </span></a>
+<a name="l290"><span class="ln">290  </span></a><span class="s3">export declare interface </span><span class="s1">ErrorData {</span>
+<a name="l291"><span class="ln">291  </span></a>    <span class="s0">[</span><span class="s1">key: string</span><span class="s0">]</span><span class="s1">: unknown;</span>
+<a name="l292"><span class="ln">292  </span></a><span class="s1">}</span>
+<a name="l293"><span class="ln">293  </span></a>
+<a name="l294"><span class="ln">294  </span></a><span class="s3">export declare class </span><span class="s1">ErrorFactory&lt;ErrorCode </span><span class="s3">extends </span><span class="s1">string, ErrorParams </span><span class="s3">extends </span><span class="s1">{</span>
+<a name="l295"><span class="ln">295  </span></a>    <span class="s3">readonly </span><span class="s0">[</span><span class="s1">K in ErrorCode</span><span class="s0">]</span><span class="s1">?: ErrorData;</span>
+<a name="l296"><span class="ln">296  </span></a><span class="s1">} = {}&gt; {</span>
+<a name="l297"><span class="ln">297  </span></a>    <span class="s3">private readonly </span><span class="s1">service;</span>
+<a name="l298"><span class="ln">298  </span></a>    <span class="s3">private readonly </span><span class="s1">serviceName;</span>
+<a name="l299"><span class="ln">299  </span></a>    <span class="s3">private readonly </span><span class="s1">errors;</span>
+<a name="l300"><span class="ln">300  </span></a>    <span class="s3">constructor</span><span class="s1">(service: string, serviceName: string, errors: ErrorMap&lt;ErrorCode&gt;);</span>
+<a name="l301"><span class="ln">301  </span></a>    <span class="s4">create</span><span class="s1">&lt;K </span><span class="s3">extends </span><span class="s1">ErrorCode&gt;(code: K, ...data: K </span><span class="s3">extends </span><span class="s1">keyof ErrorParams ? </span><span class="s0">[</span><span class="s1">ErrorParams</span><span class="s0">[</span><span class="s1">K</span><span class="s0">]] </span><span class="s1">: </span><span class="s0">[]</span><span class="s1">): FirebaseError;</span>
+<a name="l302"><span class="ln">302  </span></a><span class="s1">}</span>
+<a name="l303"><span class="ln">303  </span></a>
+<a name="l304"><span class="ln">304  </span></a><span class="s3">export declare type </span><span class="s1">ErrorFn = (error: Error) </span><span class="s3">=&gt; </span><span class="s1">void;</span>
+<a name="l305"><span class="ln">305  </span></a>
+<a name="l306"><span class="ln">306  </span></a><span class="s1">/**</span>
+<a name="l307"><span class="ln">307  </span></a> <span class="s2">* </span><span class="s1">@</span><span class="s3">license</span>
+<a name="l308"><span class="ln">308  </span></a> <span class="s2">* Copyright 2017 Google LLC 
+<a name="l309"><span class="ln">309  </span></a> * 
+<a name="l310"><span class="ln">310  </span></a> * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;); 
+<a name="l311"><span class="ln">311  </span></a> * you may not use this file except in compliance with the License. 
+<a name="l312"><span class="ln">312  </span></a> * You may obtain a copy of the License at 
+<a name="l313"><span class="ln">313  </span></a> * 
+<a name="l314"><span class="ln">314  </span></a> *   http://www.apache.org/licenses/LICENSE-2.0 
+<a name="l315"><span class="ln">315  </span></a> * 
+<a name="l316"><span class="ln">316  </span></a> * Unless required by applicable law or agreed to in writing, software 
+<a name="l317"><span class="ln">317  </span></a> * distributed under the License is distributed on an &quot;AS IS&quot; BASIS, 
+<a name="l318"><span class="ln">318  </span></a> * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. 
+<a name="l319"><span class="ln">319  </span></a> * See the License for the specific language governing permissions and 
+<a name="l320"><span class="ln">320  </span></a> * limitations under the License. 
+<a name="l321"><span class="ln">321  </span></a> </span><span class="s1">*/</span>
+<a name="l322"><span class="ln">322  </span></a><span class="s1">/**</span>
+<a name="l323"><span class="ln">323  </span></a> <span class="s2">* </span><span class="s1">@</span><span class="s3">fileoverview </span><span class="s2">Standardized Firebase Error. 
+<a name="l324"><span class="ln">324  </span></a> * 
+<a name="l325"><span class="ln">325  </span></a> * Usage: 
+<a name="l326"><span class="ln">326  </span></a> * 
+<a name="l327"><span class="ln">327  </span></a> *   // TypeScript string literals for type-safe codes 
+<a name="l328"><span class="ln">328  </span></a> *   type Err = 
+<a name="l329"><span class="ln">329  </span></a> *     'unknown' | 
+<a name="l330"><span class="ln">330  </span></a> *     'object-not-found' 
+<a name="l331"><span class="ln">331  </span></a> *     ; 
+<a name="l332"><span class="ln">332  </span></a> * 
+<a name="l333"><span class="ln">333  </span></a> *   // Closure enum for type-safe error codes 
+<a name="l334"><span class="ln">334  </span></a> *   // at-enum {string} 
+<a name="l335"><span class="ln">335  </span></a> *   var Err = { 
+<a name="l336"><span class="ln">336  </span></a> *     UNKNOWN: 'unknown', 
+<a name="l337"><span class="ln">337  </span></a> *     OBJECT_NOT_FOUND: 'object-not-found', 
+<a name="l338"><span class="ln">338  </span></a> *   } 
+<a name="l339"><span class="ln">339  </span></a> * 
+<a name="l340"><span class="ln">340  </span></a> *   let errors: Map&lt;Err, string&gt; = { 
+<a name="l341"><span class="ln">341  </span></a> *     'generic-error': &quot;Unknown error&quot;, 
+<a name="l342"><span class="ln">342  </span></a> *     'file-not-found': &quot;Could not find file: {$file}&quot;, 
+<a name="l343"><span class="ln">343  </span></a> *   }; 
+<a name="l344"><span class="ln">344  </span></a> * 
+<a name="l345"><span class="ln">345  </span></a> *   // Type-safe function - must pass a valid error code as param. 
+<a name="l346"><span class="ln">346  </span></a> *   let error = new ErrorFactory&lt;Err&gt;('service', 'Service', errors); 
+<a name="l347"><span class="ln">347  </span></a> * 
+<a name="l348"><span class="ln">348  </span></a> *   ... 
+<a name="l349"><span class="ln">349  </span></a> *   throw error.create(Err.GENERIC); 
+<a name="l350"><span class="ln">350  </span></a> *   ... 
+<a name="l351"><span class="ln">351  </span></a> *   throw error.create(Err.FILE_NOT_FOUND, {'file': fileName}); 
+<a name="l352"><span class="ln">352  </span></a> *   ... 
+<a name="l353"><span class="ln">353  </span></a> *   // Service: Could not file file: foo.txt (service/file-not-found). 
+<a name="l354"><span class="ln">354  </span></a> * 
+<a name="l355"><span class="ln">355  </span></a> *   catch (e) { 
+<a name="l356"><span class="ln">356  </span></a> *     assert(e.message === &quot;Could not find file: foo.txt.&quot;); 
+<a name="l357"><span class="ln">357  </span></a> *     if ((e as FirebaseError)?.code === 'service/file-not-found') { 
+<a name="l358"><span class="ln">358  </span></a> *       console.log(&quot;Could not read file: &quot; + e['file']); 
+<a name="l359"><span class="ln">359  </span></a> *     } 
+<a name="l360"><span class="ln">360  </span></a> *   } 
+<a name="l361"><span class="ln">361  </span></a> </span><span class="s1">*/</span>
+<a name="l362"><span class="ln">362  </span></a><span class="s3">export declare type </span><span class="s1">ErrorMap&lt;ErrorCode </span><span class="s3">extends </span><span class="s1">string&gt; = {</span>
+<a name="l363"><span class="ln">363  </span></a>    <span class="s3">readonly </span><span class="s0">[</span><span class="s1">K in ErrorCode</span><span class="s0">]</span><span class="s1">: string;</span>
+<a name="l364"><span class="ln">364  </span></a><span class="s1">};</span>
+<a name="l365"><span class="ln">365  </span></a>
+<a name="l366"><span class="ln">366  </span></a><span class="s1">/**</span>
+<a name="l367"><span class="ln">367  </span></a> <span class="s2">* Generates a string to prefix an error message about failed argument validation 
+<a name="l368"><span class="ln">368  </span></a> * 
+<a name="l369"><span class="ln">369  </span></a> * </span><span class="s1">@</span><span class="s3">param </span><span class="s1">fnName </span><span class="s2">The function name 
+<a name="l370"><span class="ln">370  </span></a> * </span><span class="s1">@</span><span class="s3">param </span><span class="s1">argName </span><span class="s2">The name of the argument 
+<a name="l371"><span class="ln">371  </span></a> * </span><span class="s1">@</span><span class="s3">return </span><span class="s2">The prefix to add to the error thrown for validation. 
+<a name="l372"><span class="ln">372  </span></a> </span><span class="s1">*/</span>
+<a name="l373"><span class="ln">373  </span></a><span class="s3">export declare function </span><span class="s4">errorPrefix</span><span class="s1">(fnName: string, argName: string): string;</span>
+<a name="l374"><span class="ln">374  </span></a>
+<a name="l375"><span class="ln">375  </span></a><span class="s3">export declare type </span><span class="s1">Executor&lt;T&gt; = (observer: Observer&lt;T&gt;) </span><span class="s3">=&gt; </span><span class="s1">void;</span>
+<a name="l376"><span class="ln">376  </span></a>
+<a name="l377"><span class="ln">377  </span></a><span class="s1">/**</span>
+<a name="l378"><span class="ln">378  </span></a> <span class="s2">* </span><span class="s1">@</span><span class="s3">license</span>
+<a name="l379"><span class="ln">379  </span></a> <span class="s2">* Copyright 2022 Google LLC 
+<a name="l380"><span class="ln">380  </span></a> * 
+<a name="l381"><span class="ln">381  </span></a> * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;); 
+<a name="l382"><span class="ln">382  </span></a> * you may not use this file except in compliance with the License. 
+<a name="l383"><span class="ln">383  </span></a> * You may obtain a copy of the License at 
+<a name="l384"><span class="ln">384  </span></a> * 
+<a name="l385"><span class="ln">385  </span></a> *   http://www.apache.org/licenses/LICENSE-2.0 
+<a name="l386"><span class="ln">386  </span></a> * 
+<a name="l387"><span class="ln">387  </span></a> * Unless required by applicable law or agreed to in writing, software 
+<a name="l388"><span class="ln">388  </span></a> * distributed under the License is distributed on an &quot;AS IS&quot; BASIS, 
+<a name="l389"><span class="ln">389  </span></a> * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. 
+<a name="l390"><span class="ln">390  </span></a> * See the License for the specific language governing permissions and 
+<a name="l391"><span class="ln">391  </span></a> * limitations under the License. 
+<a name="l392"><span class="ln">392  </span></a> </span><span class="s1">*/</span>
+<a name="l393"><span class="ln">393  </span></a><span class="s1">/**</span>
+<a name="l394"><span class="ln">394  </span></a> <span class="s2">* Keys for experimental properties on the `FirebaseDefaults` object. 
+<a name="l395"><span class="ln">395  </span></a> * </span><span class="s1">@</span><span class="s3">public</span>
+<a name="l396"><span class="ln">396  </span></a> <span class="s1">*/</span>
+<a name="l397"><span class="ln">397  </span></a><span class="s3">export declare type </span><span class="s1">ExperimentalKey = '</span><span class="s5">authTokenSyncURL</span><span class="s1">' | '</span><span class="s5">authIdTokenMaxAge</span><span class="s1">';</span>
+<a name="l398"><span class="ln">398  </span></a>
+<a name="l399"><span class="ln">399  </span></a><span class="s1">/**</span>
+<a name="l400"><span class="ln">400  </span></a> <span class="s2">* Extract the query string part of a URL, including the leading question mark (if present). 
+<a name="l401"><span class="ln">401  </span></a> </span><span class="s1">*/</span>
+<a name="l402"><span class="ln">402  </span></a><span class="s3">export declare function </span><span class="s4">extractQuerystring</span><span class="s1">(url: string): string;</span>
+<a name="l403"><span class="ln">403  </span></a>
+<a name="l404"><span class="ln">404  </span></a><span class="s1">/**</span>
+<a name="l405"><span class="ln">405  </span></a> <span class="s2">* An object that can be injected into the environment as __FIREBASE_DEFAULTS__, 
+<a name="l406"><span class="ln">406  </span></a> * either as a property of globalThis, a shell environment variable, or a 
+<a name="l407"><span class="ln">407  </span></a> * cookie. 
+<a name="l408"><span class="ln">408  </span></a> * 
+<a name="l409"><span class="ln">409  </span></a> * This object can be used to automatically configure and initialize 
+<a name="l410"><span class="ln">410  </span></a> * a Firebase app as well as any emulators. 
+<a name="l411"><span class="ln">411  </span></a> * 
+<a name="l412"><span class="ln">412  </span></a> * </span><span class="s1">@</span><span class="s3">public</span>
+<a name="l413"><span class="ln">413  </span></a> <span class="s1">*/</span>
+<a name="l414"><span class="ln">414  </span></a><span class="s3">export declare interface </span><span class="s1">FirebaseDefaults {</span>
+<a name="l415"><span class="ln">415  </span></a>    <span class="s1">config?: Record&lt;string, string&gt;;</span>
+<a name="l416"><span class="ln">416  </span></a>    <span class="s1">emulatorHosts?: Record&lt;string, string&gt;;</span>
+<a name="l417"><span class="ln">417  </span></a>    <span class="s1">_authTokenSyncURL?: string;</span>
+<a name="l418"><span class="ln">418  </span></a>    <span class="s1">_authIdTokenMaxAge?: number;</span>
+<a name="l419"><span class="ln">419  </span></a>    <span class="s1">/**</span>
+<a name="l420"><span class="ln">420  </span></a>     <span class="s2">* Override Firebase's runtime environment detection and 
+<a name="l421"><span class="ln">421  </span></a>     * force the SDK to act as if it were in the specified environment. 
+<a name="l422"><span class="ln">422  </span></a>     </span><span class="s1">*/</span>
+<a name="l423"><span class="ln">423  </span></a>    <span class="s1">forceEnvironment?: '</span><span class="s5">browser</span><span class="s1">' | '</span><span class="s5">node</span><span class="s1">';</span>
+<a name="l424"><span class="ln">424  </span></a>    <span class="s0">[</span><span class="s1">key: string</span><span class="s0">]</span><span class="s1">: unknown;</span>
+<a name="l425"><span class="ln">425  </span></a><span class="s1">}</span>
+<a name="l426"><span class="ln">426  </span></a>
+<a name="l427"><span class="ln">427  </span></a><span class="s3">export declare class </span><span class="s1">FirebaseError </span><span class="s3">extends </span><span class="s1">Error {</span>
+<a name="l428"><span class="ln">428  </span></a>    <span class="s1">/** </span><span class="s2">The error code for this error. </span><span class="s1">*/</span>
+<a name="l429"><span class="ln">429  </span></a>    <span class="s3">readonly </span><span class="s1">code: string;</span>
+<a name="l430"><span class="ln">430  </span></a>    <span class="s1">/** </span><span class="s2">Custom data for this error. </span><span class="s1">*/</span>
+<a name="l431"><span class="ln">431  </span></a>    <span class="s1">customData?: Record&lt;string, unknown&gt; | undefined;</span>
+<a name="l432"><span class="ln">432  </span></a>    <span class="s1">/** </span><span class="s2">The custom name for all FirebaseErrors. </span><span class="s1">*/</span>
+<a name="l433"><span class="ln">433  </span></a>    <span class="s3">readonly </span><span class="s1">name: string;</span>
+<a name="l434"><span class="ln">434  </span></a>    <span class="s3">constructor</span><span class="s1">(</span>
+<a name="l435"><span class="ln">435  </span></a>    <span class="s1">/** </span><span class="s2">The error code for this error. </span><span class="s1">*/</span>
+<a name="l436"><span class="ln">436  </span></a>    <span class="s1">code: string, message: string, </span>
+<a name="l437"><span class="ln">437  </span></a>    <span class="s1">/** </span><span class="s2">Custom data for this error. </span><span class="s1">*/</span>
+<a name="l438"><span class="ln">438  </span></a>    <span class="s1">customData?: Record&lt;string, unknown&gt; | undefined);</span>
+<a name="l439"><span class="ln">439  </span></a><span class="s1">}</span>
+<a name="l440"><span class="ln">440  </span></a>
+<a name="l441"><span class="ln">441  </span></a><span class="s3">declare interface </span><span class="s1">FirebaseIdToken {</span>
+<a name="l442"><span class="ln">442  </span></a>    <span class="s1">iss: string;</span>
+<a name="l443"><span class="ln">443  </span></a>    <span class="s1">aud: string;</span>
+<a name="l444"><span class="ln">444  </span></a>    <span class="s1">sub: string;</span>
+<a name="l445"><span class="ln">445  </span></a>    <span class="s1">iat: number;</span>
+<a name="l446"><span class="ln">446  </span></a>    <span class="s1">exp: number;</span>
+<a name="l447"><span class="ln">447  </span></a>    <span class="s1">user_id: string;</span>
+<a name="l448"><span class="ln">448  </span></a>    <span class="s1">auth_time: number;</span>
+<a name="l449"><span class="ln">449  </span></a>    <span class="s1">provider_id?: '</span><span class="s5">anonymous</span><span class="s1">';</span>
+<a name="l450"><span class="ln">450  </span></a>    <span class="s1">email?: string;</span>
+<a name="l451"><span class="ln">451  </span></a>    <span class="s1">email_verified?: boolean;</span>
+<a name="l452"><span class="ln">452  </span></a>    <span class="s1">phone_number?: string;</span>
+<a name="l453"><span class="ln">453  </span></a>    <span class="s1">name?: string;</span>
+<a name="l454"><span class="ln">454  </span></a>    <span class="s1">picture?: string;</span>
+<a name="l455"><span class="ln">455  </span></a>    <span class="s1">firebase: {</span>
+<a name="l456"><span class="ln">456  </span></a>        <span class="s1">sign_in_provider: FirebaseSignInProvider;</span>
+<a name="l457"><span class="ln">457  </span></a>        <span class="s1">identities?: {</span>
+<a name="l458"><span class="ln">458  </span></a>            <span class="s0">[</span><span class="s1">provider in FirebaseSignInProvider</span><span class="s0">]</span><span class="s1">?: string</span><span class="s0">[]</span><span class="s1">;</span>
+<a name="l459"><span class="ln">459  </span></a>        <span class="s1">};</span>
+<a name="l460"><span class="ln">460  </span></a>    <span class="s1">};</span>
+<a name="l461"><span class="ln">461  </span></a>    <span class="s0">[</span><span class="s1">claim: string</span><span class="s0">]</span><span class="s1">: unknown;</span>
+<a name="l462"><span class="ln">462  </span></a>    <span class="s1">uid?: never;</span>
+<a name="l463"><span class="ln">463  </span></a><span class="s1">}</span>
+<a name="l464"><span class="ln">464  </span></a>
+<a name="l465"><span class="ln">465  </span></a><span class="s1">/**</span>
+<a name="l466"><span class="ln">466  </span></a> <span class="s2">* </span><span class="s1">@</span><span class="s3">license</span>
+<a name="l467"><span class="ln">467  </span></a> <span class="s2">* Copyright 2021 Google LLC 
+<a name="l468"><span class="ln">468  </span></a> * 
+<a name="l469"><span class="ln">469  </span></a> * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;); 
+<a name="l470"><span class="ln">470  </span></a> * you may not use this file except in compliance with the License. 
+<a name="l471"><span class="ln">471  </span></a> * You may obtain a copy of the License at 
+<a name="l472"><span class="ln">472  </span></a> * 
+<a name="l473"><span class="ln">473  </span></a> *   http://www.apache.org/licenses/LICENSE-2.0 
+<a name="l474"><span class="ln">474  </span></a> * 
+<a name="l475"><span class="ln">475  </span></a> * Unless required by applicable law or agreed to in writing, software 
+<a name="l476"><span class="ln">476  </span></a> * distributed under the License is distributed on an &quot;AS IS&quot; BASIS, 
+<a name="l477"><span class="ln">477  </span></a> * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. 
+<a name="l478"><span class="ln">478  </span></a> * See the License for the specific language governing permissions and 
+<a name="l479"><span class="ln">479  </span></a> * limitations under the License. 
+<a name="l480"><span class="ln">480  </span></a> </span><span class="s1">*/</span>
+<a name="l481"><span class="ln">481  </span></a><span class="s3">export declare type </span><span class="s1">FirebaseSignInProvider = '</span><span class="s5">custom</span><span class="s1">' | '</span><span class="s5">email</span><span class="s1">' | '</span><span class="s5">password</span><span class="s1">' | '</span><span class="s5">phone</span><span class="s1">' | '</span><span class="s5">anonymous</span><span class="s1">' | '</span><span class="s5">google.com</span><span class="s1">' | '</span><span class="s5">facebook.com</span><span class="s1">' | '</span><span class="s5">github.com</span><span class="s1">' | '</span><span class="s5">twitter.com</span><span class="s1">' | '</span><span class="s5">microsoft.com</span><span class="s1">' | '</span><span class="s5">apple.com</span><span class="s1">';</span>
+<a name="l482"><span class="ln">482  </span></a>
+<a name="l483"><span class="ln">483  </span></a><span class="s1">/**</span>
+<a name="l484"><span class="ln">484  </span></a> <span class="s2">* Returns Firebase app config stored in the __FIREBASE_DEFAULTS__ object. 
+<a name="l485"><span class="ln">485  </span></a> * </span><span class="s1">@</span><span class="s3">public</span>
+<a name="l486"><span class="ln">486  </span></a> <span class="s1">*/</span>
+<a name="l487"><span class="ln">487  </span></a><span class="s3">export declare const </span><span class="s4">getDefaultAppConfig</span><span class="s1">: () </span><span class="s3">=&gt; </span><span class="s1">Record&lt;string, string&gt; | undefined;</span>
+<a name="l488"><span class="ln">488  </span></a>
+<a name="l489"><span class="ln">489  </span></a><span class="s1">/**</span>
+<a name="l490"><span class="ln">490  </span></a> <span class="s2">* Returns emulator host stored in the __FIREBASE_DEFAULTS__ object 
+<a name="l491"><span class="ln">491  </span></a> * for the given product. 
+<a name="l492"><span class="ln">492  </span></a> * </span><span class="s1">@</span><span class="s3">returns </span><span class="s2">a URL host formatted like `127.0.0.1:9999` or `[::1]:4000` if available 
+<a name="l493"><span class="ln">493  </span></a> * </span><span class="s1">@</span><span class="s3">public</span>
+<a name="l494"><span class="ln">494  </span></a> <span class="s1">*/</span>
+<a name="l495"><span class="ln">495  </span></a><span class="s3">export declare const </span><span class="s4">getDefaultEmulatorHost</span><span class="s1">: (productName: string) </span><span class="s3">=&gt; </span><span class="s1">string | undefined;</span>
+<a name="l496"><span class="ln">496  </span></a>
+<a name="l497"><span class="ln">497  </span></a><span class="s1">/**</span>
+<a name="l498"><span class="ln">498  </span></a> <span class="s2">* Returns emulator hostname and port stored in the __FIREBASE_DEFAULTS__ object 
+<a name="l499"><span class="ln">499  </span></a> * for the given product. 
+<a name="l500"><span class="ln">500  </span></a> * </span><span class="s1">@</span><span class="s3">returns </span><span class="s2">a pair of hostname and port like `[&quot;::1&quot;, 4000]` if available 
+<a name="l501"><span class="ln">501  </span></a> * </span><span class="s1">@</span><span class="s3">public</span>
+<a name="l502"><span class="ln">502  </span></a> <span class="s1">*/</span>
+<a name="l503"><span class="ln">503  </span></a><span class="s3">export declare const </span><span class="s4">getDefaultEmulatorHostnameAndPort</span><span class="s1">: (productName: string) </span><span class="s3">=&gt; </span><span class="s0">[</span><span class="s1">hostname: string, port: number</span><span class="s0">] </span><span class="s1">| undefined;</span>
+<a name="l504"><span class="ln">504  </span></a>
+<a name="l505"><span class="ln">505  </span></a><span class="s1">/**</span>
+<a name="l506"><span class="ln">506  </span></a> <span class="s2">* Get the __FIREBASE_DEFAULTS__ object. It checks in order: 
+<a name="l507"><span class="ln">507  </span></a> * (1) if such an object exists as a property of `globalThis` 
+<a name="l508"><span class="ln">508  </span></a> * (2) if such an object was provided on a shell environment variable 
+<a name="l509"><span class="ln">509  </span></a> * (3) if such an object exists in a cookie 
+<a name="l510"><span class="ln">510  </span></a> * </span><span class="s1">@</span><span class="s3">public</span>
+<a name="l511"><span class="ln">511  </span></a> <span class="s1">*/</span>
+<a name="l512"><span class="ln">512  </span></a><span class="s3">export declare const </span><span class="s4">getDefaults</span><span class="s1">: () </span><span class="s3">=&gt; </span><span class="s1">FirebaseDefaults | undefined;</span>
+<a name="l513"><span class="ln">513  </span></a>
+<a name="l514"><span class="ln">514  </span></a><span class="s1">/**</span>
+<a name="l515"><span class="ln">515  </span></a> <span class="s2">* Returns an experimental setting on the __FIREBASE_DEFAULTS__ object (properties 
+<a name="l516"><span class="ln">516  </span></a> * prefixed by &quot;_&quot;) 
+<a name="l517"><span class="ln">517  </span></a> * </span><span class="s1">@</span><span class="s3">public</span>
+<a name="l518"><span class="ln">518  </span></a> <span class="s1">*/</span>
+<a name="l519"><span class="ln">519  </span></a><span class="s3">export declare const </span><span class="s4">getExperimentalSetting</span><span class="s1">: &lt;T </span><span class="s3">extends </span><span class="s1">ExperimentalKey&gt;(name: T) </span><span class="s3">=&gt; </span><span class="s1">FirebaseDefaults</span><span class="s0">[</span><span class="s1">`</span><span class="s5">_</span><span class="s1">${T}`</span><span class="s0">]</span><span class="s1">;</span>
+<a name="l520"><span class="ln">520  </span></a>
+<a name="l521"><span class="ln">521  </span></a><span class="s1">/**</span>
+<a name="l522"><span class="ln">522  </span></a> <span class="s2">* </span><span class="s1">@</span><span class="s3">license</span>
+<a name="l523"><span class="ln">523  </span></a> <span class="s2">* Copyright 2022 Google LLC 
+<a name="l524"><span class="ln">524  </span></a> * 
+<a name="l525"><span class="ln">525  </span></a> * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;); 
+<a name="l526"><span class="ln">526  </span></a> * you may not use this file except in compliance with the License. 
+<a name="l527"><span class="ln">527  </span></a> * You may obtain a copy of the License at 
+<a name="l528"><span class="ln">528  </span></a> * 
+<a name="l529"><span class="ln">529  </span></a> *   http://www.apache.org/licenses/LICENSE-2.0 
+<a name="l530"><span class="ln">530  </span></a> * 
+<a name="l531"><span class="ln">531  </span></a> * Unless required by applicable law or agreed to in writing, software 
+<a name="l532"><span class="ln">532  </span></a> * distributed under the License is distributed on an &quot;AS IS&quot; BASIS, 
+<a name="l533"><span class="ln">533  </span></a> * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. 
+<a name="l534"><span class="ln">534  </span></a> * See the License for the specific language governing permissions and 
+<a name="l535"><span class="ln">535  </span></a> * limitations under the License. 
+<a name="l536"><span class="ln">536  </span></a> </span><span class="s1">*/</span>
+<a name="l537"><span class="ln">537  </span></a><span class="s1">/**</span>
+<a name="l538"><span class="ln">538  </span></a> <span class="s2">* Polyfill for `globalThis` object. 
+<a name="l539"><span class="ln">539  </span></a> * </span><span class="s1">@</span><span class="s3">returns </span><span class="s2">the `globalThis` object for the given environment. 
+<a name="l540"><span class="ln">540  </span></a> * </span><span class="s1">@</span><span class="s3">public</span>
+<a name="l541"><span class="ln">541  </span></a> <span class="s1">*/</span>
+<a name="l542"><span class="ln">542  </span></a><span class="s3">export declare function </span><span class="s4">getGlobal</span><span class="s1">(): typeof globalThis;</span>
+<a name="l543"><span class="ln">543  </span></a>
+<a name="l544"><span class="ln">544  </span></a><span class="s3">export declare function </span><span class="s4">getModularInstance</span><span class="s1">&lt;ExpService&gt;(service: Compat&lt;ExpService&gt; | ExpService): ExpService;</span>
+<a name="l545"><span class="ln">545  </span></a>
+<a name="l546"><span class="ln">546  </span></a><span class="s1">/**</span>
+<a name="l547"><span class="ln">547  </span></a> <span class="s2">* </span><span class="s1">@</span><span class="s3">license</span>
+<a name="l548"><span class="ln">548  </span></a> <span class="s2">* Copyright 2017 Google LLC 
+<a name="l549"><span class="ln">549  </span></a> * 
+<a name="l550"><span class="ln">550  </span></a> * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;); 
+<a name="l551"><span class="ln">551  </span></a> * you may not use this file except in compliance with the License. 
+<a name="l552"><span class="ln">552  </span></a> * You may obtain a copy of the License at 
+<a name="l553"><span class="ln">553  </span></a> * 
+<a name="l554"><span class="ln">554  </span></a> *   http://www.apache.org/licenses/LICENSE-2.0 
+<a name="l555"><span class="ln">555  </span></a> * 
+<a name="l556"><span class="ln">556  </span></a> * Unless required by applicable law or agreed to in writing, software 
+<a name="l557"><span class="ln">557  </span></a> * distributed under the License is distributed on an &quot;AS IS&quot; BASIS, 
+<a name="l558"><span class="ln">558  </span></a> * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. 
+<a name="l559"><span class="ln">559  </span></a> * See the License for the specific language governing permissions and 
+<a name="l560"><span class="ln">560  </span></a> * limitations under the License. 
+<a name="l561"><span class="ln">561  </span></a> </span><span class="s1">*/</span>
+<a name="l562"><span class="ln">562  </span></a><span class="s1">/**</span>
+<a name="l563"><span class="ln">563  </span></a> <span class="s2">* Returns navigator.userAgent string or '' if it's not defined. 
+<a name="l564"><span class="ln">564  </span></a> * </span><span class="s1">@</span><span class="s3">return </span><span class="s2">user agent string 
+<a name="l565"><span class="ln">565  </span></a> </span><span class="s1">*/</span>
+<a name="l566"><span class="ln">566  </span></a><span class="s3">export declare function </span><span class="s4">getUA</span><span class="s1">(): string;</span>
+<a name="l567"><span class="ln">567  </span></a>
+<a name="l568"><span class="ln">568  </span></a><span class="s1">/**</span>
+<a name="l569"><span class="ln">569  </span></a> <span class="s2">* Attempts to peer into an auth token and determine if it's an admin auth token by looking at the claims portion. 
+<a name="l570"><span class="ln">570  </span></a> * 
+<a name="l571"><span class="ln">571  </span></a> * Notes: 
+<a name="l572"><span class="ln">572  </span></a> * - May return a false negative if there's no native base64 decoding support. 
+<a name="l573"><span class="ln">573  </span></a> * - Doesn't check if the token is actually valid. 
+<a name="l574"><span class="ln">574  </span></a> </span><span class="s1">*/</span>
+<a name="l575"><span class="ln">575  </span></a><span class="s3">export declare const </span><span class="s4">isAdmin</span><span class="s1">: (token: string) </span><span class="s3">=&gt; </span><span class="s1">boolean;</span>
+<a name="l576"><span class="ln">576  </span></a>
+<a name="l577"><span class="ln">577  </span></a><span class="s1">/**</span>
+<a name="l578"><span class="ln">578  </span></a> <span class="s2">* Detect Browser Environment. 
+<a name="l579"><span class="ln">579  </span></a> * Note: This will return true for certain test frameworks that are incompletely 
+<a name="l580"><span class="ln">580  </span></a> * mimicking a browser, and should not lead to assuming all browser APIs are 
+<a name="l581"><span class="ln">581  </span></a> * available. 
+<a name="l582"><span class="ln">582  </span></a> </span><span class="s1">*/</span>
+<a name="l583"><span class="ln">583  </span></a><span class="s3">export declare function </span><span class="s4">isBrowser</span><span class="s1">(): boolean;</span>
+<a name="l584"><span class="ln">584  </span></a>
+<a name="l585"><span class="ln">585  </span></a><span class="s3">export declare function </span><span class="s4">isBrowserExtension</span><span class="s1">(): boolean;</span>
+<a name="l586"><span class="ln">586  </span></a>
+<a name="l587"><span class="ln">587  </span></a><span class="s1">/**</span>
+<a name="l588"><span class="ln">588  </span></a> <span class="s2">* Detect Cloudflare Worker context. 
+<a name="l589"><span class="ln">589  </span></a> </span><span class="s1">*/</span>
+<a name="l590"><span class="ln">590  </span></a><span class="s3">export declare function </span><span class="s4">isCloudflareWorker</span><span class="s1">(): boolean;</span>
+<a name="l591"><span class="ln">591  </span></a>
+<a name="l592"><span class="ln">592  </span></a><span class="s1">/**</span>
+<a name="l593"><span class="ln">593  </span></a> <span class="s2">* </span><span class="s1">@</span><span class="s3">license</span>
+<a name="l594"><span class="ln">594  </span></a> <span class="s2">* Copyright 2025 Google LLC 
+<a name="l595"><span class="ln">595  </span></a> * 
+<a name="l596"><span class="ln">596  </span></a> * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;); 
+<a name="l597"><span class="ln">597  </span></a> * you may not use this file except in compliance with the License. 
+<a name="l598"><span class="ln">598  </span></a> * You may obtain a copy of the License at 
+<a name="l599"><span class="ln">599  </span></a> * 
+<a name="l600"><span class="ln">600  </span></a> *   http://www.apache.org/licenses/LICENSE-2.0 
+<a name="l601"><span class="ln">601  </span></a> * 
+<a name="l602"><span class="ln">602  </span></a> * Unless required by applicable law or agreed to in writing, software 
+<a name="l603"><span class="ln">603  </span></a> * distributed under the License is distributed on an &quot;AS IS&quot; BASIS, 
+<a name="l604"><span class="ln">604  </span></a> * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. 
+<a name="l605"><span class="ln">605  </span></a> * See the License for the specific language governing permissions and 
+<a name="l606"><span class="ln">606  </span></a> * limitations under the License. 
+<a name="l607"><span class="ln">607  </span></a> </span><span class="s1">*/</span>
+<a name="l608"><span class="ln">608  </span></a><span class="s1">/**</span>
+<a name="l609"><span class="ln">609  </span></a> <span class="s2">* Checks whether host is a cloud workstation or not. 
+<a name="l610"><span class="ln">610  </span></a> * </span><span class="s1">@</span><span class="s3">public</span>
+<a name="l611"><span class="ln">611  </span></a> <span class="s1">*/</span>
+<a name="l612"><span class="ln">612  </span></a><span class="s3">export declare function </span><span class="s4">isCloudWorkstation</span><span class="s1">(url: string): boolean;</span>
+<a name="l613"><span class="ln">613  </span></a>
+<a name="l614"><span class="ln">614  </span></a><span class="s1">/** </span><span class="s2">Detects Electron apps. </span><span class="s1">*/</span>
+<a name="l615"><span class="ln">615  </span></a><span class="s3">export declare function </span><span class="s4">isElectron</span><span class="s1">(): boolean;</span>
+<a name="l616"><span class="ln">616  </span></a>
+<a name="l617"><span class="ln">617  </span></a><span class="s3">export declare function </span><span class="s4">isEmpty</span><span class="s1">(obj: object): obj is {};</span>
+<a name="l618"><span class="ln">618  </span></a>
+<a name="l619"><span class="ln">619  </span></a><span class="s1">/** </span><span class="s2">Detects Internet Explorer. </span><span class="s1">*/</span>
+<a name="l620"><span class="ln">620  </span></a><span class="s3">export declare function </span><span class="s4">isIE</span><span class="s1">(): boolean;</span>
+<a name="l621"><span class="ln">621  </span></a>
+<a name="l622"><span class="ln">622  </span></a><span class="s1">/**</span>
+<a name="l623"><span class="ln">623  </span></a> <span class="s2">* This method checks if indexedDB is supported by current browser/service worker context 
+<a name="l624"><span class="ln">624  </span></a> * </span><span class="s1">@</span><span class="s3">return </span><span class="s2">true if indexedDB is supported by current browser/service worker context 
+<a name="l625"><span class="ln">625  </span></a> </span><span class="s1">*/</span>
+<a name="l626"><span class="ln">626  </span></a><span class="s3">export declare function </span><span class="s4">isIndexedDBAvailable</span><span class="s1">(): boolean;</span>
+<a name="l627"><span class="ln">627  </span></a>
+<a name="l628"><span class="ln">628  </span></a><span class="s1">/**</span>
+<a name="l629"><span class="ln">629  </span></a> <span class="s2">* Detect Cordova / PhoneGap / Ionic frameworks on a mobile device. 
+<a name="l630"><span class="ln">630  </span></a> * 
+<a name="l631"><span class="ln">631  </span></a> * Deliberately does not rely on checking `file://` URLs (as this fails PhoneGap 
+<a name="l632"><span class="ln">632  </span></a> * in the Ripple emulator) nor Cordova `onDeviceReady`, which would normally 
+<a name="l633"><span class="ln">633  </span></a> * wait for a callback. 
+<a name="l634"><span class="ln">634  </span></a> </span><span class="s1">*/</span>
+<a name="l635"><span class="ln">635  </span></a><span class="s3">export declare function </span><span class="s4">isMobileCordova</span><span class="s1">(): boolean;</span>
+<a name="l636"><span class="ln">636  </span></a>
+<a name="l637"><span class="ln">637  </span></a><span class="s1">/**</span>
+<a name="l638"><span class="ln">638  </span></a> <span class="s2">* Detect Node.js. 
+<a name="l639"><span class="ln">639  </span></a> * 
+<a name="l640"><span class="ln">640  </span></a> * </span><span class="s1">@</span><span class="s3">return </span><span class="s2">true if Node.js environment is detected or specified. 
+<a name="l641"><span class="ln">641  </span></a> </span><span class="s1">*/</span>
+<a name="l642"><span class="ln">642  </span></a><span class="s3">export declare function </span><span class="s4">isNode</span><span class="s1">(): boolean;</span>
+<a name="l643"><span class="ln">643  </span></a>
+<a name="l644"><span class="ln">644  </span></a><span class="s1">/**</span>
+<a name="l645"><span class="ln">645  </span></a> <span class="s2">* Detect whether the current SDK build is the Node version. 
+<a name="l646"><span class="ln">646  </span></a> * 
+<a name="l647"><span class="ln">647  </span></a> * </span><span class="s1">@</span><span class="s3">return </span><span class="s2">true if it's the Node SDK build. 
+<a name="l648"><span class="ln">648  </span></a> </span><span class="s1">*/</span>
+<a name="l649"><span class="ln">649  </span></a><span class="s3">export declare function </span><span class="s4">isNodeSdk</span><span class="s1">(): boolean;</span>
+<a name="l650"><span class="ln">650  </span></a>
+<a name="l651"><span class="ln">651  </span></a><span class="s1">/**</span>
+<a name="l652"><span class="ln">652  </span></a> <span class="s2">* Detect React Native. 
+<a name="l653"><span class="ln">653  </span></a> * 
+<a name="l654"><span class="ln">654  </span></a> * </span><span class="s1">@</span><span class="s3">return </span><span class="s2">true if ReactNative environment is detected. 
+<a name="l655"><span class="ln">655  </span></a> </span><span class="s1">*/</span>
+<a name="l656"><span class="ln">656  </span></a><span class="s3">export declare function </span><span class="s4">isReactNative</span><span class="s1">(): boolean;</span>
+<a name="l657"><span class="ln">657  </span></a>
+<a name="l658"><span class="ln">658  </span></a><span class="s1">/** </span><span class="s2">Returns true if we are running in Safari. </span><span class="s1">*/</span>
+<a name="l659"><span class="ln">659  </span></a><span class="s3">export declare function </span><span class="s4">isSafari</span><span class="s1">(): boolean;</span>
+<a name="l660"><span class="ln">660  </span></a>
+<a name="l661"><span class="ln">661  </span></a><span class="s1">/** </span><span class="s2">Returns true if we are running in Safari or WebKit </span><span class="s1">*/</span>
+<a name="l662"><span class="ln">662  </span></a><span class="s3">export declare function </span><span class="s4">isSafariOrWebkit</span><span class="s1">(): boolean;</span>
+<a name="l663"><span class="ln">663  </span></a>
+<a name="l664"><span class="ln">664  </span></a><span class="s1">/**</span>
+<a name="l665"><span class="ln">665  </span></a> <span class="s2">* Decodes a Firebase auth. token and returns its issued at time if valid, null otherwise. 
+<a name="l666"><span class="ln">666  </span></a> * 
+<a name="l667"><span class="ln">667  </span></a> * Notes: 
+<a name="l668"><span class="ln">668  </span></a> * - May return null if there's no native base64 decoding support. 
+<a name="l669"><span class="ln">669  </span></a> * - Doesn't check if the token is actually valid. 
+<a name="l670"><span class="ln">670  </span></a> </span><span class="s1">*/</span>
+<a name="l671"><span class="ln">671  </span></a><span class="s3">export declare const </span><span class="s4">issuedAtTime</span><span class="s1">: (token: string) </span><span class="s3">=&gt; </span><span class="s1">number | null;</span>
+<a name="l672"><span class="ln">672  </span></a>
+<a name="l673"><span class="ln">673  </span></a><span class="s1">/** </span><span class="s2">Detects Universal Windows Platform apps. </span><span class="s1">*/</span>
+<a name="l674"><span class="ln">674  </span></a><span class="s3">export declare function </span><span class="s4">isUWP</span><span class="s1">(): boolean;</span>
+<a name="l675"><span class="ln">675  </span></a>
+<a name="l676"><span class="ln">676  </span></a><span class="s1">/**</span>
+<a name="l677"><span class="ln">677  </span></a> <span class="s2">* Decodes a Firebase auth. token and checks the validity of its format. Expects a valid issued-at time. 
+<a name="l678"><span class="ln">678  </span></a> * 
+<a name="l679"><span class="ln">679  </span></a> * Notes: 
+<a name="l680"><span class="ln">680  </span></a> * - May return a false negative if there's no native base64 decoding support. 
+<a name="l681"><span class="ln">681  </span></a> * - Doesn't check if the token is actually valid. 
+<a name="l682"><span class="ln">682  </span></a> </span><span class="s1">*/</span>
+<a name="l683"><span class="ln">683  </span></a><span class="s3">export declare const </span><span class="s4">isValidFormat</span><span class="s1">: (token: string) </span><span class="s3">=&gt; </span><span class="s1">boolean;</span>
+<a name="l684"><span class="ln">684  </span></a>
+<a name="l685"><span class="ln">685  </span></a><span class="s1">/**</span>
+<a name="l686"><span class="ln">686  </span></a> <span class="s2">* Decodes a Firebase auth. token and checks the validity of its time-based claims. Will return true if the 
+<a name="l687"><span class="ln">687  </span></a> * token is within the time window authorized by the 'nbf' (not-before) and 'iat' (issued-at) claims. 
+<a name="l688"><span class="ln">688  </span></a> * 
+<a name="l689"><span class="ln">689  </span></a> * Notes: 
+<a name="l690"><span class="ln">690  </span></a> * - May return a false negative if there's no native base64 decoding support. 
+<a name="l691"><span class="ln">691  </span></a> * - Doesn't check if the token is actually valid. 
+<a name="l692"><span class="ln">692  </span></a> </span><span class="s1">*/</span>
+<a name="l693"><span class="ln">693  </span></a><span class="s3">export declare const </span><span class="s4">isValidTimestamp</span><span class="s1">: (token: string) </span><span class="s3">=&gt; </span><span class="s1">boolean;</span>
+<a name="l694"><span class="ln">694  </span></a>
+<a name="l695"><span class="ln">695  </span></a><span class="s1">/**</span>
+<a name="l696"><span class="ln">696  </span></a> <span class="s2">* Detect Web Worker context. 
+<a name="l697"><span class="ln">697  </span></a> </span><span class="s1">*/</span>
+<a name="l698"><span class="ln">698  </span></a><span class="s3">export declare function </span><span class="s4">isWebWorker</span><span class="s1">(): boolean;</span>
+<a name="l699"><span class="ln">699  </span></a>
+<a name="l700"><span class="ln">700  </span></a><span class="s1">/**</span>
+<a name="l701"><span class="ln">701  </span></a> <span class="s2">* </span><span class="s1">@</span><span class="s3">license</span>
+<a name="l702"><span class="ln">702  </span></a> <span class="s2">* Copyright 2017 Google LLC 
+<a name="l703"><span class="ln">703  </span></a> * 
+<a name="l704"><span class="ln">704  </span></a> * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;); 
+<a name="l705"><span class="ln">705  </span></a> * you may not use this file except in compliance with the License. 
+<a name="l706"><span class="ln">706  </span></a> * You may obtain a copy of the License at 
+<a name="l707"><span class="ln">707  </span></a> * 
+<a name="l708"><span class="ln">708  </span></a> *   http://www.apache.org/licenses/LICENSE-2.0 
+<a name="l709"><span class="ln">709  </span></a> * 
+<a name="l710"><span class="ln">710  </span></a> * Unless required by applicable law or agreed to in writing, software 
+<a name="l711"><span class="ln">711  </span></a> * distributed under the License is distributed on an &quot;AS IS&quot; BASIS, 
+<a name="l712"><span class="ln">712  </span></a> * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. 
+<a name="l713"><span class="ln">713  </span></a> * See the License for the specific language governing permissions and 
+<a name="l714"><span class="ln">714  </span></a> * limitations under the License. 
+<a name="l715"><span class="ln">715  </span></a> </span><span class="s1">*/</span>
+<a name="l716"><span class="ln">716  </span></a><span class="s1">/**</span>
+<a name="l717"><span class="ln">717  </span></a> <span class="s2">* Evaluates a JSON string into a javascript object. 
+<a name="l718"><span class="ln">718  </span></a> * 
+<a name="l719"><span class="ln">719  </span></a> * </span><span class="s1">@</span><span class="s3">param </span><span class="s1">{string} str </span><span class="s2">A string containing JSON. 
+<a name="l720"><span class="ln">720  </span></a> * </span><span class="s1">@</span><span class="s3">return </span><span class="s1">{*} </span><span class="s2">The javascript object representing the specified JSON. 
+<a name="l721"><span class="ln">721  </span></a> </span><span class="s1">*/</span>
+<a name="l722"><span class="ln">722  </span></a><span class="s3">export declare function </span><span class="s4">jsonEval</span><span class="s1">(str: string): unknown;</span>
+<a name="l723"><span class="ln">723  </span></a>
+<a name="l724"><span class="ln">724  </span></a><span class="s3">export declare function </span><span class="s4">map</span><span class="s1">&lt;K </span><span class="s3">extends </span><span class="s1">string, V, U&gt;(obj: {</span>
+<a name="l725"><span class="ln">725  </span></a>    <span class="s0">[</span><span class="s1">key in K</span><span class="s0">]</span><span class="s1">: V;</span>
+<a name="l726"><span class="ln">726  </span></a><span class="s1">}, </span><span class="s4">fn</span><span class="s1">: (value: V, key: K, obj: {</span>
+<a name="l727"><span class="ln">727  </span></a>    <span class="s0">[</span><span class="s1">key in K</span><span class="s0">]</span><span class="s1">: V;</span>
+<a name="l728"><span class="ln">728  </span></a><span class="s1">}) </span><span class="s3">=&gt; </span><span class="s1">U, contextObj?: unknown): {</span>
+<a name="l729"><span class="ln">729  </span></a>    <span class="s0">[</span><span class="s1">key in K</span><span class="s0">]</span><span class="s1">: U;</span>
+<a name="l730"><span class="ln">730  </span></a><span class="s1">};</span>
+<a name="l731"><span class="ln">731  </span></a>
+<a name="l732"><span class="ln">732  </span></a><span class="s1">/**</span>
+<a name="l733"><span class="ln">733  </span></a> <span class="s2">* The maximum milliseconds to increase to. 
+<a name="l734"><span class="ln">734  </span></a> * 
+<a name="l735"><span class="ln">735  </span></a> * &lt;p&gt;Visible for testing 
+<a name="l736"><span class="ln">736  </span></a> </span><span class="s1">*/</span>
+<a name="l737"><span class="ln">737  </span></a><span class="s3">export declare const </span><span class="s1">MAX_VALUE_MILLIS: number;</span>
+<a name="l738"><span class="ln">738  </span></a>
+<a name="l739"><span class="ln">739  </span></a><span class="s1">/**</span>
+<a name="l740"><span class="ln">740  </span></a> <span class="s2">* </span><span class="s1">@</span><span class="s3">license</span>
+<a name="l741"><span class="ln">741  </span></a> <span class="s2">* Copyright 2017 Google LLC 
+<a name="l742"><span class="ln">742  </span></a> * 
+<a name="l743"><span class="ln">743  </span></a> * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;); 
+<a name="l744"><span class="ln">744  </span></a> * you may not use this file except in compliance with the License. 
+<a name="l745"><span class="ln">745  </span></a> * You may obtain a copy of the License at 
+<a name="l746"><span class="ln">746  </span></a> * 
+<a name="l747"><span class="ln">747  </span></a> *   http://www.apache.org/licenses/LICENSE-2.0 
+<a name="l748"><span class="ln">748  </span></a> * 
+<a name="l749"><span class="ln">749  </span></a> * Unless required by applicable law or agreed to in writing, software 
+<a name="l750"><span class="ln">750  </span></a> * distributed under the License is distributed on an &quot;AS IS&quot; BASIS, 
+<a name="l751"><span class="ln">751  </span></a> * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. 
+<a name="l752"><span class="ln">752  </span></a> * See the License for the specific language governing permissions and 
+<a name="l753"><span class="ln">753  </span></a> * limitations under the License. 
+<a name="l754"><span class="ln">754  </span></a> </span><span class="s1">*/</span>
+<a name="l755"><span class="ln">755  </span></a><span class="s3">export declare type </span><span class="s1">NextFn&lt;T&gt; = (value: T) </span><span class="s3">=&gt; </span><span class="s1">void;</span>
+<a name="l756"><span class="ln">756  </span></a>
+<a name="l757"><span class="ln">757  </span></a><span class="s3">export declare interface </span><span class="s1">Observable&lt;T&gt; {</span>
+<a name="l758"><span class="ln">758  </span></a>    <span class="s1">subscribe: Subscribe&lt;T&gt;;</span>
+<a name="l759"><span class="ln">759  </span></a><span class="s1">}</span>
+<a name="l760"><span class="ln">760  </span></a>
+<a name="l761"><span class="ln">761  </span></a><span class="s3">export declare interface </span><span class="s1">Observer&lt;T&gt; {</span>
+<a name="l762"><span class="ln">762  </span></a>    <span class="s1">next: NextFn&lt;T&gt;;</span>
+<a name="l763"><span class="ln">763  </span></a>    <span class="s1">error: ErrorFn;</span>
+<a name="l764"><span class="ln">764  </span></a>    <span class="s1">complete: CompleteFn;</span>
+<a name="l765"><span class="ln">765  </span></a><span class="s1">}</span>
+<a name="l766"><span class="ln">766  </span></a>
+<a name="l767"><span class="ln">767  </span></a><span class="s1">/**</span>
+<a name="l768"><span class="ln">768  </span></a> <span class="s2">* </span><span class="s1">@</span><span class="s3">license</span>
+<a name="l769"><span class="ln">769  </span></a> <span class="s2">* Copyright 2020 Google LLC 
+<a name="l770"><span class="ln">770  </span></a> * 
+<a name="l771"><span class="ln">771  </span></a> * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;); 
+<a name="l772"><span class="ln">772  </span></a> * you may not use this file except in compliance with the License. 
+<a name="l773"><span class="ln">773  </span></a> * You may obtain a copy of the License at 
+<a name="l774"><span class="ln">774  </span></a> * 
+<a name="l775"><span class="ln">775  </span></a> *   http://www.apache.org/licenses/LICENSE-2.0 
+<a name="l776"><span class="ln">776  </span></a> * 
+<a name="l777"><span class="ln">777  </span></a> * Unless required by applicable law or agreed to in writing, software 
+<a name="l778"><span class="ln">778  </span></a> * distributed under the License is distributed on an &quot;AS IS&quot; BASIS, 
+<a name="l779"><span class="ln">779  </span></a> * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. 
+<a name="l780"><span class="ln">780  </span></a> * See the License for the specific language governing permissions and 
+<a name="l781"><span class="ln">781  </span></a> * limitations under the License. 
+<a name="l782"><span class="ln">782  </span></a> </span><span class="s1">*/</span>
+<a name="l783"><span class="ln">783  </span></a><span class="s1">/**</span>
+<a name="l784"><span class="ln">784  </span></a> <span class="s2">* Provide English ordinal letters after a number 
+<a name="l785"><span class="ln">785  </span></a> </span><span class="s1">*/</span>
+<a name="l786"><span class="ln">786  </span></a><span class="s3">export declare function </span><span class="s4">ordinal</span><span class="s1">(i: number): string;</span>
+<a name="l787"><span class="ln">787  </span></a>
+<a name="l788"><span class="ln">788  </span></a><span class="s3">export declare type </span><span class="s1">PartialObserver&lt;T&gt; = Partial&lt;Observer&lt;T&gt;&gt;;</span>
+<a name="l789"><span class="ln">789  </span></a>
+<a name="l790"><span class="ln">790  </span></a><span class="s1">/**</span>
+<a name="l791"><span class="ln">791  </span></a> <span class="s2">* Makes a fetch request to the given server. 
+<a name="l792"><span class="ln">792  </span></a> * Mostly used for forwarding cookies in Firebase Studio. 
+<a name="l793"><span class="ln">793  </span></a> * </span><span class="s1">@</span><span class="s3">public</span>
+<a name="l794"><span class="ln">794  </span></a> <span class="s1">*/</span>
+<a name="l795"><span class="ln">795  </span></a><span class="s3">export declare function </span><span class="s4">pingServer</span><span class="s1">(endpoint: string): Promise&lt;boolean&gt;;</span>
+<a name="l796"><span class="ln">796  </span></a>
+<a name="l797"><span class="ln">797  </span></a><span class="s1">/* </span><span class="s2">Excluded from this release type: promiseWithTimeout </span><span class="s1">*/</span>
+<a name="l798"><span class="ln">798  </span></a>
+<a name="l799"><span class="ln">799  </span></a><span class="s1">/**</span>
+<a name="l800"><span class="ln">800  </span></a> <span class="s2">* </span><span class="s1">@</span><span class="s3">license</span>
+<a name="l801"><span class="ln">801  </span></a> <span class="s2">* Copyright 2017 Google LLC 
+<a name="l802"><span class="ln">802  </span></a> * 
+<a name="l803"><span class="ln">803  </span></a> * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;); 
+<a name="l804"><span class="ln">804  </span></a> * you may not use this file except in compliance with the License. 
+<a name="l805"><span class="ln">805  </span></a> * You may obtain a copy of the License at 
+<a name="l806"><span class="ln">806  </span></a> * 
+<a name="l807"><span class="ln">807  </span></a> *   http://www.apache.org/licenses/LICENSE-2.0 
+<a name="l808"><span class="ln">808  </span></a> * 
+<a name="l809"><span class="ln">809  </span></a> * Unless required by applicable law or agreed to in writing, software 
+<a name="l810"><span class="ln">810  </span></a> * distributed under the License is distributed on an &quot;AS IS&quot; BASIS, 
+<a name="l811"><span class="ln">811  </span></a> * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. 
+<a name="l812"><span class="ln">812  </span></a> * See the License for the specific language governing permissions and 
+<a name="l813"><span class="ln">813  </span></a> * limitations under the License. 
+<a name="l814"><span class="ln">814  </span></a> </span><span class="s1">*/</span>
+<a name="l815"><span class="ln">815  </span></a><span class="s1">/**</span>
+<a name="l816"><span class="ln">816  </span></a> <span class="s2">* Returns a querystring-formatted string (e.g. &amp;arg=val&amp;arg2=val2) from a 
+<a name="l817"><span class="ln">817  </span></a> * params object (e.g. {arg: 'val', arg2: 'val2'}) 
+<a name="l818"><span class="ln">818  </span></a> * Note: You must prepend it with ? when adding it to a URL. 
+<a name="l819"><span class="ln">819  </span></a> </span><span class="s1">*/</span>
+<a name="l820"><span class="ln">820  </span></a><span class="s3">export declare function </span><span class="s4">querystring</span><span class="s1">(querystringParams: {</span>
+<a name="l821"><span class="ln">821  </span></a>    <span class="s0">[</span><span class="s1">key: string</span><span class="s0">]</span><span class="s1">: string | number;</span>
+<a name="l822"><span class="ln">822  </span></a><span class="s1">}): string;</span>
+<a name="l823"><span class="ln">823  </span></a>
+<a name="l824"><span class="ln">824  </span></a><span class="s1">/**</span>
+<a name="l825"><span class="ln">825  </span></a> <span class="s2">* Decodes a querystring (e.g. ?arg=val&amp;arg2=val2) into a params object 
+<a name="l826"><span class="ln">826  </span></a> * (e.g. {arg: 'val', arg2: 'val2'}) 
+<a name="l827"><span class="ln">827  </span></a> </span><span class="s1">*/</span>
+<a name="l828"><span class="ln">828  </span></a><span class="s3">export declare function </span><span class="s4">querystringDecode</span><span class="s1">(querystring: string): Record&lt;string, string&gt;;</span>
+<a name="l829"><span class="ln">829  </span></a>
+<a name="l830"><span class="ln">830  </span></a><span class="s1">/**</span>
+<a name="l831"><span class="ln">831  </span></a> <span class="s2">* The percentage of backoff time to randomize by. 
+<a name="l832"><span class="ln">832  </span></a> * See 
+<a name="l833"><span class="ln">833  </span></a> * http://go/safe-client-behavior#step-1-determine-the-appropriate-retry-interval-to-handle-spike-traffic 
+<a name="l834"><span class="ln">834  </span></a> * for context. 
+<a name="l835"><span class="ln">835  </span></a> * 
+<a name="l836"><span class="ln">836  </span></a> * &lt;p&gt;Visible for testing 
+<a name="l837"><span class="ln">837  </span></a> </span><span class="s1">*/</span>
+<a name="l838"><span class="ln">838  </span></a><span class="s3">export declare const </span><span class="s1">RANDOM_FACTOR = </span><span class="s6">0.5</span><span class="s1">;</span>
+<a name="l839"><span class="ln">839  </span></a>
+<a name="l840"><span class="ln">840  </span></a><span class="s3">export declare function </span><span class="s4">safeGet</span><span class="s1">&lt;T </span><span class="s3">extends </span><span class="s1">object, K </span><span class="s3">extends </span><span class="s1">keyof T&gt;(obj: T, key: K): T</span><span class="s0">[</span><span class="s1">K</span><span class="s0">] </span><span class="s1">| undefined;</span>
+<a name="l841"><span class="ln">841  </span></a>
+<a name="l842"><span class="ln">842  </span></a><span class="s1">/**</span>
+<a name="l843"><span class="ln">843  </span></a> <span class="s2">* </span><span class="s1">@</span><span class="s3">license</span>
+<a name="l844"><span class="ln">844  </span></a> <span class="s2">* Copyright 2017 Google LLC 
+<a name="l845"><span class="ln">845  </span></a> * 
+<a name="l846"><span class="ln">846  </span></a> * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;); 
+<a name="l847"><span class="ln">847  </span></a> * you may not use this file except in compliance with the License. 
+<a name="l848"><span class="ln">848  </span></a> * You may obtain a copy of the License at 
+<a name="l849"><span class="ln">849  </span></a> * 
+<a name="l850"><span class="ln">850  </span></a> *   http://www.apache.org/licenses/LICENSE-2.0 
+<a name="l851"><span class="ln">851  </span></a> * 
+<a name="l852"><span class="ln">852  </span></a> * Unless required by applicable law or agreed to in writing, software 
+<a name="l853"><span class="ln">853  </span></a> * distributed under the License is distributed on an &quot;AS IS&quot; BASIS, 
+<a name="l854"><span class="ln">854  </span></a> * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. 
+<a name="l855"><span class="ln">855  </span></a> * See the License for the specific language governing permissions and 
+<a name="l856"><span class="ln">856  </span></a> * limitations under the License. 
+<a name="l857"><span class="ln">857  </span></a> </span><span class="s1">*/</span>
+<a name="l858"><span class="ln">858  </span></a><span class="s1">/**</span>
+<a name="l859"><span class="ln">859  </span></a> <span class="s2">* </span><span class="s1">@</span><span class="s3">fileoverview </span><span class="s2">SHA-1 cryptographic hash. 
+<a name="l860"><span class="ln">860  </span></a> * Variable names follow the notation in FIPS PUB 180-3: 
+<a name="l861"><span class="ln">861  </span></a> * http://csrc.nist.gov/publications/fips/fips180-3/fips180-3_final.pdf. 
+<a name="l862"><span class="ln">862  </span></a> * 
+<a name="l863"><span class="ln">863  </span></a> * Usage: 
+<a name="l864"><span class="ln">864  </span></a> *   var sha1 = new sha1(); 
+<a name="l865"><span class="ln">865  </span></a> *   sha1.update(bytes); 
+<a name="l866"><span class="ln">866  </span></a> *   var hash = sha1.digest(); 
+<a name="l867"><span class="ln">867  </span></a> * 
+<a name="l868"><span class="ln">868  </span></a> * Performance: 
+<a name="l869"><span class="ln">869  </span></a> *   Chrome 23:   ~400 Mbit/s 
+<a name="l870"><span class="ln">870  </span></a> *   Firefox 16:  ~250 Mbit/s 
+<a name="l871"><span class="ln">871  </span></a> * 
+<a name="l872"><span class="ln">872  </span></a> </span><span class="s1">*/</span>
+<a name="l873"><span class="ln">873  </span></a><span class="s1">/**</span>
+<a name="l874"><span class="ln">874  </span></a> <span class="s2">* SHA-1 cryptographic hash constructor. 
+<a name="l875"><span class="ln">875  </span></a> * 
+<a name="l876"><span class="ln">876  </span></a> * The properties declared here are discussed in the above algorithm document. 
+<a name="l877"><span class="ln">877  </span></a> * </span><span class="s1">@</span><span class="s3">constructor</span>
+<a name="l878"><span class="ln">878  </span></a> <span class="s2">* </span><span class="s1">@</span><span class="s3">final</span>
+<a name="l879"><span class="ln">879  </span></a> <span class="s2">* </span><span class="s1">@</span><span class="s3">struct</span>
+<a name="l880"><span class="ln">880  </span></a> <span class="s1">*/</span>
+<a name="l881"><span class="ln">881  </span></a><span class="s3">export declare class </span><span class="s1">Sha1 {</span>
+<a name="l882"><span class="ln">882  </span></a>    <span class="s1">/**</span>
+<a name="l883"><span class="ln">883  </span></a>     <span class="s2">* Holds the previous values of accumulated variables a-e in the compress_ 
+<a name="l884"><span class="ln">884  </span></a>     * function. 
+<a name="l885"><span class="ln">885  </span></a>     * </span><span class="s1">@</span><span class="s3">private</span>
+<a name="l886"><span class="ln">886  </span></a>     <span class="s1">*/</span>
+<a name="l887"><span class="ln">887  </span></a>    <span class="s3">private </span><span class="s1">chain_;</span>
+<a name="l888"><span class="ln">888  </span></a>    <span class="s1">/**</span>
+<a name="l889"><span class="ln">889  </span></a>     <span class="s2">* A buffer holding the partially computed hash result. 
+<a name="l890"><span class="ln">890  </span></a>     * </span><span class="s1">@</span><span class="s3">private</span>
+<a name="l891"><span class="ln">891  </span></a>     <span class="s1">*/</span>
+<a name="l892"><span class="ln">892  </span></a>    <span class="s3">private </span><span class="s1">buf_;</span>
+<a name="l893"><span class="ln">893  </span></a>    <span class="s1">/**</span>
+<a name="l894"><span class="ln">894  </span></a>     <span class="s2">* An array of 80 bytes, each a part of the message to be hashed.  Referred to 
+<a name="l895"><span class="ln">895  </span></a>     * as the message schedule in the docs. 
+<a name="l896"><span class="ln">896  </span></a>     * </span><span class="s1">@</span><span class="s3">private</span>
+<a name="l897"><span class="ln">897  </span></a>     <span class="s1">*/</span>
+<a name="l898"><span class="ln">898  </span></a>    <span class="s3">private </span><span class="s1">W_;</span>
+<a name="l899"><span class="ln">899  </span></a>    <span class="s1">/**</span>
+<a name="l900"><span class="ln">900  </span></a>     <span class="s2">* Contains data needed to pad messages less than 64 bytes. 
+<a name="l901"><span class="ln">901  </span></a>     * </span><span class="s1">@</span><span class="s3">private</span>
+<a name="l902"><span class="ln">902  </span></a>     <span class="s1">*/</span>
+<a name="l903"><span class="ln">903  </span></a>    <span class="s3">private </span><span class="s1">pad_;</span>
+<a name="l904"><span class="ln">904  </span></a>    <span class="s1">/**</span>
+<a name="l905"><span class="ln">905  </span></a>     <span class="s2">* </span><span class="s1">@</span><span class="s3">private </span><span class="s1">{number}</span>
+<a name="l906"><span class="ln">906  </span></a>     <span class="s1">*/</span>
+<a name="l907"><span class="ln">907  </span></a>    <span class="s3">private </span><span class="s1">inbuf_;</span>
+<a name="l908"><span class="ln">908  </span></a>    <span class="s1">/**</span>
+<a name="l909"><span class="ln">909  </span></a>     <span class="s2">* </span><span class="s1">@</span><span class="s3">private </span><span class="s1">{number}</span>
+<a name="l910"><span class="ln">910  </span></a>     <span class="s1">*/</span>
+<a name="l911"><span class="ln">911  </span></a>    <span class="s3">private </span><span class="s1">total_;</span>
+<a name="l912"><span class="ln">912  </span></a>    <span class="s1">blockSize: number;</span>
+<a name="l913"><span class="ln">913  </span></a>    <span class="s3">constructor</span><span class="s1">();</span>
+<a name="l914"><span class="ln">914  </span></a>    <span class="s4">reset</span><span class="s1">(): void;</span>
+<a name="l915"><span class="ln">915  </span></a>    <span class="s1">/**</span>
+<a name="l916"><span class="ln">916  </span></a>     <span class="s2">* Internal compress helper function. 
+<a name="l917"><span class="ln">917  </span></a>     * </span><span class="s1">@</span><span class="s3">param </span><span class="s1">buf </span><span class="s2">Block to compress. 
+<a name="l918"><span class="ln">918  </span></a>     * </span><span class="s1">@</span><span class="s3">param </span><span class="s1">offset </span><span class="s2">Offset of the block in the buffer. 
+<a name="l919"><span class="ln">919  </span></a>     * </span><span class="s1">@</span><span class="s3">private</span>
+<a name="l920"><span class="ln">920  </span></a>     <span class="s1">*/</span>
+<a name="l921"><span class="ln">921  </span></a>    <span class="s4">compress_</span><span class="s1">(buf: number</span><span class="s0">[] </span><span class="s1">| Uint8Array | string, offset?: number): void;</span>
+<a name="l922"><span class="ln">922  </span></a>    <span class="s4">update</span><span class="s1">(bytes?: number</span><span class="s0">[] </span><span class="s1">| Uint8Array | string, length?: number): void;</span>
+<a name="l923"><span class="ln">923  </span></a>    <span class="s1">/** @</span><span class="s3">override </span><span class="s1">*/</span>
+<a name="l924"><span class="ln">924  </span></a>    <span class="s4">digest</span><span class="s1">(): number</span><span class="s0">[]</span><span class="s1">;</span>
+<a name="l925"><span class="ln">925  </span></a><span class="s1">}</span>
+<a name="l926"><span class="ln">926  </span></a>
+<a name="l927"><span class="ln">927  </span></a><span class="s1">/**</span>
+<a name="l928"><span class="ln">928  </span></a> <span class="s2">* Returns JSON representing a javascript object. 
+<a name="l929"><span class="ln">929  </span></a> * </span><span class="s1">@</span><span class="s3">param </span><span class="s1">{*} data </span><span class="s2">JavaScript object to be stringified. 
+<a name="l930"><span class="ln">930  </span></a> * </span><span class="s1">@</span><span class="s3">return </span><span class="s1">{string} </span><span class="s2">The JSON contents of the object. 
+<a name="l931"><span class="ln">931  </span></a> </span><span class="s1">*/</span>
+<a name="l932"><span class="ln">932  </span></a><span class="s3">export declare function </span><span class="s4">stringify</span><span class="s1">(data: unknown): string;</span>
+<a name="l933"><span class="ln">933  </span></a>
+<a name="l934"><span class="ln">934  </span></a><span class="s1">/**</span>
+<a name="l935"><span class="ln">935  </span></a> <span class="s2">* Calculate length without actually converting; useful for doing cheaper validation. 
+<a name="l936"><span class="ln">936  </span></a> * </span><span class="s1">@</span><span class="s3">param </span><span class="s1">{string} str</span>
+<a name="l937"><span class="ln">937  </span></a> <span class="s2">* </span><span class="s1">@</span><span class="s3">return </span><span class="s1">{number}</span>
+<a name="l938"><span class="ln">938  </span></a> <span class="s1">*/</span>
+<a name="l939"><span class="ln">939  </span></a><span class="s3">export declare const </span><span class="s4">stringLength</span><span class="s1">: (str: string) </span><span class="s3">=&gt; </span><span class="s1">number;</span>
+<a name="l940"><span class="ln">940  </span></a>
+<a name="l941"><span class="ln">941  </span></a><span class="s3">export declare interface </span><span class="s1">StringLike {</span>
+<a name="l942"><span class="ln">942  </span></a>    <span class="s4">toString</span><span class="s1">(): string;</span>
+<a name="l943"><span class="ln">943  </span></a><span class="s1">}</span>
+<a name="l944"><span class="ln">944  </span></a>
+<a name="l945"><span class="ln">945  </span></a><span class="s1">/**</span>
+<a name="l946"><span class="ln">946  </span></a> <span class="s2">* </span><span class="s1">@</span><span class="s3">param </span><span class="s1">{string} str</span>
+<a name="l947"><span class="ln">947  </span></a> <span class="s2">* </span><span class="s1">@</span><span class="s3">return </span><span class="s1">{Array}</span>
+<a name="l948"><span class="ln">948  </span></a> <span class="s1">*/</span>
+<a name="l949"><span class="ln">949  </span></a><span class="s3">export declare const </span><span class="s4">stringToByteArray</span><span class="s1">: (str: string) </span><span class="s3">=&gt; </span><span class="s1">number</span><span class="s0">[]</span><span class="s1">;</span>
+<a name="l950"><span class="ln">950  </span></a>
+<a name="l951"><span class="ln">951  </span></a><span class="s1">/**</span>
+<a name="l952"><span class="ln">952  </span></a> <span class="s2">* The Subscribe interface has two forms - passing the inline function 
+<a name="l953"><span class="ln">953  </span></a> * callbacks, or a object interface with callback properties. 
+<a name="l954"><span class="ln">954  </span></a> </span><span class="s1">*/</span>
+<a name="l955"><span class="ln">955  </span></a><span class="s3">export declare interface </span><span class="s1">Subscribe&lt;T&gt; {</span>
+<a name="l956"><span class="ln">956  </span></a>    <span class="s1">(next?: NextFn&lt;T&gt;, error?: ErrorFn, complete?: CompleteFn): Unsubscribe;</span>
+<a name="l957"><span class="ln">957  </span></a>    <span class="s1">(observer: PartialObserver&lt;T&gt;): Unsubscribe;</span>
+<a name="l958"><span class="ln">958  </span></a><span class="s1">}</span>
+<a name="l959"><span class="ln">959  </span></a>
+<a name="l960"><span class="ln">960  </span></a><span class="s3">export declare type </span><span class="s1">Unsubscribe = () </span><span class="s3">=&gt; </span><span class="s1">void;</span>
+<a name="l961"><span class="ln">961  </span></a>
+<a name="l962"><span class="ln">962  </span></a><span class="s1">/**</span>
+<a name="l963"><span class="ln">963  </span></a> <span class="s2">* Updates Emulator Banner. Primarily used for Firebase Studio 
+<a name="l964"><span class="ln">964  </span></a> * </span><span class="s1">@</span><span class="s3">param </span><span class="s1">name</span>
+<a name="l965"><span class="ln">965  </span></a> <span class="s2">* </span><span class="s1">@</span><span class="s3">param </span><span class="s1">isRunningEmulator</span>
+<a name="l966"><span class="ln">966  </span></a> <span class="s2">* </span><span class="s1">@</span><span class="s3">public</span>
+<a name="l967"><span class="ln">967  </span></a> <span class="s1">*/</span>
+<a name="l968"><span class="ln">968  </span></a><span class="s3">export declare function </span><span class="s4">updateEmulatorBanner</span><span class="s1">(name: string, isRunningEmulator: boolean): void;</span>
+<a name="l969"><span class="ln">969  </span></a>
+<a name="l970"><span class="ln">970  </span></a><span class="s1">/**</span>
+<a name="l971"><span class="ln">971  </span></a> <span class="s2">* Check to make sure the appropriate number of arguments are provided for a public function. 
+<a name="l972"><span class="ln">972  </span></a> * Throws an error if it fails. 
+<a name="l973"><span class="ln">973  </span></a> * 
+<a name="l974"><span class="ln">974  </span></a> * </span><span class="s1">@</span><span class="s3">param </span><span class="s1">fnName </span><span class="s2">The function name 
+<a name="l975"><span class="ln">975  </span></a> * </span><span class="s1">@</span><span class="s3">param </span><span class="s1">minCount </span><span class="s2">The minimum number of arguments to allow for the function call 
+<a name="l976"><span class="ln">976  </span></a> * </span><span class="s1">@</span><span class="s3">param </span><span class="s1">maxCount </span><span class="s2">The maximum number of argument to allow for the function call 
+<a name="l977"><span class="ln">977  </span></a> * </span><span class="s1">@</span><span class="s3">param </span><span class="s1">argCount </span><span class="s2">The actual number of arguments provided. 
+<a name="l978"><span class="ln">978  </span></a> </span><span class="s1">*/</span>
+<a name="l979"><span class="ln">979  </span></a><span class="s3">export declare const </span><span class="s4">validateArgCount</span><span class="s1">: (fnName: string, minCount: number, maxCount: number, argCount: number) </span><span class="s3">=&gt; </span><span class="s1">void;</span>
+<a name="l980"><span class="ln">980  </span></a>
+<a name="l981"><span class="ln">981  </span></a><span class="s3">export declare function </span><span class="s4">validateCallback</span><span class="s1">(fnName: string, argumentName: string, </span><span class="s4">callback</span><span class="s1">: Function, optional: boolean): void;</span>
+<a name="l982"><span class="ln">982  </span></a>
+<a name="l983"><span class="ln">983  </span></a><span class="s3">export declare function </span><span class="s4">validateContextObject</span><span class="s1">(fnName: string, argumentName: string, context: unknown, optional: boolean): void;</span>
+<a name="l984"><span class="ln">984  </span></a>
+<a name="l985"><span class="ln">985  </span></a><span class="s1">/**</span>
+<a name="l986"><span class="ln">986  </span></a> <span class="s2">* This method validates browser/sw context for indexedDB by opening a dummy indexedDB database and reject 
+<a name="l987"><span class="ln">987  </span></a> * if errors occur during the database open operation. 
+<a name="l988"><span class="ln">988  </span></a> * 
+<a name="l989"><span class="ln">989  </span></a> * </span><span class="s1">@</span><span class="s3">throws </span><span class="s2">exception if current browser/sw context can't run idb.open (ex: Safari iframe, Firefox 
+<a name="l990"><span class="ln">990  </span></a> * private browsing) 
+<a name="l991"><span class="ln">991  </span></a> </span><span class="s1">*/</span>
+<a name="l992"><span class="ln">992  </span></a><span class="s3">export declare function </span><span class="s4">validateIndexedDBOpenable</span><span class="s1">(): Promise&lt;boolean&gt;;</span>
+<a name="l993"><span class="ln">993  </span></a>
+<a name="l994"><span class="ln">994  </span></a><span class="s1">/**</span>
+<a name="l995"><span class="ln">995  </span></a> <span class="s2">* </span><span class="s1">@</span><span class="s3">param </span><span class="s1">fnName</span>
+<a name="l996"><span class="ln">996  </span></a> <span class="s2">* </span><span class="s1">@</span><span class="s3">param </span><span class="s1">argumentNumber</span>
+<a name="l997"><span class="ln">997  </span></a> <span class="s2">* </span><span class="s1">@</span><span class="s3">param </span><span class="s1">namespace</span>
+<a name="l998"><span class="ln">998  </span></a> <span class="s2">* </span><span class="s1">@</span><span class="s3">param </span><span class="s1">optional</span>
+<a name="l999"><span class="ln">999  </span></a> <span class="s1">*/</span>
+<a name="l1000"><span class="ln">1000 </span></a><span class="s3">export declare function </span><span class="s4">validateNamespace</span><span class="s1">(fnName: string, namespace: string, optional: boolean): void;</span>
+<a name="l1001"><span class="ln">1001 </span></a>
+<a name="l1002"><span class="ln">1002 </span></a><span class="s3">export </span><span class="s1">{ }</span>
+<a name="l1003"><span class="ln">1003 </span></a></pre>
+</body>
+</html>

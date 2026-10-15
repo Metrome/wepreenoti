@@ -1,0 +1,161 @@
+<html>
+<head>
+<title>eventarc-client-internal.js</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #7a7e85;}
+.s1 { color: #bcbec4;}
+.s2 { color: #6aab73;}
+.s3 { color: #cf8e6d;}
+.s4 { color: #2aacb8;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+eventarc-client-internal.js</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">/*! firebase-admin v13.6.0 */</span>
+<a name="l2"><span class="ln">2    </span></a><span class="s2">&quot;use strict&quot;</span><span class="s1">;</span>
+<a name="l3"><span class="ln">3    </span></a><span class="s0">/*! 
+<a name="l4"><span class="ln">4    </span></a> * @license 
+<a name="l5"><span class="ln">5    </span></a> * Copyright 2022 Google LLC 
+<a name="l6"><span class="ln">6    </span></a> * 
+<a name="l7"><span class="ln">7    </span></a> * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;); 
+<a name="l8"><span class="ln">8    </span></a> * you may not use this file except in compliance with the License. 
+<a name="l9"><span class="ln">9    </span></a> * You may obtain a copy of the License at 
+<a name="l10"><span class="ln">10   </span></a> * 
+<a name="l11"><span class="ln">11   </span></a> *   http://www.apache.org/licenses/LICENSE-2.0 
+<a name="l12"><span class="ln">12   </span></a> * 
+<a name="l13"><span class="ln">13   </span></a> * Unless required by applicable law or agreed to in writing, software 
+<a name="l14"><span class="ln">14   </span></a> * distributed under the License is distributed on an &quot;AS IS&quot; BASIS, 
+<a name="l15"><span class="ln">15   </span></a> * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. 
+<a name="l16"><span class="ln">16   </span></a> * See the License for the specific language governing permissions and 
+<a name="l17"><span class="ln">17   </span></a> * limitations under the License. 
+<a name="l18"><span class="ln">18   </span></a> */</span>
+<a name="l19"><span class="ln">19   </span></a><span class="s1">Object.defineProperty(exports, </span><span class="s2">&quot;__esModule&quot;</span><span class="s1">, { value: </span><span class="s3">true </span><span class="s1">});</span>
+<a name="l20"><span class="ln">20   </span></a><span class="s1">exports.EventarcApiClient = </span><span class="s3">void </span><span class="s4">0</span><span class="s1">;</span>
+<a name="l21"><span class="ln">21   </span></a><span class="s1">const validator = require(</span><span class="s2">&quot;../utils/validator&quot;</span><span class="s1">);</span>
+<a name="l22"><span class="ln">22   </span></a><span class="s1">const eventarc_utils_1 = require(</span><span class="s2">&quot;./eventarc-utils&quot;</span><span class="s1">);</span>
+<a name="l23"><span class="ln">23   </span></a><span class="s1">const api_request_1 = require(</span><span class="s2">&quot;../utils/api-request&quot;</span><span class="s1">);</span>
+<a name="l24"><span class="ln">24   </span></a><span class="s1">const utils = require(</span><span class="s2">&quot;../utils&quot;</span><span class="s1">);</span>
+<a name="l25"><span class="ln">25   </span></a><span class="s1">const error_1 = require(</span><span class="s2">&quot;../utils/error&quot;</span><span class="s1">);</span>
+<a name="l26"><span class="ln">26   </span></a><span class="s1">const EVENTARC_API = </span><span class="s2">'https://eventarcpublishing.googleapis.com/v1'</span><span class="s1">;</span>
+<a name="l27"><span class="ln">27   </span></a><span class="s1">const FIREBASE_VERSION_HEADER = {</span>
+<a name="l28"><span class="ln">28   </span></a>    <span class="s2">'X-Firebase-Client'</span><span class="s1">: `fire-admin-node/${utils.getSdkVersion()}`,</span>
+<a name="l29"><span class="ln">29   </span></a><span class="s1">};</span>
+<a name="l30"><span class="ln">30   </span></a><span class="s1">const CHANNEL_NAME_REGEX = /^(projects\/([^/]+)\/)?locations\/([^/]+)\/channels\/([^/]+)$/;</span>
+<a name="l31"><span class="ln">31   </span></a><span class="s1">const DEFAULT_CHANNEL_REGION = </span><span class="s2">'us-central1'</span><span class="s1">;</span>
+<a name="l32"><span class="ln">32   </span></a><span class="s0">/** 
+<a name="l33"><span class="ln">33   </span></a> * Class that facilitates sending requests to the Eventarc backend API. 
+<a name="l34"><span class="ln">34   </span></a> * 
+<a name="l35"><span class="ln">35   </span></a> * @internal 
+<a name="l36"><span class="ln">36   </span></a> */</span>
+<a name="l37"><span class="ln">37   </span></a><span class="s1">class EventarcApiClient {</span>
+<a name="l38"><span class="ln">38   </span></a>    <span class="s1">constructor(app, channel) {</span>
+<a name="l39"><span class="ln">39   </span></a>        <span class="s3">this</span><span class="s1">.app = app;</span>
+<a name="l40"><span class="ln">40   </span></a>        <span class="s3">this</span><span class="s1">.channel = channel;</span>
+<a name="l41"><span class="ln">41   </span></a>        <span class="s3">if </span><span class="s1">(!validator.isNonNullObject(app) || !(</span><span class="s2">'options' </span><span class="s3">in </span><span class="s1">app)) {</span>
+<a name="l42"><span class="ln">42   </span></a>            <span class="s3">throw new </span><span class="s1">eventarc_utils_1.FirebaseEventarcError(</span><span class="s2">'invalid-argument'</span><span class="s1">, </span><span class="s2">'First argument passed to Channel() must be a valid Eventarc service instance.'</span><span class="s1">);</span>
+<a name="l43"><span class="ln">43   </span></a>        <span class="s1">}</span>
+<a name="l44"><span class="ln">44   </span></a>        <span class="s3">this</span><span class="s1">.httpClient = </span><span class="s3">new </span><span class="s1">api_request_1.AuthorizedHttpClient(app);</span>
+<a name="l45"><span class="ln">45   </span></a>        <span class="s3">this</span><span class="s1">.resolvedChannelName = </span><span class="s3">this</span><span class="s1">.resolveChannelName(channel.name);</span>
+<a name="l46"><span class="ln">46   </span></a>    <span class="s1">}</span>
+<a name="l47"><span class="ln">47   </span></a>    <span class="s1">getProjectId() {</span>
+<a name="l48"><span class="ln">48   </span></a>        <span class="s3">if </span><span class="s1">(</span><span class="s3">this</span><span class="s1">.projectId) {</span>
+<a name="l49"><span class="ln">49   </span></a>            <span class="s3">return </span><span class="s1">Promise.resolve(</span><span class="s3">this</span><span class="s1">.projectId);</span>
+<a name="l50"><span class="ln">50   </span></a>        <span class="s1">}</span>
+<a name="l51"><span class="ln">51   </span></a>        <span class="s3">return </span><span class="s1">utils.findProjectId(</span><span class="s3">this</span><span class="s1">.app)</span>
+<a name="l52"><span class="ln">52   </span></a>            <span class="s1">.then((projectId) =&gt; {</span>
+<a name="l53"><span class="ln">53   </span></a>            <span class="s3">if </span><span class="s1">(!validator.isNonEmptyString(projectId)) {</span>
+<a name="l54"><span class="ln">54   </span></a>                <span class="s3">throw new </span><span class="s1">eventarc_utils_1.FirebaseEventarcError(</span><span class="s2">'unknown-error'</span><span class="s1">, </span><span class="s2">'Failed to determine project ID. Initialize the '</span>
+<a name="l55"><span class="ln">55   </span></a>                    <span class="s1">+ </span><span class="s2">'SDK with service account credentials or set project ID as an app option. '</span>
+<a name="l56"><span class="ln">56   </span></a>                    <span class="s1">+ </span><span class="s2">'Alternatively, set the GOOGLE_CLOUD_PROJECT environment variable.'</span><span class="s1">);</span>
+<a name="l57"><span class="ln">57   </span></a>            <span class="s1">}</span>
+<a name="l58"><span class="ln">58   </span></a>            <span class="s3">this</span><span class="s1">.projectId = projectId;</span>
+<a name="l59"><span class="ln">59   </span></a>            <span class="s3">return </span><span class="s1">projectId;</span>
+<a name="l60"><span class="ln">60   </span></a>        <span class="s1">});</span>
+<a name="l61"><span class="ln">61   </span></a>    <span class="s1">}</span>
+<a name="l62"><span class="ln">62   </span></a>    <span class="s0">/** 
+<a name="l63"><span class="ln">63   </span></a>     * Publishes provided events to this channel. If channel was created with `allowedEventsTypes` and event type 
+<a name="l64"><span class="ln">64   </span></a>     * is not on that list, the event is ignored. 
+<a name="l65"><span class="ln">65   </span></a>     * 
+<a name="l66"><span class="ln">66   </span></a>     * The following CloudEvent fields are auto-populated if not set: 
+<a name="l67"><span class="ln">67   </span></a>     *  * specversion - `1.0` 
+<a name="l68"><span class="ln">68   </span></a>     *  * id - uuidv4() 
+<a name="l69"><span class="ln">69   </span></a>     *  * source - populated with `process.env.EVENTARC_CLOUD_EVENT_SOURCE` and 
+<a name="l70"><span class="ln">70   </span></a>     *             if not set an error is thrown. 
+<a name="l71"><span class="ln">71   </span></a>     * 
+<a name="l72"><span class="ln">72   </span></a>     * @param events - CloudEvent to publish to the channel. 
+<a name="l73"><span class="ln">73   </span></a>     */</span>
+<a name="l74"><span class="ln">74   </span></a>    <span class="s1">async publish(events) {</span>
+<a name="l75"><span class="ln">75   </span></a>        <span class="s3">if </span><span class="s1">(!Array.isArray(events)) {</span>
+<a name="l76"><span class="ln">76   </span></a>            <span class="s1">events = [events];</span>
+<a name="l77"><span class="ln">77   </span></a>        <span class="s1">}</span>
+<a name="l78"><span class="ln">78   </span></a>        <span class="s3">return this</span><span class="s1">.publishToEventarcApi(await </span><span class="s3">this</span><span class="s1">.resolvedChannelName, events</span>
+<a name="l79"><span class="ln">79   </span></a>            <span class="s1">.filter(e =&gt; </span><span class="s3">typeof this</span><span class="s1">.channel.allowedEventTypes === </span><span class="s2">'undefined' </span><span class="s1">||</span>
+<a name="l80"><span class="ln">80   </span></a>            <span class="s3">this</span><span class="s1">.channel.allowedEventTypes.includes(e.type))</span>
+<a name="l81"><span class="ln">81   </span></a>            <span class="s1">.map(eventarc_utils_1.toCloudEventProtoFormat));</span>
+<a name="l82"><span class="ln">82   </span></a>    <span class="s1">}</span>
+<a name="l83"><span class="ln">83   </span></a>    <span class="s1">async publishToEventarcApi(channel, events) {</span>
+<a name="l84"><span class="ln">84   </span></a>        <span class="s3">if </span><span class="s1">(events.length === </span><span class="s4">0</span><span class="s1">) {</span>
+<a name="l85"><span class="ln">85   </span></a>            <span class="s3">return</span><span class="s1">;</span>
+<a name="l86"><span class="ln">86   </span></a>        <span class="s1">}</span>
+<a name="l87"><span class="ln">87   </span></a>        <span class="s1">const request = {</span>
+<a name="l88"><span class="ln">88   </span></a>            <span class="s1">method: </span><span class="s2">'POST'</span><span class="s1">,</span>
+<a name="l89"><span class="ln">89   </span></a>            <span class="s1">url: `${</span><span class="s3">this</span><span class="s1">.getEventarcHost()}/${channel}:publishEvents`,</span>
+<a name="l90"><span class="ln">90   </span></a>            <span class="s1">data: JSON.stringify({ events }),</span>
+<a name="l91"><span class="ln">91   </span></a>        <span class="s1">};</span>
+<a name="l92"><span class="ln">92   </span></a>        <span class="s3">return this</span><span class="s1">.sendRequest(request);</span>
+<a name="l93"><span class="ln">93   </span></a>    <span class="s1">}</span>
+<a name="l94"><span class="ln">94   </span></a>    <span class="s1">sendRequest(request) {</span>
+<a name="l95"><span class="ln">95   </span></a>        <span class="s1">request.headers = FIREBASE_VERSION_HEADER;</span>
+<a name="l96"><span class="ln">96   </span></a>        <span class="s3">return this</span><span class="s1">.httpClient.send(request)</span>
+<a name="l97"><span class="ln">97   </span></a>            <span class="s1">.then(() =&gt; undefined)</span>
+<a name="l98"><span class="ln">98   </span></a>            <span class="s1">.</span><span class="s3">catch</span><span class="s1">((err) =&gt; {</span>
+<a name="l99"><span class="ln">99   </span></a>            <span class="s3">throw this</span><span class="s1">.toFirebaseError(err);</span>
+<a name="l100"><span class="ln">100  </span></a>        <span class="s1">});</span>
+<a name="l101"><span class="ln">101  </span></a>    <span class="s1">}</span>
+<a name="l102"><span class="ln">102  </span></a>    <span class="s1">toFirebaseError(err) {</span>
+<a name="l103"><span class="ln">103  </span></a>        <span class="s3">if </span><span class="s1">(err </span><span class="s3">instanceof </span><span class="s1">error_1.PrefixedFirebaseError) {</span>
+<a name="l104"><span class="ln">104  </span></a>            <span class="s3">return </span><span class="s1">err;</span>
+<a name="l105"><span class="ln">105  </span></a>        <span class="s1">}</span>
+<a name="l106"><span class="ln">106  </span></a>        <span class="s1">const response = err.response;</span>
+<a name="l107"><span class="ln">107  </span></a>        <span class="s3">return new </span><span class="s1">eventarc_utils_1.FirebaseEventarcError(</span><span class="s2">'unknown-error'</span><span class="s1">, `Unexpected response </span><span class="s3">with </span><span class="s1">status: ${response.status} and body: ${response.text}`);</span>
+<a name="l108"><span class="ln">108  </span></a>    <span class="s1">}</span>
+<a name="l109"><span class="ln">109  </span></a>    <span class="s1">resolveChannelName(name) {</span>
+<a name="l110"><span class="ln">110  </span></a>        <span class="s3">if </span><span class="s1">(!name.includes(</span><span class="s2">'/'</span><span class="s1">)) {</span>
+<a name="l111"><span class="ln">111  </span></a>            <span class="s1">const location = DEFAULT_CHANNEL_REGION;</span>
+<a name="l112"><span class="ln">112  </span></a>            <span class="s1">const channelId = name;</span>
+<a name="l113"><span class="ln">113  </span></a>            <span class="s3">return this</span><span class="s1">.resolveChannelNameProjectId(location, channelId);</span>
+<a name="l114"><span class="ln">114  </span></a>        <span class="s1">}</span>
+<a name="l115"><span class="ln">115  </span></a>        <span class="s3">else </span><span class="s1">{</span>
+<a name="l116"><span class="ln">116  </span></a>            <span class="s1">const match = CHANNEL_NAME_REGEX.exec(name);</span>
+<a name="l117"><span class="ln">117  </span></a>            <span class="s3">if </span><span class="s1">(match === </span><span class="s3">null </span><span class="s1">|| match.length &lt; </span><span class="s4">4</span><span class="s1">) {</span>
+<a name="l118"><span class="ln">118  </span></a>                <span class="s3">throw new </span><span class="s1">eventarc_utils_1.FirebaseEventarcError(</span><span class="s2">'invalid-argument'</span><span class="s1">, </span><span class="s2">'Invalid channel name format.'</span><span class="s1">);</span>
+<a name="l119"><span class="ln">119  </span></a>            <span class="s1">}</span>
+<a name="l120"><span class="ln">120  </span></a>            <span class="s1">const projectId = match[</span><span class="s4">2</span><span class="s1">];</span>
+<a name="l121"><span class="ln">121  </span></a>            <span class="s1">const location = match[</span><span class="s4">3</span><span class="s1">];</span>
+<a name="l122"><span class="ln">122  </span></a>            <span class="s1">const channelId = match[</span><span class="s4">4</span><span class="s1">];</span>
+<a name="l123"><span class="ln">123  </span></a>            <span class="s3">if </span><span class="s1">(validator.isNonEmptyString(projectId)) {</span>
+<a name="l124"><span class="ln">124  </span></a>                <span class="s3">return </span><span class="s1">Promise.resolve(`projects/${projectId}/locations/${location}/channels/${channelId}`);</span>
+<a name="l125"><span class="ln">125  </span></a>            <span class="s1">}</span>
+<a name="l126"><span class="ln">126  </span></a>            <span class="s3">else </span><span class="s1">{</span>
+<a name="l127"><span class="ln">127  </span></a>                <span class="s3">return this</span><span class="s1">.resolveChannelNameProjectId(location, channelId);</span>
+<a name="l128"><span class="ln">128  </span></a>            <span class="s1">}</span>
+<a name="l129"><span class="ln">129  </span></a>        <span class="s1">}</span>
+<a name="l130"><span class="ln">130  </span></a>    <span class="s1">}</span>
+<a name="l131"><span class="ln">131  </span></a>    <span class="s1">async resolveChannelNameProjectId(location, channelId) {</span>
+<a name="l132"><span class="ln">132  </span></a>        <span class="s1">const projectId = await </span><span class="s3">this</span><span class="s1">.getProjectId();</span>
+<a name="l133"><span class="ln">133  </span></a>        <span class="s3">return </span><span class="s1">`projects/${projectId}/locations/${location}/channels/${channelId}`;</span>
+<a name="l134"><span class="ln">134  </span></a>    <span class="s1">}</span>
+<a name="l135"><span class="ln">135  </span></a>    <span class="s1">getEventarcHost() {</span>
+<a name="l136"><span class="ln">136  </span></a>        <span class="s3">return </span><span class="s1">process.env.CLOUD_EVENTARC_EMULATOR_HOST ?? EVENTARC_API;</span>
+<a name="l137"><span class="ln">137  </span></a>    <span class="s1">}</span>
+<a name="l138"><span class="ln">138  </span></a><span class="s1">}</span>
+<a name="l139"><span class="ln">139  </span></a><span class="s1">exports.EventarcApiClient = EventarcApiClient;</span>
+<a name="l140"><span class="ln">140  </span></a></pre>
+</body>
+</html>

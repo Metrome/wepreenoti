@@ -1,0 +1,21 @@
+<html>
+<head>
+<title>setPrototypeOf.js.map</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4;}
+.s1 { color: #2aacb8; font-style: italic;}
+.s2 { color: #6aab73;}
+.s3 { color: #cf8e6d; font-style: italic;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+setPrototypeOf.js.map</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">{&quot;version&quot;:</span><span class="s1">3</span><span class="s0">,&quot;names&quot;:[&quot;</span><span class="s2">_setPrototypeOf</span><span class="s0">&quot;,&quot;</span><span class="s2">o</span><span class="s0">&quot;,&quot;</span><span class="s2">p</span><span class="s0">&quot;,&quot;</span><span class="s2">exports</span><span class="s0">&quot;,&quot;</span><span class="s2">default</span><span class="s0">&quot;,&quot;</span><span class="s2">Object</span><span class="s0">&quot;,&quot;</span><span class="s2">setPrototypeOf</span><span class="s0">&quot;,&quot;</span><span class="s2">bind</span><span class="s0">&quot;,&quot;</span><span class="s2">__proto__</span><span class="s0">&quot;],&quot;sources&quot;:[&quot;</span><span class="s2">../../src/helpers/setPrototypeOf.ts</span><span class="s0">&quot;],&quot;sourcesContent&quot;:[&quot;</span><span class="s2">/* @minVersion 7.0.0-beta.0 */</span><span class="s3">\n\n</span><span class="s2">export default function _setPrototypeOf(o: object, p: object) {</span><span class="s3">\n  </span><span class="s2">// @ts-expect-error - assigning to function</span><span class="s3">\n  </span><span class="s2">_setPrototypeOf = Object.setPrototypeOf</span><span class="s3">\n    </span><span class="s2">? // @ts-expect-error - intentionally omitted argument</span><span class="s3">\n      </span><span class="s2">Object.setPrototypeOf.bind(/* undefined */)</span><span class="s3">\n    </span><span class="s2">: function _setPrototypeOf(o: object, p: object) {</span><span class="s3">\n        </span><span class="s2">(o as any).__proto__ = p;</span><span class="s3">\n        </span><span class="s2">return o;</span><span class="s3">\n      </span><span class="s2">};</span><span class="s3">\n  </span><span class="s2">return _setPrototypeOf(o, p);</span><span class="s3">\n</span><span class="s2">}</span><span class="s3">\n</span><span class="s0">&quot;],&quot;mappings&quot;:&quot;</span><span class="s2">;;;;;;AAEe,SAASA,eAAeA,CAACC,CAAS,EAAEC,CAAS,EAAE;EAE5DC,OAAA,CAAAC,OAAA,GAAAJ,eAAe,GAAGK,MAAM,CAACC,cAAc,GAEnCD,MAAM,CAACC,cAAc,CAACC,IAAI,CAAgB,CAAC,GAC3C,SAASP,eAAeA,CAACC,CAAS,EAAEC,CAAS,EAAE;IAC5CD,CAAC,CAASO,SAAS,GAAGN,CAAC;IACxB,OAAOD,CAAC;EACV,CAAC;EACL,OAAOD,eAAe,CAACC,CAAC,EAAEC,CAAC,CAAC;AAC9B</span><span class="s0">&quot;,&quot;ignoreList&quot;:[]}</span></pre>
+</body>
+</html>

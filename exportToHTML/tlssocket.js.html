@@ -1,0 +1,271 @@
+<html>
+<head>
+<title>tlssocket.js</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #7a7e85;}
+.s1 { color: #bcbec4;}
+.s2 { color: #cf8e6d;}
+.s3 { color: #6aab73;}
+.s4 { color: #2aacb8;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+tlssocket.js</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">/** 
+<a name="l2"><span class="ln">2    </span></a> * Socket wrapping functions for TLS. 
+<a name="l3"><span class="ln">3    </span></a> * 
+<a name="l4"><span class="ln">4    </span></a> * @author Dave Longley 
+<a name="l5"><span class="ln">5    </span></a> * 
+<a name="l6"><span class="ln">6    </span></a> * Copyright (c) 2009-2012 Digital Bazaar, Inc. 
+<a name="l7"><span class="ln">7    </span></a> */</span>
+<a name="l8"><span class="ln">8    </span></a><span class="s2">var </span><span class="s1">forge = require(</span><span class="s3">'./forge'</span><span class="s1">);</span>
+<a name="l9"><span class="ln">9    </span></a><span class="s1">require(</span><span class="s3">'./tls'</span><span class="s1">);</span>
+<a name="l10"><span class="ln">10   </span></a>
+<a name="l11"><span class="ln">11   </span></a><span class="s0">/** 
+<a name="l12"><span class="ln">12   </span></a> * Wraps a forge.net socket with a TLS layer. 
+<a name="l13"><span class="ln">13   </span></a> * 
+<a name="l14"><span class="ln">14   </span></a> * @param options: 
+<a name="l15"><span class="ln">15   </span></a> *   sessionId: a session ID to reuse, null for a new connection if no session 
+<a name="l16"><span class="ln">16   </span></a> *     cache is provided or it is empty. 
+<a name="l17"><span class="ln">17   </span></a> *   caStore: an array of certificates to trust. 
+<a name="l18"><span class="ln">18   </span></a> *   sessionCache: a session cache to use. 
+<a name="l19"><span class="ln">19   </span></a> *   cipherSuites: an optional array of cipher suites to use, see 
+<a name="l20"><span class="ln">20   </span></a> *     tls.CipherSuites. 
+<a name="l21"><span class="ln">21   </span></a> *   socket: the socket to wrap. 
+<a name="l22"><span class="ln">22   </span></a> *   virtualHost: the virtual server name to use in a TLS SNI extension. 
+<a name="l23"><span class="ln">23   </span></a> *   verify: a handler used to custom verify certificates in the chain. 
+<a name="l24"><span class="ln">24   </span></a> *   getCertificate: an optional callback used to get a certificate. 
+<a name="l25"><span class="ln">25   </span></a> *   getPrivateKey: an optional callback used to get a private key. 
+<a name="l26"><span class="ln">26   </span></a> *   getSignature: an optional callback used to get a signature. 
+<a name="l27"><span class="ln">27   </span></a> *   deflate: function(inBytes) if provided, will deflate TLS records using 
+<a name="l28"><span class="ln">28   </span></a> *     the deflate algorithm if the server supports it. 
+<a name="l29"><span class="ln">29   </span></a> *   inflate: function(inBytes) if provided, will inflate TLS records using 
+<a name="l30"><span class="ln">30   </span></a> *     the deflate algorithm if the server supports it. 
+<a name="l31"><span class="ln">31   </span></a> * 
+<a name="l32"><span class="ln">32   </span></a> * @return the TLS-wrapped socket. 
+<a name="l33"><span class="ln">33   </span></a> */</span>
+<a name="l34"><span class="ln">34   </span></a><span class="s1">forge.tls.wrapSocket = </span><span class="s2">function</span><span class="s1">(options) {</span>
+<a name="l35"><span class="ln">35   </span></a>  <span class="s0">// get raw socket</span>
+<a name="l36"><span class="ln">36   </span></a>  <span class="s2">var </span><span class="s1">socket = options.socket;</span>
+<a name="l37"><span class="ln">37   </span></a>
+<a name="l38"><span class="ln">38   </span></a>  <span class="s0">// create TLS socket</span>
+<a name="l39"><span class="ln">39   </span></a>  <span class="s2">var </span><span class="s1">tlsSocket = {</span>
+<a name="l40"><span class="ln">40   </span></a>    <span class="s1">id: socket.id,</span>
+<a name="l41"><span class="ln">41   </span></a>    <span class="s0">// set handlers</span>
+<a name="l42"><span class="ln">42   </span></a>    <span class="s1">connected: socket.connected || </span><span class="s2">function</span><span class="s1">(e) {},</span>
+<a name="l43"><span class="ln">43   </span></a>    <span class="s1">closed: socket.closed || </span><span class="s2">function</span><span class="s1">(e) {},</span>
+<a name="l44"><span class="ln">44   </span></a>    <span class="s1">data: socket.data || </span><span class="s2">function</span><span class="s1">(e) {},</span>
+<a name="l45"><span class="ln">45   </span></a>    <span class="s1">error: socket.error || </span><span class="s2">function</span><span class="s1">(e) {}</span>
+<a name="l46"><span class="ln">46   </span></a>  <span class="s1">};</span>
+<a name="l47"><span class="ln">47   </span></a>
+<a name="l48"><span class="ln">48   </span></a>  <span class="s0">// create TLS connection</span>
+<a name="l49"><span class="ln">49   </span></a>  <span class="s2">var </span><span class="s1">c = forge.tls.createConnection({</span>
+<a name="l50"><span class="ln">50   </span></a>    <span class="s1">server: </span><span class="s2">false</span><span class="s1">,</span>
+<a name="l51"><span class="ln">51   </span></a>    <span class="s1">sessionId: options.sessionId || </span><span class="s2">null</span><span class="s1">,</span>
+<a name="l52"><span class="ln">52   </span></a>    <span class="s1">caStore: options.caStore || [],</span>
+<a name="l53"><span class="ln">53   </span></a>    <span class="s1">sessionCache: options.sessionCache || </span><span class="s2">null</span><span class="s1">,</span>
+<a name="l54"><span class="ln">54   </span></a>    <span class="s1">cipherSuites: options.cipherSuites || </span><span class="s2">null</span><span class="s1">,</span>
+<a name="l55"><span class="ln">55   </span></a>    <span class="s1">virtualHost: options.virtualHost,</span>
+<a name="l56"><span class="ln">56   </span></a>    <span class="s1">verify: options.verify,</span>
+<a name="l57"><span class="ln">57   </span></a>    <span class="s1">getCertificate: options.getCertificate,</span>
+<a name="l58"><span class="ln">58   </span></a>    <span class="s1">getPrivateKey: options.getPrivateKey,</span>
+<a name="l59"><span class="ln">59   </span></a>    <span class="s1">getSignature: options.getSignature,</span>
+<a name="l60"><span class="ln">60   </span></a>    <span class="s1">deflate: options.deflate,</span>
+<a name="l61"><span class="ln">61   </span></a>    <span class="s1">inflate: options.inflate,</span>
+<a name="l62"><span class="ln">62   </span></a>    <span class="s1">connected: </span><span class="s2">function</span><span class="s1">(c) {</span>
+<a name="l63"><span class="ln">63   </span></a>      <span class="s0">// first handshake complete, call handler</span>
+<a name="l64"><span class="ln">64   </span></a>      <span class="s2">if</span><span class="s1">(c.handshakes === </span><span class="s4">1</span><span class="s1">) {</span>
+<a name="l65"><span class="ln">65   </span></a>        <span class="s1">tlsSocket.connected({</span>
+<a name="l66"><span class="ln">66   </span></a>          <span class="s1">id: socket.id,</span>
+<a name="l67"><span class="ln">67   </span></a>          <span class="s1">type: </span><span class="s3">'connect'</span><span class="s1">,</span>
+<a name="l68"><span class="ln">68   </span></a>          <span class="s1">bytesAvailable: c.data.length()</span>
+<a name="l69"><span class="ln">69   </span></a>        <span class="s1">});</span>
+<a name="l70"><span class="ln">70   </span></a>      <span class="s1">}</span>
+<a name="l71"><span class="ln">71   </span></a>    <span class="s1">},</span>
+<a name="l72"><span class="ln">72   </span></a>    <span class="s1">tlsDataReady: </span><span class="s2">function</span><span class="s1">(c) {</span>
+<a name="l73"><span class="ln">73   </span></a>      <span class="s0">// send TLS data over socket</span>
+<a name="l74"><span class="ln">74   </span></a>      <span class="s2">return </span><span class="s1">socket.send(c.tlsData.getBytes());</span>
+<a name="l75"><span class="ln">75   </span></a>    <span class="s1">},</span>
+<a name="l76"><span class="ln">76   </span></a>    <span class="s1">dataReady: </span><span class="s2">function</span><span class="s1">(c) {</span>
+<a name="l77"><span class="ln">77   </span></a>      <span class="s0">// indicate application data is ready</span>
+<a name="l78"><span class="ln">78   </span></a>      <span class="s1">tlsSocket.data({</span>
+<a name="l79"><span class="ln">79   </span></a>        <span class="s1">id: socket.id,</span>
+<a name="l80"><span class="ln">80   </span></a>        <span class="s1">type: </span><span class="s3">'socketData'</span><span class="s1">,</span>
+<a name="l81"><span class="ln">81   </span></a>        <span class="s1">bytesAvailable: c.data.length()</span>
+<a name="l82"><span class="ln">82   </span></a>      <span class="s1">});</span>
+<a name="l83"><span class="ln">83   </span></a>    <span class="s1">},</span>
+<a name="l84"><span class="ln">84   </span></a>    <span class="s1">closed: </span><span class="s2">function</span><span class="s1">(c) {</span>
+<a name="l85"><span class="ln">85   </span></a>      <span class="s0">// close socket</span>
+<a name="l86"><span class="ln">86   </span></a>      <span class="s1">socket.close();</span>
+<a name="l87"><span class="ln">87   </span></a>    <span class="s1">},</span>
+<a name="l88"><span class="ln">88   </span></a>    <span class="s1">error: </span><span class="s2">function</span><span class="s1">(c, e) {</span>
+<a name="l89"><span class="ln">89   </span></a>      <span class="s0">// send error, close socket</span>
+<a name="l90"><span class="ln">90   </span></a>      <span class="s1">tlsSocket.error({</span>
+<a name="l91"><span class="ln">91   </span></a>        <span class="s1">id: socket.id,</span>
+<a name="l92"><span class="ln">92   </span></a>        <span class="s1">type: </span><span class="s3">'tlsError'</span><span class="s1">,</span>
+<a name="l93"><span class="ln">93   </span></a>        <span class="s1">message: e.message,</span>
+<a name="l94"><span class="ln">94   </span></a>        <span class="s1">bytesAvailable: </span><span class="s4">0</span><span class="s1">,</span>
+<a name="l95"><span class="ln">95   </span></a>        <span class="s1">error: e</span>
+<a name="l96"><span class="ln">96   </span></a>      <span class="s1">});</span>
+<a name="l97"><span class="ln">97   </span></a>      <span class="s1">socket.close();</span>
+<a name="l98"><span class="ln">98   </span></a>    <span class="s1">}</span>
+<a name="l99"><span class="ln">99   </span></a>  <span class="s1">});</span>
+<a name="l100"><span class="ln">100  </span></a>
+<a name="l101"><span class="ln">101  </span></a>  <span class="s0">// handle doing handshake after connecting</span>
+<a name="l102"><span class="ln">102  </span></a>  <span class="s1">socket.connected = </span><span class="s2">function</span><span class="s1">(e) {</span>
+<a name="l103"><span class="ln">103  </span></a>    <span class="s1">c.handshake(options.sessionId);</span>
+<a name="l104"><span class="ln">104  </span></a>  <span class="s1">};</span>
+<a name="l105"><span class="ln">105  </span></a>
+<a name="l106"><span class="ln">106  </span></a>  <span class="s0">// handle closing TLS connection</span>
+<a name="l107"><span class="ln">107  </span></a>  <span class="s1">socket.closed = </span><span class="s2">function</span><span class="s1">(e) {</span>
+<a name="l108"><span class="ln">108  </span></a>    <span class="s2">if</span><span class="s1">(c.open &amp;&amp; c.handshaking) {</span>
+<a name="l109"><span class="ln">109  </span></a>      <span class="s0">// error</span>
+<a name="l110"><span class="ln">110  </span></a>      <span class="s1">tlsSocket.error({</span>
+<a name="l111"><span class="ln">111  </span></a>        <span class="s1">id: socket.id,</span>
+<a name="l112"><span class="ln">112  </span></a>        <span class="s1">type: </span><span class="s3">'ioError'</span><span class="s1">,</span>
+<a name="l113"><span class="ln">113  </span></a>        <span class="s1">message: </span><span class="s3">'Connection closed during handshake.'</span><span class="s1">,</span>
+<a name="l114"><span class="ln">114  </span></a>        <span class="s1">bytesAvailable: </span><span class="s4">0</span>
+<a name="l115"><span class="ln">115  </span></a>      <span class="s1">});</span>
+<a name="l116"><span class="ln">116  </span></a>    <span class="s1">}</span>
+<a name="l117"><span class="ln">117  </span></a>    <span class="s1">c.close();</span>
+<a name="l118"><span class="ln">118  </span></a>
+<a name="l119"><span class="ln">119  </span></a>    <span class="s0">// call socket handler</span>
+<a name="l120"><span class="ln">120  </span></a>    <span class="s1">tlsSocket.closed({</span>
+<a name="l121"><span class="ln">121  </span></a>      <span class="s1">id: socket.id,</span>
+<a name="l122"><span class="ln">122  </span></a>      <span class="s1">type: </span><span class="s3">'close'</span><span class="s1">,</span>
+<a name="l123"><span class="ln">123  </span></a>      <span class="s1">bytesAvailable: </span><span class="s4">0</span>
+<a name="l124"><span class="ln">124  </span></a>    <span class="s1">});</span>
+<a name="l125"><span class="ln">125  </span></a>  <span class="s1">};</span>
+<a name="l126"><span class="ln">126  </span></a>
+<a name="l127"><span class="ln">127  </span></a>  <span class="s0">// handle error on socket</span>
+<a name="l128"><span class="ln">128  </span></a>  <span class="s1">socket.error = </span><span class="s2">function</span><span class="s1">(e) {</span>
+<a name="l129"><span class="ln">129  </span></a>    <span class="s0">// error</span>
+<a name="l130"><span class="ln">130  </span></a>    <span class="s1">tlsSocket.error({</span>
+<a name="l131"><span class="ln">131  </span></a>      <span class="s1">id: socket.id,</span>
+<a name="l132"><span class="ln">132  </span></a>      <span class="s1">type: e.type,</span>
+<a name="l133"><span class="ln">133  </span></a>      <span class="s1">message: e.message,</span>
+<a name="l134"><span class="ln">134  </span></a>      <span class="s1">bytesAvailable: </span><span class="s4">0</span>
+<a name="l135"><span class="ln">135  </span></a>    <span class="s1">});</span>
+<a name="l136"><span class="ln">136  </span></a>    <span class="s1">c.close();</span>
+<a name="l137"><span class="ln">137  </span></a>  <span class="s1">};</span>
+<a name="l138"><span class="ln">138  </span></a>
+<a name="l139"><span class="ln">139  </span></a>  <span class="s0">// handle receiving raw TLS data from socket</span>
+<a name="l140"><span class="ln">140  </span></a>  <span class="s2">var </span><span class="s1">_requiredBytes = </span><span class="s4">0</span><span class="s1">;</span>
+<a name="l141"><span class="ln">141  </span></a>  <span class="s1">socket.data = </span><span class="s2">function</span><span class="s1">(e) {</span>
+<a name="l142"><span class="ln">142  </span></a>    <span class="s0">// drop data if connection not open</span>
+<a name="l143"><span class="ln">143  </span></a>    <span class="s2">if</span><span class="s1">(!c.open) {</span>
+<a name="l144"><span class="ln">144  </span></a>      <span class="s1">socket.receive(e.bytesAvailable);</span>
+<a name="l145"><span class="ln">145  </span></a>    <span class="s1">} </span><span class="s2">else </span><span class="s1">{</span>
+<a name="l146"><span class="ln">146  </span></a>      <span class="s0">// only receive if there are enough bytes available to</span>
+<a name="l147"><span class="ln">147  </span></a>      <span class="s0">// process a record</span>
+<a name="l148"><span class="ln">148  </span></a>      <span class="s2">if</span><span class="s1">(e.bytesAvailable &gt;= _requiredBytes) {</span>
+<a name="l149"><span class="ln">149  </span></a>        <span class="s2">var </span><span class="s1">count = Math.max(e.bytesAvailable, _requiredBytes);</span>
+<a name="l150"><span class="ln">150  </span></a>        <span class="s2">var </span><span class="s1">data = socket.receive(count);</span>
+<a name="l151"><span class="ln">151  </span></a>        <span class="s2">if</span><span class="s1">(data !== </span><span class="s2">null</span><span class="s1">) {</span>
+<a name="l152"><span class="ln">152  </span></a>          <span class="s1">_requiredBytes = c.process(data);</span>
+<a name="l153"><span class="ln">153  </span></a>        <span class="s1">}</span>
+<a name="l154"><span class="ln">154  </span></a>      <span class="s1">}</span>
+<a name="l155"><span class="ln">155  </span></a>    <span class="s1">}</span>
+<a name="l156"><span class="ln">156  </span></a>  <span class="s1">};</span>
+<a name="l157"><span class="ln">157  </span></a>
+<a name="l158"><span class="ln">158  </span></a>  <span class="s0">/** 
+<a name="l159"><span class="ln">159  </span></a>   * Destroys this socket. 
+<a name="l160"><span class="ln">160  </span></a>   */</span>
+<a name="l161"><span class="ln">161  </span></a>  <span class="s1">tlsSocket.destroy = </span><span class="s2">function</span><span class="s1">() {</span>
+<a name="l162"><span class="ln">162  </span></a>    <span class="s1">socket.destroy();</span>
+<a name="l163"><span class="ln">163  </span></a>  <span class="s1">};</span>
+<a name="l164"><span class="ln">164  </span></a>
+<a name="l165"><span class="ln">165  </span></a>  <span class="s0">/** 
+<a name="l166"><span class="ln">166  </span></a>   * Sets this socket's TLS session cache. This should be called before 
+<a name="l167"><span class="ln">167  </span></a>   * the socket is connected or after it is closed. 
+<a name="l168"><span class="ln">168  </span></a>   * 
+<a name="l169"><span class="ln">169  </span></a>   * The cache is an object mapping session IDs to internal opaque state. 
+<a name="l170"><span class="ln">170  </span></a>   * An application might need to change the cache used by a particular 
+<a name="l171"><span class="ln">171  </span></a>   * tlsSocket between connections if it accesses multiple TLS hosts. 
+<a name="l172"><span class="ln">172  </span></a>   * 
+<a name="l173"><span class="ln">173  </span></a>   * @param cache the session cache to use. 
+<a name="l174"><span class="ln">174  </span></a>   */</span>
+<a name="l175"><span class="ln">175  </span></a>  <span class="s1">tlsSocket.setSessionCache = </span><span class="s2">function</span><span class="s1">(cache) {</span>
+<a name="l176"><span class="ln">176  </span></a>    <span class="s1">c.sessionCache = tls.createSessionCache(cache);</span>
+<a name="l177"><span class="ln">177  </span></a>  <span class="s1">};</span>
+<a name="l178"><span class="ln">178  </span></a>
+<a name="l179"><span class="ln">179  </span></a>  <span class="s0">/** 
+<a name="l180"><span class="ln">180  </span></a>   * Connects this socket. 
+<a name="l181"><span class="ln">181  </span></a>   * 
+<a name="l182"><span class="ln">182  </span></a>   * @param options: 
+<a name="l183"><span class="ln">183  </span></a>   *           host: the host to connect to. 
+<a name="l184"><span class="ln">184  </span></a>   *           port: the port to connect to. 
+<a name="l185"><span class="ln">185  </span></a>   *           policyPort: the policy port to use (if non-default), 0 to 
+<a name="l186"><span class="ln">186  </span></a>   *              use the flash default. 
+<a name="l187"><span class="ln">187  </span></a>   *           policyUrl: the policy file URL to use (instead of port). 
+<a name="l188"><span class="ln">188  </span></a>   */</span>
+<a name="l189"><span class="ln">189  </span></a>  <span class="s1">tlsSocket.connect = </span><span class="s2">function</span><span class="s1">(options) {</span>
+<a name="l190"><span class="ln">190  </span></a>    <span class="s1">socket.connect(options);</span>
+<a name="l191"><span class="ln">191  </span></a>  <span class="s1">};</span>
+<a name="l192"><span class="ln">192  </span></a>
+<a name="l193"><span class="ln">193  </span></a>  <span class="s0">/** 
+<a name="l194"><span class="ln">194  </span></a>   * Closes this socket. 
+<a name="l195"><span class="ln">195  </span></a>   */</span>
+<a name="l196"><span class="ln">196  </span></a>  <span class="s1">tlsSocket.close = </span><span class="s2">function</span><span class="s1">() {</span>
+<a name="l197"><span class="ln">197  </span></a>    <span class="s1">c.close();</span>
+<a name="l198"><span class="ln">198  </span></a>  <span class="s1">};</span>
+<a name="l199"><span class="ln">199  </span></a>
+<a name="l200"><span class="ln">200  </span></a>  <span class="s0">/** 
+<a name="l201"><span class="ln">201  </span></a>   * Determines if the socket is connected or not. 
+<a name="l202"><span class="ln">202  </span></a>   * 
+<a name="l203"><span class="ln">203  </span></a>   * @return true if connected, false if not. 
+<a name="l204"><span class="ln">204  </span></a>   */</span>
+<a name="l205"><span class="ln">205  </span></a>  <span class="s1">tlsSocket.isConnected = </span><span class="s2">function</span><span class="s1">() {</span>
+<a name="l206"><span class="ln">206  </span></a>    <span class="s2">return </span><span class="s1">c.isConnected &amp;&amp; socket.isConnected();</span>
+<a name="l207"><span class="ln">207  </span></a>  <span class="s1">};</span>
+<a name="l208"><span class="ln">208  </span></a>
+<a name="l209"><span class="ln">209  </span></a>  <span class="s0">/** 
+<a name="l210"><span class="ln">210  </span></a>   * Writes bytes to this socket. 
+<a name="l211"><span class="ln">211  </span></a>   * 
+<a name="l212"><span class="ln">212  </span></a>   * @param bytes the bytes (as a string) to write. 
+<a name="l213"><span class="ln">213  </span></a>   * 
+<a name="l214"><span class="ln">214  </span></a>   * @return true on success, false on failure. 
+<a name="l215"><span class="ln">215  </span></a>   */</span>
+<a name="l216"><span class="ln">216  </span></a>  <span class="s1">tlsSocket.send = </span><span class="s2">function</span><span class="s1">(bytes) {</span>
+<a name="l217"><span class="ln">217  </span></a>    <span class="s2">return </span><span class="s1">c.prepare(bytes);</span>
+<a name="l218"><span class="ln">218  </span></a>  <span class="s1">};</span>
+<a name="l219"><span class="ln">219  </span></a>
+<a name="l220"><span class="ln">220  </span></a>  <span class="s0">/** 
+<a name="l221"><span class="ln">221  </span></a>   * Reads bytes from this socket (non-blocking). Fewer than the number of 
+<a name="l222"><span class="ln">222  </span></a>   * bytes requested may be read if enough bytes are not available. 
+<a name="l223"><span class="ln">223  </span></a>   * 
+<a name="l224"><span class="ln">224  </span></a>   * This method should be called from the data handler if there are enough 
+<a name="l225"><span class="ln">225  </span></a>   * bytes available. To see how many bytes are available, check the 
+<a name="l226"><span class="ln">226  </span></a>   * 'bytesAvailable' property on the event in the data handler or call the 
+<a name="l227"><span class="ln">227  </span></a>   * bytesAvailable() function on the socket. If the browser is msie, then the 
+<a name="l228"><span class="ln">228  </span></a>   * bytesAvailable() function should be used to avoid race conditions. 
+<a name="l229"><span class="ln">229  </span></a>   * Otherwise, using the property on the data handler's event may be quicker. 
+<a name="l230"><span class="ln">230  </span></a>   * 
+<a name="l231"><span class="ln">231  </span></a>   * @param count the maximum number of bytes to read. 
+<a name="l232"><span class="ln">232  </span></a>   * 
+<a name="l233"><span class="ln">233  </span></a>   * @return the bytes read (as a string) or null on error. 
+<a name="l234"><span class="ln">234  </span></a>   */</span>
+<a name="l235"><span class="ln">235  </span></a>  <span class="s1">tlsSocket.receive = </span><span class="s2">function</span><span class="s1">(count) {</span>
+<a name="l236"><span class="ln">236  </span></a>    <span class="s2">return </span><span class="s1">c.data.getBytes(count);</span>
+<a name="l237"><span class="ln">237  </span></a>  <span class="s1">};</span>
+<a name="l238"><span class="ln">238  </span></a>
+<a name="l239"><span class="ln">239  </span></a>  <span class="s0">/** 
+<a name="l240"><span class="ln">240  </span></a>   * Gets the number of bytes available for receiving on the socket. 
+<a name="l241"><span class="ln">241  </span></a>   * 
+<a name="l242"><span class="ln">242  </span></a>   * @return the number of bytes available for receiving. 
+<a name="l243"><span class="ln">243  </span></a>   */</span>
+<a name="l244"><span class="ln">244  </span></a>  <span class="s1">tlsSocket.bytesAvailable = </span><span class="s2">function</span><span class="s1">() {</span>
+<a name="l245"><span class="ln">245  </span></a>    <span class="s2">return </span><span class="s1">c.data.length();</span>
+<a name="l246"><span class="ln">246  </span></a>  <span class="s1">};</span>
+<a name="l247"><span class="ln">247  </span></a>
+<a name="l248"><span class="ln">248  </span></a>  <span class="s2">return </span><span class="s1">tlsSocket;</span>
+<a name="l249"><span class="ln">249  </span></a><span class="s1">};</span>
+<a name="l250"><span class="ln">250  </span></a></pre>
+</body>
+</html>

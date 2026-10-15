@@ -1,0 +1,43 @@
+<html>
+<head>
+<title>remapping.d.mts</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #cf8e6d;}
+.s1 { color: #bcbec4;}
+.s2 { color: #bcbec4;}
+.s3 { color: #6aab73;}
+.s4 { color: #7a7e85;}
+.s5 { color: #56a8f5;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+remapping.d.mts</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">import </span><span class="s2">SourceMap </span><span class="s0">from </span><span class="s2">'</span><span class="s3">./source-map.mts</span><span class="s2">';</span>
+<a name="l2"><span class="ln">2    </span></a><span class="s0">import type </span><span class="s2">{ SourceMapInput, SourceMapLoader, Options } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">./types.mts</span><span class="s2">';</span>
+<a name="l3"><span class="ln">3    </span></a><span class="s0">export type </span><span class="s2">{ SourceMapSegment, EncodedSourceMap, EncodedSourceMap </span><span class="s0">as </span><span class="s2">RawSourceMap, DecodedSourceMap, SourceMapInput, SourceMapLoader, LoaderContext, Options, } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">./types.mts</span><span class="s2">';</span>
+<a name="l4"><span class="ln">4    </span></a><span class="s0">export type </span><span class="s2">{ SourceMap };</span>
+<a name="l5"><span class="ln">5    </span></a><span class="s2">/**</span>
+<a name="l6"><span class="ln">6    </span></a> <span class="s4">* Traces through all the mappings in the root sourcemap, through the sources 
+<a name="l7"><span class="ln">7    </span></a> * (and their sourcemaps), all the way back to the original source location. 
+<a name="l8"><span class="ln">8    </span></a> * 
+<a name="l9"><span class="ln">9    </span></a> * `loader` will be called every time we encounter a source file. If it returns 
+<a name="l10"><span class="ln">10   </span></a> * a sourcemap, we will recurse into that sourcemap to continue the trace. If 
+<a name="l11"><span class="ln">11   </span></a> * it returns a falsey value, that source file is treated as an original, 
+<a name="l12"><span class="ln">12   </span></a> * unmodified source file. 
+<a name="l13"><span class="ln">13   </span></a> * 
+<a name="l14"><span class="ln">14   </span></a> * Pass `excludeContent` to exclude any self-containing source file content 
+<a name="l15"><span class="ln">15   </span></a> * from the output sourcemap. 
+<a name="l16"><span class="ln">16   </span></a> * 
+<a name="l17"><span class="ln">17   </span></a> * Pass `decodedMappings` to receive a SourceMap with decoded (instead of 
+<a name="l18"><span class="ln">18   </span></a> * VLQ encoded) mappings. 
+<a name="l19"><span class="ln">19   </span></a> </span><span class="s2">*/</span>
+<a name="l20"><span class="ln">20   </span></a><span class="s0">export default function </span><span class="s5">remapping</span><span class="s2">(input: SourceMapInput | SourceMapInput</span><span class="s1">[]</span><span class="s2">, loader: SourceMapLoader, options?: boolean | Options): SourceMap;</span>
+<a name="l21"><span class="ln">21   </span></a><span class="s2">//</span><span class="s4"># sourceMappingURL=remapping.d.ts.map</span></pre>
+</body>
+</html>

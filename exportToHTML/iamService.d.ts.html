@@ -1,0 +1,113 @@
+<html>
+<head>
+<title>iamService.d.ts</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #cf8e6d;}
+.s1 { color: #bcbec4;}
+.s2 { color: #c77dbb; font-style: italic;}
+.s3 { color: #bcbec4;}
+.s4 { color: #6aab73;}
+.s5 { color: #7a7e85;}
+.s6 { color: #56a8f5;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+iamService.d.ts</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">import </span><span class="s2">* </span><span class="s0">as </span><span class="s3">gax </span><span class="s0">from </span><span class="s3">'</span><span class="s4">./gax</span><span class="s3">';</span>
+<a name="l2"><span class="ln">2    </span></a><span class="s0">import type </span><span class="s3">{ GrpcClient } </span><span class="s0">from </span><span class="s3">'</span><span class="s4">./grpc</span><span class="s3">';</span>
+<a name="l3"><span class="ln">3    </span></a><span class="s0">import type </span><span class="s3">{ GrpcClient </span><span class="s0">as </span><span class="s3">FallbackGrpcClient } </span><span class="s0">from </span><span class="s3">'</span><span class="s4">./fallback</span><span class="s3">';</span>
+<a name="l4"><span class="ln">4    </span></a><span class="s0">import </span><span class="s3">{ GoogleAuth, OAuth2Client } </span><span class="s0">from </span><span class="s3">'</span><span class="s4">google-auth-library</span><span class="s3">';</span>
+<a name="l5"><span class="ln">5    </span></a><span class="s0">import </span><span class="s3">{ ProjectIdCallback } </span><span class="s0">from </span><span class="s3">'</span><span class="s4">google-auth-library/build/src/auth/googleauth</span><span class="s3">';</span>
+<a name="l6"><span class="ln">6    </span></a><span class="s0">import </span><span class="s2">* </span><span class="s0">as </span><span class="s3">protos </span><span class="s0">from </span><span class="s3">'</span><span class="s4">../protos/iam_service</span><span class="s3">';</span>
+<a name="l7"><span class="ln">7    </span></a><span class="s0">import type </span><span class="s3">{ Descriptors, ClientOptions, Callback } </span><span class="s0">from </span><span class="s3">'</span><span class="s4">./clientInterface</span><span class="s3">';</span>
+<a name="l8"><span class="ln">8    </span></a><span class="s3">/**</span>
+<a name="l9"><span class="ln">9    </span></a> <span class="s5">*  Google Cloud IAM Client. 
+<a name="l10"><span class="ln">10   </span></a> *  This is manually written for providing methods [setIamPolicy, getIamPolicy, testIamPerssion] to the generated client. 
+<a name="l11"><span class="ln">11   </span></a> </span><span class="s3">*/</span>
+<a name="l12"><span class="ln">12   </span></a><span class="s0">export declare class </span><span class="s3">IamClient {</span>
+<a name="l13"><span class="ln">13   </span></a>    <span class="s0">private </span><span class="s3">_terminated;</span>
+<a name="l14"><span class="ln">14   </span></a>    <span class="s0">private </span><span class="s3">_opts;</span>
+<a name="l15"><span class="ln">15   </span></a>    <span class="s0">private </span><span class="s3">_defaults;</span>
+<a name="l16"><span class="ln">16   </span></a>    <span class="s0">private </span><span class="s3">_protos;</span>
+<a name="l17"><span class="ln">17   </span></a>    <span class="s3">auth?: GoogleAuth | OAuth2Client;</span>
+<a name="l18"><span class="ln">18   </span></a>    <span class="s3">descriptors: Descriptors;</span>
+<a name="l19"><span class="ln">19   </span></a>    <span class="s3">innerApiCalls: {</span>
+<a name="l20"><span class="ln">20   </span></a>        <span class="s1">[</span><span class="s3">name: string</span><span class="s1">]</span><span class="s3">: Function;</span>
+<a name="l21"><span class="ln">21   </span></a>    <span class="s3">};</span>
+<a name="l22"><span class="ln">22   </span></a>    <span class="s3">iamPolicyStub?: Promise&lt;{</span>
+<a name="l23"><span class="ln">23   </span></a>        <span class="s1">[</span><span class="s3">name: string</span><span class="s1">]</span><span class="s3">: Function;</span>
+<a name="l24"><span class="ln">24   </span></a>    <span class="s3">}&gt;;</span>
+<a name="l25"><span class="ln">25   </span></a>    <span class="s3">gaxGrpc: GrpcClient | FallbackGrpcClient;</span>
+<a name="l26"><span class="ln">26   </span></a>    <span class="s0">constructor</span><span class="s3">(gaxGrpc: GrpcClient | FallbackGrpcClient, options: ClientOptions);</span>
+<a name="l27"><span class="ln">27   </span></a>    <span class="s3">/**</span>
+<a name="l28"><span class="ln">28   </span></a>     <span class="s5">* Initialize the client. 
+<a name="l29"><span class="ln">29   </span></a>     * Performs asynchronous operations (such as authentication) and prepares the client. 
+<a name="l30"><span class="ln">30   </span></a>     * This function will be called automatically when any class method is called for the 
+<a name="l31"><span class="ln">31   </span></a>     * first time, but if you need to initialize it before calling an actual method, 
+<a name="l32"><span class="ln">32   </span></a>     * feel free to call initialize() directly. 
+<a name="l33"><span class="ln">33   </span></a>     * 
+<a name="l34"><span class="ln">34   </span></a>     * You can await on this method if you want to make sure the client is initialized. 
+<a name="l35"><span class="ln">35   </span></a>     * 
+<a name="l36"><span class="ln">36   </span></a>     * </span><span class="s3">@</span><span class="s0">returns </span><span class="s3">{Promise} </span><span class="s5">A promise that resolves to an authenticated service stub. 
+<a name="l37"><span class="ln">37   </span></a>     </span><span class="s3">*/</span>
+<a name="l38"><span class="ln">38   </span></a>    <span class="s6">initialize</span><span class="s3">(): Promise&lt;{</span>
+<a name="l39"><span class="ln">39   </span></a>        <span class="s1">[</span><span class="s3">name: string</span><span class="s1">]</span><span class="s3">: Function;</span>
+<a name="l40"><span class="ln">40   </span></a>    <span class="s3">}&gt;;</span>
+<a name="l41"><span class="ln">41   </span></a>    <span class="s3">/**</span>
+<a name="l42"><span class="ln">42   </span></a>     <span class="s5">* The DNS address for this API service. 
+<a name="l43"><span class="ln">43   </span></a>     </span><span class="s3">*/</span>
+<a name="l44"><span class="ln">44   </span></a>    <span class="s0">static get </span><span class="s6">servicePath</span><span class="s3">(): string;</span>
+<a name="l45"><span class="ln">45   </span></a>    <span class="s3">/**</span>
+<a name="l46"><span class="ln">46   </span></a>     <span class="s5">* The DNS address for this API service - same as servicePath(), 
+<a name="l47"><span class="ln">47   </span></a>     * exists for compatibility reasons. 
+<a name="l48"><span class="ln">48   </span></a>     </span><span class="s3">*/</span>
+<a name="l49"><span class="ln">49   </span></a>    <span class="s0">static get </span><span class="s6">apiEndpoint</span><span class="s3">(): string;</span>
+<a name="l50"><span class="ln">50   </span></a>    <span class="s3">/**</span>
+<a name="l51"><span class="ln">51   </span></a>     <span class="s5">* The port for this API service. 
+<a name="l52"><span class="ln">52   </span></a>     </span><span class="s3">*/</span>
+<a name="l53"><span class="ln">53   </span></a>    <span class="s0">static get </span><span class="s6">port</span><span class="s3">(): number;</span>
+<a name="l54"><span class="ln">54   </span></a>    <span class="s3">/**</span>
+<a name="l55"><span class="ln">55   </span></a>     <span class="s5">* The scopes needed to make gRPC calls for every method defined 
+<a name="l56"><span class="ln">56   </span></a>     * in this service. 
+<a name="l57"><span class="ln">57   </span></a>     </span><span class="s3">*/</span>
+<a name="l58"><span class="ln">58   </span></a>    <span class="s0">static get </span><span class="s6">scopes</span><span class="s3">(): string</span><span class="s1">[]</span><span class="s3">;</span>
+<a name="l59"><span class="ln">59   </span></a>    <span class="s3">/**</span>
+<a name="l60"><span class="ln">60   </span></a>     <span class="s5">* Get the project ID used by this class. 
+<a name="l61"><span class="ln">61   </span></a>     * </span><span class="s3">@</span><span class="s0">param </span><span class="s3">{function(Error, string)} callback </span><span class="s5">- the callback to be called with 
+<a name="l62"><span class="ln">62   </span></a>     *   the current project Id. 
+<a name="l63"><span class="ln">63   </span></a>     </span><span class="s3">*/</span>
+<a name="l64"><span class="ln">64   </span></a>    <span class="s6">getProjectId</span><span class="s3">(): Promise&lt;string&gt;;</span>
+<a name="l65"><span class="ln">65   </span></a>    <span class="s6">getProjectId</span><span class="s3">(callback: ProjectIdCallback): void;</span>
+<a name="l66"><span class="ln">66   </span></a>    <span class="s6">getIamPolicy</span><span class="s3">(request: protos.google.iam.v1.GetIamPolicyRequest, options?: gax.CallOptions): Promise&lt;</span><span class="s1">[</span><span class="s3">protos.google.iam.v1.Policy</span><span class="s1">]</span><span class="s3">&gt;;</span>
+<a name="l67"><span class="ln">67   </span></a>    <span class="s6">getIamPolicy</span><span class="s3">(request: protos.google.iam.v1.GetIamPolicyRequest, options: gax.CallOptions, callback: Callback&lt;protos.google.iam.v1.Policy, protos.google.iam.v1.GetIamPolicyRequest | null | undefined, {} | null | undefined&gt;): void;</span>
+<a name="l68"><span class="ln">68   </span></a>    <span class="s6">getIamPolicy</span><span class="s3">(request: protos.google.iam.v1.GetIamPolicyRequest, callback: Callback&lt;protos.google.iam.v1.Policy, protos.google.iam.v1.GetIamPolicyRequest | null | undefined, {} | null | undefined&gt;): void;</span>
+<a name="l69"><span class="ln">69   </span></a>    <span class="s6">setIamPolicy</span><span class="s3">(request: protos.google.iam.v1.SetIamPolicyRequest, options?: gax.CallOptions): Promise&lt;</span><span class="s1">[</span><span class="s3">protos.google.iam.v1.Policy</span><span class="s1">]</span><span class="s3">&gt;;</span>
+<a name="l70"><span class="ln">70   </span></a>    <span class="s6">setIamPolicy</span><span class="s3">(request: protos.google.iam.v1.SetIamPolicyRequest, options: gax.CallOptions, callback: Callback&lt;protos.google.iam.v1.Policy, protos.google.iam.v1.SetIamPolicyRequest | null | undefined, {} | null | undefined&gt;): void;</span>
+<a name="l71"><span class="ln">71   </span></a>    <span class="s6">setIamPolicy</span><span class="s3">(request: protos.google.iam.v1.SetIamPolicyRequest, callback: Callback&lt;protos.google.iam.v1.Policy, protos.google.iam.v1.SetIamPolicyRequest | null | undefined, {} | null | undefined&gt;): void;</span>
+<a name="l72"><span class="ln">72   </span></a>    <span class="s6">testIamPermissions</span><span class="s3">(request: protos.google.iam.v1.TestIamPermissionsRequest, options?: gax.CallOptions): Promise&lt;</span><span class="s1">[</span><span class="s3">protos.google.iam.v1.TestIamPermissionsResponse</span><span class="s1">]</span><span class="s3">&gt;;</span>
+<a name="l73"><span class="ln">73   </span></a>    <span class="s6">testIamPermissions</span><span class="s3">(request: protos.google.iam.v1.TestIamPermissionsRequest, callback: Callback&lt;protos.google.iam.v1.TestIamPermissionsResponse, protos.google.iam.v1.TestIamPermissionsRequest | null | undefined, {} | null | undefined&gt;): void;</span>
+<a name="l74"><span class="ln">74   </span></a>    <span class="s6">testIamPermissions</span><span class="s3">(request: protos.google.iam.v1.TestIamPermissionsRequest, options: gax.CallOptions, callback: Callback&lt;protos.google.iam.v1.TestIamPermissionsResponse, protos.google.iam.v1.TestIamPermissionsRequest | null | undefined, {} | null | undefined&gt;): void;</span>
+<a name="l75"><span class="ln">75   </span></a>    <span class="s3">/**</span>
+<a name="l76"><span class="ln">76   </span></a>     <span class="s5">* Terminate the GRPC channel and close the client. 
+<a name="l77"><span class="ln">77   </span></a>     * 
+<a name="l78"><span class="ln">78   </span></a>     * The client will no longer be usable and all future behavior is undefined. 
+<a name="l79"><span class="ln">79   </span></a>     </span><span class="s3">*/</span>
+<a name="l80"><span class="ln">80   </span></a>    <span class="s6">close</span><span class="s3">(): Promise&lt;void&gt;;</span>
+<a name="l81"><span class="ln">81   </span></a><span class="s3">}</span>
+<a name="l82"><span class="ln">82   </span></a><span class="s0">export interface </span><span class="s3">IamClient {</span>
+<a name="l83"><span class="ln">83   </span></a>    <span class="s6">getIamPolicy</span><span class="s3">(request: protos.google.iam.v1.GetIamPolicyRequest): void;</span>
+<a name="l84"><span class="ln">84   </span></a>    <span class="s6">getIamPolicy</span><span class="s3">(request: protos.google.iam.v1.GetIamPolicyRequest, options?: gax.CallOptions | Callback&lt;protos.google.iam.v1.Policy, protos.google.iam.v1.GetIamPolicyRequest | null | undefined, {} | null | undefined&gt;, callback?: Callback&lt;protos.google.iam.v1.Policy, protos.google.iam.v1.GetIamPolicyRequest | null | undefined, {} | null | undefined&gt;): Promise&lt;</span><span class="s1">[</span><span class="s3">protos.google.iam.v1.Policy</span><span class="s1">]</span><span class="s3">&gt;;</span>
+<a name="l85"><span class="ln">85   </span></a>    <span class="s6">setIamPolicy</span><span class="s3">(request: protos.google.iam.v1.SetIamPolicyRequest): void;</span>
+<a name="l86"><span class="ln">86   </span></a>    <span class="s6">setIamPolicy</span><span class="s3">(request: protos.google.iam.v1.SetIamPolicyRequest, options?: gax.CallOptions | Callback&lt;protos.google.iam.v1.Policy, protos.google.iam.v1.SetIamPolicyRequest | null | undefined, {} | null | undefined&gt;, callback?: Callback&lt;protos.google.iam.v1.Policy, protos.google.iam.v1.SetIamPolicyRequest | null | undefined, {} | null | undefined&gt;): Promise&lt;</span><span class="s1">[</span><span class="s3">protos.google.iam.v1.Policy</span><span class="s1">]</span><span class="s3">&gt;;</span>
+<a name="l87"><span class="ln">87   </span></a>    <span class="s6">testIamPermissions</span><span class="s3">(request: protos.google.iam.v1.TestIamPermissionsRequest): void;</span>
+<a name="l88"><span class="ln">88   </span></a>    <span class="s6">testIamPermissions</span><span class="s3">(request: protos.google.iam.v1.TestIamPermissionsRequest, options?: gax.CallOptions | Callback&lt;protos.google.iam.v1.TestIamPermissionsResponse, protos.google.iam.v1.TestIamPermissionsRequest | null | undefined, {} | null | undefined&gt;, callback?: Callback&lt;protos.google.iam.v1.TestIamPermissionsResponse, protos.google.iam.v1.TestIamPermissionsRequest | null | undefined, {} | null | undefined&gt;): Promise&lt;</span><span class="s1">[</span><span class="s3">protos.google.iam.v1.TestIamPermissionsResponse</span><span class="s1">]</span><span class="s3">&gt;;</span>
+<a name="l89"><span class="ln">89   </span></a><span class="s3">}</span>
+<a name="l90"><span class="ln">90   </span></a></pre>
+</body>
+</html>

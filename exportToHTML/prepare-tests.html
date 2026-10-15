@@ -1,0 +1,33 @@
+<html>
+<head>
+<title>prepare-tests</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4; font-weight: bold;}
+.s1 { color: #bcbec4;}
+.s2 { color: #6aab73;}
+.s3 { color: #bcbec4;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+prepare-tests</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">#!/usr/bin/env sh</span>
+<a name="l2"><span class="ln">2    </span></a>
+<a name="l3"><span class="ln">3    </span></a><span class="s1">set -e</span>
+<a name="l4"><span class="ln">4    </span></a>
+<a name="l5"><span class="ln">5    </span></a><span class="s1">mkdir -p .browser</span>
+<a name="l6"><span class="ln">6    </span></a>
+<a name="l7"><span class="ln">7    </span></a><span class="s1">echo</span>
+<a name="l8"><span class="ln">8    </span></a><span class="s1">echo Preparing browser tests:</span>
+<a name="l9"><span class="ln">9    </span></a>
+<a name="l10"><span class="ln">10   </span></a><span class="s1">find spec -type f -name </span><span class="s2">'*.spec.js' </span><span class="s1">| \ 
+<a name="l11"><span class="ln">11   </span></a>xargs -I </span><span class="s3">{} </span><span class="s1">sh -c \ 
+<a name="l12"><span class="ln">12   </span></a></span><span class="s2">'export f=&quot;{}&quot;; echo $f; browserify $f -t require-globify -t brfs -x ajv -u buffer -o $(echo $f | sed -e &quot;s/spec/.browser/&quot;);'</span>
+<a name="l13"><span class="ln">13   </span></a></pre>
+</body>
+</html>

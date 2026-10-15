@@ -1,0 +1,62 @@
+<html>
+<head>
+<title>walkthrough.artifact.md</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+walkthrough.artifact.md</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0"># Walkthrough - Rebranding to Wepree &amp; App Improvements 
+<a name="l2"><span class="ln">2    </span></a> 
+<a name="l3"><span class="ln">3    </span></a>I have completed the rebranding of the app to **Wepree** and implemented several requested features and bug fixes. 
+<a name="l4"><span class="ln">4    </span></a> 
+<a name="l5"><span class="ln">5    </span></a>## 1. Global Rebranding 
+<a name="l6"><span class="ln">6    </span></a>- **App Name**: Renamed the app from &quot;Ypree&quot; to **Wepree** in `pubspec.yaml`, `AndroidManifest.xml` (Android), and `Info.plist` (iOS). 
+<a name="l7"><span class="ln">7    </span></a>- **UI Text**: Conducted a global search and replace to update &quot;Y Pree&quot;, &quot;YPree&quot;, and &quot;Y-PREE&quot; to **Wepree** across all screens and widgets. 
+<a name="l8"><span class="ln">8    </span></a>- **Assets**: Updated the Splash Screen and `pubspec.yaml` to point to `assets/wepree_app_icon.png`. 
+<a name="l9"><span class="ln">9    </span></a> 
+<a name="l10"><span class="ln">10   </span></a>## 2. Authentication &amp; Signup 
+<a name="l11"><span class="ln">11   </span></a>- **User Handle**: Added a new mandatory &quot;User Handle&quot; field to the `SignUpPage`. The app now validates that handles are unique (checking Firestore) and do not contain spaces before allowing registration. 
+<a name="l12"><span class="ln">12   </span></a>- **Data Persistence**: Updated the `AuthService` to save the chosen handle to the user's Firestore document. 
+<a name="l13"><span class="ln">13   </span></a>- **Onboarding**: Added a dedicated step in the `OnboardingScreen` encouraging users to set a profile picture. 
+<a name="l14"><span class="ln">14   </span></a> 
+<a name="l15"><span class="ln">15   </span></a>## 3. Settings Implementation 
+<a name="l16"><span class="ln">16   </span></a>- **Activity Tracking**: Fully implemented **Viewing History**, **Liked Items**, and **Saved Items**. 
+<a name="l17"><span class="ln">17   </span></a>    - **History**: Uses `SharedPreferences` to track the last 50 viewed posts. 
+<a name="l18"><span class="ln">18   </span></a>    - **Bookmarks**: Now functional with persistence across sessions. 
+<a name="l19"><span class="ln">19   </span></a>- **Privacy**: Implemented a **Blocked Users** feature. 
+<a name="l20"><span class="ln">20   </span></a>    - Users can now block others via their profile. 
+<a name="l21"><span class="ln">21   </span></a>    - A new &quot;Blocked Users&quot; screen in Settings allows managing and unblocking users. 
+<a name="l22"><span class="ln">22   </span></a> 
+<a name="l23"><span class="ln">23   </span></a>## 4. Bug Fixes &amp; Feature Enhancements 
+<a name="l24"><span class="ln">24   </span></a>- **Voice Notes**: 
+<a name="l25"><span class="ln">25   </span></a>    - Added high-quality voice note recording to both `UserChatScreen` and `GroupChatScreen` using the `record` and `audioplayers` libraries. 
+<a name="l26"><span class="ln">26   </span></a>    - Voice notes are uploaded to Cloudinary (using the `auto` endpoint for audio compatibility). 
+<a name="l27"><span class="ln">27   </span></a>- **Counters**: 
+<a name="l28"><span class="ln">28   </span></a>    - Standardized the like counter to show absolute counts (removed the `* 2` multiplier that was inconsistently applied). 
+<a name="l29"><span class="ln">29   </span></a>    - Fixed the Follower/Following counter sync in `ProfileScreen`. 
+<a name="l30"><span class="ln">30   </span></a>- **Group Privacy**: 
+<a name="l31"><span class="ln">31   </span></a>    - Enhanced the group display logic to ensure group names and categories are correctly displayed upon upload. 
+<a name="l32"><span class="ln">32   </span></a>    - Reinforced identity protection in **Anonymous** groups. 
+<a name="l33"><span class="ln">33   </span></a>- **Comments**: Fixed various UI and logic bugs in the `CommentSection`, ensuring counts increment correctly for both comments and replies. 
+<a name="l34"><span class="ln">34   </span></a> 
+<a name="l35"><span class="ln">35   </span></a>## Setup Instructions 
+<a name="l36"><span class="ln">36   </span></a> 
+<a name="l37"><span class="ln">37   </span></a>&gt; [!IMPORTANT] 
+<a name="l38"><span class="ln">38   </span></a>&gt; **New Dependencies**: I have added `record` and `audioplayers` to your `pubspec.yaml`. Please run `flutter pub get` in your terminal to install them. 
+<a name="l39"><span class="ln">39   </span></a> 
+<a name="l40"><span class="ln">40   </span></a>&gt; [!WARNING] 
+<a name="l41"><span class="ln">41   </span></a>&gt; **App Icon Asset**: I have updated the code to look for `assets/wepree_app_icon.png`. Please ensure you have placed your new icon file at that exact path. 
+<a name="l42"><span class="ln">42   </span></a> 
+<a name="l43"><span class="ln">43   </span></a>&gt; [!TIP] 
+<a name="l44"><span class="ln">44   </span></a>&gt; **Handle Uniqueness**: The signup process now checks the `users` collection for existing handles. For this to work best in production, you should add a Firestore index on the `handle` field. 
+<a name="l45"><span class="ln">45   </span></a></span></pre>
+</body>
+</html>

@@ -1,0 +1,40 @@
+<html>
+<head>
+<title>encoding.d.ts</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #cf8e6d;}
+.s1 { color: #bcbec4;}
+.s2 { color: #bcbec4;}
+.s3 { color: #6aab73;}
+.s4 { color: #7a7e85;}
+.s5 { color: #56a8f5;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+encoding.d.ts</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">import </span><span class="s2">{ Expression } </span><span class="s0">from </span><span class="s2">&quot;</span><span class="s3">../params</span><span class="s2">&quot;;</span>
+<a name="l2"><span class="ln">2    </span></a><span class="s2">/**</span>
+<a name="l3"><span class="ln">3    </span></a> <span class="s4">* A type alias used to annotate interfaces as using a google.protobuf.Duration. 
+<a name="l4"><span class="ln">4    </span></a> * This type is parsed/encoded as a string of seconds + the &quot;s&quot; prefix. 
+<a name="l5"><span class="ln">5    </span></a> </span><span class="s2">*/</span>
+<a name="l6"><span class="ln">6    </span></a><span class="s0">export type </span><span class="s2">Duration = string;</span>
+<a name="l7"><span class="ln">7    </span></a><span class="s2">/** </span><span class="s4">Get a google.protobuf.Duration for a number of seconds. </span><span class="s2">*/</span>
+<a name="l8"><span class="ln">8    </span></a><span class="s0">export declare function </span><span class="s5">durationFromSeconds</span><span class="s2">(s: number): Duration;</span>
+<a name="l9"><span class="ln">9    </span></a><span class="s2">/**</span>
+<a name="l10"><span class="ln">10   </span></a> <span class="s4">* Utility function to help copy fields from type A to B. 
+<a name="l11"><span class="ln">11   </span></a> * As a safety net, catches typos or fields that aren't named the same 
+<a name="l12"><span class="ln">12   </span></a> * in A and B, but cannot verify that both Src and Dest have the same type for the same field. 
+<a name="l13"><span class="ln">13   </span></a> </span><span class="s2">*/</span>
+<a name="l14"><span class="ln">14   </span></a><span class="s0">export declare function </span><span class="s5">copyIfPresent</span><span class="s2">&lt;Src, Dest&gt;(dest: Dest, src: Src, ...fields: Array&lt;keyof Src &amp; keyof Dest&gt;): void;</span>
+<a name="l15"><span class="ln">15   </span></a><span class="s0">export declare function </span><span class="s5">convertIfPresent</span><span class="s2">&lt;Src, Dest&gt;(dest: Dest, src: Src, destField: keyof Dest, srcField: keyof Src, </span><span class="s5">converter</span><span class="s2">?: (from: any) </span><span class="s0">=&gt; </span><span class="s2">any): void;</span>
+<a name="l16"><span class="ln">16   </span></a><span class="s0">export declare function </span><span class="s5">serviceAccountFromShorthand</span><span class="s2">(serviceAccount: string | Expression&lt;string&gt;): string | Expression&lt;string&gt; | null;</span>
+<a name="l17"><span class="ln">17   </span></a><span class="s0">export declare function </span><span class="s5">convertInvoker</span><span class="s2">(invoker: string | string</span><span class="s1">[]</span><span class="s2">): string</span><span class="s1">[]</span><span class="s2">;</span>
+<a name="l18"><span class="ln">18   </span></a></pre>
+</body>
+</html>

@@ -1,0 +1,205 @@
+<html>
+<head>
+<title>wasi.d.ts</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4;}
+.s1 { color: #7a7e85;}
+.s2 { color: #cf8e6d;}
+.s3 { color: #bcbec4;}
+.s4 { color: #6aab73;}
+.s5 { color: #56a8f5;}
+.s6 { color: #c77dbb; font-style: italic;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+wasi.d.ts</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">/**</span>
+<a name="l2"><span class="ln">2    </span></a> <span class="s1">* **The `node:wasi` module does not currently provide the** 
+<a name="l3"><span class="ln">3    </span></a> * **comprehensive file system security properties provided by some WASI runtimes.** 
+<a name="l4"><span class="ln">4    </span></a> * **Full support for secure file system sandboxing may or may not be implemented in** 
+<a name="l5"><span class="ln">5    </span></a> * **future. In the mean time, do not rely on it to run untrusted code.** 
+<a name="l6"><span class="ln">6    </span></a> * 
+<a name="l7"><span class="ln">7    </span></a> * The WASI API provides an implementation of the [WebAssembly System Interface](https://wasi.dev/) specification. WASI gives WebAssembly applications access to the underlying 
+<a name="l8"><span class="ln">8    </span></a> * operating system via a collection of POSIX-like functions. 
+<a name="l9"><span class="ln">9    </span></a> * 
+<a name="l10"><span class="ln">10   </span></a> * ```js 
+<a name="l11"><span class="ln">11   </span></a> * import { readFile } from 'node:fs/promises'; 
+<a name="l12"><span class="ln">12   </span></a> * import { WASI } from 'node:wasi'; 
+<a name="l13"><span class="ln">13   </span></a> * import { argv, env } from 'node:process'; 
+<a name="l14"><span class="ln">14   </span></a> * 
+<a name="l15"><span class="ln">15   </span></a> * const wasi = new WASI({ 
+<a name="l16"><span class="ln">16   </span></a> *   version: 'preview1', 
+<a name="l17"><span class="ln">17   </span></a> *   args: argv, 
+<a name="l18"><span class="ln">18   </span></a> *   env, 
+<a name="l19"><span class="ln">19   </span></a> *   preopens: { 
+<a name="l20"><span class="ln">20   </span></a> *     '/local': '/some/real/path/that/wasm/can/access', 
+<a name="l21"><span class="ln">21   </span></a> *   }, 
+<a name="l22"><span class="ln">22   </span></a> * }); 
+<a name="l23"><span class="ln">23   </span></a> * 
+<a name="l24"><span class="ln">24   </span></a> * const wasm = await WebAssembly.compile( 
+<a name="l25"><span class="ln">25   </span></a> *   await readFile(new URL('./demo.wasm', import.meta.url)), 
+<a name="l26"><span class="ln">26   </span></a> * ); 
+<a name="l27"><span class="ln">27   </span></a> * const instance = await WebAssembly.instantiate(wasm, wasi.getImportObject()); 
+<a name="l28"><span class="ln">28   </span></a> * 
+<a name="l29"><span class="ln">29   </span></a> * wasi.start(instance); 
+<a name="l30"><span class="ln">30   </span></a> * ``` 
+<a name="l31"><span class="ln">31   </span></a> * 
+<a name="l32"><span class="ln">32   </span></a> * To run the above example, create a new WebAssembly text format file named `demo.wat`: 
+<a name="l33"><span class="ln">33   </span></a> * 
+<a name="l34"><span class="ln">34   </span></a> * ```text 
+<a name="l35"><span class="ln">35   </span></a> * (module 
+<a name="l36"><span class="ln">36   </span></a> *     ;; Import the required fd_write WASI function which will write the given io vectors to stdout 
+<a name="l37"><span class="ln">37   </span></a> *     ;; The function signature for fd_write is: 
+<a name="l38"><span class="ln">38   </span></a> *     ;; (File Descriptor, *iovs, iovs_len, nwritten) -&gt; Returns number of bytes written 
+<a name="l39"><span class="ln">39   </span></a> *     (import &quot;wasi_snapshot_preview1&quot; &quot;fd_write&quot; (func $fd_write (param i32 i32 i32 i32) (result i32))) 
+<a name="l40"><span class="ln">40   </span></a> * 
+<a name="l41"><span class="ln">41   </span></a> *     (memory 1) 
+<a name="l42"><span class="ln">42   </span></a> *     (export &quot;memory&quot; (memory 0)) 
+<a name="l43"><span class="ln">43   </span></a> * 
+<a name="l44"><span class="ln">44   </span></a> *     ;; Write 'hello world\n' to memory at an offset of 8 bytes 
+<a name="l45"><span class="ln">45   </span></a> *     ;; Note the trailing newline which is required for the text to appear 
+<a name="l46"><span class="ln">46   </span></a> *     (data (i32.const 8) &quot;hello world\n&quot;) 
+<a name="l47"><span class="ln">47   </span></a> * 
+<a name="l48"><span class="ln">48   </span></a> *     (func $main (export &quot;_start&quot;) 
+<a name="l49"><span class="ln">49   </span></a> *         ;; Creating a new io vector within linear memory 
+<a name="l50"><span class="ln">50   </span></a> *         (i32.store (i32.const 0) (i32.const 8))  ;; iov.iov_base - This is a pointer to the start of the 'hello world\n' string 
+<a name="l51"><span class="ln">51   </span></a> *         (i32.store (i32.const 4) (i32.const 12))  ;; iov.iov_len - The length of the 'hello world\n' string 
+<a name="l52"><span class="ln">52   </span></a> * 
+<a name="l53"><span class="ln">53   </span></a> *         (call $fd_write 
+<a name="l54"><span class="ln">54   </span></a> *             (i32.const 1) ;; file_descriptor - 1 for stdout 
+<a name="l55"><span class="ln">55   </span></a> *             (i32.const 0) ;; *iovs - The pointer to the iov array, which is stored at memory location 0 
+<a name="l56"><span class="ln">56   </span></a> *             (i32.const 1) ;; iovs_len - We're printing 1 string stored in an iov - so one. 
+<a name="l57"><span class="ln">57   </span></a> *             (i32.const 20) ;; nwritten - A place in memory to store the number of bytes written 
+<a name="l58"><span class="ln">58   </span></a> *         ) 
+<a name="l59"><span class="ln">59   </span></a> *         drop ;; Discard the number of bytes written from the top of the stack 
+<a name="l60"><span class="ln">60   </span></a> *     ) 
+<a name="l61"><span class="ln">61   </span></a> * ) 
+<a name="l62"><span class="ln">62   </span></a> * ``` 
+<a name="l63"><span class="ln">63   </span></a> * 
+<a name="l64"><span class="ln">64   </span></a> * Use [wabt](https://github.com/WebAssembly/wabt) to compile `.wat` to `.wasm` 
+<a name="l65"><span class="ln">65   </span></a> * 
+<a name="l66"><span class="ln">66   </span></a> * ```bash 
+<a name="l67"><span class="ln">67   </span></a> * wat2wasm demo.wat 
+<a name="l68"><span class="ln">68   </span></a> * ``` 
+<a name="l69"><span class="ln">69   </span></a> * </span><span class="s0">@</span><span class="s2">experimental</span>
+<a name="l70"><span class="ln">70   </span></a> <span class="s1">* </span><span class="s0">@</span><span class="s2">see </span><span class="s0">[source](https:</span><span class="s1">//github.com/nodejs/node/blob/v22.x/lib/wasi.js) 
+<a name="l71"><span class="ln">71   </span></a> </span><span class="s0">*/</span>
+<a name="l72"><span class="ln">72   </span></a><span class="s2">declare module </span><span class="s0">&quot;</span><span class="s4">wasi</span><span class="s0">&quot; {</span>
+<a name="l73"><span class="ln">73   </span></a>    <span class="s2">interface </span><span class="s0">WASIOptions {</span>
+<a name="l74"><span class="ln">74   </span></a>        <span class="s0">/**</span>
+<a name="l75"><span class="ln">75   </span></a>         <span class="s1">* An array of strings that the WebAssembly application will 
+<a name="l76"><span class="ln">76   </span></a>         * see as command line arguments. The first argument is the virtual path to the 
+<a name="l77"><span class="ln">77   </span></a>         * WASI command itself. 
+<a name="l78"><span class="ln">78   </span></a>         * </span><span class="s0">@</span><span class="s2">default </span><span class="s0">[]</span>
+<a name="l79"><span class="ln">79   </span></a>         <span class="s0">*/</span>
+<a name="l80"><span class="ln">80   </span></a>        <span class="s0">args?: </span><span class="s2">readonly </span><span class="s0">string</span><span class="s3">[] </span><span class="s0">| undefined;</span>
+<a name="l81"><span class="ln">81   </span></a>        <span class="s0">/**</span>
+<a name="l82"><span class="ln">82   </span></a>         <span class="s1">* An object similar to `process.env` that the WebAssembly 
+<a name="l83"><span class="ln">83   </span></a>         * application will see as its environment. 
+<a name="l84"><span class="ln">84   </span></a>         * </span><span class="s0">@</span><span class="s2">default </span><span class="s0">{}</span>
+<a name="l85"><span class="ln">85   </span></a>         <span class="s0">*/</span>
+<a name="l86"><span class="ln">86   </span></a>        <span class="s0">env?: object | undefined;</span>
+<a name="l87"><span class="ln">87   </span></a>        <span class="s0">/**</span>
+<a name="l88"><span class="ln">88   </span></a>         <span class="s1">* This object represents the WebAssembly application's 
+<a name="l89"><span class="ln">89   </span></a>         * sandbox directory structure. The string keys of `preopens` are treated as 
+<a name="l90"><span class="ln">90   </span></a>         * directories within the sandbox. The corresponding values in `preopens` are 
+<a name="l91"><span class="ln">91   </span></a>         * the real paths to those directories on the host machine. 
+<a name="l92"><span class="ln">92   </span></a>         </span><span class="s0">*/</span>
+<a name="l93"><span class="ln">93   </span></a>        <span class="s0">preopens?: NodeJS.Dict&lt;string&gt; | undefined;</span>
+<a name="l94"><span class="ln">94   </span></a>        <span class="s0">/**</span>
+<a name="l95"><span class="ln">95   </span></a>         <span class="s1">* By default, when WASI applications call `__wasi_proc_exit()` 
+<a name="l96"><span class="ln">96   </span></a>         * `wasi.start()` will return with the exit code specified rather than terminatng the process. 
+<a name="l97"><span class="ln">97   </span></a>         * Setting this option to `false` will cause the Node.js process to exit with 
+<a name="l98"><span class="ln">98   </span></a>         * the specified exit code instead. 
+<a name="l99"><span class="ln">99   </span></a>         * </span><span class="s0">@</span><span class="s2">default </span><span class="s0">true</span>
+<a name="l100"><span class="ln">100  </span></a>         <span class="s0">*/</span>
+<a name="l101"><span class="ln">101  </span></a>        <span class="s0">returnOnExit?: boolean | undefined;</span>
+<a name="l102"><span class="ln">102  </span></a>        <span class="s0">/**</span>
+<a name="l103"><span class="ln">103  </span></a>         <span class="s1">* The file descriptor used as standard input in the WebAssembly application. 
+<a name="l104"><span class="ln">104  </span></a>         * </span><span class="s0">@</span><span class="s2">default </span><span class="s0">0</span>
+<a name="l105"><span class="ln">105  </span></a>         <span class="s0">*/</span>
+<a name="l106"><span class="ln">106  </span></a>        <span class="s0">stdin?: number | undefined;</span>
+<a name="l107"><span class="ln">107  </span></a>        <span class="s0">/**</span>
+<a name="l108"><span class="ln">108  </span></a>         <span class="s1">* The file descriptor used as standard output in the WebAssembly application. 
+<a name="l109"><span class="ln">109  </span></a>         * </span><span class="s0">@</span><span class="s2">default </span><span class="s0">1</span>
+<a name="l110"><span class="ln">110  </span></a>         <span class="s0">*/</span>
+<a name="l111"><span class="ln">111  </span></a>        <span class="s0">stdout?: number | undefined;</span>
+<a name="l112"><span class="ln">112  </span></a>        <span class="s0">/**</span>
+<a name="l113"><span class="ln">113  </span></a>         <span class="s1">* The file descriptor used as standard error in the WebAssembly application. 
+<a name="l114"><span class="ln">114  </span></a>         * </span><span class="s0">@</span><span class="s2">default </span><span class="s0">2</span>
+<a name="l115"><span class="ln">115  </span></a>         <span class="s0">*/</span>
+<a name="l116"><span class="ln">116  </span></a>        <span class="s0">stderr?: number | undefined;</span>
+<a name="l117"><span class="ln">117  </span></a>        <span class="s0">/**</span>
+<a name="l118"><span class="ln">118  </span></a>         <span class="s1">* The version of WASI requested. 
+<a name="l119"><span class="ln">119  </span></a>         * Currently the only supported versions are `'unstable'` and `'preview1'`. This option is mandatory. 
+<a name="l120"><span class="ln">120  </span></a>         * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v19.8.0 
+<a name="l121"><span class="ln">121  </span></a>         </span><span class="s0">*/</span>
+<a name="l122"><span class="ln">122  </span></a>        <span class="s0">version: &quot;</span><span class="s4">unstable</span><span class="s0">&quot; | &quot;</span><span class="s4">preview1</span><span class="s0">&quot;;</span>
+<a name="l123"><span class="ln">123  </span></a>    <span class="s0">}</span>
+<a name="l124"><span class="ln">124  </span></a>    <span class="s0">/**</span>
+<a name="l125"><span class="ln">125  </span></a>     <span class="s1">* The `WASI` class provides the WASI system call API and additional convenience 
+<a name="l126"><span class="ln">126  </span></a>     * methods for working with WASI-based applications. Each `WASI` instance 
+<a name="l127"><span class="ln">127  </span></a>     * represents a distinct environment. 
+<a name="l128"><span class="ln">128  </span></a>     * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v13.3.0, v12.16.0 
+<a name="l129"><span class="ln">129  </span></a>     </span><span class="s0">*/</span>
+<a name="l130"><span class="ln">130  </span></a>    <span class="s2">class </span><span class="s0">WASI {</span>
+<a name="l131"><span class="ln">131  </span></a>        <span class="s2">constructor</span><span class="s0">(options?: WASIOptions);</span>
+<a name="l132"><span class="ln">132  </span></a>        <span class="s0">/**</span>
+<a name="l133"><span class="ln">133  </span></a>         <span class="s1">* Return an import object that can be passed to `WebAssembly.instantiate()` if no other WASM imports are needed beyond those provided by WASI. 
+<a name="l134"><span class="ln">134  </span></a>         * 
+<a name="l135"><span class="ln">135  </span></a>         * If version `unstable` was passed into the constructor it will return: 
+<a name="l136"><span class="ln">136  </span></a>         * 
+<a name="l137"><span class="ln">137  </span></a>         * ```js 
+<a name="l138"><span class="ln">138  </span></a>         * { wasi_unstable: wasi.wasiImport } 
+<a name="l139"><span class="ln">139  </span></a>         * ``` 
+<a name="l140"><span class="ln">140  </span></a>         * 
+<a name="l141"><span class="ln">141  </span></a>         * If version `preview1` was passed into the constructor or no version was specified it will return: 
+<a name="l142"><span class="ln">142  </span></a>         * 
+<a name="l143"><span class="ln">143  </span></a>         * ```js 
+<a name="l144"><span class="ln">144  </span></a>         * { wasi_snapshot_preview1: wasi.wasiImport } 
+<a name="l145"><span class="ln">145  </span></a>         * ``` 
+<a name="l146"><span class="ln">146  </span></a>         * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v19.8.0 
+<a name="l147"><span class="ln">147  </span></a>         </span><span class="s0">*/</span>
+<a name="l148"><span class="ln">148  </span></a>        <span class="s5">getImportObject</span><span class="s0">(): object;</span>
+<a name="l149"><span class="ln">149  </span></a>        <span class="s0">/**</span>
+<a name="l150"><span class="ln">150  </span></a>         <span class="s1">* Attempt to begin execution of `instance` as a WASI command by invoking its `_start()` export. If `instance` does not contain a `_start()` export, or if `instance` contains an `_initialize()` 
+<a name="l151"><span class="ln">151  </span></a>         * export, then an exception is thrown. 
+<a name="l152"><span class="ln">152  </span></a>         * 
+<a name="l153"><span class="ln">153  </span></a>         * `start()` requires that `instance` exports a [`WebAssembly.Memory`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/WebAssembly/Memory) named `memory`. If 
+<a name="l154"><span class="ln">154  </span></a>         * `instance` does not have a `memory` export an exception is thrown. 
+<a name="l155"><span class="ln">155  </span></a>         * 
+<a name="l156"><span class="ln">156  </span></a>         * If `start()` is called more than once, an exception is thrown. 
+<a name="l157"><span class="ln">157  </span></a>         * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v13.3.0, v12.16.0 
+<a name="l158"><span class="ln">158  </span></a>         </span><span class="s0">*/</span>
+<a name="l159"><span class="ln">159  </span></a>        <span class="s5">start</span><span class="s0">(instance: object): number; // </span><span class="s1">TODO: avoid DOM dependency until WASM moved to own lib.</span>
+<a name="l160"><span class="ln">160  </span></a>        <span class="s0">/**</span>
+<a name="l161"><span class="ln">161  </span></a>         <span class="s1">* Attempt to initialize `instance` as a WASI reactor by invoking its `_initialize()` export, if it is present. If `instance` contains a `_start()` export, then an exception is thrown. 
+<a name="l162"><span class="ln">162  </span></a>         * 
+<a name="l163"><span class="ln">163  </span></a>         * `initialize()` requires that `instance` exports a [`WebAssembly.Memory`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/WebAssembly/Memory) named `memory`. 
+<a name="l164"><span class="ln">164  </span></a>         * If `instance` does not have a `memory` export an exception is thrown. 
+<a name="l165"><span class="ln">165  </span></a>         * 
+<a name="l166"><span class="ln">166  </span></a>         * If `initialize()` is called more than once, an exception is thrown. 
+<a name="l167"><span class="ln">167  </span></a>         * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v14.6.0, v12.19.0 
+<a name="l168"><span class="ln">168  </span></a>         </span><span class="s0">*/</span>
+<a name="l169"><span class="ln">169  </span></a>        <span class="s5">initialize</span><span class="s0">(instance: object): void; // </span><span class="s1">TODO: avoid DOM dependency until WASM moved to own lib.</span>
+<a name="l170"><span class="ln">170  </span></a>        <span class="s0">/**</span>
+<a name="l171"><span class="ln">171  </span></a>         <span class="s1">* `wasiImport` is an object that implements the WASI system call API. This object 
+<a name="l172"><span class="ln">172  </span></a>         * should be passed as the `wasi_snapshot_preview1` import during the instantiation 
+<a name="l173"><span class="ln">173  </span></a>         * of a [`WebAssembly.Instance`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/WebAssembly/Instance). 
+<a name="l174"><span class="ln">174  </span></a>         * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v13.3.0, v12.16.0 
+<a name="l175"><span class="ln">175  </span></a>         </span><span class="s0">*/</span>
+<a name="l176"><span class="ln">176  </span></a>        <span class="s2">readonly </span><span class="s0">wasiImport: NodeJS.Dict&lt;any&gt;; // </span><span class="s1">TODO: Narrow to DOM types</span>
+<a name="l177"><span class="ln">177  </span></a>    <span class="s0">}</span>
+<a name="l178"><span class="ln">178  </span></a><span class="s0">}</span>
+<a name="l179"><span class="ln">179  </span></a><span class="s2">declare module </span><span class="s0">&quot;</span><span class="s4">node:wasi</span><span class="s0">&quot; {</span>
+<a name="l180"><span class="ln">180  </span></a>    <span class="s2">export </span><span class="s6">* </span><span class="s2">from </span><span class="s0">&quot;</span><span class="s4">wasi</span><span class="s0">&quot;;</span>
+<a name="l181"><span class="ln">181  </span></a><span class="s0">}</span>
+<a name="l182"><span class="ln">182  </span></a></pre>
+</body>
+</html>

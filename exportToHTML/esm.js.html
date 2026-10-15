@@ -1,0 +1,22 @@
+<html>
+<head>
+<title>esm.js</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4;}
+.s1 { color: #6aab73;}
+.s2 { color: #cf8e6d;}
+.s3 { color: #2aacb8;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+esm.js</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">const{parse:t,stringify:e}=JSON,{keys:n}=Object,l=String,o=</span><span class="s1">&quot;string&quot;</span><span class="s0">,r={},s=</span><span class="s1">&quot;object&quot;</span><span class="s0">,c=(t,e)=&gt;e,a=t=&gt;t </span><span class="s2">instanceof </span><span class="s0">l?l(t):t,f=(t,e)=&gt;</span><span class="s2">typeof </span><span class="s0">e===o?</span><span class="s2">new </span><span class="s0">l(e):e,i=(t,e,o,c)=&gt;{const a=[];</span><span class="s2">for</span><span class="s0">(let f=n(o),{length:i}=f,p=</span><span class="s3">0</span><span class="s0">;p&lt;i;p++){const n=f[p],i=o[n];</span><span class="s2">if</span><span class="s0">(i </span><span class="s2">instanceof </span><span class="s0">l){const l=t[i];</span><span class="s2">typeof </span><span class="s0">l!==s||e.has(l)?o[n]=c.call(o,n,l):(e.add(l),o[n]=r,a.push({k:n,a:[t,e,l,c]}))}</span><span class="s2">else </span><span class="s0">o[n]!==r&amp;&amp;(o[n]=c.call(o,n,i))}</span><span class="s2">for</span><span class="s0">(let{length:t}=a,e=</span><span class="s3">0</span><span class="s0">;e&lt;t;e++){const{k:t,a:n}=a[e];o[t]=c.call(o,t,i.apply(</span><span class="s2">null</span><span class="s0">,n))}</span><span class="s2">return </span><span class="s0">o},p=(t,e,n)=&gt;{const o=l(e.push(n)-</span><span class="s3">1</span><span class="s0">);</span><span class="s2">return </span><span class="s0">t.set(n,o),o},u=(e,n)=&gt;{const l=t(e,f).map(a),o=l[</span><span class="s3">0</span><span class="s0">],r=n||c,p=</span><span class="s2">typeof </span><span class="s0">o===s&amp;&amp;o?i(l,</span><span class="s2">new </span><span class="s0">Set,o,r):o;</span><span class="s2">return </span><span class="s0">r.call({</span><span class="s1">&quot;&quot;</span><span class="s0">:p},</span><span class="s1">&quot;&quot;</span><span class="s0">,p)},h=(t,n,l)=&gt;{const r=n&amp;&amp;</span><span class="s2">typeof </span><span class="s0">n===s?(t,e)=&gt;</span><span class="s1">&quot;&quot;</span><span class="s0">===t||-</span><span class="s3">1</span><span class="s0">&lt;n.indexOf(t)?e:</span><span class="s2">void </span><span class="s3">0</span><span class="s0">:n||c,a=</span><span class="s2">new </span><span class="s0">Map,f=[],i=[];let u=+p(a,f,r.call({</span><span class="s1">&quot;&quot;</span><span class="s0">:t},</span><span class="s1">&quot;&quot;</span><span class="s0">,t)),h=!u;</span><span class="s2">for</span><span class="s0">(;u&lt;f.length;)h=!</span><span class="s3">0</span><span class="s0">,i[u]=e(f[u++],y,l);</span><span class="s2">return</span><span class="s1">&quot;[&quot;</span><span class="s0">+i.join(</span><span class="s1">&quot;,&quot;</span><span class="s0">)+</span><span class="s1">&quot;]&quot;</span><span class="s0">;</span><span class="s2">function </span><span class="s0">y(t,e){</span><span class="s2">if</span><span class="s0">(h)</span><span class="s2">return </span><span class="s0">h=!h,e;const n=r.call(</span><span class="s2">this</span><span class="s0">,t,e);</span><span class="s2">switch</span><span class="s0">(</span><span class="s2">typeof </span><span class="s0">n){</span><span class="s2">case </span><span class="s0">s:</span><span class="s2">if</span><span class="s0">(</span><span class="s2">null</span><span class="s0">===n)</span><span class="s2">return </span><span class="s0">n;</span><span class="s2">case </span><span class="s0">o:</span><span class="s2">return </span><span class="s0">a.get(n)||p(a,f,n)}</span><span class="s2">return </span><span class="s0">n}},y=e=&gt;t(h(e)),g=t=&gt;u(e(t));export{g as fromJSON,u as parse,h as stringify,y as toJSON};</span>
+<a name="l2"><span class="ln">2    </span></a></pre>
+</body>
+</html>

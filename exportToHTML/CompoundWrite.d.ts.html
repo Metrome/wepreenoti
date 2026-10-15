@@ -1,0 +1,104 @@
+<html>
+<head>
+<title>CompoundWrite.d.ts</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4;}
+.s1 { color: #7a7e85;}
+.s2 { color: #cf8e6d;}
+.s3 { color: #bcbec4;}
+.s4 { color: #6aab73;}
+.s5 { color: #56a8f5;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+CompoundWrite.d.ts</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">/**</span>
+<a name="l2"><span class="ln">2    </span></a> <span class="s1">* </span><span class="s0">@</span><span class="s2">license</span>
+<a name="l3"><span class="ln">3    </span></a> <span class="s1">* Copyright 2017 Google LLC 
+<a name="l4"><span class="ln">4    </span></a> * 
+<a name="l5"><span class="ln">5    </span></a> * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;); 
+<a name="l6"><span class="ln">6    </span></a> * you may not use this file except in compliance with the License. 
+<a name="l7"><span class="ln">7    </span></a> * You may obtain a copy of the License at 
+<a name="l8"><span class="ln">8    </span></a> * 
+<a name="l9"><span class="ln">9    </span></a> *   http://www.apache.org/licenses/LICENSE-2.0 
+<a name="l10"><span class="ln">10   </span></a> * 
+<a name="l11"><span class="ln">11   </span></a> * Unless required by applicable law or agreed to in writing, software 
+<a name="l12"><span class="ln">12   </span></a> * distributed under the License is distributed on an &quot;AS IS&quot; BASIS, 
+<a name="l13"><span class="ln">13   </span></a> * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. 
+<a name="l14"><span class="ln">14   </span></a> * See the License for the specific language governing permissions and 
+<a name="l15"><span class="ln">15   </span></a> * limitations under the License. 
+<a name="l16"><span class="ln">16   </span></a> </span><span class="s0">*/</span>
+<a name="l17"><span class="ln">17   </span></a><span class="s2">import </span><span class="s0">{ NamedNode, Node } </span><span class="s2">from </span><span class="s0">'</span><span class="s4">./snap/Node</span><span class="s0">';</span>
+<a name="l18"><span class="ln">18   </span></a><span class="s2">import </span><span class="s0">{ ImmutableTree } </span><span class="s2">from </span><span class="s0">'</span><span class="s4">./util/ImmutableTree</span><span class="s0">';</span>
+<a name="l19"><span class="ln">19   </span></a><span class="s2">import </span><span class="s0">{ Path } </span><span class="s2">from </span><span class="s0">'</span><span class="s4">./util/Path</span><span class="s0">';</span>
+<a name="l20"><span class="ln">20   </span></a><span class="s0">/**</span>
+<a name="l21"><span class="ln">21   </span></a> <span class="s1">* This class holds a collection of writes that can be applied to nodes in unison. It abstracts away the logic with 
+<a name="l22"><span class="ln">22   </span></a> * dealing with priority writes and multiple nested writes. At any given path there is only allowed to be one write 
+<a name="l23"><span class="ln">23   </span></a> * modifying that path. Any write to an existing path or shadowing an existing path will modify that existing write 
+<a name="l24"><span class="ln">24   </span></a> * to reflect the write added. 
+<a name="l25"><span class="ln">25   </span></a> </span><span class="s0">*/</span>
+<a name="l26"><span class="ln">26   </span></a><span class="s2">export declare class </span><span class="s0">CompoundWrite {</span>
+<a name="l27"><span class="ln">27   </span></a>    <span class="s0">writeTree_: ImmutableTree&lt;Node&gt;;</span>
+<a name="l28"><span class="ln">28   </span></a>    <span class="s2">constructor</span><span class="s0">(writeTree_: ImmutableTree&lt;Node&gt;);</span>
+<a name="l29"><span class="ln">29   </span></a>    <span class="s2">static </span><span class="s5">empty</span><span class="s0">(): CompoundWrite;</span>
+<a name="l30"><span class="ln">30   </span></a><span class="s0">}</span>
+<a name="l31"><span class="ln">31   </span></a><span class="s2">export declare function </span><span class="s5">compoundWriteAddWrite</span><span class="s0">(compoundWrite: CompoundWrite, path: Path, node: Node): CompoundWrite;</span>
+<a name="l32"><span class="ln">32   </span></a><span class="s2">export declare function </span><span class="s5">compoundWriteAddWrites</span><span class="s0">(compoundWrite: CompoundWrite, path: Path, updates: {</span>
+<a name="l33"><span class="ln">33   </span></a>    <span class="s3">[</span><span class="s0">name: string</span><span class="s3">]</span><span class="s0">: Node;</span>
+<a name="l34"><span class="ln">34   </span></a><span class="s0">}): CompoundWrite;</span>
+<a name="l35"><span class="ln">35   </span></a><span class="s0">/**</span>
+<a name="l36"><span class="ln">36   </span></a> <span class="s1">* Will remove a write at the given path and deeper paths. This will &lt;em&gt;not&lt;/em&gt; modify a write at a higher 
+<a name="l37"><span class="ln">37   </span></a> * location, which must be removed by calling this method with that path. 
+<a name="l38"><span class="ln">38   </span></a> * 
+<a name="l39"><span class="ln">39   </span></a> * </span><span class="s0">@</span><span class="s2">param </span><span class="s0">compoundWrite </span><span class="s1">- The CompoundWrite to remove. 
+<a name="l40"><span class="ln">40   </span></a> * </span><span class="s0">@</span><span class="s2">param </span><span class="s0">path </span><span class="s1">- The path at which a write and all deeper writes should be removed 
+<a name="l41"><span class="ln">41   </span></a> * </span><span class="s0">@</span><span class="s2">returns </span><span class="s1">The new CompoundWrite with the removed path 
+<a name="l42"><span class="ln">42   </span></a> </span><span class="s0">*/</span>
+<a name="l43"><span class="ln">43   </span></a><span class="s2">export declare function </span><span class="s5">compoundWriteRemoveWrite</span><span class="s0">(compoundWrite: CompoundWrite, path: Path): CompoundWrite;</span>
+<a name="l44"><span class="ln">44   </span></a><span class="s0">/**</span>
+<a name="l45"><span class="ln">45   </span></a> <span class="s1">* Returns whether this CompoundWrite will fully overwrite a node at a given location and can therefore be 
+<a name="l46"><span class="ln">46   </span></a> * considered &quot;complete&quot;. 
+<a name="l47"><span class="ln">47   </span></a> * 
+<a name="l48"><span class="ln">48   </span></a> * </span><span class="s0">@</span><span class="s2">param </span><span class="s0">compoundWrite </span><span class="s1">- The CompoundWrite to check. 
+<a name="l49"><span class="ln">49   </span></a> * </span><span class="s0">@</span><span class="s2">param </span><span class="s0">path </span><span class="s1">- The path to check for 
+<a name="l50"><span class="ln">50   </span></a> * </span><span class="s0">@</span><span class="s2">returns </span><span class="s1">Whether there is a complete write at that path 
+<a name="l51"><span class="ln">51   </span></a> </span><span class="s0">*/</span>
+<a name="l52"><span class="ln">52   </span></a><span class="s2">export declare function </span><span class="s5">compoundWriteHasCompleteWrite</span><span class="s0">(compoundWrite: CompoundWrite, path: Path): boolean;</span>
+<a name="l53"><span class="ln">53   </span></a><span class="s0">/**</span>
+<a name="l54"><span class="ln">54   </span></a> <span class="s1">* Returns a node for a path if and only if the node is a &quot;complete&quot; overwrite at that path. This will not aggregate 
+<a name="l55"><span class="ln">55   </span></a> * writes from deeper paths, but will return child nodes from a more shallow path. 
+<a name="l56"><span class="ln">56   </span></a> * 
+<a name="l57"><span class="ln">57   </span></a> * </span><span class="s0">@</span><span class="s2">param </span><span class="s0">compoundWrite </span><span class="s1">- The CompoundWrite to get the node from. 
+<a name="l58"><span class="ln">58   </span></a> * </span><span class="s0">@</span><span class="s2">param </span><span class="s0">path </span><span class="s1">- The path to get a complete write 
+<a name="l59"><span class="ln">59   </span></a> * </span><span class="s0">@</span><span class="s2">returns </span><span class="s1">The node if complete at that path, or null otherwise. 
+<a name="l60"><span class="ln">60   </span></a> </span><span class="s0">*/</span>
+<a name="l61"><span class="ln">61   </span></a><span class="s2">export declare function </span><span class="s5">compoundWriteGetCompleteNode</span><span class="s0">(compoundWrite: CompoundWrite, path: Path): Node | null;</span>
+<a name="l62"><span class="ln">62   </span></a><span class="s0">/**</span>
+<a name="l63"><span class="ln">63   </span></a> <span class="s1">* Returns all children that are guaranteed to be a complete overwrite. 
+<a name="l64"><span class="ln">64   </span></a> * 
+<a name="l65"><span class="ln">65   </span></a> * </span><span class="s0">@</span><span class="s2">param </span><span class="s0">compoundWrite </span><span class="s1">- The CompoundWrite to get children from. 
+<a name="l66"><span class="ln">66   </span></a> * </span><span class="s0">@</span><span class="s2">returns </span><span class="s1">A list of all complete children. 
+<a name="l67"><span class="ln">67   </span></a> </span><span class="s0">*/</span>
+<a name="l68"><span class="ln">68   </span></a><span class="s2">export declare function </span><span class="s5">compoundWriteGetCompleteChildren</span><span class="s0">(compoundWrite: CompoundWrite): NamedNode</span><span class="s3">[]</span><span class="s0">;</span>
+<a name="l69"><span class="ln">69   </span></a><span class="s2">export declare function </span><span class="s5">compoundWriteChildCompoundWrite</span><span class="s0">(compoundWrite: CompoundWrite, path: Path): CompoundWrite;</span>
+<a name="l70"><span class="ln">70   </span></a><span class="s0">/**</span>
+<a name="l71"><span class="ln">71   </span></a> <span class="s1">* Returns true if this CompoundWrite is empty and therefore does not modify any nodes. 
+<a name="l72"><span class="ln">72   </span></a> * </span><span class="s0">@</span><span class="s2">returns </span><span class="s1">Whether this CompoundWrite is empty 
+<a name="l73"><span class="ln">73   </span></a> </span><span class="s0">*/</span>
+<a name="l74"><span class="ln">74   </span></a><span class="s2">export declare function </span><span class="s5">compoundWriteIsEmpty</span><span class="s0">(compoundWrite: CompoundWrite): boolean;</span>
+<a name="l75"><span class="ln">75   </span></a><span class="s0">/**</span>
+<a name="l76"><span class="ln">76   </span></a> <span class="s1">* Applies this CompoundWrite to a node. The node is returned with all writes from this CompoundWrite applied to the 
+<a name="l77"><span class="ln">77   </span></a> * node 
+<a name="l78"><span class="ln">78   </span></a> * </span><span class="s0">@</span><span class="s2">param </span><span class="s0">node </span><span class="s1">- The node to apply this CompoundWrite to 
+<a name="l79"><span class="ln">79   </span></a> * </span><span class="s0">@</span><span class="s2">returns </span><span class="s1">The node with all writes applied 
+<a name="l80"><span class="ln">80   </span></a> </span><span class="s0">*/</span>
+<a name="l81"><span class="ln">81   </span></a><span class="s2">export declare function </span><span class="s5">compoundWriteApply</span><span class="s0">(compoundWrite: CompoundWrite, node: Node): Node;</span>
+<a name="l82"><span class="ln">82   </span></a></pre>
+</body>
+</html>

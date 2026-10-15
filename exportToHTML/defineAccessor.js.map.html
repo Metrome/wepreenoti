@@ -1,0 +1,21 @@
+<html>
+<head>
+<title>defineAccessor.js.map</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4;}
+.s1 { color: #2aacb8; font-style: italic;}
+.s2 { color: #6aab73;}
+.s3 { color: #cf8e6d; font-style: italic;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+defineAccessor.js.map</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">{&quot;version&quot;:</span><span class="s1">3</span><span class="s0">,&quot;names&quot;:[&quot;</span><span class="s2">_defineAccessor</span><span class="s0">&quot;,&quot;</span><span class="s2">type</span><span class="s0">&quot;,&quot;</span><span class="s2">obj</span><span class="s0">&quot;,&quot;</span><span class="s2">key</span><span class="s0">&quot;,&quot;</span><span class="s2">fn</span><span class="s0">&quot;,&quot;</span><span class="s2">desc</span><span class="s0">&quot;,&quot;</span><span class="s2">configurable</span><span class="s0">&quot;,&quot;</span><span class="s2">enumerable</span><span class="s0">&quot;,&quot;</span><span class="s2">Object</span><span class="s0">&quot;,&quot;</span><span class="s2">defineProperty</span><span class="s0">&quot;],&quot;sources&quot;:[&quot;</span><span class="s2">../../src/helpers/defineAccessor.ts</span><span class="s0">&quot;],&quot;sourcesContent&quot;:[&quot;</span><span class="s2">/* @minVersion 7.20.7 */</span><span class="s3">\n\n</span><span class="s2">export default function _defineAccessor&lt;Type extends </span><span class="s3">\&quot;</span><span class="s2">get</span><span class="s3">\&quot; </span><span class="s2">| </span><span class="s3">\&quot;</span><span class="s2">set</span><span class="s3">\&quot;</span><span class="s2">&gt;(</span><span class="s3">\n  </span><span class="s2">type: Type,</span><span class="s3">\n  </span><span class="s2">obj: any,</span><span class="s3">\n  </span><span class="s2">key: string | symbol,</span><span class="s3">\n  </span><span class="s2">fn: PropertyDescriptor[Type],</span><span class="s3">\n</span><span class="s2">) {</span><span class="s3">\n  </span><span class="s2">var desc: PropertyDescriptor = { configurable: true, enumerable: true };</span><span class="s3">\n  </span><span class="s2">desc[type] = fn;</span><span class="s3">\n  </span><span class="s2">return Object.defineProperty(obj, key, desc);</span><span class="s3">\n</span><span class="s2">}</span><span class="s3">\n</span><span class="s0">&quot;],&quot;mappings&quot;:&quot;</span><span class="s2">;;;;;;AAEe,SAASA,eAAeA,CACrCC,IAAU,EACVC,GAAQ,EACRC,GAAoB,EACpBC,EAA4B,EAC5B;EACA,IAAIC,IAAwB,GAAG;IAAEC,YAAY,EAAE,IAAI;IAAEC,UAAU,EAAE;EAAK,CAAC;EACvEF,IAAI,CAACJ,IAAI,CAAC,GAAGG,EAAE;EACf,OAAOI,MAAM,CAACC,cAAc,CAACP,GAAG,EAAEC,GAAG,EAAEE,IAAI,CAAC;AAC9C</span><span class="s0">&quot;,&quot;ignoreList&quot;:[]}</span></pre>
+</body>
+</html>

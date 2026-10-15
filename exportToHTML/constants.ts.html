@@ -1,0 +1,88 @@
+<html>
+<head>
+<title>constants.ts</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4;}
+.s1 { color: #7a7e85;}
+.s2 { color: #bcbec4;}
+.s3 { color: #cf8e6d;}
+.s4 { color: #2aacb8; font-style: italic;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+constants.ts</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">/*</span>
+<a name="l2"><span class="ln">2    </span></a> <span class="s1">* Copyright 2019 gRPC authors. 
+<a name="l3"><span class="ln">3    </span></a> * 
+<a name="l4"><span class="ln">4    </span></a> * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;); 
+<a name="l5"><span class="ln">5    </span></a> * you may not use this file except in compliance with the License. 
+<a name="l6"><span class="ln">6    </span></a> * You may obtain a copy of the License at 
+<a name="l7"><span class="ln">7    </span></a> * 
+<a name="l8"><span class="ln">8    </span></a> *     http://www.apache.org/licenses/LICENSE-2.0 
+<a name="l9"><span class="ln">9    </span></a> * 
+<a name="l10"><span class="ln">10   </span></a> * Unless required by applicable law or agreed to in writing, software 
+<a name="l11"><span class="ln">11   </span></a> * distributed under the License is distributed on an &quot;AS IS&quot; BASIS, 
+<a name="l12"><span class="ln">12   </span></a> * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. 
+<a name="l13"><span class="ln">13   </span></a> * See the License for the specific language governing permissions and 
+<a name="l14"><span class="ln">14   </span></a> * limitations under the License. 
+<a name="l15"><span class="ln">15   </span></a> * 
+<a name="l16"><span class="ln">16   </span></a> </span><span class="s0">*/</span>
+<a name="l17"><span class="ln">17   </span></a>
+<a name="l18"><span class="ln">18   </span></a><span class="s3">export enum </span><span class="s0">Status {</span>
+<a name="l19"><span class="ln">19   </span></a>  <span class="s0">OK = </span><span class="s4">0</span><span class="s0">,</span>
+<a name="l20"><span class="ln">20   </span></a>  <span class="s0">CANCELLED,</span>
+<a name="l21"><span class="ln">21   </span></a>  <span class="s0">UNKNOWN,</span>
+<a name="l22"><span class="ln">22   </span></a>  <span class="s0">INVALID_ARGUMENT,</span>
+<a name="l23"><span class="ln">23   </span></a>  <span class="s0">DEADLINE_EXCEEDED,</span>
+<a name="l24"><span class="ln">24   </span></a>  <span class="s0">NOT_FOUND,</span>
+<a name="l25"><span class="ln">25   </span></a>  <span class="s0">ALREADY_EXISTS,</span>
+<a name="l26"><span class="ln">26   </span></a>  <span class="s0">PERMISSION_DENIED,</span>
+<a name="l27"><span class="ln">27   </span></a>  <span class="s0">RESOURCE_EXHAUSTED,</span>
+<a name="l28"><span class="ln">28   </span></a>  <span class="s0">FAILED_PRECONDITION,</span>
+<a name="l29"><span class="ln">29   </span></a>  <span class="s0">ABORTED,</span>
+<a name="l30"><span class="ln">30   </span></a>  <span class="s0">OUT_OF_RANGE,</span>
+<a name="l31"><span class="ln">31   </span></a>  <span class="s0">UNIMPLEMENTED,</span>
+<a name="l32"><span class="ln">32   </span></a>  <span class="s0">INTERNAL,</span>
+<a name="l33"><span class="ln">33   </span></a>  <span class="s0">UNAVAILABLE,</span>
+<a name="l34"><span class="ln">34   </span></a>  <span class="s0">DATA_LOSS,</span>
+<a name="l35"><span class="ln">35   </span></a>  <span class="s0">UNAUTHENTICATED,</span>
+<a name="l36"><span class="ln">36   </span></a><span class="s0">}</span>
+<a name="l37"><span class="ln">37   </span></a>
+<a name="l38"><span class="ln">38   </span></a><span class="s3">export enum </span><span class="s0">LogVerbosity {</span>
+<a name="l39"><span class="ln">39   </span></a>  <span class="s0">DEBUG = </span><span class="s4">0</span><span class="s0">,</span>
+<a name="l40"><span class="ln">40   </span></a>  <span class="s0">INFO,</span>
+<a name="l41"><span class="ln">41   </span></a>  <span class="s0">ERROR,</span>
+<a name="l42"><span class="ln">42   </span></a>  <span class="s0">NONE,</span>
+<a name="l43"><span class="ln">43   </span></a><span class="s0">}</span>
+<a name="l44"><span class="ln">44   </span></a>
+<a name="l45"><span class="ln">45   </span></a><span class="s0">/**</span>
+<a name="l46"><span class="ln">46   </span></a> <span class="s1">* NOTE: This enum is not currently used in any implemented API in this 
+<a name="l47"><span class="ln">47   </span></a> * library. It is included only for type parity with the other implementation. 
+<a name="l48"><span class="ln">48   </span></a> </span><span class="s0">*/</span>
+<a name="l49"><span class="ln">49   </span></a><span class="s3">export enum </span><span class="s0">Propagate {</span>
+<a name="l50"><span class="ln">50   </span></a>  <span class="s0">DEADLINE = </span><span class="s4">1</span><span class="s0">,</span>
+<a name="l51"><span class="ln">51   </span></a>  <span class="s0">CENSUS_STATS_CONTEXT = </span><span class="s4">2</span><span class="s0">,</span>
+<a name="l52"><span class="ln">52   </span></a>  <span class="s0">CENSUS_TRACING_CONTEXT = </span><span class="s4">4</span><span class="s0">,</span>
+<a name="l53"><span class="ln">53   </span></a>  <span class="s0">CANCELLATION = </span><span class="s4">8</span><span class="s0">,</span>
+<a name="l54"><span class="ln">54   </span></a>  <span class="s0">// </span><span class="s1">https://github.com/grpc/grpc/blob/master/include/grpc/impl/codegen/propagation_bits.h#L43</span>
+<a name="l55"><span class="ln">55   </span></a>  <span class="s0">DEFAULTS = </span><span class="s4">0xffff </span><span class="s0">|</span>
+<a name="l56"><span class="ln">56   </span></a>    <span class="s0">Propagate</span><span class="s2">.DEADLINE | 
+<a name="l57"><span class="ln">57   </span></a>    </span><span class="s0">Propagate</span><span class="s2">.CENSUS_STATS_CONTEXT | 
+<a name="l58"><span class="ln">58   </span></a>    </span><span class="s0">Propagate</span><span class="s2">.CENSUS_TRACING_CONTEXT | 
+<a name="l59"><span class="ln">59   </span></a>    </span><span class="s0">Propagate</span><span class="s2">.CANCELLATION</span><span class="s0">,</span>
+<a name="l60"><span class="ln">60   </span></a><span class="s0">}</span>
+<a name="l61"><span class="ln">61   </span></a>
+<a name="l62"><span class="ln">62   </span></a><span class="s0">// </span><span class="s1">-1 means unlimited</span>
+<a name="l63"><span class="ln">63   </span></a><span class="s3">export const </span><span class="s0">DEFAULT_MAX_SEND_MESSAGE_LENGTH = -</span><span class="s4">1</span><span class="s0">;</span>
+<a name="l64"><span class="ln">64   </span></a>
+<a name="l65"><span class="ln">65   </span></a><span class="s0">// </span><span class="s1">4 MB default</span>
+<a name="l66"><span class="ln">66   </span></a><span class="s3">export const </span><span class="s0">DEFAULT_MAX_RECEIVE_MESSAGE_LENGTH = </span><span class="s4">4 </span><span class="s0">* </span><span class="s4">1024 </span><span class="s0">* </span><span class="s4">1024</span><span class="s0">;</span>
+<a name="l67"><span class="ln">67   </span></a></pre>
+</body>
+</html>

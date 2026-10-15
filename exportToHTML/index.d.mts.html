@@ -1,0 +1,47 @@
+<html>
+<head>
+<title>index.d.mts</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #cf8e6d;}
+.s1 { color: #bcbec4;}
+.s2 { color: #bcbec4;}
+.s3 { color: #6aab73;}
+.s4 { color: #7a7e85;}
+.s5 { color: #56a8f5;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+index.d.mts</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">import </span><span class="s2">{ SnapshotResolver } </span><span class="s0">from </span><span class="s2">&quot;</span><span class="s3">jest-snapshot</span><span class="s2">&quot;;</span>
+<a name="l2"><span class="ln">2    </span></a><span class="s0">import </span><span class="s2">{ IHasteFS } </span><span class="s0">from </span><span class="s2">&quot;</span><span class="s3">jest-haste-map</span><span class="s2">&quot;;</span>
+<a name="l3"><span class="ln">3    </span></a><span class="s0">import </span><span class="s2">Resolver, { ResolveModuleConfig } </span><span class="s0">from </span><span class="s2">&quot;</span><span class="s3">jest-resolve</span><span class="s2">&quot;;</span>
+<a name="l4"><span class="ln">4    </span></a>
+<a name="l5"><span class="ln">5    </span></a><span class="s2">//</span><span class="s4">#region src/index.d.ts</span>
+<a name="l6"><span class="ln">6    </span></a>
+<a name="l7"><span class="ln">7    </span></a><span class="s0">type </span><span class="s2">ResolvedModule = {</span>
+<a name="l8"><span class="ln">8    </span></a>  <span class="s2">file: string;</span>
+<a name="l9"><span class="ln">9    </span></a>  <span class="s2">dependencies: Array&lt;string&gt;;</span>
+<a name="l10"><span class="ln">10   </span></a><span class="s2">};</span>
+<a name="l11"><span class="ln">11   </span></a><span class="s2">/**</span>
+<a name="l12"><span class="ln">12   </span></a> <span class="s4">* DependencyResolver is used to resolve the direct dependencies of a module or 
+<a name="l13"><span class="ln">13   </span></a> * to retrieve a list of all transitive inverse dependencies. 
+<a name="l14"><span class="ln">14   </span></a> </span><span class="s2">*/</span>
+<a name="l15"><span class="ln">15   </span></a><span class="s0">declare class </span><span class="s2">DependencyResolver {</span>
+<a name="l16"><span class="ln">16   </span></a>  <span class="s0">private readonly </span><span class="s2">_hasteFS;</span>
+<a name="l17"><span class="ln">17   </span></a>  <span class="s0">private readonly </span><span class="s2">_resolver;</span>
+<a name="l18"><span class="ln">18   </span></a>  <span class="s0">private readonly </span><span class="s2">_snapshotResolver;</span>
+<a name="l19"><span class="ln">19   </span></a>  <span class="s0">constructor</span><span class="s2">(resolver: Resolver, hasteFS: IHasteFS, snapshotResolver: SnapshotResolver);</span>
+<a name="l20"><span class="ln">20   </span></a>  <span class="s5">resolve</span><span class="s2">(file: string, options?: ResolveModuleConfig): Array&lt;string&gt;;</span>
+<a name="l21"><span class="ln">21   </span></a>  <span class="s5">resolveInverseModuleMap</span><span class="s2">(paths: Set&lt;string&gt;, </span><span class="s5">filter</span><span class="s2">: (file: string) </span><span class="s0">=&gt; </span><span class="s2">boolean, options?: ResolveModuleConfig): Array&lt;ResolvedModule&gt;;</span>
+<a name="l22"><span class="ln">22   </span></a>  <span class="s5">resolveInverse</span><span class="s2">(paths: Set&lt;string&gt;, </span><span class="s5">filter</span><span class="s2">: (file: string) </span><span class="s0">=&gt; </span><span class="s2">boolean, options?: ResolveModuleConfig): Array&lt;string&gt;;</span>
+<a name="l23"><span class="ln">23   </span></a><span class="s2">}</span>
+<a name="l24"><span class="ln">24   </span></a><span class="s2">//</span><span class="s4">#endregion</span>
+<a name="l25"><span class="ln">25   </span></a><span class="s0">export </span><span class="s2">{ DependencyResolver, ResolvedModule };</span></pre>
+</body>
+</html>

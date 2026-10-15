@@ -1,0 +1,287 @@
+<html>
+<head>
+<title>transaction.d.ts</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4;}
+.s1 { color: #7a7e85;}
+.s2 { color: #bcbec4;}
+.s3 { color: #cf8e6d;}
+.s4 { color: #c77dbb; font-style: italic;}
+.s5 { color: #6aab73;}
+.s6 { color: #bcbec4; font-style: italic;}
+.s7 { color: #56a8f5;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+transaction.d.ts</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">/*</span><span class="s1">! 
+<a name="l2"><span class="ln">2    </span></a> * Copyright 2017 Google Inc. All Rights Reserved. 
+<a name="l3"><span class="ln">3    </span></a> * 
+<a name="l4"><span class="ln">4    </span></a> * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;); 
+<a name="l5"><span class="ln">5    </span></a> * you may not use this file except in compliance with the License. 
+<a name="l6"><span class="ln">6    </span></a> * You may obtain a copy of the License at 
+<a name="l7"><span class="ln">7    </span></a> * 
+<a name="l8"><span class="ln">8    </span></a> *      http://www.apache.org/licenses/LICENSE-2.0 
+<a name="l9"><span class="ln">9    </span></a> * 
+<a name="l10"><span class="ln">10   </span></a> * Unless required by applicable law or agreed to in writing, software 
+<a name="l11"><span class="ln">11   </span></a> * distributed under the License is distributed on an &quot;AS IS&quot; BASIS, 
+<a name="l12"><span class="ln">12   </span></a> * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. 
+<a name="l13"><span class="ln">13   </span></a> * See the License for the specific language governing permissions and 
+<a name="l14"><span class="ln">14   </span></a> * limitations under the License. 
+<a name="l15"><span class="ln">15   </span></a> </span><span class="s0">*/</span>
+<a name="l16"><span class="ln">16   </span></a><span class="s3">import </span><span class="s4">* </span><span class="s3">as </span><span class="s0">firestore </span><span class="s3">from </span><span class="s0">'</span><span class="s5">@google-cloud/firestore</span><span class="s0">';</span>
+<a name="l17"><span class="ln">17   </span></a><span class="s3">import </span><span class="s0">{ DocumentSnapshot } </span><span class="s3">from </span><span class="s0">'</span><span class="s5">./document</span><span class="s0">';</span>
+<a name="l18"><span class="ln">18   </span></a><span class="s3">import </span><span class="s0">{ Firestore } </span><span class="s3">from </span><span class="s0">'</span><span class="s5">./index</span><span class="s0">';</span>
+<a name="l19"><span class="ln">19   </span></a><span class="s3">import </span><span class="s0">{ FieldPath } </span><span class="s3">from </span><span class="s0">'</span><span class="s5">./path</span><span class="s0">';</span>
+<a name="l20"><span class="ln">20   </span></a><span class="s3">import </span><span class="s0">{ AggregateQuerySnapshot } </span><span class="s3">from </span><span class="s0">'</span><span class="s5">./reference/aggregate-query-snapshot</span><span class="s0">';</span>
+<a name="l21"><span class="ln">21   </span></a><span class="s3">import </span><span class="s0">{ DocumentReference } </span><span class="s3">from </span><span class="s0">'</span><span class="s5">./reference/document-reference</span><span class="s0">';</span>
+<a name="l22"><span class="ln">22   </span></a><span class="s3">import </span><span class="s0">{ QuerySnapshot } </span><span class="s3">from </span><span class="s0">'</span><span class="s5">./reference/query-snapshot</span><span class="s0">';</span>
+<a name="l23"><span class="ln">23   </span></a><span class="s0">/**</span>
+<a name="l24"><span class="ln">24   </span></a> <span class="s1">* A reference to a transaction. 
+<a name="l25"><span class="ln">25   </span></a> * 
+<a name="l26"><span class="ln">26   </span></a> * The Transaction object passed to a transaction's updateFunction provides 
+<a name="l27"><span class="ln">27   </span></a> * the methods to read and write data within the transaction context. See 
+<a name="l28"><span class="ln">28   </span></a> * </span><span class="s6">[</span><span class="s4">runTransaction()</span><span class="s6">]</span><span class="s0">{@</span><span class="s3">link </span><span class="s0">Firestore#runTransaction}</span><span class="s1">. 
+<a name="l29"><span class="ln">29   </span></a> * 
+<a name="l30"><span class="ln">30   </span></a> * </span><span class="s0">@</span><span class="s3">class </span><span class="s1">Transaction 
+<a name="l31"><span class="ln">31   </span></a> </span><span class="s0">*/</span>
+<a name="l32"><span class="ln">32   </span></a><span class="s3">export declare class </span><span class="s0">Transaction </span><span class="s3">implements </span><span class="s0">firestore.Transaction {</span>
+<a name="l33"><span class="ln">33   </span></a>    <span class="s3">private readonly </span><span class="s0">_firestore;</span>
+<a name="l34"><span class="ln">34   </span></a>    <span class="s3">private readonly </span><span class="s0">_maxAttempts;</span>
+<a name="l35"><span class="ln">35   </span></a>    <span class="s3">private readonly </span><span class="s0">_requestTag;</span>
+<a name="l36"><span class="ln">36   </span></a>    <span class="s0">/** </span><span class="s1">Optional, could be set only if transaction is read only </span><span class="s0">*/</span>
+<a name="l37"><span class="ln">37   </span></a>    <span class="s3">private readonly </span><span class="s0">_readOnlyReadTime;</span>
+<a name="l38"><span class="ln">38   </span></a>    <span class="s0">/** </span><span class="s1">`undefined` if transaction is read only </span><span class="s0">*/</span>
+<a name="l39"><span class="ln">39   </span></a>    <span class="s3">private readonly </span><span class="s0">_writeBatch;</span>
+<a name="l40"><span class="ln">40   </span></a>    <span class="s0">/** </span><span class="s1">`undefined` if transaction is read only </span><span class="s0">*/</span>
+<a name="l41"><span class="ln">41   </span></a>    <span class="s3">private readonly </span><span class="s0">_backoff;</span>
+<a name="l42"><span class="ln">42   </span></a>    <span class="s0">/**</span>
+<a name="l43"><span class="ln">43   </span></a>     <span class="s1">* Promise that resolves to the transaction ID of the current attempt. 
+<a name="l44"><span class="ln">44   </span></a>     * It is lazily initialised upon the first read. Upon retry, it is reset and 
+<a name="l45"><span class="ln">45   </span></a>     * `_prevTransactionId` is set 
+<a name="l46"><span class="ln">46   </span></a>     </span><span class="s0">*/</span>
+<a name="l47"><span class="ln">47   </span></a>    <span class="s3">private </span><span class="s0">_transactionIdPromise?;</span>
+<a name="l48"><span class="ln">48   </span></a>    <span class="s3">private </span><span class="s0">_prevTransactionId?;</span>
+<a name="l49"><span class="ln">49   </span></a>    <span class="s0">/**</span>
+<a name="l50"><span class="ln">50   </span></a>     <span class="s1">* </span><span class="s0">@</span><span class="s3">private</span>
+<a name="l51"><span class="ln">51   </span></a>     <span class="s1">* 
+<a name="l52"><span class="ln">52   </span></a>     * </span><span class="s0">@</span><span class="s3">param </span><span class="s0">firestore </span><span class="s1">The Firestore Database client. 
+<a name="l53"><span class="ln">53   </span></a>     * </span><span class="s0">@</span><span class="s3">param </span><span class="s0">requestTag </span><span class="s1">A unique client-assigned identifier for the scope of 
+<a name="l54"><span class="ln">54   </span></a>     * this transaction. 
+<a name="l55"><span class="ln">55   </span></a>     * </span><span class="s0">@</span><span class="s3">param </span><span class="s0">transactionOptions </span><span class="s1">The user-defined options for this transaction. 
+<a name="l56"><span class="ln">56   </span></a>     </span><span class="s0">*/</span>
+<a name="l57"><span class="ln">57   </span></a>    <span class="s3">constructor</span><span class="s0">(firestore: Firestore, requestTag: string, transactionOptions?: firestore.ReadWriteTransactionOptions | firestore.ReadOnlyTransactionOptions);</span>
+<a name="l58"><span class="ln">58   </span></a>    <span class="s0">/**</span>
+<a name="l59"><span class="ln">59   </span></a>     <span class="s1">* Retrieves a query result. Holds a pessimistic lock on all returned 
+<a name="l60"><span class="ln">60   </span></a>     * documents. 
+<a name="l61"><span class="ln">61   </span></a>     * 
+<a name="l62"><span class="ln">62   </span></a>     * </span><span class="s0">@</span><span class="s3">param </span><span class="s0">{Query} query </span><span class="s1">A query to execute. 
+<a name="l63"><span class="ln">63   </span></a>     * </span><span class="s0">@</span><span class="s3">return </span><span class="s0">{Promise&lt;QuerySnapshot&gt;} </span><span class="s1">A QuerySnapshot for the retrieved data. 
+<a name="l64"><span class="ln">64   </span></a>     </span><span class="s0">*/</span>
+<a name="l65"><span class="ln">65   </span></a>    <span class="s7">get</span><span class="s0">&lt;AppModelType, DbModelType </span><span class="s3">extends </span><span class="s0">firestore.DocumentData&gt;(query: firestore.Query&lt;AppModelType, DbModelType&gt;): Promise&lt;QuerySnapshot&lt;AppModelType, DbModelType&gt;&gt;;</span>
+<a name="l66"><span class="ln">66   </span></a>    <span class="s0">/**</span>
+<a name="l67"><span class="ln">67   </span></a>     <span class="s1">* Reads the document referenced by the provided `DocumentReference.` 
+<a name="l68"><span class="ln">68   </span></a>     * Holds a pessimistic lock on the returned document. 
+<a name="l69"><span class="ln">69   </span></a>     * 
+<a name="l70"><span class="ln">70   </span></a>     * </span><span class="s0">@</span><span class="s3">param </span><span class="s0">{DocumentReference} documentRef </span><span class="s1">A reference to the document to be read. 
+<a name="l71"><span class="ln">71   </span></a>     * </span><span class="s0">@</span><span class="s3">return </span><span class="s0">{Promise&lt;DocumentSnapshot&gt;}  </span><span class="s1">A DocumentSnapshot for the read data. 
+<a name="l72"><span class="ln">72   </span></a>     </span><span class="s0">*/</span>
+<a name="l73"><span class="ln">73   </span></a>    <span class="s7">get</span><span class="s0">&lt;AppModelType, DbModelType </span><span class="s3">extends </span><span class="s0">firestore.DocumentData&gt;(documentRef: firestore.DocumentReference&lt;AppModelType, DbModelType&gt;): Promise&lt;DocumentSnapshot&lt;AppModelType, DbModelType&gt;&gt;;</span>
+<a name="l74"><span class="ln">74   </span></a>    <span class="s0">/**</span>
+<a name="l75"><span class="ln">75   </span></a>     <span class="s1">* Retrieves an aggregate query result. Holds a pessimistic lock on all 
+<a name="l76"><span class="ln">76   </span></a>     * documents that were matched by the underlying query. 
+<a name="l77"><span class="ln">77   </span></a>     * 
+<a name="l78"><span class="ln">78   </span></a>     * </span><span class="s0">@</span><span class="s3">param </span><span class="s0">aggregateQuery </span><span class="s1">An aggregate query to execute. 
+<a name="l79"><span class="ln">79   </span></a>     * </span><span class="s0">@</span><span class="s3">return </span><span class="s1">An AggregateQuerySnapshot for the retrieved data. 
+<a name="l80"><span class="ln">80   </span></a>     </span><span class="s0">*/</span>
+<a name="l81"><span class="ln">81   </span></a>    <span class="s7">get</span><span class="s0">&lt;AppModelType, DbModelType </span><span class="s3">extends </span><span class="s0">firestore.DocumentData, AggregateSpecType </span><span class="s3">extends </span><span class="s0">firestore.AggregateSpec&gt;(aggregateQuery: firestore.AggregateQuery&lt;AggregateSpecType, AppModelType, DbModelType&gt;): Promise&lt;AggregateQuerySnapshot&lt;AggregateSpecType, AppModelType, DbModelType&gt;&gt;;</span>
+<a name="l82"><span class="ln">82   </span></a>    <span class="s0">/**</span>
+<a name="l83"><span class="ln">83   </span></a>     <span class="s1">* Retrieves multiple documents from Firestore. Holds a pessimistic lock on 
+<a name="l84"><span class="ln">84   </span></a>     * all returned documents. 
+<a name="l85"><span class="ln">85   </span></a>     * 
+<a name="l86"><span class="ln">86   </span></a>     * The first argument is required and must be of type `DocumentReference` 
+<a name="l87"><span class="ln">87   </span></a>     * followed by any additional `DocumentReference` documents. If used, the 
+<a name="l88"><span class="ln">88   </span></a>     * optional `ReadOptions` must be the last argument. 
+<a name="l89"><span class="ln">89   </span></a>     * 
+<a name="l90"><span class="ln">90   </span></a>     * </span><span class="s0">@</span><span class="s3">param </span><span class="s0">{...DocumentReference|ReadOptions} documentRefsOrReadOptions </span><span class="s1">The 
+<a name="l91"><span class="ln">91   </span></a>     * `DocumentReferences` to receive, followed by an optional field mask. 
+<a name="l92"><span class="ln">92   </span></a>     * </span><span class="s0">@</span><span class="s3">returns </span><span class="s0">{Promise&lt;Array.&lt;DocumentSnapshot&gt;&gt;} </span><span class="s1">A Promise that 
+<a name="l93"><span class="ln">93   </span></a>     * contains an array with the resulting document snapshots. 
+<a name="l94"><span class="ln">94   </span></a>     * 
+<a name="l95"><span class="ln">95   </span></a>     * </span><span class="s0">@</span><span class="s3">example</span>
+<a name="l96"><span class="ln">96   </span></a>     <span class="s1">* </span><span class="s2">``` 
+<a name="l97"><span class="ln">97   </span></a>     </span><span class="s1">* </span><span class="s2">let firstDoc = firestore.doc('col/doc1'); 
+<a name="l98"><span class="ln">98   </span></a>     </span><span class="s1">* </span><span class="s2">let secondDoc = firestore.doc('col/doc2'); 
+<a name="l99"><span class="ln">99   </span></a>     </span><span class="s1">* </span><span class="s2">let resultDoc = firestore.doc('col/doc3'); 
+<a name="l100"><span class="ln">100  </span></a>     </span><span class="s1">* 
+<a name="l101"><span class="ln">101  </span></a>     * </span><span class="s2">firestore.runTransaction(transaction =&gt; { 
+<a name="l102"><span class="ln">102  </span></a>     </span><span class="s1">*   </span><span class="s2">return transaction.getAll(firstDoc, secondDoc).then(docs =&gt; { 
+<a name="l103"><span class="ln">103  </span></a>     </span><span class="s1">*     </span><span class="s2">transaction.set(resultDoc, { 
+<a name="l104"><span class="ln">104  </span></a>     </span><span class="s1">*       </span><span class="s2">sum: docs[0].get('count') + docs[1].get('count') 
+<a name="l105"><span class="ln">105  </span></a>     </span><span class="s1">*     </span><span class="s2">}); 
+<a name="l106"><span class="ln">106  </span></a>     </span><span class="s1">*   </span><span class="s2">}); 
+<a name="l107"><span class="ln">107  </span></a>     </span><span class="s1">* </span><span class="s2">}); 
+<a name="l108"><span class="ln">108  </span></a>     </span><span class="s1">* </span><span class="s2">``` 
+<a name="l109"><span class="ln">109  </span></a>     </span><span class="s0">*/</span>
+<a name="l110"><span class="ln">110  </span></a>    <span class="s7">getAll</span><span class="s0">&lt;AppModelType, DbModelType </span><span class="s3">extends </span><span class="s0">firestore.DocumentData&gt;(...documentRefsOrReadOptions: Array&lt;firestore.DocumentReference&lt;AppModelType, DbModelType&gt; | firestore.ReadOptions&gt;): Promise&lt;Array&lt;DocumentSnapshot&lt;AppModelType, DbModelType&gt;&gt;&gt;;</span>
+<a name="l111"><span class="ln">111  </span></a>    <span class="s0">/**</span>
+<a name="l112"><span class="ln">112  </span></a>     <span class="s1">* Create the document referred to by the provided 
+<a name="l113"><span class="ln">113  </span></a>     * </span><span class="s6">[</span><span class="s4">DocumentReference</span><span class="s6">]</span><span class="s0">{@</span><span class="s3">link </span><span class="s0">DocumentReference}</span><span class="s1">. The operation will 
+<a name="l114"><span class="ln">114  </span></a>     * fail the transaction if a document exists at the specified location. 
+<a name="l115"><span class="ln">115  </span></a>     * 
+<a name="l116"><span class="ln">116  </span></a>     * </span><span class="s0">@</span><span class="s3">param </span><span class="s0">{DocumentReference} documentRef </span><span class="s1">A reference to the document to be 
+<a name="l117"><span class="ln">117  </span></a>     * created. 
+<a name="l118"><span class="ln">118  </span></a>     * </span><span class="s0">@</span><span class="s3">param </span><span class="s0">{DocumentData} data </span><span class="s1">The object data to serialize as the document. 
+<a name="l119"><span class="ln">119  </span></a>     * </span><span class="s0">@</span><span class="s3">returns </span><span class="s0">{Transaction} </span><span class="s1">This Transaction instance. Used for 
+<a name="l120"><span class="ln">120  </span></a>     * chaining method calls. 
+<a name="l121"><span class="ln">121  </span></a>     * 
+<a name="l122"><span class="ln">122  </span></a>     * </span><span class="s0">@</span><span class="s3">example</span>
+<a name="l123"><span class="ln">123  </span></a>     <span class="s1">* </span><span class="s2">``` 
+<a name="l124"><span class="ln">124  </span></a>     </span><span class="s1">* </span><span class="s2">firestore.runTransaction(transaction =&gt; { 
+<a name="l125"><span class="ln">125  </span></a>     </span><span class="s1">*   </span><span class="s2">let documentRef = firestore.doc('col/doc'); 
+<a name="l126"><span class="ln">126  </span></a>     </span><span class="s1">*   </span><span class="s2">return transaction.get(documentRef).then(doc =&gt; { 
+<a name="l127"><span class="ln">127  </span></a>     </span><span class="s1">*     </span><span class="s2">if (!doc.exists) { 
+<a name="l128"><span class="ln">128  </span></a>     </span><span class="s1">*       </span><span class="s2">transaction.create(documentRef, { foo: 'bar' }); 
+<a name="l129"><span class="ln">129  </span></a>     </span><span class="s1">*     </span><span class="s2">} 
+<a name="l130"><span class="ln">130  </span></a>     </span><span class="s1">*   </span><span class="s2">}); 
+<a name="l131"><span class="ln">131  </span></a>     </span><span class="s1">* </span><span class="s2">}); 
+<a name="l132"><span class="ln">132  </span></a>     </span><span class="s1">* </span><span class="s2">``` 
+<a name="l133"><span class="ln">133  </span></a>     </span><span class="s0">*/</span>
+<a name="l134"><span class="ln">134  </span></a>    <span class="s7">create</span><span class="s0">&lt;AppModelType, DbModelType </span><span class="s3">extends </span><span class="s0">firestore.DocumentData&gt;(documentRef: firestore.DocumentReference&lt;AppModelType, DbModelType&gt;, data: firestore.WithFieldValue&lt;AppModelType&gt;): Transaction;</span>
+<a name="l135"><span class="ln">135  </span></a>    <span class="s7">set</span><span class="s0">&lt;AppModelType, DbModelType </span><span class="s3">extends </span><span class="s0">firestore.DocumentData&gt;(documentRef: firestore.DocumentReference&lt;AppModelType, DbModelType&gt;, data: firestore.PartialWithFieldValue&lt;AppModelType&gt;, options: firestore.SetOptions): Transaction;</span>
+<a name="l136"><span class="ln">136  </span></a>    <span class="s7">set</span><span class="s0">&lt;AppModelType, DbModelType </span><span class="s3">extends </span><span class="s0">firestore.DocumentData&gt;(documentRef: firestore.DocumentReference&lt;AppModelType, DbModelType&gt;, data: firestore.WithFieldValue&lt;AppModelType&gt;): Transaction;</span>
+<a name="l137"><span class="ln">137  </span></a>    <span class="s0">/**</span>
+<a name="l138"><span class="ln">138  </span></a>     <span class="s1">* Updates fields in the document referred to by the provided 
+<a name="l139"><span class="ln">139  </span></a>     * </span><span class="s6">[</span><span class="s4">DocumentReference</span><span class="s6">]</span><span class="s0">{@</span><span class="s3">link </span><span class="s0">DocumentReference}</span><span class="s1">. The update will 
+<a name="l140"><span class="ln">140  </span></a>     * fail if applied to a document that does not exist. 
+<a name="l141"><span class="ln">141  </span></a>     * 
+<a name="l142"><span class="ln">142  </span></a>     * The update() method accepts either an object with field paths encoded as 
+<a name="l143"><span class="ln">143  </span></a>     * keys and field values encoded as values, or a variable number of arguments 
+<a name="l144"><span class="ln">144  </span></a>     * that alternate between field paths and field values. Nested fields can be 
+<a name="l145"><span class="ln">145  </span></a>     * updated by providing dot-separated field path strings or by providing 
+<a name="l146"><span class="ln">146  </span></a>     * FieldPath objects. 
+<a name="l147"><span class="ln">147  </span></a>     * 
+<a name="l148"><span class="ln">148  </span></a>     * A Precondition restricting this update can be specified as the last 
+<a name="l149"><span class="ln">149  </span></a>     * argument. 
+<a name="l150"><span class="ln">150  </span></a>     * 
+<a name="l151"><span class="ln">151  </span></a>     * </span><span class="s0">@</span><span class="s3">param </span><span class="s0">{DocumentReference} documentRef </span><span class="s1">A reference to the document to be 
+<a name="l152"><span class="ln">152  </span></a>     * updated. 
+<a name="l153"><span class="ln">153  </span></a>     * </span><span class="s0">@</span><span class="s3">param </span><span class="s0">{UpdateData|string|FieldPath} dataOrField </span><span class="s1">An object 
+<a name="l154"><span class="ln">154  </span></a>     * containing the fields and values with which to update the document 
+<a name="l155"><span class="ln">155  </span></a>     * or the path of the first field to update. 
+<a name="l156"><span class="ln">156  </span></a>     * </span><span class="s0">@</span><span class="s3">param </span><span class="s0">{</span>
+<a name="l157"><span class="ln">157  </span></a>     <span class="s0">* ...(Precondition|*|string|FieldPath)} preconditionOrValues </span><span class="s1">- 
+<a name="l158"><span class="ln">158  </span></a>     * An alternating list of field paths and values to update or a Precondition 
+<a name="l159"><span class="ln">159  </span></a>     * to to enforce on this update. 
+<a name="l160"><span class="ln">160  </span></a>     * </span><span class="s0">@</span><span class="s3">throws </span><span class="s0">{Error} </span><span class="s1">If the provided input is not valid Firestore data. 
+<a name="l161"><span class="ln">161  </span></a>     * </span><span class="s0">@</span><span class="s3">returns </span><span class="s0">{Transaction} </span><span class="s1">This Transaction instance. Used for 
+<a name="l162"><span class="ln">162  </span></a>     * chaining method calls. 
+<a name="l163"><span class="ln">163  </span></a>     * 
+<a name="l164"><span class="ln">164  </span></a>     * </span><span class="s0">@</span><span class="s3">example</span>
+<a name="l165"><span class="ln">165  </span></a>     <span class="s1">* </span><span class="s2">``` 
+<a name="l166"><span class="ln">166  </span></a>     </span><span class="s1">* </span><span class="s2">firestore.runTransaction(transaction =&gt; { 
+<a name="l167"><span class="ln">167  </span></a>     </span><span class="s1">*   </span><span class="s2">let documentRef = firestore.doc('col/doc'); 
+<a name="l168"><span class="ln">168  </span></a>     </span><span class="s1">*   </span><span class="s2">return transaction.get(documentRef).then(doc =&gt; { 
+<a name="l169"><span class="ln">169  </span></a>     </span><span class="s1">*     </span><span class="s2">if (doc.exists) { 
+<a name="l170"><span class="ln">170  </span></a>     </span><span class="s1">*       </span><span class="s2">transaction.update(documentRef, { count: doc.get('count') + 1 }); 
+<a name="l171"><span class="ln">171  </span></a>     </span><span class="s1">*     </span><span class="s2">} else { 
+<a name="l172"><span class="ln">172  </span></a>     </span><span class="s1">*       </span><span class="s2">transaction.create(documentRef, { count: 1 }); 
+<a name="l173"><span class="ln">173  </span></a>     </span><span class="s1">*     </span><span class="s2">} 
+<a name="l174"><span class="ln">174  </span></a>     </span><span class="s1">*   </span><span class="s2">}); 
+<a name="l175"><span class="ln">175  </span></a>     </span><span class="s1">* </span><span class="s2">}); 
+<a name="l176"><span class="ln">176  </span></a>     </span><span class="s1">* </span><span class="s2">``` 
+<a name="l177"><span class="ln">177  </span></a>     </span><span class="s0">*/</span>
+<a name="l178"><span class="ln">178  </span></a>    <span class="s7">update</span><span class="s0">&lt;AppModelType, DbModelType </span><span class="s3">extends </span><span class="s0">firestore.DocumentData&gt;(documentRef: firestore.DocumentReference&lt;AppModelType, DbModelType&gt;, dataOrField: firestore.UpdateData&lt;DbModelType&gt; | string | firestore.FieldPath, ...preconditionOrValues: Array&lt;firestore.Precondition | unknown | string | firestore.FieldPath&gt;): Transaction;</span>
+<a name="l179"><span class="ln">179  </span></a>    <span class="s0">/**</span>
+<a name="l180"><span class="ln">180  </span></a>     <span class="s1">* Deletes the document referred to by the provided [DocumentReference] 
+<a name="l181"><span class="ln">181  </span></a>     * </span><span class="s0">{@</span><span class="s3">link </span><span class="s0">DocumentReference}</span><span class="s1">. 
+<a name="l182"><span class="ln">182  </span></a>     * 
+<a name="l183"><span class="ln">183  </span></a>     * </span><span class="s0">@</span><span class="s3">param </span><span class="s0">{DocumentReference} documentRef </span><span class="s1">A reference to the document to be 
+<a name="l184"><span class="ln">184  </span></a>     * deleted. 
+<a name="l185"><span class="ln">185  </span></a>     * </span><span class="s0">@</span><span class="s3">param </span><span class="s0">{Precondition=} precondition </span><span class="s1">A precondition to enforce for this 
+<a name="l186"><span class="ln">186  </span></a>     * delete. 
+<a name="l187"><span class="ln">187  </span></a>     * </span><span class="s0">@</span><span class="s3">param </span><span class="s0">{Timestamp=} precondition.lastUpdateTime </span><span class="s1">If set, enforces that the 
+<a name="l188"><span class="ln">188  </span></a>     * document was last updated at lastUpdateTime. Fails the transaction if the 
+<a name="l189"><span class="ln">189  </span></a>     * document doesn't exist or was last updated at a different time. 
+<a name="l190"><span class="ln">190  </span></a>     * </span><span class="s0">@</span><span class="s3">param </span><span class="s0">{boolean=} precondition.exists </span><span class="s1">If set, enforces that the target 
+<a name="l191"><span class="ln">191  </span></a>     * document must or must not exist. 
+<a name="l192"><span class="ln">192  </span></a>     * </span><span class="s0">@</span><span class="s3">returns </span><span class="s0">{Transaction} </span><span class="s1">This Transaction instance. Used for 
+<a name="l193"><span class="ln">193  </span></a>     * chaining method calls. 
+<a name="l194"><span class="ln">194  </span></a>     * 
+<a name="l195"><span class="ln">195  </span></a>     * </span><span class="s0">@</span><span class="s3">example</span>
+<a name="l196"><span class="ln">196  </span></a>     <span class="s1">* </span><span class="s2">``` 
+<a name="l197"><span class="ln">197  </span></a>     </span><span class="s1">* </span><span class="s2">firestore.runTransaction(transaction =&gt; { 
+<a name="l198"><span class="ln">198  </span></a>     </span><span class="s1">*   </span><span class="s2">let documentRef = firestore.doc('col/doc'); 
+<a name="l199"><span class="ln">199  </span></a>     </span><span class="s1">*   </span><span class="s2">transaction.delete(documentRef); 
+<a name="l200"><span class="ln">200  </span></a>     </span><span class="s1">*   </span><span class="s2">return Promise.resolve(); 
+<a name="l201"><span class="ln">201  </span></a>     </span><span class="s1">* </span><span class="s2">}); 
+<a name="l202"><span class="ln">202  </span></a>     </span><span class="s1">* </span><span class="s2">``` 
+<a name="l203"><span class="ln">203  </span></a>     </span><span class="s0">*/</span>
+<a name="l204"><span class="ln">204  </span></a>    <span class="s7">delete</span><span class="s0">(documentRef: DocumentReference&lt;any, any&gt;, precondition?: firestore.Precondition): this;</span>
+<a name="l205"><span class="ln">205  </span></a>    <span class="s0">/**</span>
+<a name="l206"><span class="ln">206  </span></a>     <span class="s1">* Commits all queued-up changes in this transaction and releases all locks. 
+<a name="l207"><span class="ln">207  </span></a>     * 
+<a name="l208"><span class="ln">208  </span></a>     * </span><span class="s0">@</span><span class="s3">private</span>
+<a name="l209"><span class="ln">209  </span></a>     <span class="s1">* </span><span class="s0">@</span><span class="s3">internal</span>
+<a name="l210"><span class="ln">210  </span></a>     <span class="s0">*/</span>
+<a name="l211"><span class="ln">211  </span></a>    <span class="s7">commit</span><span class="s0">(): Promise&lt;void&gt;;</span>
+<a name="l212"><span class="ln">212  </span></a>    <span class="s0">/**</span>
+<a name="l213"><span class="ln">213  </span></a>     <span class="s1">* Releases all locks and rolls back this transaction. The rollback process 
+<a name="l214"><span class="ln">214  </span></a>     * is completed asynchronously and this function resolves before the operation 
+<a name="l215"><span class="ln">215  </span></a>     * is completed. 
+<a name="l216"><span class="ln">216  </span></a>     * 
+<a name="l217"><span class="ln">217  </span></a>     * </span><span class="s0">@</span><span class="s3">private</span>
+<a name="l218"><span class="ln">218  </span></a>     <span class="s1">* </span><span class="s0">@</span><span class="s3">internal</span>
+<a name="l219"><span class="ln">219  </span></a>     <span class="s0">*/</span>
+<a name="l220"><span class="ln">220  </span></a>    <span class="s7">rollback</span><span class="s0">(): Promise&lt;void&gt;;</span>
+<a name="l221"><span class="ln">221  </span></a>    <span class="s0">/**</span>
+<a name="l222"><span class="ln">222  </span></a>     <span class="s1">* Executes `updateFunction()` and commits the transaction with retry. 
+<a name="l223"><span class="ln">223  </span></a>     * 
+<a name="l224"><span class="ln">224  </span></a>     * </span><span class="s0">@</span><span class="s3">private</span>
+<a name="l225"><span class="ln">225  </span></a>     <span class="s1">* </span><span class="s0">@</span><span class="s3">internal</span>
+<a name="l226"><span class="ln">226  </span></a>     <span class="s1">* </span><span class="s0">@</span><span class="s3">param </span><span class="s0">updateFunction </span><span class="s1">The user function to execute within the transaction 
+<a name="l227"><span class="ln">227  </span></a>     * context. 
+<a name="l228"><span class="ln">228  </span></a>     </span><span class="s0">*/</span>
+<a name="l229"><span class="ln">229  </span></a>    <span class="s7">runTransaction</span><span class="s0">&lt;T&gt;(</span><span class="s7">updateFunction</span><span class="s0">: (transaction: Transaction) </span><span class="s3">=&gt; </span><span class="s0">Promise&lt;T&gt;): Promise&lt;T&gt;;</span>
+<a name="l230"><span class="ln">230  </span></a>    <span class="s0">/**</span>
+<a name="l231"><span class="ln">231  </span></a>     <span class="s1">* Make single attempt to execute `updateFunction()` and commit the 
+<a name="l232"><span class="ln">232  </span></a>     * transaction. Will rollback upon error. 
+<a name="l233"><span class="ln">233  </span></a>     * 
+<a name="l234"><span class="ln">234  </span></a>     * </span><span class="s0">@</span><span class="s3">private</span>
+<a name="l235"><span class="ln">235  </span></a>     <span class="s1">* </span><span class="s0">@</span><span class="s3">internal</span>
+<a name="l236"><span class="ln">236  </span></a>     <span class="s1">* </span><span class="s0">@</span><span class="s3">param </span><span class="s0">updateFunction </span><span class="s1">The user function to execute within the transaction 
+<a name="l237"><span class="ln">237  </span></a>     * context. 
+<a name="l238"><span class="ln">238  </span></a>     </span><span class="s0">*/</span>
+<a name="l239"><span class="ln">239  </span></a>    <span class="s7">runTransactionOnce</span><span class="s0">&lt;T&gt;(</span><span class="s7">updateFunction</span><span class="s0">: (transaction: Transaction) </span><span class="s3">=&gt; </span><span class="s0">Promise&lt;T&gt;): Promise&lt;T&gt;;</span>
+<a name="l240"><span class="ln">240  </span></a>    <span class="s0">/**</span>
+<a name="l241"><span class="ln">241  </span></a>     <span class="s1">* Given a function that performs a read operation, ensures that the first one 
+<a name="l242"><span class="ln">242  </span></a>     * is provided with new transaction options and all subsequent ones are queued 
+<a name="l243"><span class="ln">243  </span></a>     * upon the resulting transaction ID. 
+<a name="l244"><span class="ln">244  </span></a>     </span><span class="s0">*/</span>
+<a name="l245"><span class="ln">245  </span></a>    <span class="s3">private </span><span class="s0">withLazyStartedTransaction;</span>
+<a name="l246"><span class="ln">246  </span></a>    <span class="s3">private </span><span class="s0">getSingleFn;</span>
+<a name="l247"><span class="ln">247  </span></a>    <span class="s3">private </span><span class="s0">getBatchFn;</span>
+<a name="l248"><span class="ln">248  </span></a>    <span class="s3">private </span><span class="s0">getQueryFn;</span>
+<a name="l249"><span class="ln">249  </span></a><span class="s0">}</span>
+<a name="l250"><span class="ln">250  </span></a><span class="s0">/**</span>
+<a name="l251"><span class="ln">251  </span></a> <span class="s1">* Parses the arguments for the `getAll()` call supported by both the Firestore 
+<a name="l252"><span class="ln">252  </span></a> * and Transaction class. 
+<a name="l253"><span class="ln">253  </span></a> * 
+<a name="l254"><span class="ln">254  </span></a> * </span><span class="s0">@</span><span class="s3">private</span>
+<a name="l255"><span class="ln">255  </span></a> <span class="s1">* </span><span class="s0">@</span><span class="s3">internal</span>
+<a name="l256"><span class="ln">256  </span></a> <span class="s1">* </span><span class="s0">@</span><span class="s3">param </span><span class="s0">documentRefsOrReadOptions </span><span class="s1">An array of document references followed by 
+<a name="l257"><span class="ln">257  </span></a> * an optional ReadOptions object. 
+<a name="l258"><span class="ln">258  </span></a> </span><span class="s0">*/</span>
+<a name="l259"><span class="ln">259  </span></a><span class="s3">export declare function </span><span class="s7">parseGetAllArguments</span><span class="s0">&lt;AppModelType, DbModelType </span><span class="s3">extends </span><span class="s0">firestore.DocumentData&gt;(documentRefsOrReadOptions: Array&lt;firestore.DocumentReference&lt;AppModelType, DbModelType&gt; | firestore.ReadOptions&gt;): {</span>
+<a name="l260"><span class="ln">260  </span></a>    <span class="s0">documents: Array&lt;DocumentReference&lt;AppModelType, DbModelType&gt;&gt;;</span>
+<a name="l261"><span class="ln">261  </span></a>    <span class="s0">fieldMask: FieldPath</span><span class="s2">[] </span><span class="s0">| undefined;</span>
+<a name="l262"><span class="ln">262  </span></a><span class="s0">};</span>
+<a name="l263"><span class="ln">263  </span></a></pre>
+</body>
+</html>

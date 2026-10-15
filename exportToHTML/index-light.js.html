@@ -1,0 +1,125 @@
+<html>
+<head>
+<title>index-light.js</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #6aab73;}
+.s1 { color: #bcbec4;}
+.s2 { color: #cf8e6d;}
+.s3 { color: #7a7e85;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+index-light.js</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">&quot;use strict&quot;</span><span class="s1">;</span>
+<a name="l2"><span class="ln">2    </span></a><span class="s2">var </span><span class="s1">protobuf = module.exports = require(</span><span class="s0">&quot;./index-minimal&quot;</span><span class="s1">);</span>
+<a name="l3"><span class="ln">3    </span></a>
+<a name="l4"><span class="ln">4    </span></a><span class="s1">protobuf.build = </span><span class="s0">&quot;light&quot;</span><span class="s1">;</span>
+<a name="l5"><span class="ln">5    </span></a>
+<a name="l6"><span class="ln">6    </span></a><span class="s3">/** 
+<a name="l7"><span class="ln">7    </span></a> * A node-style callback as used by {@link load} and {@link Root#load}. 
+<a name="l8"><span class="ln">8    </span></a> * @typedef LoadCallback 
+<a name="l9"><span class="ln">9    </span></a> * @type {function} 
+<a name="l10"><span class="ln">10   </span></a> * @param {Error|null} error Error, if any, otherwise `null` 
+<a name="l11"><span class="ln">11   </span></a> * @param {Root} [root] Root, if there hasn't been an error 
+<a name="l12"><span class="ln">12   </span></a> * @returns {undefined} 
+<a name="l13"><span class="ln">13   </span></a> */</span>
+<a name="l14"><span class="ln">14   </span></a>
+<a name="l15"><span class="ln">15   </span></a><span class="s3">/** 
+<a name="l16"><span class="ln">16   </span></a> * Loads one or multiple .proto or preprocessed .json files into a common root namespace and calls the callback. 
+<a name="l17"><span class="ln">17   </span></a> * @param {string|string[]} filename One or multiple files to load 
+<a name="l18"><span class="ln">18   </span></a> * @param {Root} root Root namespace, defaults to create a new one if omitted. 
+<a name="l19"><span class="ln">19   </span></a> * @param {LoadCallback} callback Callback function 
+<a name="l20"><span class="ln">20   </span></a> * @returns {undefined} 
+<a name="l21"><span class="ln">21   </span></a> * @see {@link Root#load} 
+<a name="l22"><span class="ln">22   </span></a> */</span>
+<a name="l23"><span class="ln">23   </span></a><span class="s2">function </span><span class="s1">load(filename, root, callback) {</span>
+<a name="l24"><span class="ln">24   </span></a>    <span class="s2">if </span><span class="s1">(</span><span class="s2">typeof </span><span class="s1">root === </span><span class="s0">&quot;function&quot;</span><span class="s1">) {</span>
+<a name="l25"><span class="ln">25   </span></a>        <span class="s1">callback = root;</span>
+<a name="l26"><span class="ln">26   </span></a>        <span class="s1">root = </span><span class="s2">new </span><span class="s1">protobuf.Root();</span>
+<a name="l27"><span class="ln">27   </span></a>    <span class="s1">} </span><span class="s2">else if </span><span class="s1">(!root)</span>
+<a name="l28"><span class="ln">28   </span></a>        <span class="s1">root = </span><span class="s2">new </span><span class="s1">protobuf.Root();</span>
+<a name="l29"><span class="ln">29   </span></a>    <span class="s2">return </span><span class="s1">root.load(filename, callback);</span>
+<a name="l30"><span class="ln">30   </span></a><span class="s1">}</span>
+<a name="l31"><span class="ln">31   </span></a>
+<a name="l32"><span class="ln">32   </span></a><span class="s3">/** 
+<a name="l33"><span class="ln">33   </span></a> * Loads one or multiple .proto or preprocessed .json files into a common root namespace and calls the callback. 
+<a name="l34"><span class="ln">34   </span></a> * @name load 
+<a name="l35"><span class="ln">35   </span></a> * @function 
+<a name="l36"><span class="ln">36   </span></a> * @param {string|string[]} filename One or multiple files to load 
+<a name="l37"><span class="ln">37   </span></a> * @param {LoadCallback} callback Callback function 
+<a name="l38"><span class="ln">38   </span></a> * @returns {undefined} 
+<a name="l39"><span class="ln">39   </span></a> * @see {@link Root#load} 
+<a name="l40"><span class="ln">40   </span></a> * @variation 2 
+<a name="l41"><span class="ln">41   </span></a> */</span>
+<a name="l42"><span class="ln">42   </span></a><span class="s3">// function load(filename:string, callback:LoadCallback):undefined</span>
+<a name="l43"><span class="ln">43   </span></a>
+<a name="l44"><span class="ln">44   </span></a><span class="s3">/** 
+<a name="l45"><span class="ln">45   </span></a> * Loads one or multiple .proto or preprocessed .json files into a common root namespace and returns a promise. 
+<a name="l46"><span class="ln">46   </span></a> * @name load 
+<a name="l47"><span class="ln">47   </span></a> * @function 
+<a name="l48"><span class="ln">48   </span></a> * @param {string|string[]} filename One or multiple files to load 
+<a name="l49"><span class="ln">49   </span></a> * @param {Root} [root] Root namespace, defaults to create a new one if omitted. 
+<a name="l50"><span class="ln">50   </span></a> * @returns {Promise&lt;Root&gt;} Promise 
+<a name="l51"><span class="ln">51   </span></a> * @see {@link Root#load} 
+<a name="l52"><span class="ln">52   </span></a> * @variation 3 
+<a name="l53"><span class="ln">53   </span></a> */</span>
+<a name="l54"><span class="ln">54   </span></a><span class="s3">// function load(filename:string, [root:Root]):Promise&lt;Root&gt;</span>
+<a name="l55"><span class="ln">55   </span></a>
+<a name="l56"><span class="ln">56   </span></a><span class="s1">protobuf.load = load;</span>
+<a name="l57"><span class="ln">57   </span></a>
+<a name="l58"><span class="ln">58   </span></a><span class="s3">/** 
+<a name="l59"><span class="ln">59   </span></a> * Synchronously loads one or multiple .proto or preprocessed .json files into a common root namespace (node only). 
+<a name="l60"><span class="ln">60   </span></a> * @param {string|string[]} filename One or multiple files to load 
+<a name="l61"><span class="ln">61   </span></a> * @param {Root} [root] Root namespace, defaults to create a new one if omitted. 
+<a name="l62"><span class="ln">62   </span></a> * @returns {Root} Root namespace 
+<a name="l63"><span class="ln">63   </span></a> * @throws {Error} If synchronous fetching is not supported (i.e. in browsers) or if a file's syntax is invalid 
+<a name="l64"><span class="ln">64   </span></a> * @see {@link Root#loadSync} 
+<a name="l65"><span class="ln">65   </span></a> */</span>
+<a name="l66"><span class="ln">66   </span></a><span class="s2">function </span><span class="s1">loadSync(filename, root) {</span>
+<a name="l67"><span class="ln">67   </span></a>    <span class="s2">if </span><span class="s1">(!root)</span>
+<a name="l68"><span class="ln">68   </span></a>        <span class="s1">root = </span><span class="s2">new </span><span class="s1">protobuf.Root();</span>
+<a name="l69"><span class="ln">69   </span></a>    <span class="s2">return </span><span class="s1">root.loadSync(filename);</span>
+<a name="l70"><span class="ln">70   </span></a><span class="s1">}</span>
+<a name="l71"><span class="ln">71   </span></a>
+<a name="l72"><span class="ln">72   </span></a><span class="s1">protobuf.loadSync = loadSync;</span>
+<a name="l73"><span class="ln">73   </span></a>
+<a name="l74"><span class="ln">74   </span></a><span class="s3">// Serialization</span>
+<a name="l75"><span class="ln">75   </span></a><span class="s1">protobuf.encoder          = require(</span><span class="s0">&quot;./encoder&quot;</span><span class="s1">);</span>
+<a name="l76"><span class="ln">76   </span></a><span class="s1">protobuf.decoder          = require(</span><span class="s0">&quot;./decoder&quot;</span><span class="s1">);</span>
+<a name="l77"><span class="ln">77   </span></a><span class="s1">protobuf.verifier         = require(</span><span class="s0">&quot;./verifier&quot;</span><span class="s1">);</span>
+<a name="l78"><span class="ln">78   </span></a><span class="s1">protobuf.converter        = require(</span><span class="s0">&quot;./converter&quot;</span><span class="s1">);</span>
+<a name="l79"><span class="ln">79   </span></a>
+<a name="l80"><span class="ln">80   </span></a><span class="s3">// Reflection</span>
+<a name="l81"><span class="ln">81   </span></a><span class="s1">protobuf.ReflectionObject = require(</span><span class="s0">&quot;./object&quot;</span><span class="s1">);</span>
+<a name="l82"><span class="ln">82   </span></a><span class="s1">protobuf.Namespace        = require(</span><span class="s0">&quot;./namespace&quot;</span><span class="s1">);</span>
+<a name="l83"><span class="ln">83   </span></a><span class="s1">protobuf.Root             = require(</span><span class="s0">&quot;./root&quot;</span><span class="s1">);</span>
+<a name="l84"><span class="ln">84   </span></a><span class="s1">protobuf.Enum             = require(</span><span class="s0">&quot;./enum&quot;</span><span class="s1">);</span>
+<a name="l85"><span class="ln">85   </span></a><span class="s1">protobuf.Type             = require(</span><span class="s0">&quot;./type&quot;</span><span class="s1">);</span>
+<a name="l86"><span class="ln">86   </span></a><span class="s1">protobuf.Field            = require(</span><span class="s0">&quot;./field&quot;</span><span class="s1">);</span>
+<a name="l87"><span class="ln">87   </span></a><span class="s1">protobuf.OneOf            = require(</span><span class="s0">&quot;./oneof&quot;</span><span class="s1">);</span>
+<a name="l88"><span class="ln">88   </span></a><span class="s1">protobuf.MapField         = require(</span><span class="s0">&quot;./mapfield&quot;</span><span class="s1">);</span>
+<a name="l89"><span class="ln">89   </span></a><span class="s1">protobuf.Service          = require(</span><span class="s0">&quot;./service&quot;</span><span class="s1">);</span>
+<a name="l90"><span class="ln">90   </span></a><span class="s1">protobuf.Method           = require(</span><span class="s0">&quot;./method&quot;</span><span class="s1">);</span>
+<a name="l91"><span class="ln">91   </span></a>
+<a name="l92"><span class="ln">92   </span></a><span class="s3">// Runtime</span>
+<a name="l93"><span class="ln">93   </span></a><span class="s1">protobuf.Message          = require(</span><span class="s0">&quot;./message&quot;</span><span class="s1">);</span>
+<a name="l94"><span class="ln">94   </span></a><span class="s1">protobuf.wrappers         = require(</span><span class="s0">&quot;./wrappers&quot;</span><span class="s1">);</span>
+<a name="l95"><span class="ln">95   </span></a>
+<a name="l96"><span class="ln">96   </span></a><span class="s3">// Utility</span>
+<a name="l97"><span class="ln">97   </span></a><span class="s1">protobuf.types            = require(</span><span class="s0">&quot;./types&quot;</span><span class="s1">);</span>
+<a name="l98"><span class="ln">98   </span></a><span class="s1">protobuf.util             = require(</span><span class="s0">&quot;./util&quot;</span><span class="s1">);</span>
+<a name="l99"><span class="ln">99   </span></a>
+<a name="l100"><span class="ln">100  </span></a><span class="s3">// Set up possibly cyclic reflection dependencies</span>
+<a name="l101"><span class="ln">101  </span></a><span class="s1">protobuf.ReflectionObject._configure(protobuf.Root);</span>
+<a name="l102"><span class="ln">102  </span></a><span class="s1">protobuf.Namespace._configure(protobuf.Type, protobuf.Service, protobuf.Enum);</span>
+<a name="l103"><span class="ln">103  </span></a><span class="s1">protobuf.Root._configure(protobuf.Type);</span>
+<a name="l104"><span class="ln">104  </span></a><span class="s1">protobuf.Field._configure(protobuf.Type);</span>
+<a name="l105"><span class="ln">105  </span></a></pre>
+</body>
+</html>

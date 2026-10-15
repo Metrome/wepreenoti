@@ -1,0 +1,39 @@
+<html>
+<head>
+<title>spancontext-utils.d.ts</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #cf8e6d;}
+.s1 { color: #bcbec4;}
+.s2 { color: #bcbec4;}
+.s3 { color: #6aab73;}
+.s4 { color: #56a8f5;}
+.s5 { color: #7a7e85;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+spancontext-utils.d.ts</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">import </span><span class="s2">{ Span } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">./span</span><span class="s2">';</span>
+<a name="l2"><span class="ln">2    </span></a><span class="s0">import </span><span class="s2">{ SpanContext } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">./span_context</span><span class="s2">';</span>
+<a name="l3"><span class="ln">3    </span></a><span class="s0">export declare function </span><span class="s4">isValidTraceId</span><span class="s2">(traceId: string): boolean;</span>
+<a name="l4"><span class="ln">4    </span></a><span class="s0">export declare function </span><span class="s4">isValidSpanId</span><span class="s2">(spanId: string): boolean;</span>
+<a name="l5"><span class="ln">5    </span></a><span class="s2">/**</span>
+<a name="l6"><span class="ln">6    </span></a> <span class="s5">* Returns true if this </span><span class="s2">{@</span><span class="s0">link </span><span class="s2">SpanContext} </span><span class="s5">is valid. 
+<a name="l7"><span class="ln">7    </span></a> * </span><span class="s2">@</span><span class="s0">return </span><span class="s5">true if this </span><span class="s2">{@</span><span class="s0">link </span><span class="s2">SpanContext} </span><span class="s5">is valid. 
+<a name="l8"><span class="ln">8    </span></a> </span><span class="s2">*/</span>
+<a name="l9"><span class="ln">9    </span></a><span class="s0">export declare function </span><span class="s4">isSpanContextValid</span><span class="s2">(spanContext: SpanContext): boolean;</span>
+<a name="l10"><span class="ln">10   </span></a><span class="s2">/**</span>
+<a name="l11"><span class="ln">11   </span></a> <span class="s5">* Wrap the given </span><span class="s2">{@</span><span class="s0">link </span><span class="s2">SpanContext} </span><span class="s5">in a new non-recording </span><span class="s2">{@</span><span class="s0">link </span><span class="s2">Span}</span>
+<a name="l12"><span class="ln">12   </span></a> <span class="s5">* 
+<a name="l13"><span class="ln">13   </span></a> * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">spanContext </span><span class="s5">span context to be wrapped 
+<a name="l14"><span class="ln">14   </span></a> * </span><span class="s2">@</span><span class="s0">returns </span><span class="s5">a new non-recording </span><span class="s2">{@</span><span class="s0">link </span><span class="s2">Span} </span><span class="s5">with the provided context 
+<a name="l15"><span class="ln">15   </span></a> </span><span class="s2">*/</span>
+<a name="l16"><span class="ln">16   </span></a><span class="s0">export declare function </span><span class="s4">wrapSpanContext</span><span class="s2">(spanContext: SpanContext): Span;</span>
+<a name="l17"><span class="ln">17   </span></a><span class="s2">//</span><span class="s5"># sourceMappingURL=spancontext-utils.d.ts.map</span></pre>
+</body>
+</html>

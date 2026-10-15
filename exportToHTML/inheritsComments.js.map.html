@@ -1,0 +1,21 @@
+<html>
+<head>
+<title>inheritsComments.js.map</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4;}
+.s1 { color: #2aacb8; font-style: italic;}
+.s2 { color: #6aab73;}
+.s3 { color: #cf8e6d; font-style: italic;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+inheritsComments.js.map</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">{&quot;version&quot;:</span><span class="s1">3</span><span class="s0">,&quot;names&quot;:[&quot;</span><span class="s2">_inheritTrailingComments</span><span class="s0">&quot;,&quot;</span><span class="s2">require</span><span class="s0">&quot;,&quot;</span><span class="s2">_inheritLeadingComments</span><span class="s0">&quot;,&quot;</span><span class="s2">_inheritInnerComments</span><span class="s0">&quot;,&quot;</span><span class="s2">inheritsComments</span><span class="s0">&quot;,&quot;</span><span class="s2">child</span><span class="s0">&quot;,&quot;</span><span class="s2">parent</span><span class="s0">&quot;,&quot;</span><span class="s2">inheritTrailingComments</span><span class="s0">&quot;,&quot;</span><span class="s2">inheritLeadingComments</span><span class="s0">&quot;,&quot;</span><span class="s2">inheritInnerComments</span><span class="s0">&quot;],&quot;sources&quot;:[&quot;</span><span class="s2">../../src/comments/inheritsComments.ts</span><span class="s0">&quot;],&quot;sourcesContent&quot;:[&quot;</span><span class="s2">import inheritTrailingComments from </span><span class="s3">\&quot;</span><span class="s2">./inheritTrailingComments.ts</span><span class="s3">\&quot;</span><span class="s2">;</span><span class="s3">\n</span><span class="s2">import inheritLeadingComments from </span><span class="s3">\&quot;</span><span class="s2">./inheritLeadingComments.ts</span><span class="s3">\&quot;</span><span class="s2">;</span><span class="s3">\n</span><span class="s2">import inheritInnerComments from </span><span class="s3">\&quot;</span><span class="s2">./inheritInnerComments.ts</span><span class="s3">\&quot;</span><span class="s2">;</span><span class="s3">\n</span><span class="s2">import type * as t from </span><span class="s3">\&quot;</span><span class="s2">../index.ts</span><span class="s3">\&quot;</span><span class="s2">;</span><span class="s3">\n\n</span><span class="s2">/**</span><span class="s3">\n </span><span class="s2">* Inherit all unique comments from `parent` node to `child` node.</span><span class="s3">\n </span><span class="s2">*/</span><span class="s3">\n</span><span class="s2">export default function inheritsComments&lt;T extends t.Node&gt;(</span><span class="s3">\n  </span><span class="s2">child: T,</span><span class="s3">\n  </span><span class="s2">parent: t.Node,</span><span class="s3">\n</span><span class="s2">): T {</span><span class="s3">\n  </span><span class="s2">inheritTrailingComments(child, parent);</span><span class="s3">\n  </span><span class="s2">inheritLeadingComments(child, parent);</span><span class="s3">\n  </span><span class="s2">inheritInnerComments(child, parent);</span><span class="s3">\n\n  </span><span class="s2">return child;</span><span class="s3">\n</span><span class="s2">}</span><span class="s3">\n</span><span class="s0">&quot;],&quot;mappings&quot;:&quot;</span><span class="s2">;;;;;;AAAA,IAAAA,wBAAA,GAAAC,OAAA;AACA,IAAAC,uBAAA,GAAAD,OAAA;AACA,IAAAE,qBAAA,GAAAF,OAAA;AAMe,SAASG,gBAAgBA,CACtCC,KAAQ,EACRC,MAAc,EACX;EACH,IAAAC,gCAAuB,EAACF,KAAK,EAAEC,MAAM,CAAC;EACtC,IAAAE,+BAAsB,EAACH,KAAK,EAAEC,MAAM,CAAC;EACrC,IAAAG,6BAAoB,EAACJ,KAAK,EAAEC,MAAM,CAAC;EAEnC,OAAOD,KAAK;AACd</span><span class="s0">&quot;,&quot;ignoreList&quot;:[]}</span></pre>
+</body>
+</html>

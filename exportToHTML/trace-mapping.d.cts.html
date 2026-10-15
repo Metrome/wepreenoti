@@ -1,0 +1,103 @@
+<html>
+<head>
+<title>trace-mapping.d.cts</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #cf8e6d;}
+.s1 { color: #bcbec4;}
+.s2 { color: #bcbec4;}
+.s3 { color: #6aab73;}
+.s4 { color: #2aacb8; font-style: italic;}
+.s5 { color: #7a7e85;}
+.s6 { color: #56a8f5;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+trace-mapping.d.cts</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">import type </span><span class="s2">{ SourceMapSegment } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">./sourcemap-segment.cts</span><span class="s2">';</span>
+<a name="l2"><span class="ln">2    </span></a><span class="s0">import type </span><span class="s2">{ SourceMapV3, DecodedSourceMap, EncodedSourceMap, InvalidOriginalMapping, OriginalMapping, InvalidGeneratedMapping, GeneratedMapping, SourceMapInput, Needle, SourceNeedle, SourceMap, EachMapping, Ro } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">./types.cts</span><span class="s2">';</span>
+<a name="l3"><span class="ln">3    </span></a><span class="s0">export type </span><span class="s2">{ SourceMapSegment } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">./sourcemap-segment.cts</span><span class="s2">';</span>
+<a name="l4"><span class="ln">4    </span></a><span class="s0">export type </span><span class="s2">{ SourceMap, DecodedSourceMap, EncodedSourceMap, Section, SectionedSourceMap, SourceMapV3, Bias, EachMapping, GeneratedMapping, InvalidGeneratedMapping, InvalidOriginalMapping, Needle, OriginalMapping, OriginalMapping </span><span class="s0">as </span><span class="s2">Mapping, SectionedSourceMapInput, SourceMapInput, SourceNeedle, XInput, EncodedSourceMapXInput, DecodedSourceMapXInput, SectionedSourceMapXInput, SectionXInput, } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">./types.cts</span><span class="s2">';</span>
+<a name="l5"><span class="ln">5    </span></a><span class="s0">export declare const </span><span class="s2">LEAST_UPPER_BOUND = -</span><span class="s4">1</span><span class="s2">;</span>
+<a name="l6"><span class="ln">6    </span></a><span class="s0">export declare const </span><span class="s2">GREATEST_LOWER_BOUND = </span><span class="s4">1</span><span class="s2">;</span>
+<a name="l7"><span class="ln">7    </span></a><span class="s0">export </span><span class="s2">{ FlattenMap, FlattenMap </span><span class="s0">as </span><span class="s2">AnyMap } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">./flatten-map.cts</span><span class="s2">';</span>
+<a name="l8"><span class="ln">8    </span></a><span class="s0">export declare class </span><span class="s2">TraceMap </span><span class="s0">implements </span><span class="s2">SourceMap {</span>
+<a name="l9"><span class="ln">9    </span></a>    <span class="s2">version: SourceMapV3</span><span class="s1">[</span><span class="s2">'</span><span class="s3">version</span><span class="s2">'</span><span class="s1">]</span><span class="s2">;</span>
+<a name="l10"><span class="ln">10   </span></a>    <span class="s2">file: SourceMapV3</span><span class="s1">[</span><span class="s2">'</span><span class="s3">file</span><span class="s2">'</span><span class="s1">]</span><span class="s2">;</span>
+<a name="l11"><span class="ln">11   </span></a>    <span class="s2">names: SourceMapV3</span><span class="s1">[</span><span class="s2">'</span><span class="s3">names</span><span class="s2">'</span><span class="s1">]</span><span class="s2">;</span>
+<a name="l12"><span class="ln">12   </span></a>    <span class="s2">sourceRoot: SourceMapV3</span><span class="s1">[</span><span class="s2">'</span><span class="s3">sourceRoot</span><span class="s2">'</span><span class="s1">]</span><span class="s2">;</span>
+<a name="l13"><span class="ln">13   </span></a>    <span class="s2">sources: SourceMapV3</span><span class="s1">[</span><span class="s2">'</span><span class="s3">sources</span><span class="s2">'</span><span class="s1">]</span><span class="s2">;</span>
+<a name="l14"><span class="ln">14   </span></a>    <span class="s2">sourcesContent: SourceMapV3</span><span class="s1">[</span><span class="s2">'</span><span class="s3">sourcesContent</span><span class="s2">'</span><span class="s1">]</span><span class="s2">;</span>
+<a name="l15"><span class="ln">15   </span></a>    <span class="s2">ignoreList: SourceMapV3</span><span class="s1">[</span><span class="s2">'</span><span class="s3">ignoreList</span><span class="s2">'</span><span class="s1">]</span><span class="s2">;</span>
+<a name="l16"><span class="ln">16   </span></a>    <span class="s2">resolvedSources: string</span><span class="s1">[]</span><span class="s2">;</span>
+<a name="l17"><span class="ln">17   </span></a>    <span class="s0">private </span><span class="s2">_encoded;</span>
+<a name="l18"><span class="ln">18   </span></a>    <span class="s0">private </span><span class="s2">_decoded;</span>
+<a name="l19"><span class="ln">19   </span></a>    <span class="s0">private </span><span class="s2">_decodedMemo;</span>
+<a name="l20"><span class="ln">20   </span></a>    <span class="s0">private </span><span class="s2">_bySources;</span>
+<a name="l21"><span class="ln">21   </span></a>    <span class="s0">private </span><span class="s2">_bySourceMemos;</span>
+<a name="l22"><span class="ln">22   </span></a>    <span class="s0">constructor</span><span class="s2">(map: Ro&lt;SourceMapInput&gt;, mapUrl?: string | null);</span>
+<a name="l23"><span class="ln">23   </span></a><span class="s2">}</span>
+<a name="l24"><span class="ln">24   </span></a><span class="s2">/**</span>
+<a name="l25"><span class="ln">25   </span></a> <span class="s5">* Returns the encoded (VLQ string) form of the SourceMap's mappings field. 
+<a name="l26"><span class="ln">26   </span></a> </span><span class="s2">*/</span>
+<a name="l27"><span class="ln">27   </span></a><span class="s0">export declare function </span><span class="s6">encodedMappings</span><span class="s2">(map: TraceMap): EncodedSourceMap</span><span class="s1">[</span><span class="s2">'</span><span class="s3">mappings</span><span class="s2">'</span><span class="s1">]</span><span class="s2">;</span>
+<a name="l28"><span class="ln">28   </span></a><span class="s2">/**</span>
+<a name="l29"><span class="ln">29   </span></a> <span class="s5">* Returns the decoded (array of lines of segments) form of the SourceMap's mappings field. 
+<a name="l30"><span class="ln">30   </span></a> </span><span class="s2">*/</span>
+<a name="l31"><span class="ln">31   </span></a><span class="s0">export declare function </span><span class="s6">decodedMappings</span><span class="s2">(map: TraceMap): Readonly&lt;DecodedSourceMap</span><span class="s1">[</span><span class="s2">'</span><span class="s3">mappings</span><span class="s2">'</span><span class="s1">]</span><span class="s2">&gt;;</span>
+<a name="l32"><span class="ln">32   </span></a><span class="s2">/**</span>
+<a name="l33"><span class="ln">33   </span></a> <span class="s5">* A low-level API to find the segment associated with a generated line/column (think, from a 
+<a name="l34"><span class="ln">34   </span></a> * stack trace). Line and column here are 0-based, unlike `originalPositionFor`. 
+<a name="l35"><span class="ln">35   </span></a> </span><span class="s2">*/</span>
+<a name="l36"><span class="ln">36   </span></a><span class="s0">export declare function </span><span class="s6">traceSegment</span><span class="s2">(map: TraceMap, line: number, column: number): Readonly&lt;SourceMapSegment&gt; | null;</span>
+<a name="l37"><span class="ln">37   </span></a><span class="s2">/**</span>
+<a name="l38"><span class="ln">38   </span></a> <span class="s5">* A higher-level API to find the source/line/column associated with a generated line/column 
+<a name="l39"><span class="ln">39   </span></a> * (think, from a stack trace). Line is 1-based, but column is 0-based, due to legacy behavior in 
+<a name="l40"><span class="ln">40   </span></a> * `source-map` library. 
+<a name="l41"><span class="ln">41   </span></a> </span><span class="s2">*/</span>
+<a name="l42"><span class="ln">42   </span></a><span class="s0">export declare function </span><span class="s6">originalPositionFor</span><span class="s2">(map: TraceMap, needle: Needle): OriginalMapping | InvalidOriginalMapping;</span>
+<a name="l43"><span class="ln">43   </span></a><span class="s2">/**</span>
+<a name="l44"><span class="ln">44   </span></a> <span class="s5">* Finds the generated line/column position of the provided source/line/column source position. 
+<a name="l45"><span class="ln">45   </span></a> </span><span class="s2">*/</span>
+<a name="l46"><span class="ln">46   </span></a><span class="s0">export declare function </span><span class="s6">generatedPositionFor</span><span class="s2">(map: TraceMap, needle: SourceNeedle): GeneratedMapping | InvalidGeneratedMapping;</span>
+<a name="l47"><span class="ln">47   </span></a><span class="s2">/**</span>
+<a name="l48"><span class="ln">48   </span></a> <span class="s5">* Finds all generated line/column positions of the provided source/line/column source position. 
+<a name="l49"><span class="ln">49   </span></a> </span><span class="s2">*/</span>
+<a name="l50"><span class="ln">50   </span></a><span class="s0">export declare function </span><span class="s6">allGeneratedPositionsFor</span><span class="s2">(map: TraceMap, needle: SourceNeedle): GeneratedMapping</span><span class="s1">[]</span><span class="s2">;</span>
+<a name="l51"><span class="ln">51   </span></a><span class="s2">/**</span>
+<a name="l52"><span class="ln">52   </span></a> <span class="s5">* Iterates each mapping in generated position order. 
+<a name="l53"><span class="ln">53   </span></a> </span><span class="s2">*/</span>
+<a name="l54"><span class="ln">54   </span></a><span class="s0">export declare function </span><span class="s6">eachMapping</span><span class="s2">(map: TraceMap, </span><span class="s6">cb</span><span class="s2">: (mapping: EachMapping) </span><span class="s0">=&gt; </span><span class="s2">void): void;</span>
+<a name="l55"><span class="ln">55   </span></a><span class="s2">/**</span>
+<a name="l56"><span class="ln">56   </span></a> <span class="s5">* Retrieves the source content for a particular source, if its found. Returns null if not. 
+<a name="l57"><span class="ln">57   </span></a> </span><span class="s2">*/</span>
+<a name="l58"><span class="ln">58   </span></a><span class="s0">export declare function </span><span class="s6">sourceContentFor</span><span class="s2">(map: TraceMap, source: string): string | null;</span>
+<a name="l59"><span class="ln">59   </span></a><span class="s2">/**</span>
+<a name="l60"><span class="ln">60   </span></a> <span class="s5">* Determines if the source is marked to ignore by the source map. 
+<a name="l61"><span class="ln">61   </span></a> </span><span class="s2">*/</span>
+<a name="l62"><span class="ln">62   </span></a><span class="s0">export declare function </span><span class="s6">isIgnored</span><span class="s2">(map: TraceMap, source: string): boolean;</span>
+<a name="l63"><span class="ln">63   </span></a><span class="s2">/**</span>
+<a name="l64"><span class="ln">64   </span></a> <span class="s5">* A helper that skips sorting of the input map's mappings array, which can be expensive for larger 
+<a name="l65"><span class="ln">65   </span></a> * maps. 
+<a name="l66"><span class="ln">66   </span></a> </span><span class="s2">*/</span>
+<a name="l67"><span class="ln">67   </span></a><span class="s0">export declare function </span><span class="s6">presortedDecodedMap</span><span class="s2">(map: DecodedSourceMap, mapUrl?: string): TraceMap;</span>
+<a name="l68"><span class="ln">68   </span></a><span class="s2">/**</span>
+<a name="l69"><span class="ln">69   </span></a> <span class="s5">* Returns a sourcemap object (with decoded mappings) suitable for passing to a library that expects 
+<a name="l70"><span class="ln">70   </span></a> * a sourcemap, or to JSON.stringify. 
+<a name="l71"><span class="ln">71   </span></a> </span><span class="s2">*/</span>
+<a name="l72"><span class="ln">72   </span></a><span class="s0">export declare function </span><span class="s6">decodedMap</span><span class="s2">(map: TraceMap): Omit&lt;DecodedSourceMap, '</span><span class="s3">mappings</span><span class="s2">'&gt; &amp; {</span>
+<a name="l73"><span class="ln">73   </span></a>    <span class="s2">mappings: </span><span class="s0">readonly </span><span class="s2">SourceMapSegment</span><span class="s1">[][]</span><span class="s2">;</span>
+<a name="l74"><span class="ln">74   </span></a><span class="s2">};</span>
+<a name="l75"><span class="ln">75   </span></a><span class="s2">/**</span>
+<a name="l76"><span class="ln">76   </span></a> <span class="s5">* Returns a sourcemap object (with encoded mappings) suitable for passing to a library that expects 
+<a name="l77"><span class="ln">77   </span></a> * a sourcemap, or to JSON.stringify. 
+<a name="l78"><span class="ln">78   </span></a> </span><span class="s2">*/</span>
+<a name="l79"><span class="ln">79   </span></a><span class="s0">export declare function </span><span class="s6">encodedMap</span><span class="s2">(map: TraceMap): EncodedSourceMap;</span>
+<a name="l80"><span class="ln">80   </span></a><span class="s2">//</span><span class="s5"># sourceMappingURL=trace-mapping.d.ts.map</span></pre>
+</body>
+</html>

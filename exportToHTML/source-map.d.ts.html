@@ -1,0 +1,120 @@
+<html>
+<head>
+<title>source-map.d.ts</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #cf8e6d;}
+.s1 { color: #bcbec4;}
+.s2 { color: #bcbec4;}
+.s3 { color: #7a7e85;}
+.s4 { color: #56a8f5;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+source-map.d.ts</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">export interface </span><span class="s2">StartOfSourceMap {</span>
+<a name="l2"><span class="ln">2    </span></a>    <span class="s2">file?: string;</span>
+<a name="l3"><span class="ln">3    </span></a>    <span class="s2">sourceRoot?: string;</span>
+<a name="l4"><span class="ln">4    </span></a><span class="s2">}</span>
+<a name="l5"><span class="ln">5    </span></a>
+<a name="l6"><span class="ln">6    </span></a><span class="s0">export interface </span><span class="s2">RawSourceMap </span><span class="s0">extends </span><span class="s2">StartOfSourceMap {</span>
+<a name="l7"><span class="ln">7    </span></a>    <span class="s2">version: string;</span>
+<a name="l8"><span class="ln">8    </span></a>    <span class="s2">sources: string</span><span class="s1">[]</span><span class="s2">;</span>
+<a name="l9"><span class="ln">9    </span></a>    <span class="s2">names: string</span><span class="s1">[]</span><span class="s2">;</span>
+<a name="l10"><span class="ln">10   </span></a>    <span class="s2">sourcesContent?: string</span><span class="s1">[]</span><span class="s2">;</span>
+<a name="l11"><span class="ln">11   </span></a>    <span class="s2">mappings: string;</span>
+<a name="l12"><span class="ln">12   </span></a><span class="s2">}</span>
+<a name="l13"><span class="ln">13   </span></a>
+<a name="l14"><span class="ln">14   </span></a><span class="s0">export interface </span><span class="s2">Position {</span>
+<a name="l15"><span class="ln">15   </span></a>    <span class="s2">line: number;</span>
+<a name="l16"><span class="ln">16   </span></a>    <span class="s2">column: number;</span>
+<a name="l17"><span class="ln">17   </span></a><span class="s2">}</span>
+<a name="l18"><span class="ln">18   </span></a>
+<a name="l19"><span class="ln">19   </span></a><span class="s0">export interface </span><span class="s2">LineRange </span><span class="s0">extends </span><span class="s2">Position {</span>
+<a name="l20"><span class="ln">20   </span></a>    <span class="s2">lastColumn: number;</span>
+<a name="l21"><span class="ln">21   </span></a><span class="s2">}</span>
+<a name="l22"><span class="ln">22   </span></a>
+<a name="l23"><span class="ln">23   </span></a><span class="s0">export interface </span><span class="s2">FindPosition </span><span class="s0">extends </span><span class="s2">Position {</span>
+<a name="l24"><span class="ln">24   </span></a>    <span class="s2">// </span><span class="s3">SourceMapConsumer.GREATEST_LOWER_BOUND or SourceMapConsumer.LEAST_UPPER_BOUND</span>
+<a name="l25"><span class="ln">25   </span></a>    <span class="s2">bias?: number;</span>
+<a name="l26"><span class="ln">26   </span></a><span class="s2">}</span>
+<a name="l27"><span class="ln">27   </span></a>
+<a name="l28"><span class="ln">28   </span></a><span class="s0">export interface </span><span class="s2">SourceFindPosition </span><span class="s0">extends </span><span class="s2">FindPosition {</span>
+<a name="l29"><span class="ln">29   </span></a>    <span class="s2">source: string;</span>
+<a name="l30"><span class="ln">30   </span></a><span class="s2">}</span>
+<a name="l31"><span class="ln">31   </span></a>
+<a name="l32"><span class="ln">32   </span></a><span class="s0">export interface </span><span class="s2">MappedPosition </span><span class="s0">extends </span><span class="s2">Position {</span>
+<a name="l33"><span class="ln">33   </span></a>    <span class="s2">source: string;</span>
+<a name="l34"><span class="ln">34   </span></a>    <span class="s2">name?: string;</span>
+<a name="l35"><span class="ln">35   </span></a><span class="s2">}</span>
+<a name="l36"><span class="ln">36   </span></a>
+<a name="l37"><span class="ln">37   </span></a><span class="s0">export interface </span><span class="s2">MappingItem {</span>
+<a name="l38"><span class="ln">38   </span></a>    <span class="s2">source: string;</span>
+<a name="l39"><span class="ln">39   </span></a>    <span class="s2">generatedLine: number;</span>
+<a name="l40"><span class="ln">40   </span></a>    <span class="s2">generatedColumn: number;</span>
+<a name="l41"><span class="ln">41   </span></a>    <span class="s2">originalLine: number;</span>
+<a name="l42"><span class="ln">42   </span></a>    <span class="s2">originalColumn: number;</span>
+<a name="l43"><span class="ln">43   </span></a>    <span class="s2">name: string;</span>
+<a name="l44"><span class="ln">44   </span></a><span class="s2">}</span>
+<a name="l45"><span class="ln">45   </span></a>
+<a name="l46"><span class="ln">46   </span></a><span class="s0">export class </span><span class="s2">SourceMapConsumer {</span>
+<a name="l47"><span class="ln">47   </span></a>    <span class="s0">static </span><span class="s2">GENERATED_ORDER: number;</span>
+<a name="l48"><span class="ln">48   </span></a>    <span class="s0">static </span><span class="s2">ORIGINAL_ORDER: number;</span>
+<a name="l49"><span class="ln">49   </span></a>
+<a name="l50"><span class="ln">50   </span></a>    <span class="s0">static </span><span class="s2">GREATEST_LOWER_BOUND: number;</span>
+<a name="l51"><span class="ln">51   </span></a>    <span class="s0">static </span><span class="s2">LEAST_UPPER_BOUND: number;</span>
+<a name="l52"><span class="ln">52   </span></a>
+<a name="l53"><span class="ln">53   </span></a>    <span class="s0">constructor</span><span class="s2">(rawSourceMap: RawSourceMap);</span>
+<a name="l54"><span class="ln">54   </span></a>    <span class="s4">computeColumnSpans</span><span class="s2">(): void;</span>
+<a name="l55"><span class="ln">55   </span></a>    <span class="s4">originalPositionFor</span><span class="s2">(generatedPosition: FindPosition): MappedPosition;</span>
+<a name="l56"><span class="ln">56   </span></a>    <span class="s4">generatedPositionFor</span><span class="s2">(originalPosition: SourceFindPosition): LineRange;</span>
+<a name="l57"><span class="ln">57   </span></a>    <span class="s4">allGeneratedPositionsFor</span><span class="s2">(originalPosition: MappedPosition): Position</span><span class="s1">[]</span><span class="s2">;</span>
+<a name="l58"><span class="ln">58   </span></a>    <span class="s4">hasContentsOfAllSources</span><span class="s2">(): boolean;</span>
+<a name="l59"><span class="ln">59   </span></a>    <span class="s4">sourceContentFor</span><span class="s2">(source: string, returnNullOnMissing?: boolean): string;</span>
+<a name="l60"><span class="ln">60   </span></a>    <span class="s4">eachMapping</span><span class="s2">(</span><span class="s4">callback</span><span class="s2">: (mapping: MappingItem) </span><span class="s0">=&gt; </span><span class="s2">void, context?: any, order?: number): void;</span>
+<a name="l61"><span class="ln">61   </span></a><span class="s2">}</span>
+<a name="l62"><span class="ln">62   </span></a>
+<a name="l63"><span class="ln">63   </span></a><span class="s0">export interface </span><span class="s2">Mapping {</span>
+<a name="l64"><span class="ln">64   </span></a>    <span class="s2">generated: Position;</span>
+<a name="l65"><span class="ln">65   </span></a>    <span class="s2">original: Position;</span>
+<a name="l66"><span class="ln">66   </span></a>    <span class="s2">source: string;</span>
+<a name="l67"><span class="ln">67   </span></a>    <span class="s2">name?: string;</span>
+<a name="l68"><span class="ln">68   </span></a><span class="s2">}</span>
+<a name="l69"><span class="ln">69   </span></a>
+<a name="l70"><span class="ln">70   </span></a><span class="s0">export class </span><span class="s2">SourceMapGenerator {</span>
+<a name="l71"><span class="ln">71   </span></a>    <span class="s0">constructor</span><span class="s2">(startOfSourceMap?: StartOfSourceMap);</span>
+<a name="l72"><span class="ln">72   </span></a>    <span class="s0">static </span><span class="s4">fromSourceMap</span><span class="s2">(sourceMapConsumer: SourceMapConsumer): SourceMapGenerator;</span>
+<a name="l73"><span class="ln">73   </span></a>    <span class="s4">addMapping</span><span class="s2">(mapping: Mapping): void;</span>
+<a name="l74"><span class="ln">74   </span></a>    <span class="s4">setSourceContent</span><span class="s2">(sourceFile: string, sourceContent: string): void;</span>
+<a name="l75"><span class="ln">75   </span></a>    <span class="s4">applySourceMap</span><span class="s2">(sourceMapConsumer: SourceMapConsumer, sourceFile?: string, sourceMapPath?: string): void;</span>
+<a name="l76"><span class="ln">76   </span></a>    <span class="s4">toString</span><span class="s2">(): string;</span>
+<a name="l77"><span class="ln">77   </span></a><span class="s2">}</span>
+<a name="l78"><span class="ln">78   </span></a>
+<a name="l79"><span class="ln">79   </span></a><span class="s0">export interface </span><span class="s2">CodeWithSourceMap {</span>
+<a name="l80"><span class="ln">80   </span></a>    <span class="s2">code: string;</span>
+<a name="l81"><span class="ln">81   </span></a>    <span class="s2">map: SourceMapGenerator;</span>
+<a name="l82"><span class="ln">82   </span></a><span class="s2">}</span>
+<a name="l83"><span class="ln">83   </span></a>
+<a name="l84"><span class="ln">84   </span></a><span class="s0">export class </span><span class="s2">SourceNode {</span>
+<a name="l85"><span class="ln">85   </span></a>    <span class="s0">constructor</span><span class="s2">();</span>
+<a name="l86"><span class="ln">86   </span></a>    <span class="s0">constructor</span><span class="s2">(line: number, column: number, source: string);</span>
+<a name="l87"><span class="ln">87   </span></a>    <span class="s0">constructor</span><span class="s2">(line: number, column: number, source: string, chunk?: string, name?: string);</span>
+<a name="l88"><span class="ln">88   </span></a>    <span class="s0">static </span><span class="s4">fromStringWithSourceMap</span><span class="s2">(code: string, sourceMapConsumer: SourceMapConsumer, relativePath?: string): SourceNode;</span>
+<a name="l89"><span class="ln">89   </span></a>    <span class="s4">add</span><span class="s2">(chunk: string): void;</span>
+<a name="l90"><span class="ln">90   </span></a>    <span class="s4">prepend</span><span class="s2">(chunk: string): void;</span>
+<a name="l91"><span class="ln">91   </span></a>    <span class="s4">setSourceContent</span><span class="s2">(sourceFile: string, sourceContent: string): void;</span>
+<a name="l92"><span class="ln">92   </span></a>    <span class="s4">walk</span><span class="s2">(</span><span class="s4">fn</span><span class="s2">: (chunk: string, mapping: MappedPosition) </span><span class="s0">=&gt; </span><span class="s2">void): void;</span>
+<a name="l93"><span class="ln">93   </span></a>    <span class="s4">walkSourceContents</span><span class="s2">(</span><span class="s4">fn</span><span class="s2">: (file: string, content: string) </span><span class="s0">=&gt; </span><span class="s2">void): void;</span>
+<a name="l94"><span class="ln">94   </span></a>    <span class="s4">join</span><span class="s2">(sep: string): SourceNode;</span>
+<a name="l95"><span class="ln">95   </span></a>    <span class="s4">replaceRight</span><span class="s2">(pattern: string, replacement: string): SourceNode;</span>
+<a name="l96"><span class="ln">96   </span></a>    <span class="s4">toString</span><span class="s2">(): string;</span>
+<a name="l97"><span class="ln">97   </span></a>    <span class="s4">toStringWithSourceMap</span><span class="s2">(startOfSourceMap?: StartOfSourceMap): CodeWithSourceMap;</span>
+<a name="l98"><span class="ln">98   </span></a><span class="s2">}</span>
+<a name="l99"><span class="ln">99   </span></a></pre>
+</body>
+</html>

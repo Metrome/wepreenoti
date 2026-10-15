@@ -1,0 +1,86 @@
+<html>
+<head>
+<title>no-case-declarations.js</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #7a7e85;}
+.s1 { color: #bcbec4;}
+.s2 { color: #6aab73;}
+.s3 { color: #cf8e6d;}
+.s4 { color: #2aacb8;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+no-case-declarations.js</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">/** 
+<a name="l2"><span class="ln">2    </span></a> * @fileoverview Rule to flag use of an lexical declarations inside a case clause 
+<a name="l3"><span class="ln">3    </span></a> * @author Erik Arvidsson 
+<a name="l4"><span class="ln">4    </span></a> */</span>
+<a name="l5"><span class="ln">5    </span></a><span class="s2">&quot;use strict&quot;</span><span class="s1">;</span>
+<a name="l6"><span class="ln">6    </span></a>
+<a name="l7"><span class="ln">7    </span></a><span class="s0">//------------------------------------------------------------------------------</span>
+<a name="l8"><span class="ln">8    </span></a><span class="s0">// Rule Definition</span>
+<a name="l9"><span class="ln">9    </span></a><span class="s0">//------------------------------------------------------------------------------</span>
+<a name="l10"><span class="ln">10   </span></a>
+<a name="l11"><span class="ln">11   </span></a><span class="s0">/** @type {import('../shared/types').Rule} */</span>
+<a name="l12"><span class="ln">12   </span></a><span class="s1">module.exports = {</span>
+<a name="l13"><span class="ln">13   </span></a>    <span class="s1">meta: {</span>
+<a name="l14"><span class="ln">14   </span></a>        <span class="s1">type: </span><span class="s2">&quot;suggestion&quot;</span><span class="s1">,</span>
+<a name="l15"><span class="ln">15   </span></a>
+<a name="l16"><span class="ln">16   </span></a>        <span class="s1">docs: {</span>
+<a name="l17"><span class="ln">17   </span></a>            <span class="s1">description: </span><span class="s2">&quot;Disallow lexical declarations in case clauses&quot;</span><span class="s1">,</span>
+<a name="l18"><span class="ln">18   </span></a>            <span class="s1">recommended: </span><span class="s3">true</span><span class="s1">,</span>
+<a name="l19"><span class="ln">19   </span></a>            <span class="s1">url: </span><span class="s2">&quot;https://eslint.org/docs/latest/rules/no-case-declarations&quot;</span>
+<a name="l20"><span class="ln">20   </span></a>        <span class="s1">},</span>
+<a name="l21"><span class="ln">21   </span></a>
+<a name="l22"><span class="ln">22   </span></a>        <span class="s1">schema: [],</span>
+<a name="l23"><span class="ln">23   </span></a>
+<a name="l24"><span class="ln">24   </span></a>        <span class="s1">messages: {</span>
+<a name="l25"><span class="ln">25   </span></a>            <span class="s1">unexpected: </span><span class="s2">&quot;Unexpected lexical declaration in case block.&quot;</span>
+<a name="l26"><span class="ln">26   </span></a>        <span class="s1">}</span>
+<a name="l27"><span class="ln">27   </span></a>    <span class="s1">},</span>
+<a name="l28"><span class="ln">28   </span></a>
+<a name="l29"><span class="ln">29   </span></a>    <span class="s1">create(context) {</span>
+<a name="l30"><span class="ln">30   </span></a>
+<a name="l31"><span class="ln">31   </span></a>        <span class="s0">/** 
+<a name="l32"><span class="ln">32   </span></a>         * Checks whether or not a node is a lexical declaration. 
+<a name="l33"><span class="ln">33   </span></a>         * @param {ASTNode} node A direct child statement of a switch case. 
+<a name="l34"><span class="ln">34   </span></a>         * @returns {boolean} Whether or not the node is a lexical declaration. 
+<a name="l35"><span class="ln">35   </span></a>         */</span>
+<a name="l36"><span class="ln">36   </span></a>        <span class="s3">function </span><span class="s1">isLexicalDeclaration(node) {</span>
+<a name="l37"><span class="ln">37   </span></a>            <span class="s3">switch </span><span class="s1">(node.type) {</span>
+<a name="l38"><span class="ln">38   </span></a>                <span class="s3">case </span><span class="s2">&quot;FunctionDeclaration&quot;</span><span class="s1">:</span>
+<a name="l39"><span class="ln">39   </span></a>                <span class="s3">case </span><span class="s2">&quot;ClassDeclaration&quot;</span><span class="s1">:</span>
+<a name="l40"><span class="ln">40   </span></a>                    <span class="s3">return true</span><span class="s1">;</span>
+<a name="l41"><span class="ln">41   </span></a>                <span class="s3">case </span><span class="s2">&quot;VariableDeclaration&quot;</span><span class="s1">:</span>
+<a name="l42"><span class="ln">42   </span></a>                    <span class="s3">return </span><span class="s1">node.kind !== </span><span class="s2">&quot;var&quot;</span><span class="s1">;</span>
+<a name="l43"><span class="ln">43   </span></a>                <span class="s3">default</span><span class="s1">:</span>
+<a name="l44"><span class="ln">44   </span></a>                    <span class="s3">return false</span><span class="s1">;</span>
+<a name="l45"><span class="ln">45   </span></a>            <span class="s1">}</span>
+<a name="l46"><span class="ln">46   </span></a>        <span class="s1">}</span>
+<a name="l47"><span class="ln">47   </span></a>
+<a name="l48"><span class="ln">48   </span></a>        <span class="s3">return </span><span class="s1">{</span>
+<a name="l49"><span class="ln">49   </span></a>            <span class="s1">SwitchCase(node) {</span>
+<a name="l50"><span class="ln">50   </span></a>                <span class="s3">for </span><span class="s1">(let i = </span><span class="s4">0</span><span class="s1">; i &lt; node.consequent.length; i++) {</span>
+<a name="l51"><span class="ln">51   </span></a>                    <span class="s1">const statement = node.consequent[i];</span>
+<a name="l52"><span class="ln">52   </span></a>
+<a name="l53"><span class="ln">53   </span></a>                    <span class="s3">if </span><span class="s1">(isLexicalDeclaration(statement)) {</span>
+<a name="l54"><span class="ln">54   </span></a>                        <span class="s1">context.report({</span>
+<a name="l55"><span class="ln">55   </span></a>                            <span class="s1">node: statement,</span>
+<a name="l56"><span class="ln">56   </span></a>                            <span class="s1">messageId: </span><span class="s2">&quot;unexpected&quot;</span>
+<a name="l57"><span class="ln">57   </span></a>                        <span class="s1">});</span>
+<a name="l58"><span class="ln">58   </span></a>                    <span class="s1">}</span>
+<a name="l59"><span class="ln">59   </span></a>                <span class="s1">}</span>
+<a name="l60"><span class="ln">60   </span></a>            <span class="s1">}</span>
+<a name="l61"><span class="ln">61   </span></a>        <span class="s1">};</span>
+<a name="l62"><span class="ln">62   </span></a>
+<a name="l63"><span class="ln">63   </span></a>    <span class="s1">}</span>
+<a name="l64"><span class="ln">64   </span></a><span class="s1">};</span>
+<a name="l65"><span class="ln">65   </span></a></pre>
+</body>
+</html>

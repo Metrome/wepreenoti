@@ -1,0 +1,30 @@
+<html>
+<head>
+<title>create-files.sh</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4; font-weight: bold;}
+.s1 { color: #bcbec4;}
+.s2 { color: #cf8e6d;}
+.s3 { color: #2aacb8;}
+.s4 { color: #bcbec4;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+create-files.sh</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">#!/usr/bin/env bash</span>
+<a name="l2"><span class="ln">2    </span></a>
+<a name="l3"><span class="ln">3    </span></a><span class="s1">rm 10*.txt</span>
+<a name="l4"><span class="ln">4    </span></a><span class="s2">for </span><span class="s1">n </span><span class="s2">in </span><span class="s3">10 100 1000</span><span class="s1">; </span><span class="s2">do</span>
+<a name="l5"><span class="ln">5    </span></a>  <span class="s1">node log.js </span><span class="s3">0 </span><span class="s4">$n </span><span class="s1">stdout stderr </span><span class="s4">&amp;&gt; $n</span><span class="s1">-stdout-stderr.txt</span>
+<a name="l6"><span class="ln">6    </span></a>  <span class="s1">node log.js </span><span class="s3">0 </span><span class="s4">$n </span><span class="s1">stdout </span><span class="s4">&amp;&gt; $n</span><span class="s1">-stdout.txt</span>
+<a name="l7"><span class="ln">7    </span></a>  <span class="s1">node log.js </span><span class="s3">0 </span><span class="s4">$n </span><span class="s1">stderr </span><span class="s4">&amp;&gt; $n</span><span class="s1">-stderr.txt</span>
+<a name="l8"><span class="ln">8    </span></a><span class="s2">done</span>
+<a name="l9"><span class="ln">9    </span></a></pre>
+</body>
+</html>

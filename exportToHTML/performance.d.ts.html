@@ -1,0 +1,91 @@
+<html>
+<head>
+<title>performance.d.ts</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #cf8e6d;}
+.s1 { color: #bcbec4;}
+.s2 { color: #bcbec4;}
+.s3 { color: #6aab73;}
+.s4 { color: #7a7e85;}
+.s5 { color: #56a8f5;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+performance.d.ts</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">import </span><span class="s2">{ CloudEvent, CloudFunction } </span><span class="s0">from </span><span class="s2">&quot;</span><span class="s3">../../core</span><span class="s2">&quot;;</span>
+<a name="l2"><span class="ln">2    </span></a><span class="s0">import </span><span class="s2">{ EventHandlerOptions } </span><span class="s0">from </span><span class="s2">&quot;</span><span class="s3">../../options</span><span class="s2">&quot;;</span>
+<a name="l3"><span class="ln">3    </span></a><span class="s0">import </span><span class="s2">{ FirebaseAlertData } </span><span class="s0">from </span><span class="s2">&quot;</span><span class="s3">./alerts</span><span class="s2">&quot;;</span>
+<a name="l4"><span class="ln">4    </span></a><span class="s2">/**</span>
+<a name="l5"><span class="ln">5    </span></a> <span class="s4">* The internal payload object for a performance threshold alert. 
+<a name="l6"><span class="ln">6    </span></a> * Payload is wrapped inside a </span><span class="s2">{@</span><span class="s0">link </span><span class="s2">FirebaseAlertData} </span><span class="s4">object. 
+<a name="l7"><span class="ln">7    </span></a> </span><span class="s2">*/</span>
+<a name="l8"><span class="ln">8    </span></a><span class="s0">export interface </span><span class="s2">ThresholdAlertPayload {</span>
+<a name="l9"><span class="ln">9    </span></a>    <span class="s2">/** </span><span class="s4">Name of the trace or network request this alert is for (e.g. my_custom_trace, firebase.com/api/123) </span><span class="s2">*/</span>
+<a name="l10"><span class="ln">10   </span></a>    <span class="s2">eventName: string;</span>
+<a name="l11"><span class="ln">11   </span></a>    <span class="s2">/** </span><span class="s4">The resource type this alert is for (i.e. trace, network request, screen rendering, etc.) </span><span class="s2">*/</span>
+<a name="l12"><span class="ln">12   </span></a>    <span class="s2">eventType: string;</span>
+<a name="l13"><span class="ln">13   </span></a>    <span class="s2">/** </span><span class="s4">The metric type this alert is for (i.e. success rate, response time, duration, etc.) </span><span class="s2">*/</span>
+<a name="l14"><span class="ln">14   </span></a>    <span class="s2">metricType: string;</span>
+<a name="l15"><span class="ln">15   </span></a>    <span class="s2">/** </span><span class="s4">The number of events checked for this alert condition </span><span class="s2">*/</span>
+<a name="l16"><span class="ln">16   </span></a>    <span class="s2">numSamples: number;</span>
+<a name="l17"><span class="ln">17   </span></a>    <span class="s2">/** </span><span class="s4">The threshold value of the alert condition without units (e.g. &quot;75&quot;, &quot;2.1&quot;) </span><span class="s2">*/</span>
+<a name="l18"><span class="ln">18   </span></a>    <span class="s2">thresholdValue: number;</span>
+<a name="l19"><span class="ln">19   </span></a>    <span class="s2">/** </span><span class="s4">The unit for the alert threshold (e.g. &quot;percent&quot;, &quot;seconds&quot;) </span><span class="s2">*/</span>
+<a name="l20"><span class="ln">20   </span></a>    <span class="s2">thresholdUnit: string;</span>
+<a name="l21"><span class="ln">21   </span></a>    <span class="s2">/** </span><span class="s4">The percentile of the alert condition, can be 0 if percentile is not applicable to the alert condition and omitted; range: [1, 100] </span><span class="s2">*/</span>
+<a name="l22"><span class="ln">22   </span></a>    <span class="s2">conditionPercentile?: number;</span>
+<a name="l23"><span class="ln">23   </span></a>    <span class="s2">/** </span><span class="s4">The app version this alert was triggered for, can be omitted if the alert is for a network request (because the alert was checked against data from all versions of app) or a web app (where the app is versionless) </span><span class="s2">*/</span>
+<a name="l24"><span class="ln">24   </span></a>    <span class="s2">appVersion?: string;</span>
+<a name="l25"><span class="ln">25   </span></a>    <span class="s2">/** </span><span class="s4">The value that violated the alert condition (e.g. &quot;76.5&quot;, &quot;3&quot;) </span><span class="s2">*/</span>
+<a name="l26"><span class="ln">26   </span></a>    <span class="s2">violationValue: number;</span>
+<a name="l27"><span class="ln">27   </span></a>    <span class="s2">/** </span><span class="s4">The unit for the violation value (e.g. &quot;percent&quot;, &quot;seconds&quot;) </span><span class="s2">*/</span>
+<a name="l28"><span class="ln">28   </span></a>    <span class="s2">violationUnit: string;</span>
+<a name="l29"><span class="ln">29   </span></a>    <span class="s2">/** </span><span class="s4">The link to Fireconsole to investigate more into this alert </span><span class="s2">*/</span>
+<a name="l30"><span class="ln">30   </span></a>    <span class="s2">investigateUri: string;</span>
+<a name="l31"><span class="ln">31   </span></a><span class="s2">}</span>
+<a name="l32"><span class="ln">32   </span></a><span class="s2">/**</span>
+<a name="l33"><span class="ln">33   </span></a> <span class="s4">* A custom CloudEvent for Firebase Alerts (with custom extension attributes). 
+<a name="l34"><span class="ln">34   </span></a> * </span><span class="s2">@</span><span class="s0">typeParam </span><span class="s4">T - the data type for performance alerts that is wrapped in a `FirebaseAlertData` object. 
+<a name="l35"><span class="ln">35   </span></a> </span><span class="s2">*/</span>
+<a name="l36"><span class="ln">36   </span></a><span class="s0">export interface </span><span class="s2">PerformanceEvent&lt;T&gt; </span><span class="s0">extends </span><span class="s2">CloudEvent&lt;FirebaseAlertData&lt;T&gt;&gt; {</span>
+<a name="l37"><span class="ln">37   </span></a>    <span class="s2">/** </span><span class="s4">The type of the alerts that got triggered. </span><span class="s2">*/</span>
+<a name="l38"><span class="ln">38   </span></a>    <span class="s2">alertType: string;</span>
+<a name="l39"><span class="ln">39   </span></a>    <span class="s2">/** </span><span class="s4">The Firebase App ID that’s associated with the alert. </span><span class="s2">*/</span>
+<a name="l40"><span class="ln">40   </span></a>    <span class="s2">appId: string;</span>
+<a name="l41"><span class="ln">41   </span></a><span class="s2">}</span>
+<a name="l42"><span class="ln">42   </span></a><span class="s2">/**</span>
+<a name="l43"><span class="ln">43   </span></a> <span class="s4">* Configuration for app distribution functions. 
+<a name="l44"><span class="ln">44   </span></a> </span><span class="s2">*/</span>
+<a name="l45"><span class="ln">45   </span></a><span class="s0">export interface </span><span class="s2">PerformanceOptions </span><span class="s0">extends </span><span class="s2">EventHandlerOptions {</span>
+<a name="l46"><span class="ln">46   </span></a>    <span class="s2">/** </span><span class="s4">Scope the function to trigger on a specific application. </span><span class="s2">*/</span>
+<a name="l47"><span class="ln">47   </span></a>    <span class="s2">appId?: string;</span>
+<a name="l48"><span class="ln">48   </span></a><span class="s2">}</span>
+<a name="l49"><span class="ln">49   </span></a><span class="s2">/**</span>
+<a name="l50"><span class="ln">50   </span></a> <span class="s4">* Declares a function that can handle receiving performance threshold alerts. 
+<a name="l51"><span class="ln">51   </span></a> * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">handler </span><span class="s4">- Event handler which is run every time a threshold alert is received. 
+<a name="l52"><span class="ln">52   </span></a> * </span><span class="s2">@</span><span class="s0">returns </span><span class="s4">A function that you can export and deploy. 
+<a name="l53"><span class="ln">53   </span></a> </span><span class="s2">*/</span>
+<a name="l54"><span class="ln">54   </span></a><span class="s0">export declare function </span><span class="s5">onThresholdAlertPublished</span><span class="s2">(</span><span class="s5">handler</span><span class="s2">: (event: PerformanceEvent&lt;ThresholdAlertPayload&gt;) </span><span class="s0">=&gt; </span><span class="s2">any | Promise&lt;any&gt;): CloudFunction&lt;PerformanceEvent&lt;ThresholdAlertPayload&gt;&gt;;</span>
+<a name="l55"><span class="ln">55   </span></a><span class="s2">/**</span>
+<a name="l56"><span class="ln">56   </span></a> <span class="s4">* Declares a function that can handle receiving performance threshold alerts. 
+<a name="l57"><span class="ln">57   </span></a> * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">appId </span><span class="s4">- A specific application the handler will trigger on. 
+<a name="l58"><span class="ln">58   </span></a> * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">handler </span><span class="s4">- Event handler which is run every time a threshold alert is received. 
+<a name="l59"><span class="ln">59   </span></a> * </span><span class="s2">@</span><span class="s0">returns </span><span class="s4">A function that you can export and deploy. 
+<a name="l60"><span class="ln">60   </span></a> </span><span class="s2">*/</span>
+<a name="l61"><span class="ln">61   </span></a><span class="s0">export declare function </span><span class="s5">onThresholdAlertPublished</span><span class="s2">(appId: string, </span><span class="s5">handler</span><span class="s2">: (event: PerformanceEvent&lt;ThresholdAlertPayload&gt;) </span><span class="s0">=&gt; </span><span class="s2">any | Promise&lt;any&gt;): CloudFunction&lt;PerformanceEvent&lt;ThresholdAlertPayload&gt;&gt;;</span>
+<a name="l62"><span class="ln">62   </span></a><span class="s2">/**</span>
+<a name="l63"><span class="ln">63   </span></a> <span class="s4">* Declares a function that can handle receiving performance threshold alerts. 
+<a name="l64"><span class="ln">64   </span></a> * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">opts </span><span class="s4">- Options that can be set on the function. 
+<a name="l65"><span class="ln">65   </span></a> * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">handler </span><span class="s4">- Event handler which is run every time a threshold alert is received. 
+<a name="l66"><span class="ln">66   </span></a> * </span><span class="s2">@</span><span class="s0">returns </span><span class="s4">A function that you can export and deploy. 
+<a name="l67"><span class="ln">67   </span></a> </span><span class="s2">*/</span>
+<a name="l68"><span class="ln">68   </span></a><span class="s0">export declare function </span><span class="s5">onThresholdAlertPublished</span><span class="s2">(opts: PerformanceOptions, </span><span class="s5">handler</span><span class="s2">: (event: PerformanceEvent&lt;ThresholdAlertPayload&gt;) </span><span class="s0">=&gt; </span><span class="s2">any | Promise&lt;any&gt;): CloudFunction&lt;PerformanceEvent&lt;ThresholdAlertPayload&gt;&gt;;</span>
+<a name="l69"><span class="ln">69   </span></a></pre>
+</body>
+</html>

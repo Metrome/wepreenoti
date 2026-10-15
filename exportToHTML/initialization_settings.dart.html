@@ -1,0 +1,47 @@
+<html>
+<head>
+<title>initialization_settings.dart</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #5f826b; font-style: italic;}
+.s1 { color: #bcbec4;}
+.s2 { color: #cf8e6d;}
+.s3 { color: #bcbec4;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+initialization_settings.dart</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">/// Plugin initialization settings for Windows.</span>
+<a name="l2"><span class="ln">2    </span></a><span class="s2">class </span><span class="s1">WindowsInitializationSettings </span><span class="s3">{</span>
+<a name="l3"><span class="ln">3    </span></a>  <span class="s0">/// Creates a new settings object for initializing this plugin on Windows.</span>
+<a name="l4"><span class="ln">4    </span></a>  <span class="s2">const </span><span class="s1">WindowsInitializationSettings</span><span class="s3">({</span>
+<a name="l5"><span class="ln">5    </span></a>    <span class="s1">required </span><span class="s2">this</span><span class="s3">.</span><span class="s1">appName</span><span class="s3">,</span>
+<a name="l6"><span class="ln">6    </span></a>    <span class="s1">required </span><span class="s2">this</span><span class="s3">.</span><span class="s1">appUserModelId</span><span class="s3">,</span>
+<a name="l7"><span class="ln">7    </span></a>    <span class="s1">required </span><span class="s2">this</span><span class="s3">.</span><span class="s1">guid</span><span class="s3">,</span>
+<a name="l8"><span class="ln">8    </span></a>    <span class="s2">this</span><span class="s3">.</span><span class="s1">iconPath</span><span class="s3">,</span>
+<a name="l9"><span class="ln">9    </span></a>  <span class="s3">});</span>
+<a name="l10"><span class="ln">10   </span></a>
+<a name="l11"><span class="ln">11   </span></a>  <span class="s0">/// The name of the app that should be shown in the notification toast.</span>
+<a name="l12"><span class="ln">12   </span></a>  <span class="s2">final </span><span class="s1">String appName</span><span class="s3">;</span>
+<a name="l13"><span class="ln">13   </span></a>
+<a name="l14"><span class="ln">14   </span></a>  <span class="s0">/// The unique app user model ID that identifies the app,</span>
+<a name="l15"><span class="ln">15   </span></a>  <span class="s0">/// in the form of CompanyName.ProductName.SubProduct.VersionInformation.</span>
+<a name="l16"><span class="ln">16   </span></a>  <span class="s0">///</span>
+<a name="l17"><span class="ln">17   </span></a>  <span class="s0">/// See https://docs.microsoft.com/en-us/windows/win32/shell/appids</span>
+<a name="l18"><span class="ln">18   </span></a>  <span class="s0">/// for more information.</span>
+<a name="l19"><span class="ln">19   </span></a>  <span class="s2">final </span><span class="s1">String appUserModelId</span><span class="s3">;</span>
+<a name="l20"><span class="ln">20   </span></a>
+<a name="l21"><span class="ln">21   </span></a>  <span class="s0">/// The GUID that identifies the notification activation callback.</span>
+<a name="l22"><span class="ln">22   </span></a>  <span class="s2">final </span><span class="s1">String guid</span><span class="s3">;</span>
+<a name="l23"><span class="ln">23   </span></a>
+<a name="l24"><span class="ln">24   </span></a>  <span class="s0">/// The path to the icon of the notification.</span>
+<a name="l25"><span class="ln">25   </span></a>  <span class="s2">final </span><span class="s1">String</span><span class="s3">? </span><span class="s1">iconPath</span><span class="s3">;</span>
+<a name="l26"><span class="ln">26   </span></a><span class="s3">}</span>
+<a name="l27"><span class="ln">27   </span></a></pre>
+</body>
+</html>

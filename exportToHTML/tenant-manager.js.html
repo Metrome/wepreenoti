@@ -1,0 +1,252 @@
+<html>
+<head>
+<title>tenant-manager.js</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #7a7e85;}
+.s1 { color: #bcbec4;}
+.s2 { color: #6aab73;}
+.s3 { color: #cf8e6d;}
+.s4 { color: #2aacb8;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+tenant-manager.js</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">/*! firebase-admin v13.6.0 */</span>
+<a name="l2"><span class="ln">2    </span></a><span class="s2">&quot;use strict&quot;</span><span class="s1">;</span>
+<a name="l3"><span class="ln">3    </span></a><span class="s0">/*! 
+<a name="l4"><span class="ln">4    </span></a> * Copyright 2019 Google LLC 
+<a name="l5"><span class="ln">5    </span></a> * 
+<a name="l6"><span class="ln">6    </span></a> * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;); 
+<a name="l7"><span class="ln">7    </span></a> * you may not use this file except in compliance with the License. 
+<a name="l8"><span class="ln">8    </span></a> * You may obtain a copy of the License at 
+<a name="l9"><span class="ln">9    </span></a> * 
+<a name="l10"><span class="ln">10   </span></a> *   http://www.apache.org/licenses/LICENSE-2.0 
+<a name="l11"><span class="ln">11   </span></a> * 
+<a name="l12"><span class="ln">12   </span></a> * Unless required by applicable law or agreed to in writing, software 
+<a name="l13"><span class="ln">13   </span></a> * distributed under the License is distributed on an &quot;AS IS&quot; BASIS, 
+<a name="l14"><span class="ln">14   </span></a> * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. 
+<a name="l15"><span class="ln">15   </span></a> * See the License for the specific language governing permissions and 
+<a name="l16"><span class="ln">16   </span></a> * limitations under the License. 
+<a name="l17"><span class="ln">17   </span></a> */</span>
+<a name="l18"><span class="ln">18   </span></a><span class="s1">Object.defineProperty(exports, </span><span class="s2">&quot;__esModule&quot;</span><span class="s1">, { value: </span><span class="s3">true </span><span class="s1">});</span>
+<a name="l19"><span class="ln">19   </span></a><span class="s1">exports.TenantManager = exports.TenantAwareAuth = </span><span class="s3">void </span><span class="s4">0</span><span class="s1">;</span>
+<a name="l20"><span class="ln">20   </span></a><span class="s1">const validator = require(</span><span class="s2">&quot;../utils/validator&quot;</span><span class="s1">);</span>
+<a name="l21"><span class="ln">21   </span></a><span class="s1">const utils = require(</span><span class="s2">&quot;../utils/index&quot;</span><span class="s1">);</span>
+<a name="l22"><span class="ln">22   </span></a><span class="s1">const error_1 = require(</span><span class="s2">&quot;../utils/error&quot;</span><span class="s1">);</span>
+<a name="l23"><span class="ln">23   </span></a><span class="s1">const base_auth_1 = require(</span><span class="s2">&quot;./base-auth&quot;</span><span class="s1">);</span>
+<a name="l24"><span class="ln">24   </span></a><span class="s1">const tenant_1 = require(</span><span class="s2">&quot;./tenant&quot;</span><span class="s1">);</span>
+<a name="l25"><span class="ln">25   </span></a><span class="s1">const auth_api_request_1 = require(</span><span class="s2">&quot;./auth-api-request&quot;</span><span class="s1">);</span>
+<a name="l26"><span class="ln">26   </span></a><span class="s0">/** 
+<a name="l27"><span class="ln">27   </span></a> * Tenant-aware `Auth` interface used for managing users, configuring SAML/OIDC providers, 
+<a name="l28"><span class="ln">28   </span></a> * generating email links for password reset, email verification, etc for specific tenants. 
+<a name="l29"><span class="ln">29   </span></a> * 
+<a name="l30"><span class="ln">30   </span></a> * Multi-tenancy support requires Google Cloud's Identity Platform 
+<a name="l31"><span class="ln">31   </span></a> * (GCIP). To learn more about GCIP, including pricing and features, 
+<a name="l32"><span class="ln">32   </span></a> * see the {@link https://cloud.google.com/identity-platform | GCIP documentation}. 
+<a name="l33"><span class="ln">33   </span></a> * 
+<a name="l34"><span class="ln">34   </span></a> * Each tenant contains its own identity providers, settings and sets of users. 
+<a name="l35"><span class="ln">35   </span></a> * Using `TenantAwareAuth`, users for a specific tenant and corresponding OIDC/SAML 
+<a name="l36"><span class="ln">36   </span></a> * configurations can also be managed, ID tokens for users signed in to a specific tenant 
+<a name="l37"><span class="ln">37   </span></a> * can be verified, and email action links can also be generated for users belonging to the 
+<a name="l38"><span class="ln">38   </span></a> * tenant. 
+<a name="l39"><span class="ln">39   </span></a> * 
+<a name="l40"><span class="ln">40   </span></a> * `TenantAwareAuth` instances for a specific `tenantId` can be instantiated by calling 
+<a name="l41"><span class="ln">41   </span></a> * {@link TenantManager.authForTenant}. 
+<a name="l42"><span class="ln">42   </span></a> */</span>
+<a name="l43"><span class="ln">43   </span></a><span class="s1">class TenantAwareAuth extends base_auth_1.BaseAuth {</span>
+<a name="l44"><span class="ln">44   </span></a>    <span class="s0">/** 
+<a name="l45"><span class="ln">45   </span></a>     * The TenantAwareAuth class constructor. 
+<a name="l46"><span class="ln">46   </span></a>     * 
+<a name="l47"><span class="ln">47   </span></a>     * @param app - The app that created this tenant. 
+<a name="l48"><span class="ln">48   </span></a>     * @param tenantId - The corresponding tenant ID. 
+<a name="l49"><span class="ln">49   </span></a>     * @constructor 
+<a name="l50"><span class="ln">50   </span></a>     * @internal 
+<a name="l51"><span class="ln">51   </span></a>     */</span>
+<a name="l52"><span class="ln">52   </span></a>    <span class="s1">constructor(app, tenantId) {</span>
+<a name="l53"><span class="ln">53   </span></a>        <span class="s1">super(app, </span><span class="s3">new </span><span class="s1">auth_api_request_1.TenantAwareAuthRequestHandler(app, tenantId), (</span><span class="s4">0</span><span class="s1">, base_auth_1.createFirebaseTokenGenerator)(app, tenantId));</span>
+<a name="l54"><span class="ln">54   </span></a>        <span class="s1">utils.addReadonlyGetter(</span><span class="s3">this</span><span class="s1">, </span><span class="s2">'tenantId'</span><span class="s1">, tenantId);</span>
+<a name="l55"><span class="ln">55   </span></a>    <span class="s1">}</span>
+<a name="l56"><span class="ln">56   </span></a>    <span class="s0">/** 
+<a name="l57"><span class="ln">57   </span></a>     * {@inheritdoc BaseAuth.verifyIdToken} 
+<a name="l58"><span class="ln">58   </span></a>     */</span>
+<a name="l59"><span class="ln">59   </span></a>    <span class="s1">verifyIdToken(idToken, checkRevoked = </span><span class="s3">false</span><span class="s1">) {</span>
+<a name="l60"><span class="ln">60   </span></a>        <span class="s3">return </span><span class="s1">super.verifyIdToken(idToken, checkRevoked)</span>
+<a name="l61"><span class="ln">61   </span></a>            <span class="s1">.then((decodedClaims) =&gt; {</span>
+<a name="l62"><span class="ln">62   </span></a>            <span class="s0">// Validate tenant ID.</span>
+<a name="l63"><span class="ln">63   </span></a>            <span class="s3">if </span><span class="s1">(decodedClaims.firebase.tenant !== </span><span class="s3">this</span><span class="s1">.tenantId) {</span>
+<a name="l64"><span class="ln">64   </span></a>                <span class="s3">throw new </span><span class="s1">error_1.FirebaseAuthError(error_1.AuthClientErrorCode.MISMATCHING_TENANT_ID);</span>
+<a name="l65"><span class="ln">65   </span></a>            <span class="s1">}</span>
+<a name="l66"><span class="ln">66   </span></a>            <span class="s3">return </span><span class="s1">decodedClaims;</span>
+<a name="l67"><span class="ln">67   </span></a>        <span class="s1">});</span>
+<a name="l68"><span class="ln">68   </span></a>    <span class="s1">}</span>
+<a name="l69"><span class="ln">69   </span></a>    <span class="s0">/** 
+<a name="l70"><span class="ln">70   </span></a>     * {@inheritdoc BaseAuth.createSessionCookie} 
+<a name="l71"><span class="ln">71   </span></a>     */</span>
+<a name="l72"><span class="ln">72   </span></a>    <span class="s1">createSessionCookie(idToken, sessionCookieOptions) {</span>
+<a name="l73"><span class="ln">73   </span></a>        <span class="s0">// Validate arguments before processing.</span>
+<a name="l74"><span class="ln">74   </span></a>        <span class="s3">if </span><span class="s1">(!validator.isNonEmptyString(idToken)) {</span>
+<a name="l75"><span class="ln">75   </span></a>            <span class="s3">return </span><span class="s1">Promise.reject(</span><span class="s3">new </span><span class="s1">error_1.FirebaseAuthError(error_1.AuthClientErrorCode.INVALID_ID_TOKEN));</span>
+<a name="l76"><span class="ln">76   </span></a>        <span class="s1">}</span>
+<a name="l77"><span class="ln">77   </span></a>        <span class="s3">if </span><span class="s1">(!validator.isNonNullObject(sessionCookieOptions) ||</span>
+<a name="l78"><span class="ln">78   </span></a>            <span class="s1">!validator.isNumber(sessionCookieOptions.expiresIn)) {</span>
+<a name="l79"><span class="ln">79   </span></a>            <span class="s3">return </span><span class="s1">Promise.reject(</span><span class="s3">new </span><span class="s1">error_1.FirebaseAuthError(error_1.AuthClientErrorCode.INVALID_SESSION_COOKIE_DURATION));</span>
+<a name="l80"><span class="ln">80   </span></a>        <span class="s1">}</span>
+<a name="l81"><span class="ln">81   </span></a>        <span class="s0">// This will verify the ID token and then match the tenant ID before creating the session cookie.</span>
+<a name="l82"><span class="ln">82   </span></a>        <span class="s3">return this</span><span class="s1">.verifyIdToken(idToken)</span>
+<a name="l83"><span class="ln">83   </span></a>            <span class="s1">.then(() =&gt; {</span>
+<a name="l84"><span class="ln">84   </span></a>            <span class="s3">return </span><span class="s1">super.createSessionCookie(idToken, sessionCookieOptions);</span>
+<a name="l85"><span class="ln">85   </span></a>        <span class="s1">});</span>
+<a name="l86"><span class="ln">86   </span></a>    <span class="s1">}</span>
+<a name="l87"><span class="ln">87   </span></a>    <span class="s0">/** 
+<a name="l88"><span class="ln">88   </span></a>     * {@inheritdoc BaseAuth.verifySessionCookie} 
+<a name="l89"><span class="ln">89   </span></a>     */</span>
+<a name="l90"><span class="ln">90   </span></a>    <span class="s1">verifySessionCookie(sessionCookie, checkRevoked = </span><span class="s3">false</span><span class="s1">) {</span>
+<a name="l91"><span class="ln">91   </span></a>        <span class="s3">return </span><span class="s1">super.verifySessionCookie(sessionCookie, checkRevoked)</span>
+<a name="l92"><span class="ln">92   </span></a>            <span class="s1">.then((decodedClaims) =&gt; {</span>
+<a name="l93"><span class="ln">93   </span></a>            <span class="s3">if </span><span class="s1">(decodedClaims.firebase.tenant !== </span><span class="s3">this</span><span class="s1">.tenantId) {</span>
+<a name="l94"><span class="ln">94   </span></a>                <span class="s3">throw new </span><span class="s1">error_1.FirebaseAuthError(error_1.AuthClientErrorCode.MISMATCHING_TENANT_ID);</span>
+<a name="l95"><span class="ln">95   </span></a>            <span class="s1">}</span>
+<a name="l96"><span class="ln">96   </span></a>            <span class="s3">return </span><span class="s1">decodedClaims;</span>
+<a name="l97"><span class="ln">97   </span></a>        <span class="s1">});</span>
+<a name="l98"><span class="ln">98   </span></a>    <span class="s1">}</span>
+<a name="l99"><span class="ln">99   </span></a><span class="s1">}</span>
+<a name="l100"><span class="ln">100  </span></a><span class="s1">exports.TenantAwareAuth = TenantAwareAuth;</span>
+<a name="l101"><span class="ln">101  </span></a><span class="s0">/** 
+<a name="l102"><span class="ln">102  </span></a> * Defines the tenant manager used to help manage tenant related operations. 
+<a name="l103"><span class="ln">103  </span></a> * This includes: 
+<a name="l104"><span class="ln">104  </span></a> * &lt;ul&gt; 
+<a name="l105"><span class="ln">105  </span></a> * &lt;li&gt;The ability to create, update, list, get and delete tenants for the underlying 
+<a name="l106"><span class="ln">106  </span></a> *     project.&lt;/li&gt; 
+<a name="l107"><span class="ln">107  </span></a> * &lt;li&gt;Getting a `TenantAwareAuth` instance for running Auth related operations 
+<a name="l108"><span class="ln">108  </span></a> *     (user management, provider configuration management, token verification, 
+<a name="l109"><span class="ln">109  </span></a> *     email link generation, etc) in the context of a specified tenant.&lt;/li&gt; 
+<a name="l110"><span class="ln">110  </span></a> * &lt;/ul&gt; 
+<a name="l111"><span class="ln">111  </span></a> */</span>
+<a name="l112"><span class="ln">112  </span></a><span class="s1">class TenantManager {</span>
+<a name="l113"><span class="ln">113  </span></a>    <span class="s0">/** 
+<a name="l114"><span class="ln">114  </span></a>     * Initializes a TenantManager instance for a specified FirebaseApp. 
+<a name="l115"><span class="ln">115  </span></a>     * 
+<a name="l116"><span class="ln">116  </span></a>     * @param app - The app for this TenantManager instance. 
+<a name="l117"><span class="ln">117  </span></a>     * 
+<a name="l118"><span class="ln">118  </span></a>     * @constructor 
+<a name="l119"><span class="ln">119  </span></a>     * @internal 
+<a name="l120"><span class="ln">120  </span></a>     */</span>
+<a name="l121"><span class="ln">121  </span></a>    <span class="s1">constructor(app) {</span>
+<a name="l122"><span class="ln">122  </span></a>        <span class="s3">this</span><span class="s1">.app = app;</span>
+<a name="l123"><span class="ln">123  </span></a>        <span class="s3">this</span><span class="s1">.authRequestHandler = </span><span class="s3">new </span><span class="s1">auth_api_request_1.AuthRequestHandler(app);</span>
+<a name="l124"><span class="ln">124  </span></a>        <span class="s3">this</span><span class="s1">.tenantsMap = {};</span>
+<a name="l125"><span class="ln">125  </span></a>    <span class="s1">}</span>
+<a name="l126"><span class="ln">126  </span></a>    <span class="s0">/** 
+<a name="l127"><span class="ln">127  </span></a>     * Returns a `TenantAwareAuth` instance bound to the given tenant ID. 
+<a name="l128"><span class="ln">128  </span></a>     * 
+<a name="l129"><span class="ln">129  </span></a>     * @param tenantId - The tenant ID whose `TenantAwareAuth` instance is to be returned. 
+<a name="l130"><span class="ln">130  </span></a>     * 
+<a name="l131"><span class="ln">131  </span></a>     * @returns The `TenantAwareAuth` instance corresponding to this tenant identifier. 
+<a name="l132"><span class="ln">132  </span></a>     */</span>
+<a name="l133"><span class="ln">133  </span></a>    <span class="s1">authForTenant(tenantId) {</span>
+<a name="l134"><span class="ln">134  </span></a>        <span class="s3">if </span><span class="s1">(!validator.isNonEmptyString(tenantId)) {</span>
+<a name="l135"><span class="ln">135  </span></a>            <span class="s3">throw new </span><span class="s1">error_1.FirebaseAuthError(error_1.AuthClientErrorCode.INVALID_TENANT_ID);</span>
+<a name="l136"><span class="ln">136  </span></a>        <span class="s1">}</span>
+<a name="l137"><span class="ln">137  </span></a>        <span class="s3">if </span><span class="s1">(</span><span class="s3">typeof this</span><span class="s1">.tenantsMap[tenantId] === </span><span class="s2">'undefined'</span><span class="s1">) {</span>
+<a name="l138"><span class="ln">138  </span></a>            <span class="s3">this</span><span class="s1">.tenantsMap[tenantId] = </span><span class="s3">new </span><span class="s1">TenantAwareAuth(</span><span class="s3">this</span><span class="s1">.app, tenantId);</span>
+<a name="l139"><span class="ln">139  </span></a>        <span class="s1">}</span>
+<a name="l140"><span class="ln">140  </span></a>        <span class="s3">return this</span><span class="s1">.tenantsMap[tenantId];</span>
+<a name="l141"><span class="ln">141  </span></a>    <span class="s1">}</span>
+<a name="l142"><span class="ln">142  </span></a>    <span class="s0">/** 
+<a name="l143"><span class="ln">143  </span></a>     * Gets the tenant configuration for the tenant corresponding to a given `tenantId`. 
+<a name="l144"><span class="ln">144  </span></a>     * 
+<a name="l145"><span class="ln">145  </span></a>     * @param tenantId - The tenant identifier corresponding to the tenant whose data to fetch. 
+<a name="l146"><span class="ln">146  </span></a>     * 
+<a name="l147"><span class="ln">147  </span></a>     * @returns A promise fulfilled with the tenant configuration to the provided `tenantId`. 
+<a name="l148"><span class="ln">148  </span></a>     */</span>
+<a name="l149"><span class="ln">149  </span></a>    <span class="s1">getTenant(tenantId) {</span>
+<a name="l150"><span class="ln">150  </span></a>        <span class="s3">return this</span><span class="s1">.authRequestHandler.getTenant(tenantId)</span>
+<a name="l151"><span class="ln">151  </span></a>            <span class="s1">.then((response) =&gt; {</span>
+<a name="l152"><span class="ln">152  </span></a>            <span class="s3">return new </span><span class="s1">tenant_1.Tenant(response);</span>
+<a name="l153"><span class="ln">153  </span></a>        <span class="s1">});</span>
+<a name="l154"><span class="ln">154  </span></a>    <span class="s1">}</span>
+<a name="l155"><span class="ln">155  </span></a>    <span class="s0">/** 
+<a name="l156"><span class="ln">156  </span></a>     * Retrieves a list of tenants (single batch only) with a size of `maxResults` 
+<a name="l157"><span class="ln">157  </span></a>     * starting from the offset as specified by `pageToken`. This is used to 
+<a name="l158"><span class="ln">158  </span></a>     * retrieve all the tenants of a specified project in batches. 
+<a name="l159"><span class="ln">159  </span></a>     * 
+<a name="l160"><span class="ln">160  </span></a>     * @param maxResults - The page size, 1000 if undefined. This is also 
+<a name="l161"><span class="ln">161  </span></a>     *   the maximum allowed limit. 
+<a name="l162"><span class="ln">162  </span></a>     * @param pageToken - The next page token. If not specified, returns 
+<a name="l163"><span class="ln">163  </span></a>     *   tenants starting without any offset. 
+<a name="l164"><span class="ln">164  </span></a>     * 
+<a name="l165"><span class="ln">165  </span></a>     * @returns A promise that resolves with 
+<a name="l166"><span class="ln">166  </span></a>     *   a batch of downloaded tenants and the next page token. 
+<a name="l167"><span class="ln">167  </span></a>     */</span>
+<a name="l168"><span class="ln">168  </span></a>    <span class="s1">listTenants(maxResults, pageToken) {</span>
+<a name="l169"><span class="ln">169  </span></a>        <span class="s3">return this</span><span class="s1">.authRequestHandler.listTenants(maxResults, pageToken)</span>
+<a name="l170"><span class="ln">170  </span></a>            <span class="s1">.then((response) =&gt; {</span>
+<a name="l171"><span class="ln">171  </span></a>            <span class="s0">// List of tenants to return.</span>
+<a name="l172"><span class="ln">172  </span></a>            <span class="s1">const tenants = [];</span>
+<a name="l173"><span class="ln">173  </span></a>            <span class="s0">// Convert each user response to a Tenant.</span>
+<a name="l174"><span class="ln">174  </span></a>            <span class="s1">response.tenants.forEach((tenantResponse) =&gt; {</span>
+<a name="l175"><span class="ln">175  </span></a>                <span class="s1">tenants.push(</span><span class="s3">new </span><span class="s1">tenant_1.Tenant(tenantResponse));</span>
+<a name="l176"><span class="ln">176  </span></a>            <span class="s1">});</span>
+<a name="l177"><span class="ln">177  </span></a>            <span class="s0">// Return list of tenants and the next page token if available.</span>
+<a name="l178"><span class="ln">178  </span></a>            <span class="s1">const result = {</span>
+<a name="l179"><span class="ln">179  </span></a>                <span class="s1">tenants,</span>
+<a name="l180"><span class="ln">180  </span></a>                <span class="s1">pageToken: response.nextPageToken,</span>
+<a name="l181"><span class="ln">181  </span></a>            <span class="s1">};</span>
+<a name="l182"><span class="ln">182  </span></a>            <span class="s0">// Delete result.pageToken if undefined.</span>
+<a name="l183"><span class="ln">183  </span></a>            <span class="s3">if </span><span class="s1">(</span><span class="s3">typeof </span><span class="s1">result.pageToken === </span><span class="s2">'undefined'</span><span class="s1">) {</span>
+<a name="l184"><span class="ln">184  </span></a>                <span class="s3">delete </span><span class="s1">result.pageToken;</span>
+<a name="l185"><span class="ln">185  </span></a>            <span class="s1">}</span>
+<a name="l186"><span class="ln">186  </span></a>            <span class="s3">return </span><span class="s1">result;</span>
+<a name="l187"><span class="ln">187  </span></a>        <span class="s1">});</span>
+<a name="l188"><span class="ln">188  </span></a>    <span class="s1">}</span>
+<a name="l189"><span class="ln">189  </span></a>    <span class="s0">/** 
+<a name="l190"><span class="ln">190  </span></a>     * Deletes an existing tenant. 
+<a name="l191"><span class="ln">191  </span></a>     * 
+<a name="l192"><span class="ln">192  </span></a>     * @param tenantId - The `tenantId` corresponding to the tenant to delete. 
+<a name="l193"><span class="ln">193  </span></a>     * 
+<a name="l194"><span class="ln">194  </span></a>     * @returns An empty promise fulfilled once the tenant has been deleted. 
+<a name="l195"><span class="ln">195  </span></a>     */</span>
+<a name="l196"><span class="ln">196  </span></a>    <span class="s1">deleteTenant(tenantId) {</span>
+<a name="l197"><span class="ln">197  </span></a>        <span class="s3">return this</span><span class="s1">.authRequestHandler.deleteTenant(tenantId);</span>
+<a name="l198"><span class="ln">198  </span></a>    <span class="s1">}</span>
+<a name="l199"><span class="ln">199  </span></a>    <span class="s0">/** 
+<a name="l200"><span class="ln">200  </span></a>     * Creates a new tenant. 
+<a name="l201"><span class="ln">201  </span></a>     * When creating new tenants, tenants that use separate billing and quota will require their 
+<a name="l202"><span class="ln">202  </span></a>     * own project and must be defined as `full_service`. 
+<a name="l203"><span class="ln">203  </span></a>     * 
+<a name="l204"><span class="ln">204  </span></a>     * @param tenantOptions - The properties to set on the new tenant configuration to be created. 
+<a name="l205"><span class="ln">205  </span></a>     * 
+<a name="l206"><span class="ln">206  </span></a>     * @returns A promise fulfilled with the tenant configuration corresponding to the newly 
+<a name="l207"><span class="ln">207  </span></a>     *   created tenant. 
+<a name="l208"><span class="ln">208  </span></a>     */</span>
+<a name="l209"><span class="ln">209  </span></a>    <span class="s1">createTenant(tenantOptions) {</span>
+<a name="l210"><span class="ln">210  </span></a>        <span class="s3">return this</span><span class="s1">.authRequestHandler.createTenant(tenantOptions)</span>
+<a name="l211"><span class="ln">211  </span></a>            <span class="s1">.then((response) =&gt; {</span>
+<a name="l212"><span class="ln">212  </span></a>            <span class="s3">return new </span><span class="s1">tenant_1.Tenant(response);</span>
+<a name="l213"><span class="ln">213  </span></a>        <span class="s1">});</span>
+<a name="l214"><span class="ln">214  </span></a>    <span class="s1">}</span>
+<a name="l215"><span class="ln">215  </span></a>    <span class="s0">/** 
+<a name="l216"><span class="ln">216  </span></a>     * Updates an existing tenant configuration. 
+<a name="l217"><span class="ln">217  </span></a>     * 
+<a name="l218"><span class="ln">218  </span></a>     * @param tenantId - The `tenantId` corresponding to the tenant to delete. 
+<a name="l219"><span class="ln">219  </span></a>     * @param tenantOptions - The properties to update on the provided tenant. 
+<a name="l220"><span class="ln">220  </span></a>     * 
+<a name="l221"><span class="ln">221  </span></a>     * @returns A promise fulfilled with the update tenant data. 
+<a name="l222"><span class="ln">222  </span></a>     */</span>
+<a name="l223"><span class="ln">223  </span></a>    <span class="s1">updateTenant(tenantId, tenantOptions) {</span>
+<a name="l224"><span class="ln">224  </span></a>        <span class="s3">return this</span><span class="s1">.authRequestHandler.updateTenant(tenantId, tenantOptions)</span>
+<a name="l225"><span class="ln">225  </span></a>            <span class="s1">.then((response) =&gt; {</span>
+<a name="l226"><span class="ln">226  </span></a>            <span class="s3">return new </span><span class="s1">tenant_1.Tenant(response);</span>
+<a name="l227"><span class="ln">227  </span></a>        <span class="s1">});</span>
+<a name="l228"><span class="ln">228  </span></a>    <span class="s1">}</span>
+<a name="l229"><span class="ln">229  </span></a><span class="s1">}</span>
+<a name="l230"><span class="ln">230  </span></a><span class="s1">exports.TenantManager = TenantManager;</span>
+<a name="l231"><span class="ln">231  </span></a></pre>
+</body>
+</html>

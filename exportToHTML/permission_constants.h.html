@@ -1,0 +1,94 @@
+<html>
+<head>
+<title>permission_constants.h</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #b3ae60;}
+.s1 { color: #bcbec4;}
+.s2 { color: #6aab73;}
+.s3 { color: #cf8e6d;}
+.s4 { color: #bcbec4;}
+.s5 { color: #2aacb8;}
+.s6 { color: #7a7e85;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+permission_constants.h</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">#include </span><span class="s2">&lt;string&gt;</span>
+<a name="l2"><span class="ln">2    </span></a>
+<a name="l3"><span class="ln">3    </span></a><span class="s3">class </span><span class="s1">PermissionConstants </span><span class="s4">{</span>
+<a name="l4"><span class="ln">4    </span></a><span class="s3">public</span><span class="s4">:</span>
+<a name="l5"><span class="ln">5    </span></a>    <span class="s3">inline static int </span><span class="s1">PERMISSION_CODE </span><span class="s4">= </span><span class="s5">24</span><span class="s4">;</span>
+<a name="l6"><span class="ln">6    </span></a>    <span class="s3">inline static int </span><span class="s1">PERMISSION_CODE_IGNORE_BATTERY_OPTIMIZATIONS </span><span class="s4">= </span><span class="s5">209</span><span class="s4">;</span>
+<a name="l7"><span class="ln">7    </span></a>    <span class="s3">inline static int </span><span class="s1">PERMISSION_CODE_MANAGE_EXTERNAL_STORAGE </span><span class="s4">= </span><span class="s5">210</span><span class="s4">;</span>
+<a name="l8"><span class="ln">8    </span></a>    <span class="s3">inline static int </span><span class="s1">PERMISSION_CODE_SYSTEM_ALERT_WINDOW </span><span class="s4">= </span><span class="s5">211</span><span class="s4">;</span>
+<a name="l9"><span class="ln">9    </span></a>    <span class="s3">inline static int </span><span class="s1">PERMISSION_CODE_REQUEST_INSTALL_PACKAGES </span><span class="s4">= </span><span class="s5">212</span><span class="s4">;</span>
+<a name="l10"><span class="ln">10   </span></a>    <span class="s3">inline static int </span><span class="s1">PERMISSION_CODE_ACCESS_NOTIFICATION_POLICY </span><span class="s4">= </span><span class="s5">213</span><span class="s4">;</span>
+<a name="l11"><span class="ln">11   </span></a>
+<a name="l12"><span class="ln">12   </span></a>    <span class="s6">//PERMISSION_GROUP</span>
+<a name="l13"><span class="ln">13   </span></a>    <span class="s3">enum class </span><span class="s1">PermissionGroup </span><span class="s4">{</span>
+<a name="l14"><span class="ln">14   </span></a>        <span class="s1">CALENDAR </span><span class="s4">= </span><span class="s5">0</span><span class="s4">,</span>
+<a name="l15"><span class="ln">15   </span></a>        <span class="s1">CAMERA </span><span class="s4">= </span><span class="s5">1</span><span class="s4">,</span>
+<a name="l16"><span class="ln">16   </span></a>        <span class="s1">CONTACTS </span><span class="s4">= </span><span class="s5">2</span><span class="s4">,</span>
+<a name="l17"><span class="ln">17   </span></a>        <span class="s1">LOCATION </span><span class="s4">= </span><span class="s5">3</span><span class="s4">,</span>
+<a name="l18"><span class="ln">18   </span></a>        <span class="s1">LOCATION_ALWAYS </span><span class="s4">= </span><span class="s5">4</span><span class="s4">,</span>
+<a name="l19"><span class="ln">19   </span></a>        <span class="s1">LOCATION_WHEN_IN_USE </span><span class="s4">= </span><span class="s5">5</span><span class="s4">,</span>
+<a name="l20"><span class="ln">20   </span></a>        <span class="s1">MEDIA_LIBRARY </span><span class="s4">= </span><span class="s5">6</span><span class="s4">,</span>
+<a name="l21"><span class="ln">21   </span></a>        <span class="s1">MICROPHONE </span><span class="s4">= </span><span class="s5">7</span><span class="s4">,</span>
+<a name="l22"><span class="ln">22   </span></a>        <span class="s1">PHONE </span><span class="s4">= </span><span class="s5">8</span><span class="s4">,</span>
+<a name="l23"><span class="ln">23   </span></a>        <span class="s1">PHOTOS </span><span class="s4">= </span><span class="s5">9</span><span class="s4">,</span>
+<a name="l24"><span class="ln">24   </span></a>        <span class="s1">PHOTOS_ADD_ONLY </span><span class="s4">= </span><span class="s5">10</span><span class="s4">,</span>
+<a name="l25"><span class="ln">25   </span></a>        <span class="s1">REMINDERS </span><span class="s4">= </span><span class="s5">11</span><span class="s4">,</span>
+<a name="l26"><span class="ln">26   </span></a>        <span class="s1">SENSORS </span><span class="s4">= </span><span class="s5">12</span><span class="s4">,</span>
+<a name="l27"><span class="ln">27   </span></a>        <span class="s1">SMS </span><span class="s4">= </span><span class="s5">13</span><span class="s4">,</span>
+<a name="l28"><span class="ln">28   </span></a>        <span class="s1">SPEECH </span><span class="s4">= </span><span class="s5">14</span><span class="s4">,</span>
+<a name="l29"><span class="ln">29   </span></a>        <span class="s1">STORAGE </span><span class="s4">= </span><span class="s5">15</span><span class="s4">,</span>
+<a name="l30"><span class="ln">30   </span></a>        <span class="s1">IGNORE_BATTERY_OPTIMIZATIONS </span><span class="s4">= </span><span class="s5">16</span><span class="s4">,</span>
+<a name="l31"><span class="ln">31   </span></a>        <span class="s1">NOTIFICATION </span><span class="s4">= </span><span class="s5">17</span><span class="s4">,</span>
+<a name="l32"><span class="ln">32   </span></a>        <span class="s1">ACCESS_MEDIA_LOCATION </span><span class="s4">= </span><span class="s5">18</span><span class="s4">,</span>
+<a name="l33"><span class="ln">33   </span></a>        <span class="s1">ACTIVITY_RECOGNITION </span><span class="s4">= </span><span class="s5">19</span><span class="s4">,</span>
+<a name="l34"><span class="ln">34   </span></a>        <span class="s1">UNKNOWN </span><span class="s4">= </span><span class="s5">20</span><span class="s4">,</span>
+<a name="l35"><span class="ln">35   </span></a>        <span class="s1">BLUETOOTH </span><span class="s4">= </span><span class="s5">21</span><span class="s4">,</span>
+<a name="l36"><span class="ln">36   </span></a>        <span class="s1">MANAGE_EXTERNAL_STORAGE </span><span class="s4">= </span><span class="s5">22</span><span class="s4">,</span>
+<a name="l37"><span class="ln">37   </span></a>        <span class="s1">SYSTEM_ALERT_WINDOW </span><span class="s4">= </span><span class="s5">23</span><span class="s4">,</span>
+<a name="l38"><span class="ln">38   </span></a>        <span class="s1">REQUEST_INSTALL_PACKAGES </span><span class="s4">= </span><span class="s5">24</span><span class="s4">,</span>
+<a name="l39"><span class="ln">39   </span></a>        <span class="s1">APP_TRACK_TRANSPARENCY </span><span class="s4">= </span><span class="s5">25</span><span class="s4">,</span>
+<a name="l40"><span class="ln">40   </span></a>        <span class="s1">CRITICAL_ALERTS </span><span class="s4">= </span><span class="s5">26</span><span class="s4">,</span>
+<a name="l41"><span class="ln">41   </span></a>        <span class="s1">ACCESS_NOTIFICATION_POLICY </span><span class="s4">= </span><span class="s5">27</span><span class="s4">,</span>
+<a name="l42"><span class="ln">42   </span></a>        <span class="s1">BLUETOOTH_SCAN </span><span class="s4">= </span><span class="s5">28</span><span class="s4">,</span>
+<a name="l43"><span class="ln">43   </span></a>        <span class="s1">BLUETOOTH_ADVERTISE </span><span class="s4">= </span><span class="s5">29</span><span class="s4">,</span>
+<a name="l44"><span class="ln">44   </span></a>        <span class="s1">BLUETOOTH_CONNECT </span><span class="s4">= </span><span class="s5">30</span><span class="s4">,</span>
+<a name="l45"><span class="ln">45   </span></a>        <span class="s1">NEARBY_WIFI_DEVICES </span><span class="s4">= </span><span class="s5">31</span><span class="s4">,</span>
+<a name="l46"><span class="ln">46   </span></a>        <span class="s1">VIDEOS </span><span class="s4">= </span><span class="s5">32</span><span class="s4">,</span>
+<a name="l47"><span class="ln">47   </span></a>        <span class="s1">AUDIO </span><span class="s4">= </span><span class="s5">33</span><span class="s4">,</span>
+<a name="l48"><span class="ln">48   </span></a>        <span class="s1">SCHEDULE_EXACT_ALARM </span><span class="s4">= </span><span class="s5">34</span><span class="s4">,</span>
+<a name="l49"><span class="ln">49   </span></a>        <span class="s1">SENSORS_ALWAYS </span><span class="s4">= </span><span class="s5">35</span><span class="s4">,</span>
+<a name="l50"><span class="ln">50   </span></a>        <span class="s1">CALENDAR_WRITE_ONLY </span><span class="s4">= </span><span class="s5">36</span><span class="s4">,</span>
+<a name="l51"><span class="ln">51   </span></a>        <span class="s1">CALENDAR_FULL_ACCESS </span><span class="s4">= </span><span class="s5">37</span><span class="s4">,</span>
+<a name="l52"><span class="ln">52   </span></a>        <span class="s1">ASSISTANT </span><span class="s4">= </span><span class="s5">38</span>
+<a name="l53"><span class="ln">53   </span></a>    <span class="s4">};</span>
+<a name="l54"><span class="ln">54   </span></a>
+<a name="l55"><span class="ln">55   </span></a>    <span class="s6">//PERMISSION_STATUS</span>
+<a name="l56"><span class="ln">56   </span></a>    <span class="s3">enum class </span><span class="s1">PermissionStatus </span><span class="s4">{</span>
+<a name="l57"><span class="ln">57   </span></a>        <span class="s1">DENIED </span><span class="s4">= </span><span class="s5">0</span><span class="s4">,</span>
+<a name="l58"><span class="ln">58   </span></a>        <span class="s1">GRANTED </span><span class="s4">= </span><span class="s5">1</span><span class="s4">,</span>
+<a name="l59"><span class="ln">59   </span></a>        <span class="s1">RESTRICTED </span><span class="s4">= </span><span class="s5">2</span><span class="s4">,</span>
+<a name="l60"><span class="ln">60   </span></a>        <span class="s1">LIMITED </span><span class="s4">= </span><span class="s5">3</span><span class="s4">,</span>
+<a name="l61"><span class="ln">61   </span></a>        <span class="s1">NEVER_ASK_AGAIN </span><span class="s4">= </span><span class="s5">4</span>
+<a name="l62"><span class="ln">62   </span></a>    <span class="s4">};</span>
+<a name="l63"><span class="ln">63   </span></a>
+<a name="l64"><span class="ln">64   </span></a>    <span class="s6">//SERVICE_STATUS</span>
+<a name="l65"><span class="ln">65   </span></a>    <span class="s3">enum class </span><span class="s1">ServiceStatus </span><span class="s4">{</span>
+<a name="l66"><span class="ln">66   </span></a>        <span class="s1">DISABLED </span><span class="s4">= </span><span class="s5">0</span><span class="s4">,</span>
+<a name="l67"><span class="ln">67   </span></a>        <span class="s1">ENABLED </span><span class="s4">= </span><span class="s5">1</span><span class="s4">,</span>
+<a name="l68"><span class="ln">68   </span></a>        <span class="s1">NOT_APPLICABLE </span><span class="s4">= </span><span class="s5">2</span>
+<a name="l69"><span class="ln">69   </span></a>    <span class="s4">};</span>
+<a name="l70"><span class="ln">70   </span></a><span class="s4">};</span>
+<a name="l71"><span class="ln">71   </span></a></pre>
+</body>
+</html>

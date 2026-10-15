@@ -1,0 +1,80 @@
+<html>
+<head>
+<title>_getTag.js</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #cf8e6d;}
+.s1 { color: #bcbec4;}
+.s2 { color: #6aab73;}
+.s3 { color: #7a7e85;}
+.s4 { color: #2aacb8;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+_getTag.js</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">var </span><span class="s1">DataView = require(</span><span class="s2">'./_DataView'</span><span class="s1">),</span>
+<a name="l2"><span class="ln">2    </span></a>    <span class="s1">Map = require(</span><span class="s2">'./_Map'</span><span class="s1">),</span>
+<a name="l3"><span class="ln">3    </span></a>    <span class="s1">Promise = require(</span><span class="s2">'./_Promise'</span><span class="s1">),</span>
+<a name="l4"><span class="ln">4    </span></a>    <span class="s1">Set = require(</span><span class="s2">'./_Set'</span><span class="s1">),</span>
+<a name="l5"><span class="ln">5    </span></a>    <span class="s1">WeakMap = require(</span><span class="s2">'./_WeakMap'</span><span class="s1">),</span>
+<a name="l6"><span class="ln">6    </span></a>    <span class="s1">baseGetTag = require(</span><span class="s2">'./_baseGetTag'</span><span class="s1">),</span>
+<a name="l7"><span class="ln">7    </span></a>    <span class="s1">toSource = require(</span><span class="s2">'./_toSource'</span><span class="s1">);</span>
+<a name="l8"><span class="ln">8    </span></a>
+<a name="l9"><span class="ln">9    </span></a><span class="s3">/** `Object#toString` result references. */</span>
+<a name="l10"><span class="ln">10   </span></a><span class="s0">var </span><span class="s1">mapTag = </span><span class="s2">'[object Map]'</span><span class="s1">,</span>
+<a name="l11"><span class="ln">11   </span></a>    <span class="s1">objectTag = </span><span class="s2">'[object Object]'</span><span class="s1">,</span>
+<a name="l12"><span class="ln">12   </span></a>    <span class="s1">promiseTag = </span><span class="s2">'[object Promise]'</span><span class="s1">,</span>
+<a name="l13"><span class="ln">13   </span></a>    <span class="s1">setTag = </span><span class="s2">'[object Set]'</span><span class="s1">,</span>
+<a name="l14"><span class="ln">14   </span></a>    <span class="s1">weakMapTag = </span><span class="s2">'[object WeakMap]'</span><span class="s1">;</span>
+<a name="l15"><span class="ln">15   </span></a>
+<a name="l16"><span class="ln">16   </span></a><span class="s0">var </span><span class="s1">dataViewTag = </span><span class="s2">'[object DataView]'</span><span class="s1">;</span>
+<a name="l17"><span class="ln">17   </span></a>
+<a name="l18"><span class="ln">18   </span></a><span class="s3">/** Used to detect maps, sets, and weakmaps. */</span>
+<a name="l19"><span class="ln">19   </span></a><span class="s0">var </span><span class="s1">dataViewCtorString = toSource(DataView),</span>
+<a name="l20"><span class="ln">20   </span></a>    <span class="s1">mapCtorString = toSource(Map),</span>
+<a name="l21"><span class="ln">21   </span></a>    <span class="s1">promiseCtorString = toSource(Promise),</span>
+<a name="l22"><span class="ln">22   </span></a>    <span class="s1">setCtorString = toSource(Set),</span>
+<a name="l23"><span class="ln">23   </span></a>    <span class="s1">weakMapCtorString = toSource(WeakMap);</span>
+<a name="l24"><span class="ln">24   </span></a>
+<a name="l25"><span class="ln">25   </span></a><span class="s3">/** 
+<a name="l26"><span class="ln">26   </span></a> * Gets the `toStringTag` of `value`. 
+<a name="l27"><span class="ln">27   </span></a> * 
+<a name="l28"><span class="ln">28   </span></a> * @private 
+<a name="l29"><span class="ln">29   </span></a> * @param {*} value The value to query. 
+<a name="l30"><span class="ln">30   </span></a> * @returns {string} Returns the `toStringTag`. 
+<a name="l31"><span class="ln">31   </span></a> */</span>
+<a name="l32"><span class="ln">32   </span></a><span class="s0">var </span><span class="s1">getTag = baseGetTag;</span>
+<a name="l33"><span class="ln">33   </span></a>
+<a name="l34"><span class="ln">34   </span></a><span class="s3">// Fallback for data views, maps, sets, and weak maps in IE 11 and promises in Node.js &lt; 6.</span>
+<a name="l35"><span class="ln">35   </span></a><span class="s0">if </span><span class="s1">((DataView &amp;&amp; getTag(</span><span class="s0">new </span><span class="s1">DataView(</span><span class="s0">new </span><span class="s1">ArrayBuffer(</span><span class="s4">1</span><span class="s1">))) != dataViewTag) ||</span>
+<a name="l36"><span class="ln">36   </span></a>    <span class="s1">(Map &amp;&amp; getTag(</span><span class="s0">new </span><span class="s1">Map) != mapTag) ||</span>
+<a name="l37"><span class="ln">37   </span></a>    <span class="s1">(Promise &amp;&amp; getTag(Promise.resolve()) != promiseTag) ||</span>
+<a name="l38"><span class="ln">38   </span></a>    <span class="s1">(Set &amp;&amp; getTag(</span><span class="s0">new </span><span class="s1">Set) != setTag) ||</span>
+<a name="l39"><span class="ln">39   </span></a>    <span class="s1">(WeakMap &amp;&amp; getTag(</span><span class="s0">new </span><span class="s1">WeakMap) != weakMapTag)) {</span>
+<a name="l40"><span class="ln">40   </span></a>  <span class="s1">getTag = </span><span class="s0">function</span><span class="s1">(value) {</span>
+<a name="l41"><span class="ln">41   </span></a>    <span class="s0">var </span><span class="s1">result = baseGetTag(value),</span>
+<a name="l42"><span class="ln">42   </span></a>        <span class="s1">Ctor = result == objectTag ? value.constructor : undefined,</span>
+<a name="l43"><span class="ln">43   </span></a>        <span class="s1">ctorString = Ctor ? toSource(Ctor) : </span><span class="s2">''</span><span class="s1">;</span>
+<a name="l44"><span class="ln">44   </span></a>
+<a name="l45"><span class="ln">45   </span></a>    <span class="s0">if </span><span class="s1">(ctorString) {</span>
+<a name="l46"><span class="ln">46   </span></a>      <span class="s0">switch </span><span class="s1">(ctorString) {</span>
+<a name="l47"><span class="ln">47   </span></a>        <span class="s0">case </span><span class="s1">dataViewCtorString: </span><span class="s0">return </span><span class="s1">dataViewTag;</span>
+<a name="l48"><span class="ln">48   </span></a>        <span class="s0">case </span><span class="s1">mapCtorString: </span><span class="s0">return </span><span class="s1">mapTag;</span>
+<a name="l49"><span class="ln">49   </span></a>        <span class="s0">case </span><span class="s1">promiseCtorString: </span><span class="s0">return </span><span class="s1">promiseTag;</span>
+<a name="l50"><span class="ln">50   </span></a>        <span class="s0">case </span><span class="s1">setCtorString: </span><span class="s0">return </span><span class="s1">setTag;</span>
+<a name="l51"><span class="ln">51   </span></a>        <span class="s0">case </span><span class="s1">weakMapCtorString: </span><span class="s0">return </span><span class="s1">weakMapTag;</span>
+<a name="l52"><span class="ln">52   </span></a>      <span class="s1">}</span>
+<a name="l53"><span class="ln">53   </span></a>    <span class="s1">}</span>
+<a name="l54"><span class="ln">54   </span></a>    <span class="s0">return </span><span class="s1">result;</span>
+<a name="l55"><span class="ln">55   </span></a>  <span class="s1">};</span>
+<a name="l56"><span class="ln">56   </span></a><span class="s1">}</span>
+<a name="l57"><span class="ln">57   </span></a>
+<a name="l58"><span class="ln">58   </span></a><span class="s1">module.exports = getTag;</span>
+<a name="l59"><span class="ln">59   </span></a></pre>
+</body>
+</html>

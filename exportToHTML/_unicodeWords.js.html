@@ -1,0 +1,90 @@
+<html>
+<head>
+<title>_unicodeWords.js</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #7a7e85;}
+.s1 { color: #bcbec4;}
+.s2 { color: #cf8e6d;}
+.s3 { color: #6aab73;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+_unicodeWords.js</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">/** Used to compose unicode character classes. */</span>
+<a name="l2"><span class="ln">2    </span></a><span class="s2">var </span><span class="s1">rsAstralRange = </span><span class="s3">'</span><span class="s2">\\</span><span class="s3">ud800-</span><span class="s2">\\</span><span class="s3">udfff'</span><span class="s1">,</span>
+<a name="l3"><span class="ln">3    </span></a>    <span class="s1">rsComboMarksRange = </span><span class="s3">'</span><span class="s2">\\</span><span class="s3">u0300-</span><span class="s2">\\</span><span class="s3">u036f'</span><span class="s1">,</span>
+<a name="l4"><span class="ln">4    </span></a>    <span class="s1">reComboHalfMarksRange = </span><span class="s3">'</span><span class="s2">\\</span><span class="s3">ufe20-</span><span class="s2">\\</span><span class="s3">ufe2f'</span><span class="s1">,</span>
+<a name="l5"><span class="ln">5    </span></a>    <span class="s1">rsComboSymbolsRange = </span><span class="s3">'</span><span class="s2">\\</span><span class="s3">u20d0-</span><span class="s2">\\</span><span class="s3">u20ff'</span><span class="s1">,</span>
+<a name="l6"><span class="ln">6    </span></a>    <span class="s1">rsComboRange = rsComboMarksRange + reComboHalfMarksRange + rsComboSymbolsRange,</span>
+<a name="l7"><span class="ln">7    </span></a>    <span class="s1">rsDingbatRange = </span><span class="s3">'</span><span class="s2">\\</span><span class="s3">u2700-</span><span class="s2">\\</span><span class="s3">u27bf'</span><span class="s1">,</span>
+<a name="l8"><span class="ln">8    </span></a>    <span class="s1">rsLowerRange = </span><span class="s3">'a-z</span><span class="s2">\\</span><span class="s3">xdf-</span><span class="s2">\\</span><span class="s3">xf6</span><span class="s2">\\</span><span class="s3">xf8-</span><span class="s2">\\</span><span class="s3">xff'</span><span class="s1">,</span>
+<a name="l9"><span class="ln">9    </span></a>    <span class="s1">rsMathOpRange = </span><span class="s3">'</span><span class="s2">\\</span><span class="s3">xac</span><span class="s2">\\</span><span class="s3">xb1</span><span class="s2">\\</span><span class="s3">xd7</span><span class="s2">\\</span><span class="s3">xf7'</span><span class="s1">,</span>
+<a name="l10"><span class="ln">10   </span></a>    <span class="s1">rsNonCharRange = </span><span class="s3">'</span><span class="s2">\\</span><span class="s3">x00-</span><span class="s2">\\</span><span class="s3">x2f</span><span class="s2">\\</span><span class="s3">x3a-</span><span class="s2">\\</span><span class="s3">x40</span><span class="s2">\\</span><span class="s3">x5b-</span><span class="s2">\\</span><span class="s3">x60</span><span class="s2">\\</span><span class="s3">x7b-</span><span class="s2">\\</span><span class="s3">xbf'</span><span class="s1">,</span>
+<a name="l11"><span class="ln">11   </span></a>    <span class="s1">rsPunctuationRange = </span><span class="s3">'</span><span class="s2">\\</span><span class="s3">u2000-</span><span class="s2">\\</span><span class="s3">u206f'</span><span class="s1">,</span>
+<a name="l12"><span class="ln">12   </span></a>    <span class="s1">rsSpaceRange = </span><span class="s3">' </span><span class="s2">\\</span><span class="s3">t</span><span class="s2">\\</span><span class="s3">x0b</span><span class="s2">\\</span><span class="s3">f</span><span class="s2">\\</span><span class="s3">xa0</span><span class="s2">\\</span><span class="s3">ufeff</span><span class="s2">\\</span><span class="s3">n</span><span class="s2">\\</span><span class="s3">r</span><span class="s2">\\</span><span class="s3">u2028</span><span class="s2">\\</span><span class="s3">u2029</span><span class="s2">\\</span><span class="s3">u1680</span><span class="s2">\\</span><span class="s3">u180e</span><span class="s2">\\</span><span class="s3">u2000</span><span class="s2">\\</span><span class="s3">u2001</span><span class="s2">\\</span><span class="s3">u2002</span><span class="s2">\\</span><span class="s3">u2003</span><span class="s2">\\</span><span class="s3">u2004</span><span class="s2">\\</span><span class="s3">u2005</span><span class="s2">\\</span><span class="s3">u2006</span><span class="s2">\\</span><span class="s3">u2007</span><span class="s2">\\</span><span class="s3">u2008</span><span class="s2">\\</span><span class="s3">u2009</span><span class="s2">\\</span><span class="s3">u200a</span><span class="s2">\\</span><span class="s3">u202f</span><span class="s2">\\</span><span class="s3">u205f</span><span class="s2">\\</span><span class="s3">u3000'</span><span class="s1">,</span>
+<a name="l13"><span class="ln">13   </span></a>    <span class="s1">rsUpperRange = </span><span class="s3">'A-Z</span><span class="s2">\\</span><span class="s3">xc0-</span><span class="s2">\\</span><span class="s3">xd6</span><span class="s2">\\</span><span class="s3">xd8-</span><span class="s2">\\</span><span class="s3">xde'</span><span class="s1">,</span>
+<a name="l14"><span class="ln">14   </span></a>    <span class="s1">rsVarRange = </span><span class="s3">'</span><span class="s2">\\</span><span class="s3">ufe0e</span><span class="s2">\\</span><span class="s3">ufe0f'</span><span class="s1">,</span>
+<a name="l15"><span class="ln">15   </span></a>    <span class="s1">rsBreakRange = rsMathOpRange + rsNonCharRange + rsPunctuationRange + rsSpaceRange;</span>
+<a name="l16"><span class="ln">16   </span></a>
+<a name="l17"><span class="ln">17   </span></a><span class="s0">/** Used to compose unicode capture groups. */</span>
+<a name="l18"><span class="ln">18   </span></a><span class="s2">var </span><span class="s1">rsApos = </span><span class="s3">&quot;['</span><span class="s2">\u2019</span><span class="s3">]&quot;</span><span class="s1">,</span>
+<a name="l19"><span class="ln">19   </span></a>    <span class="s1">rsBreak = </span><span class="s3">'[' </span><span class="s1">+ rsBreakRange + </span><span class="s3">']'</span><span class="s1">,</span>
+<a name="l20"><span class="ln">20   </span></a>    <span class="s1">rsCombo = </span><span class="s3">'[' </span><span class="s1">+ rsComboRange + </span><span class="s3">']'</span><span class="s1">,</span>
+<a name="l21"><span class="ln">21   </span></a>    <span class="s1">rsDigits = </span><span class="s3">'</span><span class="s2">\\</span><span class="s3">d+'</span><span class="s1">,</span>
+<a name="l22"><span class="ln">22   </span></a>    <span class="s1">rsDingbat = </span><span class="s3">'[' </span><span class="s1">+ rsDingbatRange + </span><span class="s3">']'</span><span class="s1">,</span>
+<a name="l23"><span class="ln">23   </span></a>    <span class="s1">rsLower = </span><span class="s3">'[' </span><span class="s1">+ rsLowerRange + </span><span class="s3">']'</span><span class="s1">,</span>
+<a name="l24"><span class="ln">24   </span></a>    <span class="s1">rsMisc = </span><span class="s3">'[^' </span><span class="s1">+ rsAstralRange + rsBreakRange + rsDigits + rsDingbatRange + rsLowerRange + rsUpperRange + </span><span class="s3">']'</span><span class="s1">,</span>
+<a name="l25"><span class="ln">25   </span></a>    <span class="s1">rsFitz = </span><span class="s3">'</span><span class="s2">\\</span><span class="s3">ud83c[</span><span class="s2">\\</span><span class="s3">udffb-</span><span class="s2">\\</span><span class="s3">udfff]'</span><span class="s1">,</span>
+<a name="l26"><span class="ln">26   </span></a>    <span class="s1">rsModifier = </span><span class="s3">'(?:' </span><span class="s1">+ rsCombo + </span><span class="s3">'|' </span><span class="s1">+ rsFitz + </span><span class="s3">')'</span><span class="s1">,</span>
+<a name="l27"><span class="ln">27   </span></a>    <span class="s1">rsNonAstral = </span><span class="s3">'[^' </span><span class="s1">+ rsAstralRange + </span><span class="s3">']'</span><span class="s1">,</span>
+<a name="l28"><span class="ln">28   </span></a>    <span class="s1">rsRegional = </span><span class="s3">'(?:</span><span class="s2">\\</span><span class="s3">ud83c[</span><span class="s2">\\</span><span class="s3">udde6-</span><span class="s2">\\</span><span class="s3">uddff]){2}'</span><span class="s1">,</span>
+<a name="l29"><span class="ln">29   </span></a>    <span class="s1">rsSurrPair = </span><span class="s3">'[</span><span class="s2">\\</span><span class="s3">ud800-</span><span class="s2">\\</span><span class="s3">udbff][</span><span class="s2">\\</span><span class="s3">udc00-</span><span class="s2">\\</span><span class="s3">udfff]'</span><span class="s1">,</span>
+<a name="l30"><span class="ln">30   </span></a>    <span class="s1">rsUpper = </span><span class="s3">'[' </span><span class="s1">+ rsUpperRange + </span><span class="s3">']'</span><span class="s1">,</span>
+<a name="l31"><span class="ln">31   </span></a>    <span class="s1">rsZWJ = </span><span class="s3">'</span><span class="s2">\\</span><span class="s3">u200d'</span><span class="s1">;</span>
+<a name="l32"><span class="ln">32   </span></a>
+<a name="l33"><span class="ln">33   </span></a><span class="s0">/** Used to compose unicode regexes. */</span>
+<a name="l34"><span class="ln">34   </span></a><span class="s2">var </span><span class="s1">rsMiscLower = </span><span class="s3">'(?:' </span><span class="s1">+ rsLower + </span><span class="s3">'|' </span><span class="s1">+ rsMisc + </span><span class="s3">')'</span><span class="s1">,</span>
+<a name="l35"><span class="ln">35   </span></a>    <span class="s1">rsMiscUpper = </span><span class="s3">'(?:' </span><span class="s1">+ rsUpper + </span><span class="s3">'|' </span><span class="s1">+ rsMisc + </span><span class="s3">')'</span><span class="s1">,</span>
+<a name="l36"><span class="ln">36   </span></a>    <span class="s1">rsOptContrLower = </span><span class="s3">'(?:' </span><span class="s1">+ rsApos + </span><span class="s3">'(?:d|ll|m|re|s|t|ve))?'</span><span class="s1">,</span>
+<a name="l37"><span class="ln">37   </span></a>    <span class="s1">rsOptContrUpper = </span><span class="s3">'(?:' </span><span class="s1">+ rsApos + </span><span class="s3">'(?:D|LL|M|RE|S|T|VE))?'</span><span class="s1">,</span>
+<a name="l38"><span class="ln">38   </span></a>    <span class="s1">reOptMod = rsModifier + </span><span class="s3">'?'</span><span class="s1">,</span>
+<a name="l39"><span class="ln">39   </span></a>    <span class="s1">rsOptVar = </span><span class="s3">'[' </span><span class="s1">+ rsVarRange + </span><span class="s3">']?'</span><span class="s1">,</span>
+<a name="l40"><span class="ln">40   </span></a>    <span class="s1">rsOptJoin = </span><span class="s3">'(?:' </span><span class="s1">+ rsZWJ + </span><span class="s3">'(?:' </span><span class="s1">+ [rsNonAstral, rsRegional, rsSurrPair].join(</span><span class="s3">'|'</span><span class="s1">) + </span><span class="s3">')' </span><span class="s1">+ rsOptVar + reOptMod + </span><span class="s3">')*'</span><span class="s1">,</span>
+<a name="l41"><span class="ln">41   </span></a>    <span class="s1">rsOrdLower = </span><span class="s3">'</span><span class="s2">\\</span><span class="s3">d*(?:1st|2nd|3rd|(?![123])</span><span class="s2">\\</span><span class="s3">dth)(?=</span><span class="s2">\\</span><span class="s3">b|[A-Z_])'</span><span class="s1">,</span>
+<a name="l42"><span class="ln">42   </span></a>    <span class="s1">rsOrdUpper = </span><span class="s3">'</span><span class="s2">\\</span><span class="s3">d*(?:1ST|2ND|3RD|(?![123])</span><span class="s2">\\</span><span class="s3">dTH)(?=</span><span class="s2">\\</span><span class="s3">b|[a-z_])'</span><span class="s1">,</span>
+<a name="l43"><span class="ln">43   </span></a>    <span class="s1">rsSeq = rsOptVar + reOptMod + rsOptJoin,</span>
+<a name="l44"><span class="ln">44   </span></a>    <span class="s1">rsEmoji = </span><span class="s3">'(?:' </span><span class="s1">+ [rsDingbat, rsRegional, rsSurrPair].join(</span><span class="s3">'|'</span><span class="s1">) + </span><span class="s3">')' </span><span class="s1">+ rsSeq;</span>
+<a name="l45"><span class="ln">45   </span></a>
+<a name="l46"><span class="ln">46   </span></a><span class="s0">/** Used to match complex or compound words. */</span>
+<a name="l47"><span class="ln">47   </span></a><span class="s2">var </span><span class="s1">reUnicodeWord = RegExp([</span>
+<a name="l48"><span class="ln">48   </span></a>  <span class="s1">rsUpper + </span><span class="s3">'?' </span><span class="s1">+ rsLower + </span><span class="s3">'+' </span><span class="s1">+ rsOptContrLower + </span><span class="s3">'(?=' </span><span class="s1">+ [rsBreak, rsUpper, </span><span class="s3">'$'</span><span class="s1">].join(</span><span class="s3">'|'</span><span class="s1">) + </span><span class="s3">')'</span><span class="s1">,</span>
+<a name="l49"><span class="ln">49   </span></a>  <span class="s1">rsMiscUpper + </span><span class="s3">'+' </span><span class="s1">+ rsOptContrUpper + </span><span class="s3">'(?=' </span><span class="s1">+ [rsBreak, rsUpper + rsMiscLower, </span><span class="s3">'$'</span><span class="s1">].join(</span><span class="s3">'|'</span><span class="s1">) + </span><span class="s3">')'</span><span class="s1">,</span>
+<a name="l50"><span class="ln">50   </span></a>  <span class="s1">rsUpper + </span><span class="s3">'?' </span><span class="s1">+ rsMiscLower + </span><span class="s3">'+' </span><span class="s1">+ rsOptContrLower,</span>
+<a name="l51"><span class="ln">51   </span></a>  <span class="s1">rsUpper + </span><span class="s3">'+' </span><span class="s1">+ rsOptContrUpper,</span>
+<a name="l52"><span class="ln">52   </span></a>  <span class="s1">rsOrdUpper,</span>
+<a name="l53"><span class="ln">53   </span></a>  <span class="s1">rsOrdLower,</span>
+<a name="l54"><span class="ln">54   </span></a>  <span class="s1">rsDigits,</span>
+<a name="l55"><span class="ln">55   </span></a>  <span class="s1">rsEmoji</span>
+<a name="l56"><span class="ln">56   </span></a><span class="s1">].join(</span><span class="s3">'|'</span><span class="s1">), </span><span class="s3">'g'</span><span class="s1">);</span>
+<a name="l57"><span class="ln">57   </span></a>
+<a name="l58"><span class="ln">58   </span></a><span class="s0">/** 
+<a name="l59"><span class="ln">59   </span></a> * Splits a Unicode `string` into an array of its words. 
+<a name="l60"><span class="ln">60   </span></a> * 
+<a name="l61"><span class="ln">61   </span></a> * @private 
+<a name="l62"><span class="ln">62   </span></a> * @param {string} The string to inspect. 
+<a name="l63"><span class="ln">63   </span></a> * @returns {Array} Returns the words of `string`. 
+<a name="l64"><span class="ln">64   </span></a> */</span>
+<a name="l65"><span class="ln">65   </span></a><span class="s2">function </span><span class="s1">unicodeWords(string) {</span>
+<a name="l66"><span class="ln">66   </span></a>  <span class="s2">return </span><span class="s1">string.match(reUnicodeWord) || [];</span>
+<a name="l67"><span class="ln">67   </span></a><span class="s1">}</span>
+<a name="l68"><span class="ln">68   </span></a>
+<a name="l69"><span class="ln">69   </span></a><span class="s1">module.exports = unicodeWords;</span>
+<a name="l70"><span class="ln">70   </span></a></pre>
+</body>
+</html>

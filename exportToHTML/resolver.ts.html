@@ -1,0 +1,200 @@
+<html>
+<head>
+<title>resolver.ts</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4;}
+.s1 { color: #7a7e85;}
+.s2 { color: #bcbec4;}
+.s3 { color: #cf8e6d;}
+.s4 { color: #6aab73;}
+.s5 { color: #56a8f5;}
+.s6 { color: #c77dbb; font-style: italic;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+resolver.ts</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">/*</span>
+<a name="l2"><span class="ln">2    </span></a> <span class="s1">* Copyright 2019 gRPC authors. 
+<a name="l3"><span class="ln">3    </span></a> * 
+<a name="l4"><span class="ln">4    </span></a> * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;); 
+<a name="l5"><span class="ln">5    </span></a> * you may not use this file except in compliance with the License. 
+<a name="l6"><span class="ln">6    </span></a> * You may obtain a copy of the License at 
+<a name="l7"><span class="ln">7    </span></a> * 
+<a name="l8"><span class="ln">8    </span></a> *     http://www.apache.org/licenses/LICENSE-2.0 
+<a name="l9"><span class="ln">9    </span></a> * 
+<a name="l10"><span class="ln">10   </span></a> * Unless required by applicable law or agreed to in writing, software 
+<a name="l11"><span class="ln">11   </span></a> * distributed under the License is distributed on an &quot;AS IS&quot; BASIS, 
+<a name="l12"><span class="ln">12   </span></a> * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. 
+<a name="l13"><span class="ln">13   </span></a> * See the License for the specific language governing permissions and 
+<a name="l14"><span class="ln">14   </span></a> * limitations under the License. 
+<a name="l15"><span class="ln">15   </span></a> * 
+<a name="l16"><span class="ln">16   </span></a> </span><span class="s0">*/</span>
+<a name="l17"><span class="ln">17   </span></a>
+<a name="l18"><span class="ln">18   </span></a><span class="s3">import </span><span class="s0">{ MethodConfig, ServiceConfig } </span><span class="s3">from </span><span class="s0">'</span><span class="s4">./service-config</span><span class="s0">';</span>
+<a name="l19"><span class="ln">19   </span></a><span class="s3">import </span><span class="s0">{ StatusOr } </span><span class="s3">from </span><span class="s0">'</span><span class="s4">./call-interface</span><span class="s0">';</span>
+<a name="l20"><span class="ln">20   </span></a><span class="s3">import </span><span class="s0">{ Endpoint } </span><span class="s3">from </span><span class="s0">'</span><span class="s4">./subchannel-address</span><span class="s0">';</span>
+<a name="l21"><span class="ln">21   </span></a><span class="s3">import </span><span class="s0">{ GrpcUri, uriToString } </span><span class="s3">from </span><span class="s0">'</span><span class="s4">./uri-parser</span><span class="s0">';</span>
+<a name="l22"><span class="ln">22   </span></a><span class="s3">import </span><span class="s0">{ ChannelOptions } </span><span class="s3">from </span><span class="s0">'</span><span class="s4">./channel-options</span><span class="s0">';</span>
+<a name="l23"><span class="ln">23   </span></a><span class="s3">import </span><span class="s0">{ Metadata } </span><span class="s3">from </span><span class="s0">'</span><span class="s4">./metadata</span><span class="s0">';</span>
+<a name="l24"><span class="ln">24   </span></a><span class="s3">import </span><span class="s0">{ Status } </span><span class="s3">from </span><span class="s0">'</span><span class="s4">./constants</span><span class="s0">';</span>
+<a name="l25"><span class="ln">25   </span></a><span class="s3">import </span><span class="s0">{ Filter, FilterFactory } </span><span class="s3">from </span><span class="s0">'</span><span class="s4">./filter</span><span class="s0">';</span>
+<a name="l26"><span class="ln">26   </span></a>
+<a name="l27"><span class="ln">27   </span></a><span class="s3">export const </span><span class="s0">CHANNEL_ARGS_CONFIG_SELECTOR_KEY = '</span><span class="s4">grpc.internal.config_selector</span><span class="s0">';</span>
+<a name="l28"><span class="ln">28   </span></a>
+<a name="l29"><span class="ln">29   </span></a><span class="s3">export interface </span><span class="s0">CallConfig {</span>
+<a name="l30"><span class="ln">30   </span></a>  <span class="s0">methodConfig: MethodConfig;</span>
+<a name="l31"><span class="ln">31   </span></a>  <span class="s5">onCommitted</span><span class="s0">?: () </span><span class="s3">=&gt; </span><span class="s0">void;</span>
+<a name="l32"><span class="ln">32   </span></a>  <span class="s0">pickInformation: { </span><span class="s2">[</span><span class="s0">key: string</span><span class="s2">]</span><span class="s0">: string };</span>
+<a name="l33"><span class="ln">33   </span></a>  <span class="s0">status: Status;</span>
+<a name="l34"><span class="ln">34   </span></a>  <span class="s0">dynamicFilterFactories: FilterFactory&lt;Filter&gt;</span><span class="s2">[]</span><span class="s0">;</span>
+<a name="l35"><span class="ln">35   </span></a><span class="s0">}</span>
+<a name="l36"><span class="ln">36   </span></a>
+<a name="l37"><span class="ln">37   </span></a><span class="s0">/**</span>
+<a name="l38"><span class="ln">38   </span></a> <span class="s1">* Selects a configuration for a method given the name and metadata. Defined in 
+<a name="l39"><span class="ln">39   </span></a> * https://github.com/grpc/proposal/blob/master/A31-xds-timeout-support-and-config-selector.md#new-functionality-in-grpc 
+<a name="l40"><span class="ln">40   </span></a> </span><span class="s0">*/</span>
+<a name="l41"><span class="ln">41   </span></a><span class="s3">export interface </span><span class="s0">ConfigSelector {</span>
+<a name="l42"><span class="ln">42   </span></a>  <span class="s5">invoke</span><span class="s0">(methodName: string, metadata: Metadata, channelId: number): CallConfig;</span>
+<a name="l43"><span class="ln">43   </span></a>  <span class="s5">unref</span><span class="s0">(): void;</span>
+<a name="l44"><span class="ln">44   </span></a><span class="s0">}</span>
+<a name="l45"><span class="ln">45   </span></a>
+<a name="l46"><span class="ln">46   </span></a><span class="s3">export interface </span><span class="s0">ResolverListener {</span>
+<a name="l47"><span class="ln">47   </span></a>  <span class="s0">/**</span>
+<a name="l48"><span class="ln">48   </span></a>   <span class="s1">* Called whenever the resolver has new name resolution results or an error to 
+<a name="l49"><span class="ln">49   </span></a>   * report. 
+<a name="l50"><span class="ln">50   </span></a>   * </span><span class="s0">@</span><span class="s3">param </span><span class="s0">endpointList </span><span class="s1">The list of endpoints, or an error if resolution failed 
+<a name="l51"><span class="ln">51   </span></a>   * </span><span class="s0">@</span><span class="s3">param </span><span class="s0">attributes </span><span class="s1">Arbitrary key/value pairs to pass along to load balancing 
+<a name="l52"><span class="ln">52   </span></a>   *     policies 
+<a name="l53"><span class="ln">53   </span></a>   * </span><span class="s0">@</span><span class="s3">param </span><span class="s0">serviceConfig </span><span class="s1">The service service config for the endpoint list, or an 
+<a name="l54"><span class="ln">54   </span></a>   *     error if the retrieved service config is invalid, or null if there is no 
+<a name="l55"><span class="ln">55   </span></a>   *     service config 
+<a name="l56"><span class="ln">56   </span></a>   * </span><span class="s0">@</span><span class="s3">param </span><span class="s0">resolutionNote </span><span class="s1">Provides additional context to RPC failure status 
+<a name="l57"><span class="ln">57   </span></a>   *     messages generated by the load balancing policy. 
+<a name="l58"><span class="ln">58   </span></a>   * </span><span class="s0">@</span><span class="s3">returns </span><span class="s1">Whether or not the load balancing policy accepted the result. 
+<a name="l59"><span class="ln">59   </span></a>   </span><span class="s0">*/</span>
+<a name="l60"><span class="ln">60   </span></a>  <span class="s0">(</span>
+<a name="l61"><span class="ln">61   </span></a>    <span class="s0">endpointList: StatusOr&lt;Endpoint</span><span class="s2">[]</span><span class="s0">&gt;,</span>
+<a name="l62"><span class="ln">62   </span></a>    <span class="s0">attributes: { </span><span class="s2">[</span><span class="s0">key: string</span><span class="s2">]</span><span class="s0">: unknown },</span>
+<a name="l63"><span class="ln">63   </span></a>    <span class="s0">serviceConfig: StatusOr&lt;ServiceConfig&gt; | null,</span>
+<a name="l64"><span class="ln">64   </span></a>    <span class="s0">resolutionNote: string</span>
+<a name="l65"><span class="ln">65   </span></a>  <span class="s0">): boolean;</span>
+<a name="l66"><span class="ln">66   </span></a><span class="s0">}</span>
+<a name="l67"><span class="ln">67   </span></a><span class="s0">/**</span>
+<a name="l68"><span class="ln">68   </span></a> <span class="s1">* A resolver class that handles one or more of the name syntax schemes defined 
+<a name="l69"><span class="ln">69   </span></a> * in the [gRPC Name Resolution document](https://github.com/grpc/grpc/blob/master/doc/naming.md) 
+<a name="l70"><span class="ln">70   </span></a> </span><span class="s0">*/</span>
+<a name="l71"><span class="ln">71   </span></a><span class="s3">export interface </span><span class="s0">Resolver {</span>
+<a name="l72"><span class="ln">72   </span></a>  <span class="s0">/**</span>
+<a name="l73"><span class="ln">73   </span></a>   <span class="s1">* Indicates that the caller wants new name resolution data. Calling this 
+<a name="l74"><span class="ln">74   </span></a>   * function may eventually result in calling one of the `ResolverListener` 
+<a name="l75"><span class="ln">75   </span></a>   * functions, but that is not guaranteed. Those functions will never be 
+<a name="l76"><span class="ln">76   </span></a>   * called synchronously with the constructor or updateResolution. 
+<a name="l77"><span class="ln">77   </span></a>   </span><span class="s0">*/</span>
+<a name="l78"><span class="ln">78   </span></a>  <span class="s5">updateResolution</span><span class="s0">(): void;</span>
+<a name="l79"><span class="ln">79   </span></a>
+<a name="l80"><span class="ln">80   </span></a>  <span class="s0">/**</span>
+<a name="l81"><span class="ln">81   </span></a>   <span class="s1">* Discard all resources owned by the resolver. A later call to 
+<a name="l82"><span class="ln">82   </span></a>   * `updateResolution` should reinitialize those resources.  No 
+<a name="l83"><span class="ln">83   </span></a>   * `ResolverListener` callbacks should be called after `destroy` is called 
+<a name="l84"><span class="ln">84   </span></a>   * until `updateResolution` is called again. 
+<a name="l85"><span class="ln">85   </span></a>   </span><span class="s0">*/</span>
+<a name="l86"><span class="ln">86   </span></a>  <span class="s5">destroy</span><span class="s0">(): void;</span>
+<a name="l87"><span class="ln">87   </span></a><span class="s0">}</span>
+<a name="l88"><span class="ln">88   </span></a>
+<a name="l89"><span class="ln">89   </span></a><span class="s3">export interface </span><span class="s0">ResolverConstructor {</span>
+<a name="l90"><span class="ln">90   </span></a>  <span class="s0">new (</span>
+<a name="l91"><span class="ln">91   </span></a>    <span class="s0">target: GrpcUri,</span>
+<a name="l92"><span class="ln">92   </span></a>    <span class="s0">listener: ResolverListener,</span>
+<a name="l93"><span class="ln">93   </span></a>    <span class="s0">channelOptions: ChannelOptions</span>
+<a name="l94"><span class="ln">94   </span></a>  <span class="s0">): Resolver;</span>
+<a name="l95"><span class="ln">95   </span></a>  <span class="s0">/**</span>
+<a name="l96"><span class="ln">96   </span></a>   <span class="s1">* Get the default authority for a target. This loosely corresponds to that 
+<a name="l97"><span class="ln">97   </span></a>   * target's hostname. Throws an error if this resolver class cannot parse the 
+<a name="l98"><span class="ln">98   </span></a>   * `target`. 
+<a name="l99"><span class="ln">99   </span></a>   * </span><span class="s0">@</span><span class="s3">param </span><span class="s0">target</span>
+<a name="l100"><span class="ln">100  </span></a>   <span class="s0">*/</span>
+<a name="l101"><span class="ln">101  </span></a>  <span class="s5">getDefaultAuthority</span><span class="s0">(target: GrpcUri): string;</span>
+<a name="l102"><span class="ln">102  </span></a><span class="s0">}</span>
+<a name="l103"><span class="ln">103  </span></a>
+<a name="l104"><span class="ln">104  </span></a><span class="s3">const </span><span class="s0">registeredResolvers: { </span><span class="s2">[</span><span class="s0">scheme: string</span><span class="s2">]</span><span class="s0">: ResolverConstructor } = {};</span>
+<a name="l105"><span class="ln">105  </span></a><span class="s3">let </span><span class="s0">defaultScheme: string | null = </span><span class="s6">null</span><span class="s0">;</span>
+<a name="l106"><span class="ln">106  </span></a>
+<a name="l107"><span class="ln">107  </span></a><span class="s0">/**</span>
+<a name="l108"><span class="ln">108  </span></a> <span class="s1">* Register a resolver class to handle target names prefixed with the `prefix` 
+<a name="l109"><span class="ln">109  </span></a> * string. This prefix should correspond to a URI scheme name listed in the 
+<a name="l110"><span class="ln">110  </span></a> * [gRPC Name Resolution document](https://github.com/grpc/grpc/blob/master/doc/naming.md) 
+<a name="l111"><span class="ln">111  </span></a> * </span><span class="s0">@</span><span class="s3">param </span><span class="s0">prefix</span>
+<a name="l112"><span class="ln">112  </span></a> <span class="s1">* </span><span class="s0">@</span><span class="s3">param </span><span class="s0">resolverClass</span>
+<a name="l113"><span class="ln">113  </span></a> <span class="s0">*/</span>
+<a name="l114"><span class="ln">114  </span></a><span class="s3">export function </span><span class="s5">registerResolver</span><span class="s0">(</span>
+<a name="l115"><span class="ln">115  </span></a>  <span class="s0">scheme: string,</span>
+<a name="l116"><span class="ln">116  </span></a>  <span class="s0">resolverClass: ResolverConstructor</span>
+<a name="l117"><span class="ln">117  </span></a><span class="s0">) {</span>
+<a name="l118"><span class="ln">118  </span></a>  <span class="s0">registeredResolvers</span><span class="s2">[</span><span class="s0">scheme</span><span class="s2">] </span><span class="s0">= resolverClass;</span>
+<a name="l119"><span class="ln">119  </span></a><span class="s0">}</span>
+<a name="l120"><span class="ln">120  </span></a>
+<a name="l121"><span class="ln">121  </span></a><span class="s0">/**</span>
+<a name="l122"><span class="ln">122  </span></a> <span class="s1">* Register a default resolver to handle target names that do not start with 
+<a name="l123"><span class="ln">123  </span></a> * any registered prefix. 
+<a name="l124"><span class="ln">124  </span></a> * </span><span class="s0">@</span><span class="s3">param </span><span class="s0">resolverClass</span>
+<a name="l125"><span class="ln">125  </span></a> <span class="s0">*/</span>
+<a name="l126"><span class="ln">126  </span></a><span class="s3">export function </span><span class="s5">registerDefaultScheme</span><span class="s0">(scheme: string) {</span>
+<a name="l127"><span class="ln">127  </span></a>  <span class="s0">defaultScheme = scheme;</span>
+<a name="l128"><span class="ln">128  </span></a><span class="s0">}</span>
+<a name="l129"><span class="ln">129  </span></a>
+<a name="l130"><span class="ln">130  </span></a><span class="s0">/**</span>
+<a name="l131"><span class="ln">131  </span></a> <span class="s1">* Create a name resolver for the specified target, if possible. Throws an 
+<a name="l132"><span class="ln">132  </span></a> * error if no such name resolver can be created. 
+<a name="l133"><span class="ln">133  </span></a> * </span><span class="s0">@</span><span class="s3">param </span><span class="s0">target</span>
+<a name="l134"><span class="ln">134  </span></a> <span class="s1">* </span><span class="s0">@</span><span class="s3">param </span><span class="s0">listener</span>
+<a name="l135"><span class="ln">135  </span></a> <span class="s0">*/</span>
+<a name="l136"><span class="ln">136  </span></a><span class="s3">export function </span><span class="s5">createResolver</span><span class="s0">(</span>
+<a name="l137"><span class="ln">137  </span></a>  <span class="s0">target: GrpcUri,</span>
+<a name="l138"><span class="ln">138  </span></a>  <span class="s0">listener: ResolverListener,</span>
+<a name="l139"><span class="ln">139  </span></a>  <span class="s0">options: ChannelOptions</span>
+<a name="l140"><span class="ln">140  </span></a><span class="s0">): Resolver {</span>
+<a name="l141"><span class="ln">141  </span></a>  <span class="s3">if </span><span class="s2">(</span><span class="s0">target.scheme !== </span><span class="s6">undefined </span><span class="s0">&amp;&amp; target.scheme in registeredResolvers</span><span class="s2">) </span><span class="s0">{</span>
+<a name="l142"><span class="ln">142  </span></a>    <span class="s3">return </span><span class="s0">new registeredResolvers</span><span class="s2">[</span><span class="s0">target.scheme</span><span class="s2">](</span><span class="s0">target, listener, options</span><span class="s2">)</span><span class="s0">;</span>
+<a name="l143"><span class="ln">143  </span></a>  <span class="s0">} </span><span class="s3">else </span><span class="s0">{</span>
+<a name="l144"><span class="ln">144  </span></a>    <span class="s3">throw </span><span class="s0">new </span><span class="s5">Error</span><span class="s2">(</span>
+<a name="l145"><span class="ln">145  </span></a>      <span class="s0">`</span><span class="s4">No resolver could be created for target </span><span class="s0">${</span><span class="s5">uriToString</span><span class="s2">(</span><span class="s0">target</span><span class="s2">)</span><span class="s0">}`</span>
+<a name="l146"><span class="ln">146  </span></a>    <span class="s2">)</span><span class="s0">;</span>
+<a name="l147"><span class="ln">147  </span></a>  <span class="s0">}</span>
+<a name="l148"><span class="ln">148  </span></a><span class="s0">}</span>
+<a name="l149"><span class="ln">149  </span></a>
+<a name="l150"><span class="ln">150  </span></a><span class="s0">/**</span>
+<a name="l151"><span class="ln">151  </span></a> <span class="s1">* Get the default authority for the specified target, if possible. Throws an 
+<a name="l152"><span class="ln">152  </span></a> * error if no registered name resolver can parse that target string. 
+<a name="l153"><span class="ln">153  </span></a> * </span><span class="s0">@</span><span class="s3">param </span><span class="s0">target</span>
+<a name="l154"><span class="ln">154  </span></a> <span class="s0">*/</span>
+<a name="l155"><span class="ln">155  </span></a><span class="s3">export function </span><span class="s5">getDefaultAuthority</span><span class="s0">(target: GrpcUri): string {</span>
+<a name="l156"><span class="ln">156  </span></a>  <span class="s3">if </span><span class="s2">(</span><span class="s0">target.scheme !== </span><span class="s6">undefined </span><span class="s0">&amp;&amp; target.scheme in registeredResolvers</span><span class="s2">) </span><span class="s0">{</span>
+<a name="l157"><span class="ln">157  </span></a>    <span class="s3">return </span><span class="s0">registeredResolvers</span><span class="s2">[</span><span class="s0">target.scheme</span><span class="s2">]</span><span class="s0">.</span><span class="s5">getDefaultAuthority</span><span class="s2">(</span><span class="s0">target</span><span class="s2">)</span><span class="s0">;</span>
+<a name="l158"><span class="ln">158  </span></a>  <span class="s0">} </span><span class="s3">else </span><span class="s0">{</span>
+<a name="l159"><span class="ln">159  </span></a>    <span class="s3">throw </span><span class="s0">new </span><span class="s5">Error</span><span class="s2">(</span><span class="s0">`</span><span class="s4">Invalid target </span><span class="s0">${</span><span class="s5">uriToString</span><span class="s2">(</span><span class="s0">target</span><span class="s2">)</span><span class="s0">}`</span><span class="s2">)</span><span class="s0">;</span>
+<a name="l160"><span class="ln">160  </span></a>  <span class="s0">}</span>
+<a name="l161"><span class="ln">161  </span></a><span class="s0">}</span>
+<a name="l162"><span class="ln">162  </span></a>
+<a name="l163"><span class="ln">163  </span></a><span class="s3">export function </span><span class="s5">mapUriDefaultScheme</span><span class="s0">(target: GrpcUri): GrpcUri | null {</span>
+<a name="l164"><span class="ln">164  </span></a>  <span class="s3">if </span><span class="s2">(</span><span class="s0">target.scheme === </span><span class="s6">undefined </span><span class="s0">|| !</span><span class="s2">(</span><span class="s0">target.scheme in registeredResolvers</span><span class="s2">)) </span><span class="s0">{</span>
+<a name="l165"><span class="ln">165  </span></a>    <span class="s3">if </span><span class="s2">(</span><span class="s0">defaultScheme !== </span><span class="s6">null</span><span class="s2">) </span><span class="s0">{</span>
+<a name="l166"><span class="ln">166  </span></a>      <span class="s3">return </span><span class="s0">{</span>
+<a name="l167"><span class="ln">167  </span></a>        <span class="s2">scheme</span><span class="s0">: defaultScheme,</span>
+<a name="l168"><span class="ln">168  </span></a>        <span class="s2">authority</span><span class="s0">: </span><span class="s6">undefined</span><span class="s0">,</span>
+<a name="l169"><span class="ln">169  </span></a>        <span class="s2">path</span><span class="s0">: </span><span class="s5">uriToString</span><span class="s2">(</span><span class="s0">target</span><span class="s2">)</span><span class="s0">,</span>
+<a name="l170"><span class="ln">170  </span></a>      <span class="s0">};</span>
+<a name="l171"><span class="ln">171  </span></a>    <span class="s0">} </span><span class="s3">else </span><span class="s0">{</span>
+<a name="l172"><span class="ln">172  </span></a>      <span class="s3">return </span><span class="s6">null</span><span class="s0">;</span>
+<a name="l173"><span class="ln">173  </span></a>    <span class="s0">}</span>
+<a name="l174"><span class="ln">174  </span></a>  <span class="s0">}</span>
+<a name="l175"><span class="ln">175  </span></a>  <span class="s3">return </span><span class="s0">target;</span>
+<a name="l176"><span class="ln">176  </span></a><span class="s0">}</span>
+<a name="l177"><span class="ln">177  </span></a></pre>
+</body>
+</html>

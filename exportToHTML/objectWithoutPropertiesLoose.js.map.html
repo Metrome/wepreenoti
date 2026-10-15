@@ -1,0 +1,21 @@
+<html>
+<head>
+<title>objectWithoutPropertiesLoose.js.map</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4;}
+.s1 { color: #2aacb8; font-style: italic;}
+.s2 { color: #6aab73;}
+.s3 { color: #cf8e6d; font-style: italic;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+objectWithoutPropertiesLoose.js.map</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">{&quot;version&quot;:</span><span class="s1">3</span><span class="s0">,&quot;names&quot;:[&quot;</span><span class="s2">_objectWithoutPropertiesLoose</span><span class="s0">&quot;,&quot;</span><span class="s2">source</span><span class="s0">&quot;,&quot;</span><span class="s2">excluded</span><span class="s0">&quot;,&quot;</span><span class="s2">target</span><span class="s0">&quot;,&quot;</span><span class="s2">key</span><span class="s0">&quot;,&quot;</span><span class="s2">Object</span><span class="s0">&quot;,&quot;</span><span class="s2">prototype</span><span class="s0">&quot;,&quot;</span><span class="s2">hasOwnProperty</span><span class="s0">&quot;,&quot;</span><span class="s2">call</span><span class="s0">&quot;,&quot;</span><span class="s2">indexOf</span><span class="s0">&quot;],&quot;sources&quot;:[&quot;</span><span class="s2">../../src/helpers/objectWithoutPropertiesLoose.ts</span><span class="s0">&quot;],&quot;sourcesContent&quot;:[&quot;</span><span class="s2">/* @minVersion 7.0.0-beta.0 */</span><span class="s3">\n\n</span><span class="s2">export default function _objectWithoutPropertiesLoose&lt;</span><span class="s3">\n  </span><span class="s2">T extends object,</span><span class="s3">\n  </span><span class="s2">K extends PropertyKey[],</span><span class="s3">\n</span><span class="s2">&gt;(</span><span class="s3">\n  </span><span class="s2">source: T | null | undefined,</span><span class="s3">\n  </span><span class="s2">excluded: K,</span><span class="s3">\n</span><span class="s2">): Pick&lt;T, Exclude&lt;keyof T, K[number]&gt;&gt;;</span><span class="s3">\n</span><span class="s2">export default function _objectWithoutPropertiesLoose&lt;</span><span class="s3">\n  </span><span class="s2">T extends object,</span><span class="s3">\n  </span><span class="s2">K extends Array&lt;keyof T&gt;,</span><span class="s3">\n</span><span class="s2">&gt;(source: T | null | undefined, excluded: K): Omit&lt;T, K[number]&gt;;</span><span class="s3">\n</span><span class="s2">export default function _objectWithoutPropertiesLoose&lt;T extends object&gt;(</span><span class="s3">\n  </span><span class="s2">source: T | null | undefined,</span><span class="s3">\n  </span><span class="s2">excluded: PropertyKey[],</span><span class="s3">\n</span><span class="s2">): Partial&lt;T&gt; {</span><span class="s3">\n  </span><span class="s2">if (source == null) return {};</span><span class="s3">\n\n  </span><span class="s2">var target: Partial&lt;T&gt; = {};</span><span class="s3">\n\n  </span><span class="s2">for (var key in source) {</span><span class="s3">\n    </span><span class="s2">if (Object.prototype.hasOwnProperty.call(source, key)) {</span><span class="s3">\n      </span><span class="s2">if (excluded.indexOf(key) !== -1) continue;</span><span class="s3">\n      </span><span class="s2">target[key] = source[key];</span><span class="s3">\n    </span><span class="s2">}</span><span class="s3">\n  </span><span class="s2">}</span><span class="s3">\n\n  </span><span class="s2">return target;</span><span class="s3">\n</span><span class="s2">}</span><span class="s3">\n</span><span class="s0">&quot;],&quot;mappings&quot;:&quot;</span><span class="s2">;;;;;;AAae,SAASA,6BAA6BA,CACnDC,MAA4B,EAC5BC,QAAuB,EACX;EACZ,IAAID,MAAM,IAAI,IAAI,EAAE,OAAO,CAAC,CAAC;EAE7B,IAAIE,MAAkB,GAAG,CAAC,CAAC;EAE3B,KAAK,IAAIC,GAAG,IAAIH,MAAM,EAAE;IACtB,IAAII,MAAM,CAACC,SAAS,CAACC,cAAc,CAACC,IAAI,CAACP,MAAM,EAAEG,GAAG,CAAC,EAAE;MACrD,IAAIF,QAAQ,CAACO,OAAO,CAACL,GAAG,CAAC,KAAK,CAAC,CAAC,EAAE;MAClCD,MAAM,CAACC,GAAG,CAAC,GAAGH,MAAM,CAACG,GAAG,CAAC;IAC3B;EACF;EAEA,OAAOD,MAAM;AACf</span><span class="s0">&quot;,&quot;ignoreList&quot;:[]}</span></pre>
+</body>
+</html>

@@ -1,0 +1,34 @@
+<html>
+<head>
+<title>baggage-impl.d.ts</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #cf8e6d;}
+.s1 { color: #bcbec4;}
+.s2 { color: #bcbec4;}
+.s3 { color: #6aab73;}
+.s4 { color: #56a8f5;}
+.s5 { color: #7a7e85;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+baggage-impl.d.ts</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">import type </span><span class="s2">{ Baggage, BaggageEntry } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">../types</span><span class="s2">';</span>
+<a name="l2"><span class="ln">2    </span></a><span class="s0">export declare class </span><span class="s2">BaggageImpl </span><span class="s0">implements </span><span class="s2">Baggage {</span>
+<a name="l3"><span class="ln">3    </span></a>    <span class="s0">private </span><span class="s2">_entries;</span>
+<a name="l4"><span class="ln">4    </span></a>    <span class="s0">constructor</span><span class="s2">(entries?: Map&lt;string, BaggageEntry&gt;);</span>
+<a name="l5"><span class="ln">5    </span></a>    <span class="s4">getEntry</span><span class="s2">(key: string): BaggageEntry | undefined;</span>
+<a name="l6"><span class="ln">6    </span></a>    <span class="s4">getAllEntries</span><span class="s2">(): </span><span class="s1">[</span><span class="s2">string, BaggageEntry</span><span class="s1">][]</span><span class="s2">;</span>
+<a name="l7"><span class="ln">7    </span></a>    <span class="s4">setEntry</span><span class="s2">(key: string, entry: BaggageEntry): BaggageImpl;</span>
+<a name="l8"><span class="ln">8    </span></a>    <span class="s4">removeEntry</span><span class="s2">(key: string): BaggageImpl;</span>
+<a name="l9"><span class="ln">9    </span></a>    <span class="s4">removeEntries</span><span class="s2">(...keys: string</span><span class="s1">[]</span><span class="s2">): BaggageImpl;</span>
+<a name="l10"><span class="ln">10   </span></a>    <span class="s4">clear</span><span class="s2">(): BaggageImpl;</span>
+<a name="l11"><span class="ln">11   </span></a><span class="s2">}</span>
+<a name="l12"><span class="ln">12   </span></a><span class="s2">//</span><span class="s5"># sourceMappingURL=baggage-impl.d.ts.map</span></pre>
+</body>
+</html>

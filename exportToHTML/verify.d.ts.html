@@ -1,0 +1,52 @@
+<html>
+<head>
+<title>verify.d.ts</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #cf8e6d;}
+.s1 { color: #bcbec4;}
+.s2 { color: #bcbec4;}
+.s3 { color: #6aab73;}
+.s4 { color: #7a7e85;}
+.s5 { color: #56a8f5;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+verify.d.ts</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">import type </span><span class="s2">{ KeyLike, VerifyOptions, JWTClaimVerificationOptions, JWTHeaderParameters, GetKeyFunction, FlattenedJWSInput, JWTVerifyResult, ResolvedKey } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">../types</span><span class="s2">';</span>
+<a name="l2"><span class="ln">2    </span></a><span class="s2">/** </span><span class="s4">Combination of JWS Verification options and JWT Claims Set verification options. </span><span class="s2">*/</span>
+<a name="l3"><span class="ln">3    </span></a><span class="s0">export interface </span><span class="s2">JWTVerifyOptions </span><span class="s0">extends </span><span class="s2">VerifyOptions, JWTClaimVerificationOptions {</span>
+<a name="l4"><span class="ln">4    </span></a><span class="s2">}</span>
+<a name="l5"><span class="ln">5    </span></a><span class="s2">/**</span>
+<a name="l6"><span class="ln">6    </span></a> <span class="s4">* Interface for JWT Verification dynamic key resolution. No token components have been verified at 
+<a name="l7"><span class="ln">7    </span></a> * the time of this function call. 
+<a name="l8"><span class="ln">8    </span></a> * 
+<a name="l9"><span class="ln">9    </span></a> * </span><span class="s2">@</span><span class="s0">see </span><span class="s2">[createRemoteJWKSet](..</span><span class="s4">/functions/jwks_remote.createRemoteJWKSet.md#function-createremotejwkset) to verify using a remote JSON Web Key Set. 
+<a name="l10"><span class="ln">10   </span></a> </span><span class="s2">*/</span>
+<a name="l11"><span class="ln">11   </span></a><span class="s0">export interface </span><span class="s2">JWTVerifyGetKey </span><span class="s0">extends </span><span class="s2">GetKeyFunction&lt;JWTHeaderParameters, FlattenedJWSInput&gt; {</span>
+<a name="l12"><span class="ln">12   </span></a><span class="s2">}</span>
+<a name="l13"><span class="ln">13   </span></a><span class="s2">/**</span>
+<a name="l14"><span class="ln">14   </span></a> <span class="s4">* Verifies the JWT format (to be a JWS Compact format), verifies the JWS signature, validates the 
+<a name="l15"><span class="ln">15   </span></a> * JWT Claims Set. 
+<a name="l16"><span class="ln">16   </span></a> * 
+<a name="l17"><span class="ln">17   </span></a> * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">jwt </span><span class="s4">JSON Web Token value (encoded as JWS). 
+<a name="l18"><span class="ln">18   </span></a> * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">key </span><span class="s4">Key to verify the JWT with. See 
+<a name="l19"><span class="ln">19   </span></a> *   </span><span class="s2">{@</span><span class="s0">link </span><span class="s2">https://github.com/panva/jose/issues/210#jws-alg Algorithm Key Requirements}</span><span class="s4">. 
+<a name="l20"><span class="ln">20   </span></a> * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">options </span><span class="s4">JWT Decryption and JWT Claims Set validation options. 
+<a name="l21"><span class="ln">21   </span></a> </span><span class="s2">*/</span>
+<a name="l22"><span class="ln">22   </span></a><span class="s0">export declare function </span><span class="s5">jwtVerify</span><span class="s2">(jwt: string | Uint8Array, key: KeyLike | Uint8Array, options?: JWTVerifyOptions): Promise&lt;JWTVerifyResult&gt;;</span>
+<a name="l23"><span class="ln">23   </span></a><span class="s2">/**</span>
+<a name="l24"><span class="ln">24   </span></a> <span class="s4">* </span><span class="s2">@</span><span class="s0">param </span><span class="s2">jwt </span><span class="s4">JSON Web Token value (encoded as JWS). 
+<a name="l25"><span class="ln">25   </span></a> * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">getKey </span><span class="s4">Function resolving a key to verify the JWT with. See 
+<a name="l26"><span class="ln">26   </span></a> *   </span><span class="s2">{@</span><span class="s0">link </span><span class="s2">https://github.com/panva/jose/issues/210#jws-alg Algorithm Key Requirements}</span><span class="s4">. 
+<a name="l27"><span class="ln">27   </span></a> * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">options </span><span class="s4">JWT Decryption and JWT Claims Set validation options. 
+<a name="l28"><span class="ln">28   </span></a> </span><span class="s2">*/</span>
+<a name="l29"><span class="ln">29   </span></a><span class="s0">export declare function </span><span class="s5">jwtVerify</span><span class="s2">&lt;T </span><span class="s0">extends </span><span class="s2">KeyLike = KeyLike&gt;(jwt: string | Uint8Array, getKey: JWTVerifyGetKey, options?: JWTVerifyOptions): Promise&lt;JWTVerifyResult &amp; ResolvedKey&lt;T&gt;&gt;;</span>
+<a name="l30"><span class="ln">30   </span></a></pre>
+</body>
+</html>

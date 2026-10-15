@@ -1,0 +1,232 @@
+<html>
+<head>
+<title>crypto-signer.js</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #7a7e85;}
+.s1 { color: #bcbec4;}
+.s2 { color: #6aab73;}
+.s3 { color: #cf8e6d;}
+.s4 { color: #2aacb8;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+crypto-signer.js</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">/*! firebase-admin v13.6.0 */</span>
+<a name="l2"><span class="ln">2    </span></a><span class="s2">&quot;use strict&quot;</span><span class="s1">;</span>
+<a name="l3"><span class="ln">3    </span></a><span class="s0">/*! 
+<a name="l4"><span class="ln">4    </span></a> * @license 
+<a name="l5"><span class="ln">5    </span></a> * Copyright 2021 Google LLC 
+<a name="l6"><span class="ln">6    </span></a> * 
+<a name="l7"><span class="ln">7    </span></a> * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;); 
+<a name="l8"><span class="ln">8    </span></a> * you may not use this file except in compliance with the License. 
+<a name="l9"><span class="ln">9    </span></a> * You may obtain a copy of the License at 
+<a name="l10"><span class="ln">10   </span></a> * 
+<a name="l11"><span class="ln">11   </span></a> *   http://www.apache.org/licenses/LICENSE-2.0 
+<a name="l12"><span class="ln">12   </span></a> * 
+<a name="l13"><span class="ln">13   </span></a> * Unless required by applicable law or agreed to in writing, software 
+<a name="l14"><span class="ln">14   </span></a> * distributed under the License is distributed on an &quot;AS IS&quot; BASIS, 
+<a name="l15"><span class="ln">15   </span></a> * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. 
+<a name="l16"><span class="ln">16   </span></a> * See the License for the specific language governing permissions and 
+<a name="l17"><span class="ln">17   </span></a> * limitations under the License. 
+<a name="l18"><span class="ln">18   </span></a> */</span>
+<a name="l19"><span class="ln">19   </span></a><span class="s1">Object.defineProperty(exports, </span><span class="s2">&quot;__esModule&quot;</span><span class="s1">, { value: </span><span class="s3">true </span><span class="s1">});</span>
+<a name="l20"><span class="ln">20   </span></a><span class="s1">exports.CryptoSignerErrorCode = exports.CryptoSignerError = exports.IAMSigner = exports.ServiceAccountSigner = </span><span class="s3">void </span><span class="s4">0</span><span class="s1">;</span>
+<a name="l21"><span class="ln">21   </span></a><span class="s1">exports.cryptoSignerFromApp = cryptoSignerFromApp;</span>
+<a name="l22"><span class="ln">22   </span></a><span class="s1">const credential_internal_1 = require(</span><span class="s2">&quot;../app/credential-internal&quot;</span><span class="s1">);</span>
+<a name="l23"><span class="ln">23   </span></a><span class="s1">const api_request_1 = require(</span><span class="s2">&quot;./api-request&quot;</span><span class="s1">);</span>
+<a name="l24"><span class="ln">24   </span></a><span class="s1">const utils = require(</span><span class="s2">&quot;../utils/index&quot;</span><span class="s1">);</span>
+<a name="l25"><span class="ln">25   </span></a><span class="s1">const validator = require(</span><span class="s2">&quot;../utils/validator&quot;</span><span class="s1">);</span>
+<a name="l26"><span class="ln">26   </span></a><span class="s1">const ALGORITHM_RS256 = </span><span class="s2">'RS256'</span><span class="s1">;</span>
+<a name="l27"><span class="ln">27   </span></a><span class="s0">/** 
+<a name="l28"><span class="ln">28   </span></a> * A CryptoSigner implementation that uses an explicitly specified service account private key to 
+<a name="l29"><span class="ln">29   </span></a> * sign data. Performs all operations locally, and does not make any RPC calls. 
+<a name="l30"><span class="ln">30   </span></a> */</span>
+<a name="l31"><span class="ln">31   </span></a><span class="s1">class ServiceAccountSigner {</span>
+<a name="l32"><span class="ln">32   </span></a>    <span class="s0">/** 
+<a name="l33"><span class="ln">33   </span></a>     * Creates a new CryptoSigner instance from the given service account credential. 
+<a name="l34"><span class="ln">34   </span></a>     * 
+<a name="l35"><span class="ln">35   </span></a>     * @param credential - A service account credential. 
+<a name="l36"><span class="ln">36   </span></a>     */</span>
+<a name="l37"><span class="ln">37   </span></a>    <span class="s1">constructor(credential) {</span>
+<a name="l38"><span class="ln">38   </span></a>        <span class="s3">this</span><span class="s1">.credential = credential;</span>
+<a name="l39"><span class="ln">39   </span></a>        <span class="s3">this</span><span class="s1">.algorithm = ALGORITHM_RS256;</span>
+<a name="l40"><span class="ln">40   </span></a>        <span class="s3">if </span><span class="s1">(!credential) {</span>
+<a name="l41"><span class="ln">41   </span></a>            <span class="s3">throw new </span><span class="s1">CryptoSignerError({</span>
+<a name="l42"><span class="ln">42   </span></a>                <span class="s1">code: CryptoSignerErrorCode.INVALID_CREDENTIAL,</span>
+<a name="l43"><span class="ln">43   </span></a>                <span class="s1">message: </span><span class="s2">'INTERNAL ASSERT: Must provide a service account credential to initialize ServiceAccountSigner.'</span><span class="s1">,</span>
+<a name="l44"><span class="ln">44   </span></a>            <span class="s1">});</span>
+<a name="l45"><span class="ln">45   </span></a>        <span class="s1">}</span>
+<a name="l46"><span class="ln">46   </span></a>    <span class="s1">}</span>
+<a name="l47"><span class="ln">47   </span></a>    <span class="s0">/** 
+<a name="l48"><span class="ln">48   </span></a>     * @inheritDoc 
+<a name="l49"><span class="ln">49   </span></a>     */</span>
+<a name="l50"><span class="ln">50   </span></a>    <span class="s1">sign(buffer) {</span>
+<a name="l51"><span class="ln">51   </span></a>        <span class="s1">const crypto = require(</span><span class="s2">'crypto'</span><span class="s1">); </span><span class="s0">// eslint-disable-line @typescript-eslint/no-var-requires</span>
+<a name="l52"><span class="ln">52   </span></a>        <span class="s1">const sign = crypto.createSign(</span><span class="s2">'RSA-SHA256'</span><span class="s1">);</span>
+<a name="l53"><span class="ln">53   </span></a>        <span class="s1">sign.update(buffer);</span>
+<a name="l54"><span class="ln">54   </span></a>        <span class="s3">return </span><span class="s1">Promise.resolve(sign.sign(</span><span class="s3">this</span><span class="s1">.credential.privateKey));</span>
+<a name="l55"><span class="ln">55   </span></a>    <span class="s1">}</span>
+<a name="l56"><span class="ln">56   </span></a>    <span class="s0">/** 
+<a name="l57"><span class="ln">57   </span></a>     * @inheritDoc 
+<a name="l58"><span class="ln">58   </span></a>     */</span>
+<a name="l59"><span class="ln">59   </span></a>    <span class="s1">getAccountId() {</span>
+<a name="l60"><span class="ln">60   </span></a>        <span class="s3">return </span><span class="s1">Promise.resolve(</span><span class="s3">this</span><span class="s1">.credential.clientEmail);</span>
+<a name="l61"><span class="ln">61   </span></a>    <span class="s1">}</span>
+<a name="l62"><span class="ln">62   </span></a><span class="s1">}</span>
+<a name="l63"><span class="ln">63   </span></a><span class="s1">exports.ServiceAccountSigner = ServiceAccountSigner;</span>
+<a name="l64"><span class="ln">64   </span></a><span class="s0">/** 
+<a name="l65"><span class="ln">65   </span></a> * A CryptoSigner implementation that uses the remote IAM service to sign data. If initialized without 
+<a name="l66"><span class="ln">66   </span></a> * a service account ID, attempts to discover a service account ID by consulting the local Metadata 
+<a name="l67"><span class="ln">67   </span></a> * service. This will succeed in managed environments like Google Cloud Functions and App Engine. 
+<a name="l68"><span class="ln">68   </span></a> * 
+<a name="l69"><span class="ln">69   </span></a> * @see https://cloud.google.com/iam/reference/rest/v1/projects.serviceAccounts/signBlob 
+<a name="l70"><span class="ln">70   </span></a> * @see https://cloud.google.com/compute/docs/storing-retrieving-metadata 
+<a name="l71"><span class="ln">71   </span></a> */</span>
+<a name="l72"><span class="ln">72   </span></a><span class="s1">class IAMSigner {</span>
+<a name="l73"><span class="ln">73   </span></a>    <span class="s1">constructor(httpClient, app) {</span>
+<a name="l74"><span class="ln">74   </span></a>        <span class="s3">this</span><span class="s1">.algorithm = ALGORITHM_RS256;</span>
+<a name="l75"><span class="ln">75   </span></a>        <span class="s3">if </span><span class="s1">(!httpClient) {</span>
+<a name="l76"><span class="ln">76   </span></a>            <span class="s3">throw new </span><span class="s1">CryptoSignerError({</span>
+<a name="l77"><span class="ln">77   </span></a>                <span class="s1">code: CryptoSignerErrorCode.INVALID_ARGUMENT,</span>
+<a name="l78"><span class="ln">78   </span></a>                <span class="s1">message: </span><span class="s2">'INTERNAL ASSERT: Must provide a HTTP client to initialize IAMSigner.'</span><span class="s1">,</span>
+<a name="l79"><span class="ln">79   </span></a>            <span class="s1">});</span>
+<a name="l80"><span class="ln">80   </span></a>        <span class="s1">}</span>
+<a name="l81"><span class="ln">81   </span></a>        <span class="s3">if </span><span class="s1">(app &amp;&amp; (</span><span class="s3">typeof </span><span class="s1">app !== </span><span class="s2">'object' </span><span class="s1">|| app === </span><span class="s3">null </span><span class="s1">|| !(</span><span class="s2">'options' </span><span class="s3">in </span><span class="s1">app))) {</span>
+<a name="l82"><span class="ln">82   </span></a>            <span class="s3">throw new </span><span class="s1">CryptoSignerError({</span>
+<a name="l83"><span class="ln">83   </span></a>                <span class="s1">code: CryptoSignerErrorCode.INVALID_ARGUMENT,</span>
+<a name="l84"><span class="ln">84   </span></a>                <span class="s1">message: </span><span class="s2">'INTERNAL ASSERT: Must provide a valid Firebase app instance.'</span><span class="s1">,</span>
+<a name="l85"><span class="ln">85   </span></a>            <span class="s1">});</span>
+<a name="l86"><span class="ln">86   </span></a>        <span class="s1">}</span>
+<a name="l87"><span class="ln">87   </span></a>        <span class="s3">this</span><span class="s1">.httpClient = httpClient;</span>
+<a name="l88"><span class="ln">88   </span></a>        <span class="s3">this</span><span class="s1">.app = app;</span>
+<a name="l89"><span class="ln">89   </span></a>    <span class="s1">}</span>
+<a name="l90"><span class="ln">90   </span></a>    <span class="s0">/** 
+<a name="l91"><span class="ln">91   </span></a>     * @inheritDoc 
+<a name="l92"><span class="ln">92   </span></a>     */</span>
+<a name="l93"><span class="ln">93   </span></a>    <span class="s1">sign(buffer) {</span>
+<a name="l94"><span class="ln">94   </span></a>        <span class="s3">return this</span><span class="s1">.getAccountId().then((serviceAccount) =&gt; {</span>
+<a name="l95"><span class="ln">95   </span></a>            <span class="s1">const request = {</span>
+<a name="l96"><span class="ln">96   </span></a>                <span class="s1">method: </span><span class="s2">'POST'</span><span class="s1">,</span>
+<a name="l97"><span class="ln">97   </span></a>                <span class="s1">url: `https:</span><span class="s0">//iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/${serviceAccount}:signBlob`,</span>
+<a name="l98"><span class="ln">98   </span></a>                <span class="s1">data: { payload: buffer.toString(</span><span class="s2">'base64'</span><span class="s1">) },</span>
+<a name="l99"><span class="ln">99   </span></a>            <span class="s1">};</span>
+<a name="l100"><span class="ln">100  </span></a>            <span class="s3">return this</span><span class="s1">.httpClient.send(request);</span>
+<a name="l101"><span class="ln">101  </span></a>        <span class="s1">}).then((response) =&gt; {</span>
+<a name="l102"><span class="ln">102  </span></a>            <span class="s0">// Response from IAM is base64 encoded. Decode it into a buffer and return.</span>
+<a name="l103"><span class="ln">103  </span></a>            <span class="s3">return </span><span class="s1">Buffer.from(response.data.signedBlob, </span><span class="s2">'base64'</span><span class="s1">);</span>
+<a name="l104"><span class="ln">104  </span></a>        <span class="s1">}).</span><span class="s3">catch</span><span class="s1">((err) =&gt; {</span>
+<a name="l105"><span class="ln">105  </span></a>            <span class="s3">if </span><span class="s1">(err </span><span class="s3">instanceof </span><span class="s1">api_request_1.RequestResponseError) {</span>
+<a name="l106"><span class="ln">106  </span></a>                <span class="s3">throw new </span><span class="s1">CryptoSignerError({</span>
+<a name="l107"><span class="ln">107  </span></a>                    <span class="s1">code: CryptoSignerErrorCode.SERVER_ERROR,</span>
+<a name="l108"><span class="ln">108  </span></a>                    <span class="s1">message: err.message,</span>
+<a name="l109"><span class="ln">109  </span></a>                    <span class="s1">cause: err</span>
+<a name="l110"><span class="ln">110  </span></a>                <span class="s1">});</span>
+<a name="l111"><span class="ln">111  </span></a>            <span class="s1">}</span>
+<a name="l112"><span class="ln">112  </span></a>            <span class="s3">throw </span><span class="s1">err;</span>
+<a name="l113"><span class="ln">113  </span></a>        <span class="s1">});</span>
+<a name="l114"><span class="ln">114  </span></a>    <span class="s1">}</span>
+<a name="l115"><span class="ln">115  </span></a>    <span class="s0">/** 
+<a name="l116"><span class="ln">116  </span></a>     * @inheritDoc 
+<a name="l117"><span class="ln">117  </span></a>     */</span>
+<a name="l118"><span class="ln">118  </span></a>    <span class="s1">async getAccountId() {</span>
+<a name="l119"><span class="ln">119  </span></a>        <span class="s3">if </span><span class="s1">(validator.isNonEmptyString(</span><span class="s3">this</span><span class="s1">.serviceAccountId)) {</span>
+<a name="l120"><span class="ln">120  </span></a>            <span class="s3">return this</span><span class="s1">.serviceAccountId;</span>
+<a name="l121"><span class="ln">121  </span></a>        <span class="s1">}</span>
+<a name="l122"><span class="ln">122  </span></a>        <span class="s3">if </span><span class="s1">(</span><span class="s3">this</span><span class="s1">.app) {</span>
+<a name="l123"><span class="ln">123  </span></a>            <span class="s1">const accountId = await utils.findServiceAccountEmail(</span><span class="s3">this</span><span class="s1">.app);</span>
+<a name="l124"><span class="ln">124  </span></a>            <span class="s3">if </span><span class="s1">(accountId) {</span>
+<a name="l125"><span class="ln">125  </span></a>                <span class="s3">this</span><span class="s1">.serviceAccountId = accountId;</span>
+<a name="l126"><span class="ln">126  </span></a>                <span class="s3">return </span><span class="s1">accountId;</span>
+<a name="l127"><span class="ln">127  </span></a>            <span class="s1">}</span>
+<a name="l128"><span class="ln">128  </span></a>        <span class="s1">}</span>
+<a name="l129"><span class="ln">129  </span></a>        <span class="s1">const request = {</span>
+<a name="l130"><span class="ln">130  </span></a>            <span class="s1">method: </span><span class="s2">'GET'</span><span class="s1">,</span>
+<a name="l131"><span class="ln">131  </span></a>            <span class="s1">url: </span><span class="s2">'http://metadata/computeMetadata/v1/instance/service-accounts/default/email'</span><span class="s1">,</span>
+<a name="l132"><span class="ln">132  </span></a>            <span class="s1">headers: {</span>
+<a name="l133"><span class="ln">133  </span></a>                <span class="s2">'Metadata-Flavor'</span><span class="s1">: </span><span class="s2">'Google'</span><span class="s1">,</span>
+<a name="l134"><span class="ln">134  </span></a>            <span class="s1">},</span>
+<a name="l135"><span class="ln">135  </span></a>        <span class="s1">};</span>
+<a name="l136"><span class="ln">136  </span></a>        <span class="s1">const client = </span><span class="s3">new </span><span class="s1">api_request_1.HttpClient();</span>
+<a name="l137"><span class="ln">137  </span></a>        <span class="s3">return </span><span class="s1">client.send(request).then((response) =&gt; {</span>
+<a name="l138"><span class="ln">138  </span></a>            <span class="s3">if </span><span class="s1">(!response.text) {</span>
+<a name="l139"><span class="ln">139  </span></a>                <span class="s3">throw new </span><span class="s1">CryptoSignerError({</span>
+<a name="l140"><span class="ln">140  </span></a>                    <span class="s1">code: CryptoSignerErrorCode.INTERNAL_ERROR,</span>
+<a name="l141"><span class="ln">141  </span></a>                    <span class="s1">message: </span><span class="s2">'HTTP Response missing payload'</span><span class="s1">,</span>
+<a name="l142"><span class="ln">142  </span></a>                <span class="s1">});</span>
+<a name="l143"><span class="ln">143  </span></a>            <span class="s1">}</span>
+<a name="l144"><span class="ln">144  </span></a>            <span class="s3">this</span><span class="s1">.serviceAccountId = response.text;</span>
+<a name="l145"><span class="ln">145  </span></a>            <span class="s3">return </span><span class="s1">response.text;</span>
+<a name="l146"><span class="ln">146  </span></a>        <span class="s1">}).</span><span class="s3">catch</span><span class="s1">((err) =&gt; {</span>
+<a name="l147"><span class="ln">147  </span></a>            <span class="s3">throw new </span><span class="s1">CryptoSignerError({</span>
+<a name="l148"><span class="ln">148  </span></a>                <span class="s1">code: CryptoSignerErrorCode.INVALID_CREDENTIAL,</span>
+<a name="l149"><span class="ln">149  </span></a>                <span class="s1">message: </span><span class="s2">'Failed to determine service account. Make sure to initialize ' </span><span class="s1">+</span>
+<a name="l150"><span class="ln">150  </span></a>                    <span class="s2">'the SDK with a service account credential. Alternatively specify a service ' </span><span class="s1">+</span>
+<a name="l151"><span class="ln">151  </span></a>                    <span class="s1">`account </span><span class="s3">with </span><span class="s1">iam.serviceAccounts.signBlob permission. Original error: ${err}`,</span>
+<a name="l152"><span class="ln">152  </span></a>            <span class="s1">});</span>
+<a name="l153"><span class="ln">153  </span></a>        <span class="s1">});</span>
+<a name="l154"><span class="ln">154  </span></a>    <span class="s1">}</span>
+<a name="l155"><span class="ln">155  </span></a><span class="s1">}</span>
+<a name="l156"><span class="ln">156  </span></a><span class="s1">exports.IAMSigner = IAMSigner;</span>
+<a name="l157"><span class="ln">157  </span></a><span class="s0">/** 
+<a name="l158"><span class="ln">158  </span></a> * Creates a new CryptoSigner instance for the given app. If the app has been initialized with a 
+<a name="l159"><span class="ln">159  </span></a> * service account credential, creates a ServiceAccountSigner. 
+<a name="l160"><span class="ln">160  </span></a> * 
+<a name="l161"><span class="ln">161  </span></a> * @param app - A FirebaseApp instance. 
+<a name="l162"><span class="ln">162  </span></a> * @returns A CryptoSigner instance. 
+<a name="l163"><span class="ln">163  </span></a> */</span>
+<a name="l164"><span class="ln">164  </span></a><span class="s3">function </span><span class="s1">cryptoSignerFromApp(app) {</span>
+<a name="l165"><span class="ln">165  </span></a>    <span class="s1">const credential = app.options.credential;</span>
+<a name="l166"><span class="ln">166  </span></a>    <span class="s3">if </span><span class="s1">(credential </span><span class="s3">instanceof </span><span class="s1">credential_internal_1.ServiceAccountCredential) {</span>
+<a name="l167"><span class="ln">167  </span></a>        <span class="s3">return new </span><span class="s1">ServiceAccountSigner(credential);</span>
+<a name="l168"><span class="ln">168  </span></a>    <span class="s1">}</span>
+<a name="l169"><span class="ln">169  </span></a>    <span class="s3">return new </span><span class="s1">IAMSigner(</span><span class="s3">new </span><span class="s1">api_request_1.AuthorizedHttpClient(app), app);</span>
+<a name="l170"><span class="ln">170  </span></a><span class="s1">}</span>
+<a name="l171"><span class="ln">171  </span></a><span class="s0">/** 
+<a name="l172"><span class="ln">172  </span></a> * CryptoSigner error code structure. 
+<a name="l173"><span class="ln">173  </span></a> * 
+<a name="l174"><span class="ln">174  </span></a> * @param errorInfo - The error information (code and message). 
+<a name="l175"><span class="ln">175  </span></a> * @constructor 
+<a name="l176"><span class="ln">176  </span></a> */</span>
+<a name="l177"><span class="ln">177  </span></a><span class="s1">class CryptoSignerError extends Error {</span>
+<a name="l178"><span class="ln">178  </span></a>    <span class="s1">constructor(errorInfo) {</span>
+<a name="l179"><span class="ln">179  </span></a>        <span class="s1">super(errorInfo.message);</span>
+<a name="l180"><span class="ln">180  </span></a>        <span class="s3">this</span><span class="s1">.errorInfo = errorInfo;</span>
+<a name="l181"><span class="ln">181  </span></a>        <span class="s0">/* tslint:disable:max-line-length */</span>
+<a name="l182"><span class="ln">182  </span></a>        <span class="s0">// Set the prototype explicitly. See the following link for more details:</span>
+<a name="l183"><span class="ln">183  </span></a>        <span class="s0">// https://github.com/Microsoft/TypeScript/wiki/Breaking-Changes#extending-built-ins-like-error-array-and-map-may-no-longer-work</span>
+<a name="l184"><span class="ln">184  </span></a>        <span class="s0">/* tslint:enable:max-line-length */</span>
+<a name="l185"><span class="ln">185  </span></a>        <span class="s3">this</span><span class="s1">.__proto__ = CryptoSignerError.prototype;</span>
+<a name="l186"><span class="ln">186  </span></a>    <span class="s1">}</span>
+<a name="l187"><span class="ln">187  </span></a>    <span class="s0">/** @returns The error code. */</span>
+<a name="l188"><span class="ln">188  </span></a>    <span class="s1">get code() {</span>
+<a name="l189"><span class="ln">189  </span></a>        <span class="s3">return this</span><span class="s1">.errorInfo.code;</span>
+<a name="l190"><span class="ln">190  </span></a>    <span class="s1">}</span>
+<a name="l191"><span class="ln">191  </span></a>    <span class="s0">/** @returns The error message. */</span>
+<a name="l192"><span class="ln">192  </span></a>    <span class="s1">get message() {</span>
+<a name="l193"><span class="ln">193  </span></a>        <span class="s3">return this</span><span class="s1">.errorInfo.message;</span>
+<a name="l194"><span class="ln">194  </span></a>    <span class="s1">}</span>
+<a name="l195"><span class="ln">195  </span></a>    <span class="s0">/** @returns The error data. */</span>
+<a name="l196"><span class="ln">196  </span></a>    <span class="s1">get cause() {</span>
+<a name="l197"><span class="ln">197  </span></a>        <span class="s3">return this</span><span class="s1">.errorInfo.cause;</span>
+<a name="l198"><span class="ln">198  </span></a>    <span class="s1">}</span>
+<a name="l199"><span class="ln">199  </span></a><span class="s1">}</span>
+<a name="l200"><span class="ln">200  </span></a><span class="s1">exports.CryptoSignerError = CryptoSignerError;</span>
+<a name="l201"><span class="ln">201  </span></a><span class="s0">/** 
+<a name="l202"><span class="ln">202  </span></a> * Crypto Signer error codes and their default messages. 
+<a name="l203"><span class="ln">203  </span></a> */</span>
+<a name="l204"><span class="ln">204  </span></a><span class="s1">class CryptoSignerErrorCode {</span>
+<a name="l205"><span class="ln">205  </span></a><span class="s1">}</span>
+<a name="l206"><span class="ln">206  </span></a><span class="s1">exports.CryptoSignerErrorCode = CryptoSignerErrorCode;</span>
+<a name="l207"><span class="ln">207  </span></a><span class="s1">CryptoSignerErrorCode.INVALID_ARGUMENT = </span><span class="s2">'invalid-argument'</span><span class="s1">;</span>
+<a name="l208"><span class="ln">208  </span></a><span class="s1">CryptoSignerErrorCode.INTERNAL_ERROR = </span><span class="s2">'internal-error'</span><span class="s1">;</span>
+<a name="l209"><span class="ln">209  </span></a><span class="s1">CryptoSignerErrorCode.INVALID_CREDENTIAL = </span><span class="s2">'invalid-credential'</span><span class="s1">;</span>
+<a name="l210"><span class="ln">210  </span></a><span class="s1">CryptoSignerErrorCode.SERVER_ERROR = </span><span class="s2">'server-error'</span><span class="s1">;</span>
+<a name="l211"><span class="ln">211  </span></a></pre>
+</body>
+</html>

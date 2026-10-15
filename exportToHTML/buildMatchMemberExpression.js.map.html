@@ -1,0 +1,21 @@
+<html>
+<head>
+<title>buildMatchMemberExpression.js.map</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4;}
+.s1 { color: #2aacb8; font-style: italic;}
+.s2 { color: #6aab73;}
+.s3 { color: #cf8e6d; font-style: italic;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+buildMatchMemberExpression.js.map</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">{&quot;version&quot;:</span><span class="s1">3</span><span class="s0">,&quot;names&quot;:[&quot;</span><span class="s2">_matchesPattern</span><span class="s0">&quot;,&quot;</span><span class="s2">require</span><span class="s0">&quot;,&quot;</span><span class="s2">buildMatchMemberExpression</span><span class="s0">&quot;,&quot;</span><span class="s2">match</span><span class="s0">&quot;,&quot;</span><span class="s2">allowPartial</span><span class="s0">&quot;,&quot;</span><span class="s2">parts</span><span class="s0">&quot;,&quot;</span><span class="s2">split</span><span class="s0">&quot;,&quot;</span><span class="s2">member</span><span class="s0">&quot;,&quot;</span><span class="s2">matchesPattern</span><span class="s0">&quot;],&quot;sources&quot;:[&quot;</span><span class="s2">../../src/validators/buildMatchMemberExpression.ts</span><span class="s0">&quot;],&quot;sourcesContent&quot;:[&quot;</span><span class="s2">import matchesPattern from </span><span class="s3">\&quot;</span><span class="s2">./matchesPattern.ts</span><span class="s3">\&quot;</span><span class="s2">;</span><span class="s3">\n</span><span class="s2">import type * as t from </span><span class="s3">\&quot;</span><span class="s2">../index.ts</span><span class="s3">\&quot;</span><span class="s2">;</span><span class="s3">\n\n</span><span class="s2">/**</span><span class="s3">\n </span><span class="s2">* Build a function that when called will return whether or not the</span><span class="s3">\n </span><span class="s2">* input `node` `MemberExpression` matches the input `match`.</span><span class="s3">\n </span><span class="s2">*</span><span class="s3">\n </span><span class="s2">* For example, given the match `React.createClass` it would match the</span><span class="s3">\n </span><span class="s2">* parsed nodes of `React.createClass` and `React[</span><span class="s3">\&quot;</span><span class="s2">createClass</span><span class="s3">\&quot;</span><span class="s2">]`.</span><span class="s3">\n </span><span class="s2">*/</span><span class="s3">\n</span><span class="s2">export default function buildMatchMemberExpression(</span><span class="s3">\n  </span><span class="s2">match: string,</span><span class="s3">\n  </span><span class="s2">allowPartial?: boolean,</span><span class="s3">\n</span><span class="s2">) {</span><span class="s3">\n  </span><span class="s2">const parts = match.split(</span><span class="s3">\&quot;</span><span class="s2">.</span><span class="s3">\&quot;</span><span class="s2">);</span><span class="s3">\n\n  </span><span class="s2">return (member: t.Node) =&gt; matchesPattern(member, parts, allowPartial);</span><span class="s3">\n</span><span class="s2">}</span><span class="s3">\n</span><span class="s0">&quot;],&quot;mappings&quot;:&quot;</span><span class="s2">;;;;;;AAAA,IAAAA,eAAA,GAAAC,OAAA;AAUe,SAASC,0BAA0BA,CAChDC,KAAa,EACbC,YAAsB,EACtB;EACA,MAAMC,KAAK,GAAGF,KAAK,CAACG,KAAK,CAAC,GAAG,CAAC;EAE9B,OAAQC,MAAc,IAAK,IAAAC,uBAAc,EAACD,MAAM,EAAEF,KAAK,EAAED,YAAY,CAAC;AACxE</span><span class="s0">&quot;,&quot;ignoreList&quot;:[]}</span></pre>
+</body>
+</html>

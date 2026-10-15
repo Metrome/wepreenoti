@@ -1,0 +1,358 @@
+<html>
+<head>
+<title>machine-learning.js</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #7a7e85;}
+.s1 { color: #bcbec4;}
+.s2 { color: #6aab73;}
+.s3 { color: #cf8e6d;}
+.s4 { color: #2aacb8;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+machine-learning.js</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">/*! firebase-admin v13.6.0 */</span>
+<a name="l2"><span class="ln">2    </span></a><span class="s2">&quot;use strict&quot;</span><span class="s1">;</span>
+<a name="l3"><span class="ln">3    </span></a><span class="s0">/*! 
+<a name="l4"><span class="ln">4    </span></a> * Copyright 2020 Google LLC 
+<a name="l5"><span class="ln">5    </span></a> * 
+<a name="l6"><span class="ln">6    </span></a> * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;); 
+<a name="l7"><span class="ln">7    </span></a> * you may not use this file except in compliance with the License. 
+<a name="l8"><span class="ln">8    </span></a> * You may obtain a copy of the License at 
+<a name="l9"><span class="ln">9    </span></a> * 
+<a name="l10"><span class="ln">10   </span></a> *   http://www.apache.org/licenses/LICENSE-2.0 
+<a name="l11"><span class="ln">11   </span></a> * 
+<a name="l12"><span class="ln">12   </span></a> * Unless required by applicable law or agreed to in writing, software 
+<a name="l13"><span class="ln">13   </span></a> * distributed under the License is distributed on an &quot;AS IS&quot; BASIS, 
+<a name="l14"><span class="ln">14   </span></a> * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. 
+<a name="l15"><span class="ln">15   </span></a> * See the License for the specific language governing permissions and 
+<a name="l16"><span class="ln">16   </span></a> * limitations under the License. 
+<a name="l17"><span class="ln">17   </span></a> */</span>
+<a name="l18"><span class="ln">18   </span></a><span class="s1">Object.defineProperty(exports, </span><span class="s2">&quot;__esModule&quot;</span><span class="s1">, { value: </span><span class="s3">true </span><span class="s1">});</span>
+<a name="l19"><span class="ln">19   </span></a><span class="s1">exports.Model = exports.MachineLearning = </span><span class="s3">void </span><span class="s4">0</span><span class="s1">;</span>
+<a name="l20"><span class="ln">20   </span></a><span class="s1">const index_1 = require(</span><span class="s2">&quot;../storage/index&quot;</span><span class="s1">);</span>
+<a name="l21"><span class="ln">21   </span></a><span class="s1">const error_1 = require(</span><span class="s2">&quot;../utils/error&quot;</span><span class="s1">);</span>
+<a name="l22"><span class="ln">22   </span></a><span class="s1">const validator = require(</span><span class="s2">&quot;../utils/validator&quot;</span><span class="s1">);</span>
+<a name="l23"><span class="ln">23   </span></a><span class="s1">const deep_copy_1 = require(</span><span class="s2">&quot;../utils/deep-copy&quot;</span><span class="s1">);</span>
+<a name="l24"><span class="ln">24   </span></a><span class="s1">const utils = require(</span><span class="s2">&quot;../utils&quot;</span><span class="s1">);</span>
+<a name="l25"><span class="ln">25   </span></a><span class="s1">const machine_learning_api_client_1 = require(</span><span class="s2">&quot;./machine-learning-api-client&quot;</span><span class="s1">);</span>
+<a name="l26"><span class="ln">26   </span></a><span class="s1">const machine_learning_utils_1 = require(</span><span class="s2">&quot;./machine-learning-utils&quot;</span><span class="s1">);</span>
+<a name="l27"><span class="ln">27   </span></a><span class="s0">/** 
+<a name="l28"><span class="ln">28   </span></a> * The Firebase `MachineLearning` service interface. 
+<a name="l29"><span class="ln">29   </span></a> */</span>
+<a name="l30"><span class="ln">30   </span></a><span class="s1">class MachineLearning {</span>
+<a name="l31"><span class="ln">31   </span></a>    <span class="s0">/** 
+<a name="l32"><span class="ln">32   </span></a>     * @param app - The app for this ML service. 
+<a name="l33"><span class="ln">33   </span></a>     * @constructor 
+<a name="l34"><span class="ln">34   </span></a>     * @internal 
+<a name="l35"><span class="ln">35   </span></a>     */</span>
+<a name="l36"><span class="ln">36   </span></a>    <span class="s1">constructor(app) {</span>
+<a name="l37"><span class="ln">37   </span></a>        <span class="s3">if </span><span class="s1">(!validator.isNonNullObject(app) || !(</span><span class="s2">'options' </span><span class="s3">in </span><span class="s1">app)) {</span>
+<a name="l38"><span class="ln">38   </span></a>            <span class="s3">throw new </span><span class="s1">error_1.FirebaseError({</span>
+<a name="l39"><span class="ln">39   </span></a>                <span class="s1">code: </span><span class="s2">'machine-learning/invalid-argument'</span><span class="s1">,</span>
+<a name="l40"><span class="ln">40   </span></a>                <span class="s1">message: </span><span class="s2">'First argument passed to admin.machineLearning() must be a ' </span><span class="s1">+</span>
+<a name="l41"><span class="ln">41   </span></a>                    <span class="s2">'valid Firebase app instance.'</span><span class="s1">,</span>
+<a name="l42"><span class="ln">42   </span></a>            <span class="s1">});</span>
+<a name="l43"><span class="ln">43   </span></a>        <span class="s1">}</span>
+<a name="l44"><span class="ln">44   </span></a>        <span class="s3">this</span><span class="s1">.appInternal = app;</span>
+<a name="l45"><span class="ln">45   </span></a>        <span class="s3">this</span><span class="s1">.client = </span><span class="s3">new </span><span class="s1">machine_learning_api_client_1.MachineLearningApiClient(app);</span>
+<a name="l46"><span class="ln">46   </span></a>    <span class="s1">}</span>
+<a name="l47"><span class="ln">47   </span></a>    <span class="s0">/** 
+<a name="l48"><span class="ln">48   </span></a>     *  The {@link firebase-admin.app#App} associated with the current `MachineLearning` 
+<a name="l49"><span class="ln">49   </span></a>     *  service instance. 
+<a name="l50"><span class="ln">50   </span></a>     */</span>
+<a name="l51"><span class="ln">51   </span></a>    <span class="s1">get app() {</span>
+<a name="l52"><span class="ln">52   </span></a>        <span class="s3">return this</span><span class="s1">.appInternal;</span>
+<a name="l53"><span class="ln">53   </span></a>    <span class="s1">}</span>
+<a name="l54"><span class="ln">54   </span></a>    <span class="s0">/** 
+<a name="l55"><span class="ln">55   </span></a>     * Creates a model in the current Firebase project. 
+<a name="l56"><span class="ln">56   </span></a>     * 
+<a name="l57"><span class="ln">57   </span></a>     * @param model - The model to create. 
+<a name="l58"><span class="ln">58   </span></a>     * 
+<a name="l59"><span class="ln">59   </span></a>     * @returns A Promise fulfilled with the created model. 
+<a name="l60"><span class="ln">60   </span></a>     */</span>
+<a name="l61"><span class="ln">61   </span></a>    <span class="s1">createModel(model) {</span>
+<a name="l62"><span class="ln">62   </span></a>        <span class="s3">return this</span><span class="s1">.signUrlIfPresent(model)</span>
+<a name="l63"><span class="ln">63   </span></a>            <span class="s1">.then((modelContent) =&gt; </span><span class="s3">this</span><span class="s1">.client.createModel(modelContent))</span>
+<a name="l64"><span class="ln">64   </span></a>            <span class="s1">.then((operation) =&gt; </span><span class="s3">this</span><span class="s1">.client.handleOperation(operation))</span>
+<a name="l65"><span class="ln">65   </span></a>            <span class="s1">.then((modelResponse) =&gt; </span><span class="s3">new </span><span class="s1">Model(modelResponse, </span><span class="s3">this</span><span class="s1">.client));</span>
+<a name="l66"><span class="ln">66   </span></a>    <span class="s1">}</span>
+<a name="l67"><span class="ln">67   </span></a>    <span class="s0">/** 
+<a name="l68"><span class="ln">68   </span></a>     * Updates a model's metadata or model file. 
+<a name="l69"><span class="ln">69   </span></a>     * 
+<a name="l70"><span class="ln">70   </span></a>     * @param modelId - The ID of the model to update. 
+<a name="l71"><span class="ln">71   </span></a>     * @param model - The model fields to update. 
+<a name="l72"><span class="ln">72   </span></a>     * 
+<a name="l73"><span class="ln">73   </span></a>     * @returns A Promise fulfilled with the updated model. 
+<a name="l74"><span class="ln">74   </span></a>     */</span>
+<a name="l75"><span class="ln">75   </span></a>    <span class="s1">updateModel(modelId, model) {</span>
+<a name="l76"><span class="ln">76   </span></a>        <span class="s1">const updateMask = utils.generateUpdateMask(model);</span>
+<a name="l77"><span class="ln">77   </span></a>        <span class="s3">return this</span><span class="s1">.signUrlIfPresent(model)</span>
+<a name="l78"><span class="ln">78   </span></a>            <span class="s1">.then((modelContent) =&gt; </span><span class="s3">this</span><span class="s1">.client.updateModel(modelId, modelContent, updateMask))</span>
+<a name="l79"><span class="ln">79   </span></a>            <span class="s1">.then((operation) =&gt; </span><span class="s3">this</span><span class="s1">.client.handleOperation(operation))</span>
+<a name="l80"><span class="ln">80   </span></a>            <span class="s1">.then((modelResponse) =&gt; </span><span class="s3">new </span><span class="s1">Model(modelResponse, </span><span class="s3">this</span><span class="s1">.client));</span>
+<a name="l81"><span class="ln">81   </span></a>    <span class="s1">}</span>
+<a name="l82"><span class="ln">82   </span></a>    <span class="s0">/** 
+<a name="l83"><span class="ln">83   </span></a>     * Publishes a Firebase ML model. 
+<a name="l84"><span class="ln">84   </span></a>     * 
+<a name="l85"><span class="ln">85   </span></a>     * A published model can be downloaded to client apps. 
+<a name="l86"><span class="ln">86   </span></a>     * 
+<a name="l87"><span class="ln">87   </span></a>     * @param modelId - The ID of the model to publish. 
+<a name="l88"><span class="ln">88   </span></a>     * 
+<a name="l89"><span class="ln">89   </span></a>     * @returns A Promise fulfilled with the published model. 
+<a name="l90"><span class="ln">90   </span></a>     */</span>
+<a name="l91"><span class="ln">91   </span></a>    <span class="s1">publishModel(modelId) {</span>
+<a name="l92"><span class="ln">92   </span></a>        <span class="s3">return this</span><span class="s1">.setPublishStatus(modelId, </span><span class="s3">true</span><span class="s1">);</span>
+<a name="l93"><span class="ln">93   </span></a>    <span class="s1">}</span>
+<a name="l94"><span class="ln">94   </span></a>    <span class="s0">/** 
+<a name="l95"><span class="ln">95   </span></a>     * Unpublishes a Firebase ML model. 
+<a name="l96"><span class="ln">96   </span></a>     * 
+<a name="l97"><span class="ln">97   </span></a>     * @param modelId - The ID of the model to unpublish. 
+<a name="l98"><span class="ln">98   </span></a>     * 
+<a name="l99"><span class="ln">99   </span></a>     * @returns A Promise fulfilled with the unpublished model. 
+<a name="l100"><span class="ln">100  </span></a>     */</span>
+<a name="l101"><span class="ln">101  </span></a>    <span class="s1">unpublishModel(modelId) {</span>
+<a name="l102"><span class="ln">102  </span></a>        <span class="s3">return this</span><span class="s1">.setPublishStatus(modelId, </span><span class="s3">false</span><span class="s1">);</span>
+<a name="l103"><span class="ln">103  </span></a>    <span class="s1">}</span>
+<a name="l104"><span class="ln">104  </span></a>    <span class="s0">/** 
+<a name="l105"><span class="ln">105  </span></a>     * Gets the model specified by the given ID. 
+<a name="l106"><span class="ln">106  </span></a>     * 
+<a name="l107"><span class="ln">107  </span></a>     * @param modelId - The ID of the model to get. 
+<a name="l108"><span class="ln">108  </span></a>     * 
+<a name="l109"><span class="ln">109  </span></a>     * @returns A Promise fulfilled with the model object. 
+<a name="l110"><span class="ln">110  </span></a>     */</span>
+<a name="l111"><span class="ln">111  </span></a>    <span class="s1">getModel(modelId) {</span>
+<a name="l112"><span class="ln">112  </span></a>        <span class="s3">return this</span><span class="s1">.client.getModel(modelId)</span>
+<a name="l113"><span class="ln">113  </span></a>            <span class="s1">.then((modelResponse) =&gt; </span><span class="s3">new </span><span class="s1">Model(modelResponse, </span><span class="s3">this</span><span class="s1">.client));</span>
+<a name="l114"><span class="ln">114  </span></a>    <span class="s1">}</span>
+<a name="l115"><span class="ln">115  </span></a>    <span class="s0">/** 
+<a name="l116"><span class="ln">116  </span></a>     * Lists the current project's models. 
+<a name="l117"><span class="ln">117  </span></a>     * 
+<a name="l118"><span class="ln">118  </span></a>     * @param options - The listing options. 
+<a name="l119"><span class="ln">119  </span></a>     * 
+<a name="l120"><span class="ln">120  </span></a>     * @returns A promise that 
+<a name="l121"><span class="ln">121  </span></a>     *     resolves with the current (filtered) list of models and the next page 
+<a name="l122"><span class="ln">122  </span></a>     *     token. For the last page, an empty list of models and no page token 
+<a name="l123"><span class="ln">123  </span></a>     *     are returned. 
+<a name="l124"><span class="ln">124  </span></a>     */</span>
+<a name="l125"><span class="ln">125  </span></a>    <span class="s1">listModels(options = {}) {</span>
+<a name="l126"><span class="ln">126  </span></a>        <span class="s3">return this</span><span class="s1">.client.listModels(options)</span>
+<a name="l127"><span class="ln">127  </span></a>            <span class="s1">.then((resp) =&gt; {</span>
+<a name="l128"><span class="ln">128  </span></a>            <span class="s3">if </span><span class="s1">(!validator.isNonNullObject(resp)) {</span>
+<a name="l129"><span class="ln">129  </span></a>                <span class="s3">throw new </span><span class="s1">machine_learning_utils_1.FirebaseMachineLearningError(</span><span class="s2">'invalid-argument'</span><span class="s1">, `Invalid ListModels response: ${JSON.stringify(resp)}`);</span>
+<a name="l130"><span class="ln">130  </span></a>            <span class="s1">}</span>
+<a name="l131"><span class="ln">131  </span></a>            <span class="s1">let models = [];</span>
+<a name="l132"><span class="ln">132  </span></a>            <span class="s3">if </span><span class="s1">(resp.models) {</span>
+<a name="l133"><span class="ln">133  </span></a>                <span class="s1">models = resp.models.map((rs) =&gt; </span><span class="s3">new </span><span class="s1">Model(rs, </span><span class="s3">this</span><span class="s1">.client));</span>
+<a name="l134"><span class="ln">134  </span></a>            <span class="s1">}</span>
+<a name="l135"><span class="ln">135  </span></a>            <span class="s1">const result = { models };</span>
+<a name="l136"><span class="ln">136  </span></a>            <span class="s3">if </span><span class="s1">(resp.nextPageToken) {</span>
+<a name="l137"><span class="ln">137  </span></a>                <span class="s1">result.pageToken = resp.nextPageToken;</span>
+<a name="l138"><span class="ln">138  </span></a>            <span class="s1">}</span>
+<a name="l139"><span class="ln">139  </span></a>            <span class="s3">return </span><span class="s1">result;</span>
+<a name="l140"><span class="ln">140  </span></a>        <span class="s1">});</span>
+<a name="l141"><span class="ln">141  </span></a>    <span class="s1">}</span>
+<a name="l142"><span class="ln">142  </span></a>    <span class="s0">/** 
+<a name="l143"><span class="ln">143  </span></a>     * Deletes a model from the current project. 
+<a name="l144"><span class="ln">144  </span></a>     * 
+<a name="l145"><span class="ln">145  </span></a>     * @param modelId - The ID of the model to delete. 
+<a name="l146"><span class="ln">146  </span></a>     */</span>
+<a name="l147"><span class="ln">147  </span></a>    <span class="s1">deleteModel(modelId) {</span>
+<a name="l148"><span class="ln">148  </span></a>        <span class="s3">return this</span><span class="s1">.client.deleteModel(modelId);</span>
+<a name="l149"><span class="ln">149  </span></a>    <span class="s1">}</span>
+<a name="l150"><span class="ln">150  </span></a>    <span class="s1">setPublishStatus(modelId, publish) {</span>
+<a name="l151"><span class="ln">151  </span></a>        <span class="s1">const updateMask = [</span><span class="s2">'state.published'</span><span class="s1">];</span>
+<a name="l152"><span class="ln">152  </span></a>        <span class="s1">const options = { state: { published: publish } };</span>
+<a name="l153"><span class="ln">153  </span></a>        <span class="s3">return this</span><span class="s1">.client.updateModel(modelId, options, updateMask)</span>
+<a name="l154"><span class="ln">154  </span></a>            <span class="s1">.then((operation) =&gt; </span><span class="s3">this</span><span class="s1">.client.handleOperation(operation))</span>
+<a name="l155"><span class="ln">155  </span></a>            <span class="s1">.then((modelResponse) =&gt; </span><span class="s3">new </span><span class="s1">Model(modelResponse, </span><span class="s3">this</span><span class="s1">.client));</span>
+<a name="l156"><span class="ln">156  </span></a>    <span class="s1">}</span>
+<a name="l157"><span class="ln">157  </span></a>    <span class="s1">signUrlIfPresent(options) {</span>
+<a name="l158"><span class="ln">158  </span></a>        <span class="s1">const modelOptions = (</span><span class="s4">0</span><span class="s1">, deep_copy_1.deepCopy)(options);</span>
+<a name="l159"><span class="ln">159  </span></a>        <span class="s3">if </span><span class="s1">((</span><span class="s4">0</span><span class="s1">, machine_learning_api_client_1.isGcsTfliteModelOptions)(modelOptions)) {</span>
+<a name="l160"><span class="ln">160  </span></a>            <span class="s3">return this</span><span class="s1">.signUrl(modelOptions.tfliteModel.gcsTfliteUri)</span>
+<a name="l161"><span class="ln">161  </span></a>                <span class="s1">.then((uri) =&gt; {</span>
+<a name="l162"><span class="ln">162  </span></a>                <span class="s1">modelOptions.tfliteModel.gcsTfliteUri = uri;</span>
+<a name="l163"><span class="ln">163  </span></a>                <span class="s3">return </span><span class="s1">modelOptions;</span>
+<a name="l164"><span class="ln">164  </span></a>            <span class="s1">})</span>
+<a name="l165"><span class="ln">165  </span></a>                <span class="s1">.</span><span class="s3">catch</span><span class="s1">((err) =&gt; {</span>
+<a name="l166"><span class="ln">166  </span></a>                <span class="s3">throw new </span><span class="s1">machine_learning_utils_1.FirebaseMachineLearningError(</span><span class="s2">'internal-error'</span><span class="s1">, `Error during signing upload url: ${err.message}`);</span>
+<a name="l167"><span class="ln">167  </span></a>            <span class="s1">});</span>
+<a name="l168"><span class="ln">168  </span></a>        <span class="s1">}</span>
+<a name="l169"><span class="ln">169  </span></a>        <span class="s3">return </span><span class="s1">Promise.resolve(modelOptions);</span>
+<a name="l170"><span class="ln">170  </span></a>    <span class="s1">}</span>
+<a name="l171"><span class="ln">171  </span></a>    <span class="s1">signUrl(unsignedUrl) {</span>
+<a name="l172"><span class="ln">172  </span></a>        <span class="s1">const MINUTES_IN_MILLIS = </span><span class="s4">60 </span><span class="s1">* </span><span class="s4">1000</span><span class="s1">;</span>
+<a name="l173"><span class="ln">173  </span></a>        <span class="s1">const URL_VALID_DURATION = </span><span class="s4">10 </span><span class="s1">* MINUTES_IN_MILLIS;</span>
+<a name="l174"><span class="ln">174  </span></a>        <span class="s1">const gcsRegex = /^gs:\/\/([a-z0-9_.-]{</span><span class="s4">3</span><span class="s1">,</span><span class="s4">63</span><span class="s1">})\/(.+)$/;</span>
+<a name="l175"><span class="ln">175  </span></a>        <span class="s1">const matches = gcsRegex.exec(unsignedUrl);</span>
+<a name="l176"><span class="ln">176  </span></a>        <span class="s3">if </span><span class="s1">(!matches) {</span>
+<a name="l177"><span class="ln">177  </span></a>            <span class="s3">throw new </span><span class="s1">machine_learning_utils_1.FirebaseMachineLearningError(</span><span class="s2">'invalid-argument'</span><span class="s1">, `Invalid unsigned url: ${unsignedUrl}`);</span>
+<a name="l178"><span class="ln">178  </span></a>        <span class="s1">}</span>
+<a name="l179"><span class="ln">179  </span></a>        <span class="s1">const bucketName = matches[</span><span class="s4">1</span><span class="s1">];</span>
+<a name="l180"><span class="ln">180  </span></a>        <span class="s1">const blobName = matches[</span><span class="s4">2</span><span class="s1">];</span>
+<a name="l181"><span class="ln">181  </span></a>        <span class="s1">const bucket = (</span><span class="s4">0</span><span class="s1">, index_1.getStorage)(</span><span class="s3">this</span><span class="s1">.app).bucket(bucketName);</span>
+<a name="l182"><span class="ln">182  </span></a>        <span class="s1">const blob = bucket.file(blobName);</span>
+<a name="l183"><span class="ln">183  </span></a>        <span class="s3">return </span><span class="s1">blob.getSignedUrl({</span>
+<a name="l184"><span class="ln">184  </span></a>            <span class="s1">action: </span><span class="s2">'read'</span><span class="s1">,</span>
+<a name="l185"><span class="ln">185  </span></a>            <span class="s1">expires: Date.now() + URL_VALID_DURATION,</span>
+<a name="l186"><span class="ln">186  </span></a>        <span class="s1">}).then((signUrl) =&gt; signUrl[</span><span class="s4">0</span><span class="s1">]);</span>
+<a name="l187"><span class="ln">187  </span></a>    <span class="s1">}</span>
+<a name="l188"><span class="ln">188  </span></a><span class="s1">}</span>
+<a name="l189"><span class="ln">189  </span></a><span class="s1">exports.MachineLearning = MachineLearning;</span>
+<a name="l190"><span class="ln">190  </span></a><span class="s0">/** 
+<a name="l191"><span class="ln">191  </span></a> * A Firebase ML Model output object. 
+<a name="l192"><span class="ln">192  </span></a> */</span>
+<a name="l193"><span class="ln">193  </span></a><span class="s1">class Model {</span>
+<a name="l194"><span class="ln">194  </span></a>    <span class="s0">/** 
+<a name="l195"><span class="ln">195  </span></a>     * @internal 
+<a name="l196"><span class="ln">196  </span></a>     */</span>
+<a name="l197"><span class="ln">197  </span></a>    <span class="s1">constructor(model, client) {</span>
+<a name="l198"><span class="ln">198  </span></a>        <span class="s3">this</span><span class="s1">.model = Model.validateAndClone(model);</span>
+<a name="l199"><span class="ln">199  </span></a>        <span class="s3">this</span><span class="s1">.client = client;</span>
+<a name="l200"><span class="ln">200  </span></a>    <span class="s1">}</span>
+<a name="l201"><span class="ln">201  </span></a>    <span class="s0">/** The ID of the model. */</span>
+<a name="l202"><span class="ln">202  </span></a>    <span class="s1">get modelId() {</span>
+<a name="l203"><span class="ln">203  </span></a>        <span class="s3">return </span><span class="s1">extractModelId(</span><span class="s3">this</span><span class="s1">.model.name);</span>
+<a name="l204"><span class="ln">204  </span></a>    <span class="s1">}</span>
+<a name="l205"><span class="ln">205  </span></a>    <span class="s0">/** 
+<a name="l206"><span class="ln">206  </span></a>     * The model's name. This is the name you use from your app to load the 
+<a name="l207"><span class="ln">207  </span></a>     * model. 
+<a name="l208"><span class="ln">208  </span></a>     */</span>
+<a name="l209"><span class="ln">209  </span></a>    <span class="s1">get displayName() {</span>
+<a name="l210"><span class="ln">210  </span></a>        <span class="s3">return this</span><span class="s1">.model.displayName;</span>
+<a name="l211"><span class="ln">211  </span></a>    <span class="s1">}</span>
+<a name="l212"><span class="ln">212  </span></a>    <span class="s0">/** 
+<a name="l213"><span class="ln">213  </span></a>     * The model's tags, which can be used to group or filter models in list 
+<a name="l214"><span class="ln">214  </span></a>     * operations. 
+<a name="l215"><span class="ln">215  </span></a>     */</span>
+<a name="l216"><span class="ln">216  </span></a>    <span class="s1">get tags() {</span>
+<a name="l217"><span class="ln">217  </span></a>        <span class="s3">return this</span><span class="s1">.model.tags || [];</span>
+<a name="l218"><span class="ln">218  </span></a>    <span class="s1">}</span>
+<a name="l219"><span class="ln">219  </span></a>    <span class="s0">/** The timestamp of the model's creation. */</span>
+<a name="l220"><span class="ln">220  </span></a>    <span class="s1">get createTime() {</span>
+<a name="l221"><span class="ln">221  </span></a>        <span class="s3">return new </span><span class="s1">Date(</span><span class="s3">this</span><span class="s1">.model.createTime).toUTCString();</span>
+<a name="l222"><span class="ln">222  </span></a>    <span class="s1">}</span>
+<a name="l223"><span class="ln">223  </span></a>    <span class="s0">/** The timestamp of the model's most recent update. */</span>
+<a name="l224"><span class="ln">224  </span></a>    <span class="s1">get updateTime() {</span>
+<a name="l225"><span class="ln">225  </span></a>        <span class="s3">return new </span><span class="s1">Date(</span><span class="s3">this</span><span class="s1">.model.updateTime).toUTCString();</span>
+<a name="l226"><span class="ln">226  </span></a>    <span class="s1">}</span>
+<a name="l227"><span class="ln">227  </span></a>    <span class="s0">/** Error message when model validation fails. */</span>
+<a name="l228"><span class="ln">228  </span></a>    <span class="s1">get validationError() {</span>
+<a name="l229"><span class="ln">229  </span></a>        <span class="s3">return this</span><span class="s1">.model.state?.validationError?.message;</span>
+<a name="l230"><span class="ln">230  </span></a>    <span class="s1">}</span>
+<a name="l231"><span class="ln">231  </span></a>    <span class="s0">/** True if the model is published. */</span>
+<a name="l232"><span class="ln">232  </span></a>    <span class="s1">get published() {</span>
+<a name="l233"><span class="ln">233  </span></a>        <span class="s3">return this</span><span class="s1">.model.state?.published || </span><span class="s3">false</span><span class="s1">;</span>
+<a name="l234"><span class="ln">234  </span></a>    <span class="s1">}</span>
+<a name="l235"><span class="ln">235  </span></a>    <span class="s0">/** 
+<a name="l236"><span class="ln">236  </span></a>     * The ETag identifier of the current version of the model. This value 
+<a name="l237"><span class="ln">237  </span></a>     * changes whenever you update any of the model's properties. 
+<a name="l238"><span class="ln">238  </span></a>     */</span>
+<a name="l239"><span class="ln">239  </span></a>    <span class="s1">get etag() {</span>
+<a name="l240"><span class="ln">240  </span></a>        <span class="s3">return this</span><span class="s1">.model.etag;</span>
+<a name="l241"><span class="ln">241  </span></a>    <span class="s1">}</span>
+<a name="l242"><span class="ln">242  </span></a>    <span class="s0">/** 
+<a name="l243"><span class="ln">243  </span></a>     * The hash of the model's `tflite` file. This value changes only when 
+<a name="l244"><span class="ln">244  </span></a>     * you upload a new TensorFlow Lite model. 
+<a name="l245"><span class="ln">245  </span></a>     */</span>
+<a name="l246"><span class="ln">246  </span></a>    <span class="s1">get modelHash() {</span>
+<a name="l247"><span class="ln">247  </span></a>        <span class="s3">return this</span><span class="s1">.model.modelHash;</span>
+<a name="l248"><span class="ln">248  </span></a>    <span class="s1">}</span>
+<a name="l249"><span class="ln">249  </span></a>    <span class="s0">/** Metadata about the model's TensorFlow Lite model file. */</span>
+<a name="l250"><span class="ln">250  </span></a>    <span class="s1">get tfliteModel() {</span>
+<a name="l251"><span class="ln">251  </span></a>        <span class="s0">// Make a copy so people can't directly modify the private this.model object.</span>
+<a name="l252"><span class="ln">252  </span></a>        <span class="s3">return </span><span class="s1">(</span><span class="s4">0</span><span class="s1">, deep_copy_1.deepCopy)(</span><span class="s3">this</span><span class="s1">.model.tfliteModel);</span>
+<a name="l253"><span class="ln">253  </span></a>    <span class="s1">}</span>
+<a name="l254"><span class="ln">254  </span></a>    <span class="s0">/** 
+<a name="l255"><span class="ln">255  </span></a>     * True if the model is locked by a server-side operation. You can't make 
+<a name="l256"><span class="ln">256  </span></a>     * changes to a locked model. See {@link Model.waitForUnlocked}. 
+<a name="l257"><span class="ln">257  </span></a>     */</span>
+<a name="l258"><span class="ln">258  </span></a>    <span class="s1">get locked() {</span>
+<a name="l259"><span class="ln">259  </span></a>        <span class="s3">return </span><span class="s1">(</span><span class="s3">this</span><span class="s1">.model.activeOperations?.length ?? </span><span class="s4">0</span><span class="s1">) &gt; </span><span class="s4">0</span><span class="s1">;</span>
+<a name="l260"><span class="ln">260  </span></a>    <span class="s1">}</span>
+<a name="l261"><span class="ln">261  </span></a>    <span class="s0">/** 
+<a name="l262"><span class="ln">262  </span></a>     * Return the model as a JSON object. 
+<a name="l263"><span class="ln">263  </span></a>     */</span>
+<a name="l264"><span class="ln">264  </span></a>    <span class="s1">toJSON() {</span>
+<a name="l265"><span class="ln">265  </span></a>        <span class="s0">// We can't just return this.model because it has extra fields and</span>
+<a name="l266"><span class="ln">266  </span></a>        <span class="s0">// different formats etc. So we build the expected model object.</span>
+<a name="l267"><span class="ln">267  </span></a>        <span class="s1">const jsonModel = {</span>
+<a name="l268"><span class="ln">268  </span></a>            <span class="s1">modelId: </span><span class="s3">this</span><span class="s1">.modelId,</span>
+<a name="l269"><span class="ln">269  </span></a>            <span class="s1">displayName: </span><span class="s3">this</span><span class="s1">.displayName,</span>
+<a name="l270"><span class="ln">270  </span></a>            <span class="s1">tags: </span><span class="s3">this</span><span class="s1">.tags,</span>
+<a name="l271"><span class="ln">271  </span></a>            <span class="s1">createTime: </span><span class="s3">this</span><span class="s1">.createTime,</span>
+<a name="l272"><span class="ln">272  </span></a>            <span class="s1">updateTime: </span><span class="s3">this</span><span class="s1">.updateTime,</span>
+<a name="l273"><span class="ln">273  </span></a>            <span class="s1">published: </span><span class="s3">this</span><span class="s1">.published,</span>
+<a name="l274"><span class="ln">274  </span></a>            <span class="s1">etag: </span><span class="s3">this</span><span class="s1">.etag,</span>
+<a name="l275"><span class="ln">275  </span></a>            <span class="s1">locked: </span><span class="s3">this</span><span class="s1">.locked,</span>
+<a name="l276"><span class="ln">276  </span></a>        <span class="s1">};</span>
+<a name="l277"><span class="ln">277  </span></a>        <span class="s0">// Also add possibly undefined fields if they exist.</span>
+<a name="l278"><span class="ln">278  </span></a>        <span class="s3">if </span><span class="s1">(</span><span class="s3">this</span><span class="s1">.validationError) {</span>
+<a name="l279"><span class="ln">279  </span></a>            <span class="s1">jsonModel[</span><span class="s2">'validationError'</span><span class="s1">] = </span><span class="s3">this</span><span class="s1">.validationError;</span>
+<a name="l280"><span class="ln">280  </span></a>        <span class="s1">}</span>
+<a name="l281"><span class="ln">281  </span></a>        <span class="s3">if </span><span class="s1">(</span><span class="s3">this</span><span class="s1">.modelHash) {</span>
+<a name="l282"><span class="ln">282  </span></a>            <span class="s1">jsonModel[</span><span class="s2">'modelHash'</span><span class="s1">] = </span><span class="s3">this</span><span class="s1">.modelHash;</span>
+<a name="l283"><span class="ln">283  </span></a>        <span class="s1">}</span>
+<a name="l284"><span class="ln">284  </span></a>        <span class="s3">if </span><span class="s1">(</span><span class="s3">this</span><span class="s1">.tfliteModel) {</span>
+<a name="l285"><span class="ln">285  </span></a>            <span class="s1">jsonModel[</span><span class="s2">'tfliteModel'</span><span class="s1">] = </span><span class="s3">this</span><span class="s1">.tfliteModel;</span>
+<a name="l286"><span class="ln">286  </span></a>        <span class="s1">}</span>
+<a name="l287"><span class="ln">287  </span></a>        <span class="s3">return </span><span class="s1">jsonModel;</span>
+<a name="l288"><span class="ln">288  </span></a>    <span class="s1">}</span>
+<a name="l289"><span class="ln">289  </span></a>    <span class="s0">/** 
+<a name="l290"><span class="ln">290  </span></a>     * Wait for the model to be unlocked. 
+<a name="l291"><span class="ln">291  </span></a>     * 
+<a name="l292"><span class="ln">292  </span></a>     * @param maxTimeMillis - The maximum time in milliseconds to wait. 
+<a name="l293"><span class="ln">293  </span></a>     *     If not specified, a default maximum of 2 minutes is used. 
+<a name="l294"><span class="ln">294  </span></a>     * 
+<a name="l295"><span class="ln">295  </span></a>     * @returns A promise that resolves when the model is unlocked 
+<a name="l296"><span class="ln">296  </span></a>     *   or the maximum wait time has passed. 
+<a name="l297"><span class="ln">297  </span></a>     */</span>
+<a name="l298"><span class="ln">298  </span></a>    <span class="s1">waitForUnlocked(maxTimeMillis) {</span>
+<a name="l299"><span class="ln">299  </span></a>        <span class="s3">if </span><span class="s1">((</span><span class="s3">this</span><span class="s1">.model.activeOperations?.length ?? </span><span class="s4">0</span><span class="s1">) &gt; </span><span class="s4">0</span><span class="s1">) {</span>
+<a name="l300"><span class="ln">300  </span></a>            <span class="s0">// The client will always be defined on Models that have activeOperations</span>
+<a name="l301"><span class="ln">301  </span></a>            <span class="s0">// because models with active operations came back from the server and</span>
+<a name="l302"><span class="ln">302  </span></a>            <span class="s0">// were constructed with a non-empty client.</span>
+<a name="l303"><span class="ln">303  </span></a>            <span class="s3">return this</span><span class="s1">.client.handleOperation(</span><span class="s3">this</span><span class="s1">.model.activeOperations[</span><span class="s4">0</span><span class="s1">], { wait: </span><span class="s3">true</span><span class="s1">, maxTimeMillis })</span>
+<a name="l304"><span class="ln">304  </span></a>                <span class="s1">.then((modelResponse) =&gt; {</span>
+<a name="l305"><span class="ln">305  </span></a>                <span class="s3">this</span><span class="s1">.model = Model.validateAndClone(modelResponse);</span>
+<a name="l306"><span class="ln">306  </span></a>            <span class="s1">});</span>
+<a name="l307"><span class="ln">307  </span></a>        <span class="s1">}</span>
+<a name="l308"><span class="ln">308  </span></a>        <span class="s3">return </span><span class="s1">Promise.resolve();</span>
+<a name="l309"><span class="ln">309  </span></a>    <span class="s1">}</span>
+<a name="l310"><span class="ln">310  </span></a>    <span class="s1">static validateAndClone(model) {</span>
+<a name="l311"><span class="ln">311  </span></a>        <span class="s3">if </span><span class="s1">(!validator.isNonNullObject(model) ||</span>
+<a name="l312"><span class="ln">312  </span></a>            <span class="s1">!validator.isNonEmptyString(model.name) ||</span>
+<a name="l313"><span class="ln">313  </span></a>            <span class="s1">!validator.isNonEmptyString(model.createTime) ||</span>
+<a name="l314"><span class="ln">314  </span></a>            <span class="s1">!validator.isNonEmptyString(model.updateTime) ||</span>
+<a name="l315"><span class="ln">315  </span></a>            <span class="s1">!validator.isNonEmptyString(model.displayName) ||</span>
+<a name="l316"><span class="ln">316  </span></a>            <span class="s1">!validator.isNonEmptyString(model.etag)) {</span>
+<a name="l317"><span class="ln">317  </span></a>            <span class="s3">throw new </span><span class="s1">machine_learning_utils_1.FirebaseMachineLearningError(</span><span class="s2">'invalid-server-response'</span><span class="s1">, `Invalid Model response: ${JSON.stringify(model)}`);</span>
+<a name="l318"><span class="ln">318  </span></a>        <span class="s1">}</span>
+<a name="l319"><span class="ln">319  </span></a>        <span class="s1">const tmpModel = (</span><span class="s4">0</span><span class="s1">, deep_copy_1.deepCopy)(model);</span>
+<a name="l320"><span class="ln">320  </span></a>        <span class="s0">// If tflite Model is specified, it must have a source of {gcsTfliteUri}</span>
+<a name="l321"><span class="ln">321  </span></a>        <span class="s3">if </span><span class="s1">(model.tfliteModel &amp;&amp;</span>
+<a name="l322"><span class="ln">322  </span></a>            <span class="s1">!validator.isNonEmptyString(model.tfliteModel.gcsTfliteUri)) {</span>
+<a name="l323"><span class="ln">323  </span></a>            <span class="s0">// If we have some other source, ignore the whole tfliteModel.</span>
+<a name="l324"><span class="ln">324  </span></a>            <span class="s3">delete </span><span class="s1">tmpModel.tfliteModel;</span>
+<a name="l325"><span class="ln">325  </span></a>        <span class="s1">}</span>
+<a name="l326"><span class="ln">326  </span></a>        <span class="s0">// Remove '@type' field. We don't need it.</span>
+<a name="l327"><span class="ln">327  </span></a>        <span class="s3">if </span><span class="s1">(tmpModel[</span><span class="s2">'@type'</span><span class="s1">]) {</span>
+<a name="l328"><span class="ln">328  </span></a>            <span class="s3">delete </span><span class="s1">tmpModel[</span><span class="s2">'@type'</span><span class="s1">];</span>
+<a name="l329"><span class="ln">329  </span></a>        <span class="s1">}</span>
+<a name="l330"><span class="ln">330  </span></a>        <span class="s3">return </span><span class="s1">tmpModel;</span>
+<a name="l331"><span class="ln">331  </span></a>    <span class="s1">}</span>
+<a name="l332"><span class="ln">332  </span></a><span class="s1">}</span>
+<a name="l333"><span class="ln">333  </span></a><span class="s1">exports.Model = Model;</span>
+<a name="l334"><span class="ln">334  </span></a><span class="s3">function </span><span class="s1">extractModelId(resourceName) {</span>
+<a name="l335"><span class="ln">335  </span></a>    <span class="s3">return </span><span class="s1">resourceName.split(</span><span class="s2">'/'</span><span class="s1">).pop();</span>
+<a name="l336"><span class="ln">336  </span></a><span class="s1">}</span>
+<a name="l337"><span class="ln">337  </span></a></pre>
+</body>
+</html>

@@ -1,0 +1,49 @@
+<html>
+<head>
+<title>promise-value.d.ts</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4;}
+.s1 { color: #7a7e85;}
+.s2 { color: #cf8e6d;}
+.s3 { color: #bcbec4;}
+.s4 { color: #2aacb8; font-style: italic;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+promise-value.d.ts</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">/**</span>
+<a name="l2"><span class="ln">2    </span></a><span class="s1">Returns the type that is wrapped inside a `Promise` type. 
+<a name="l3"><span class="ln">3    </span></a>If the type is a nested Promise, it is unwrapped recursively until a non-Promise type is obtained. 
+<a name="l4"><span class="ln">4    </span></a>If the type is not a `Promise`, the type itself is returned. 
+<a name="l5"><span class="ln">5    </span></a></span>
+<a name="l6"><span class="ln">6    </span></a><span class="s0">@</span><span class="s2">example</span>
+<a name="l7"><span class="ln">7    </span></a><span class="s3">``` 
+<a name="l8"><span class="ln">8    </span></a>import {PromiseValue} from 'type-fest'; 
+<a name="l9"><span class="ln">9    </span></a></span>
+<a name="l10"><span class="ln">10   </span></a><span class="s3">type AsyncData = Promise&lt;string&gt;; 
+<a name="l11"><span class="ln">11   </span></a>let asyncData: PromiseValue&lt;AsyncData&gt; = Promise.resolve('ABC'); 
+<a name="l12"><span class="ln">12   </span></a></span>
+<a name="l13"><span class="ln">13   </span></a><span class="s3">type Data = PromiseValue&lt;AsyncData&gt;; 
+<a name="l14"><span class="ln">14   </span></a>let data: Data = await asyncData; 
+<a name="l15"><span class="ln">15   </span></a></span>
+<a name="l16"><span class="ln">16   </span></a><span class="s3">// Here's an example that shows how this type reacts to non-Promise types. 
+<a name="l17"><span class="ln">17   </span></a>type SyncData = PromiseValue&lt;string&gt;; 
+<a name="l18"><span class="ln">18   </span></a>let syncData: SyncData = getSyncData(); 
+<a name="l19"><span class="ln">19   </span></a></span>
+<a name="l20"><span class="ln">20   </span></a><span class="s3">// Here's an example that shows how this type reacts to recursive Promise types. 
+<a name="l21"><span class="ln">21   </span></a>type RecursiveAsyncData = Promise&lt;Promise&lt;string&gt; &gt;; 
+<a name="l22"><span class="ln">22   </span></a>let recursiveAsyncData: PromiseValue&lt;RecursiveAsyncData&gt; = Promise.resolve(Promise.resolve('ABC')); 
+<a name="l23"><span class="ln">23   </span></a>``` 
+<a name="l24"><span class="ln">24   </span></a></span><span class="s0">*/</span>
+<a name="l25"><span class="ln">25   </span></a><span class="s2">export type </span><span class="s0">PromiseValue&lt;PromiseType, Otherwise = PromiseType&gt; = PromiseType </span><span class="s2">extends </span><span class="s0">Promise&lt;infer Value&gt;</span>
+<a name="l26"><span class="ln">26   </span></a>	<span class="s0">? { </span><span class="s4">0</span><span class="s0">: PromiseValue&lt;Value&gt;; </span><span class="s4">1</span><span class="s0">: Value }</span><span class="s3">[</span><span class="s0">PromiseType </span><span class="s2">extends </span><span class="s0">Promise&lt;unknown&gt; ? </span><span class="s4">0 </span><span class="s0">: </span><span class="s4">1</span><span class="s3">]</span>
+<a name="l27"><span class="ln">27   </span></a>	<span class="s0">: Otherwise;</span>
+<a name="l28"><span class="ln">28   </span></a></pre>
+</body>
+</html>

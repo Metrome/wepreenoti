@@ -1,0 +1,856 @@
+<html>
+<head>
+<title>bucket.d.ts</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #cf8e6d;}
+.s1 { color: #bcbec4;}
+.s2 { color: #bcbec4;}
+.s3 { color: #6aab73;}
+.s4 { color: #c77dbb; font-style: italic;}
+.s5 { color: #2aacb8; font-style: italic;}
+.s6 { color: #56a8f5;}
+.s7 { color: #7a7e85;}
+.s8 { color: #d5b778;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+bucket.d.ts</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">import </span><span class="s2">{ ApiError, BodyResponseCallback, DecorateRequestOptions, DeleteCallback, ExistsCallback, GetConfig, MetadataCallback, ServiceObject, SetMetadataResponse } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">./nodejs-common/index.js</span><span class="s2">';</span>
+<a name="l2"><span class="ln">2    </span></a><span class="s0">import </span><span class="s2">{ RequestResponse } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">./nodejs-common/service-object.js</span><span class="s2">';</span>
+<a name="l3"><span class="ln">3    </span></a><span class="s0">import </span><span class="s4">* </span><span class="s0">as </span><span class="s2">http </span><span class="s0">from </span><span class="s2">'</span><span class="s3">http</span><span class="s2">';</span>
+<a name="l4"><span class="ln">4    </span></a><span class="s0">import </span><span class="s2">{ Acl, AclMetadata } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">./acl.js</span><span class="s2">';</span>
+<a name="l5"><span class="ln">5    </span></a><span class="s0">import </span><span class="s2">{ Channel } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">./channel.js</span><span class="s2">';</span>
+<a name="l6"><span class="ln">6    </span></a><span class="s0">import </span><span class="s2">{ File, FileOptions, CreateResumableUploadOptions, CreateWriteStreamOptions } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">./file.js</span><span class="s2">';</span>
+<a name="l7"><span class="ln">7    </span></a><span class="s0">import </span><span class="s2">{ Iam } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">./iam.js</span><span class="s2">';</span>
+<a name="l8"><span class="ln">8    </span></a><span class="s0">import </span><span class="s2">{ Notification } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">./notification.js</span><span class="s2">';</span>
+<a name="l9"><span class="ln">9    </span></a><span class="s0">import </span><span class="s2">{ Storage, Cors, PreconditionOptions, BucketOptions } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">./storage.js</span><span class="s2">';</span>
+<a name="l10"><span class="ln">10   </span></a><span class="s0">import </span><span class="s2">{ GetSignedUrlResponse, GetSignedUrlCallback, SignerGetSignedUrlConfig, URLSigner, Query } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">./signer.js</span><span class="s2">';</span>
+<a name="l11"><span class="ln">11   </span></a><span class="s0">import </span><span class="s2">{ Readable } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">stream</span><span class="s2">';</span>
+<a name="l12"><span class="ln">12   </span></a><span class="s0">import </span><span class="s2">{ CRC32CValidatorGenerator } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">./crc32c.js</span><span class="s2">';</span>
+<a name="l13"><span class="ln">13   </span></a><span class="s0">import </span><span class="s2">{ URL } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">url</span><span class="s2">';</span>
+<a name="l14"><span class="ln">14   </span></a><span class="s0">import </span><span class="s2">{ BaseMetadata, SetMetadataOptions } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">./nodejs-common/service-object.js</span><span class="s2">';</span>
+<a name="l15"><span class="ln">15   </span></a><span class="s0">export type </span><span class="s2">GetFilesResponse = </span><span class="s1">[</span>
+<a name="l16"><span class="ln">16   </span></a>    <span class="s2">File</span><span class="s1">[]</span><span class="s2">,</span>
+<a name="l17"><span class="ln">17   </span></a>    <span class="s1">(</span><span class="s2">GetFilesOptions | {}</span><span class="s1">) </span><span class="s2">&amp; Partial&lt;Pick&lt;GetFilesOptions, '</span><span class="s3">pageToken</span><span class="s2">'&gt;&gt;,</span>
+<a name="l18"><span class="ln">18   </span></a>    <span class="s2">unknown</span>
+<a name="l19"><span class="ln">19   </span></a><span class="s1">]</span><span class="s2">;</span>
+<a name="l20"><span class="ln">20   </span></a><span class="s0">export interface </span><span class="s2">GetFilesCallback {</span>
+<a name="l21"><span class="ln">21   </span></a>    <span class="s2">(err: Error | null, files?: File</span><span class="s1">[]</span><span class="s2">, nextQuery?: {}, apiResponse?: unknown): void;</span>
+<a name="l22"><span class="ln">22   </span></a><span class="s2">}</span>
+<a name="l23"><span class="ln">23   </span></a><span class="s0">interface </span><span class="s2">WatchAllOptions {</span>
+<a name="l24"><span class="ln">24   </span></a>    <span class="s2">delimiter?: string;</span>
+<a name="l25"><span class="ln">25   </span></a>    <span class="s2">maxResults?: number;</span>
+<a name="l26"><span class="ln">26   </span></a>    <span class="s2">pageToken?: string;</span>
+<a name="l27"><span class="ln">27   </span></a>    <span class="s2">prefix?: string;</span>
+<a name="l28"><span class="ln">28   </span></a>    <span class="s2">projection?: string;</span>
+<a name="l29"><span class="ln">29   </span></a>    <span class="s2">userProject?: string;</span>
+<a name="l30"><span class="ln">30   </span></a>    <span class="s2">versions?: boolean;</span>
+<a name="l31"><span class="ln">31   </span></a><span class="s2">}</span>
+<a name="l32"><span class="ln">32   </span></a><span class="s0">export interface </span><span class="s2">AddLifecycleRuleOptions </span><span class="s0">extends </span><span class="s2">PreconditionOptions {</span>
+<a name="l33"><span class="ln">33   </span></a>    <span class="s2">append?: boolean;</span>
+<a name="l34"><span class="ln">34   </span></a><span class="s2">}</span>
+<a name="l35"><span class="ln">35   </span></a><span class="s0">export interface </span><span class="s2">LifecycleAction {</span>
+<a name="l36"><span class="ln">36   </span></a>    <span class="s2">type: '</span><span class="s3">Delete</span><span class="s2">' | '</span><span class="s3">SetStorageClass</span><span class="s2">' | '</span><span class="s3">AbortIncompleteMultipartUpload</span><span class="s2">';</span>
+<a name="l37"><span class="ln">37   </span></a>    <span class="s2">storageClass?: string;</span>
+<a name="l38"><span class="ln">38   </span></a><span class="s2">}</span>
+<a name="l39"><span class="ln">39   </span></a><span class="s0">export interface </span><span class="s2">LifecycleCondition {</span>
+<a name="l40"><span class="ln">40   </span></a>    <span class="s2">age?: number;</span>
+<a name="l41"><span class="ln">41   </span></a>    <span class="s2">createdBefore?: Date | string;</span>
+<a name="l42"><span class="ln">42   </span></a>    <span class="s2">customTimeBefore?: Date | string;</span>
+<a name="l43"><span class="ln">43   </span></a>    <span class="s2">daysSinceCustomTime?: number;</span>
+<a name="l44"><span class="ln">44   </span></a>    <span class="s2">daysSinceNoncurrentTime?: number;</span>
+<a name="l45"><span class="ln">45   </span></a>    <span class="s2">isLive?: boolean;</span>
+<a name="l46"><span class="ln">46   </span></a>    <span class="s2">matchesPrefix?: string</span><span class="s1">[]</span><span class="s2">;</span>
+<a name="l47"><span class="ln">47   </span></a>    <span class="s2">matchesSuffix?: string</span><span class="s1">[]</span><span class="s2">;</span>
+<a name="l48"><span class="ln">48   </span></a>    <span class="s2">matchesStorageClass?: string</span><span class="s1">[]</span><span class="s2">;</span>
+<a name="l49"><span class="ln">49   </span></a>    <span class="s2">noncurrentTimeBefore?: Date | string;</span>
+<a name="l50"><span class="ln">50   </span></a>    <span class="s2">numNewerVersions?: number;</span>
+<a name="l51"><span class="ln">51   </span></a><span class="s2">}</span>
+<a name="l52"><span class="ln">52   </span></a><span class="s0">export interface </span><span class="s2">LifecycleRule {</span>
+<a name="l53"><span class="ln">53   </span></a>    <span class="s2">action: LifecycleAction;</span>
+<a name="l54"><span class="ln">54   </span></a>    <span class="s2">condition: LifecycleCondition;</span>
+<a name="l55"><span class="ln">55   </span></a><span class="s2">}</span>
+<a name="l56"><span class="ln">56   </span></a><span class="s0">export interface </span><span class="s2">LifecycleCondition {</span>
+<a name="l57"><span class="ln">57   </span></a>    <span class="s2">age?: number;</span>
+<a name="l58"><span class="ln">58   </span></a>    <span class="s2">createdBefore?: Date | string;</span>
+<a name="l59"><span class="ln">59   </span></a>    <span class="s2">customTimeBefore?: Date | string;</span>
+<a name="l60"><span class="ln">60   </span></a>    <span class="s2">daysSinceCustomTime?: number;</span>
+<a name="l61"><span class="ln">61   </span></a>    <span class="s2">daysSinceNoncurrentTime?: number;</span>
+<a name="l62"><span class="ln">62   </span></a>    <span class="s2">isLive?: boolean;</span>
+<a name="l63"><span class="ln">63   </span></a>    <span class="s2">matchesPrefix?: string</span><span class="s1">[]</span><span class="s2">;</span>
+<a name="l64"><span class="ln">64   </span></a>    <span class="s2">matchesSuffix?: string</span><span class="s1">[]</span><span class="s2">;</span>
+<a name="l65"><span class="ln">65   </span></a>    <span class="s2">matchesStorageClass?: string</span><span class="s1">[]</span><span class="s2">;</span>
+<a name="l66"><span class="ln">66   </span></a>    <span class="s2">noncurrentTimeBefore?: Date | string;</span>
+<a name="l67"><span class="ln">67   </span></a>    <span class="s2">numNewerVersions?: number;</span>
+<a name="l68"><span class="ln">68   </span></a><span class="s2">}</span>
+<a name="l69"><span class="ln">69   </span></a><span class="s0">export interface </span><span class="s2">LifecycleRule {</span>
+<a name="l70"><span class="ln">70   </span></a>    <span class="s2">action: LifecycleAction;</span>
+<a name="l71"><span class="ln">71   </span></a>    <span class="s2">condition: LifecycleCondition;</span>
+<a name="l72"><span class="ln">72   </span></a><span class="s2">}</span>
+<a name="l73"><span class="ln">73   </span></a><span class="s0">export interface </span><span class="s2">EnableLoggingOptions </span><span class="s0">extends </span><span class="s2">PreconditionOptions {</span>
+<a name="l74"><span class="ln">74   </span></a>    <span class="s2">bucket?: string | Bucket;</span>
+<a name="l75"><span class="ln">75   </span></a>    <span class="s2">prefix: string;</span>
+<a name="l76"><span class="ln">76   </span></a><span class="s2">}</span>
+<a name="l77"><span class="ln">77   </span></a><span class="s0">export interface </span><span class="s2">GetFilesOptions {</span>
+<a name="l78"><span class="ln">78   </span></a>    <span class="s2">autoPaginate?: boolean;</span>
+<a name="l79"><span class="ln">79   </span></a>    <span class="s2">delimiter?: string;</span>
+<a name="l80"><span class="ln">80   </span></a>    <span class="s2">endOffset?: string;</span>
+<a name="l81"><span class="ln">81   </span></a>    <span class="s2">includeFoldersAsPrefixes?: boolean;</span>
+<a name="l82"><span class="ln">82   </span></a>    <span class="s2">includeTrailingDelimiter?: boolean;</span>
+<a name="l83"><span class="ln">83   </span></a>    <span class="s2">prefix?: string;</span>
+<a name="l84"><span class="ln">84   </span></a>    <span class="s2">matchGlob?: string;</span>
+<a name="l85"><span class="ln">85   </span></a>    <span class="s2">maxApiCalls?: number;</span>
+<a name="l86"><span class="ln">86   </span></a>    <span class="s2">maxResults?: number;</span>
+<a name="l87"><span class="ln">87   </span></a>    <span class="s2">pageToken?: string;</span>
+<a name="l88"><span class="ln">88   </span></a>    <span class="s2">softDeleted?: boolean;</span>
+<a name="l89"><span class="ln">89   </span></a>    <span class="s2">startOffset?: string;</span>
+<a name="l90"><span class="ln">90   </span></a>    <span class="s2">userProject?: string;</span>
+<a name="l91"><span class="ln">91   </span></a>    <span class="s2">versions?: boolean;</span>
+<a name="l92"><span class="ln">92   </span></a>    <span class="s2">fields?: string;</span>
+<a name="l93"><span class="ln">93   </span></a><span class="s2">}</span>
+<a name="l94"><span class="ln">94   </span></a><span class="s0">export interface </span><span class="s2">CombineOptions </span><span class="s0">extends </span><span class="s2">PreconditionOptions {</span>
+<a name="l95"><span class="ln">95   </span></a>    <span class="s2">kmsKeyName?: string;</span>
+<a name="l96"><span class="ln">96   </span></a>    <span class="s2">userProject?: string;</span>
+<a name="l97"><span class="ln">97   </span></a><span class="s2">}</span>
+<a name="l98"><span class="ln">98   </span></a><span class="s0">export interface </span><span class="s2">CombineCallback {</span>
+<a name="l99"><span class="ln">99   </span></a>    <span class="s2">(err: Error | null, newFile: File | null, apiResponse: unknown): void;</span>
+<a name="l100"><span class="ln">100  </span></a><span class="s2">}</span>
+<a name="l101"><span class="ln">101  </span></a><span class="s0">export type </span><span class="s2">CombineResponse = </span><span class="s1">[</span><span class="s2">File, unknown</span><span class="s1">]</span><span class="s2">;</span>
+<a name="l102"><span class="ln">102  </span></a><span class="s0">export interface </span><span class="s2">CreateChannelConfig </span><span class="s0">extends </span><span class="s2">WatchAllOptions {</span>
+<a name="l103"><span class="ln">103  </span></a>    <span class="s2">address: string;</span>
+<a name="l104"><span class="ln">104  </span></a><span class="s2">}</span>
+<a name="l105"><span class="ln">105  </span></a><span class="s0">export interface </span><span class="s2">CreateChannelOptions {</span>
+<a name="l106"><span class="ln">106  </span></a>    <span class="s2">userProject?: string;</span>
+<a name="l107"><span class="ln">107  </span></a><span class="s2">}</span>
+<a name="l108"><span class="ln">108  </span></a><span class="s0">export type </span><span class="s2">CreateChannelResponse = </span><span class="s1">[</span><span class="s2">Channel, unknown</span><span class="s1">]</span><span class="s2">;</span>
+<a name="l109"><span class="ln">109  </span></a><span class="s0">export interface </span><span class="s2">CreateChannelCallback {</span>
+<a name="l110"><span class="ln">110  </span></a>    <span class="s2">(err: Error | null, channel: Channel | null, apiResponse: unknown): void;</span>
+<a name="l111"><span class="ln">111  </span></a><span class="s2">}</span>
+<a name="l112"><span class="ln">112  </span></a><span class="s0">export interface </span><span class="s2">CreateNotificationOptions {</span>
+<a name="l113"><span class="ln">113  </span></a>    <span class="s2">customAttributes?: {</span>
+<a name="l114"><span class="ln">114  </span></a>        <span class="s1">[</span><span class="s2">key: string</span><span class="s1">]</span><span class="s2">: string;</span>
+<a name="l115"><span class="ln">115  </span></a>    <span class="s2">};</span>
+<a name="l116"><span class="ln">116  </span></a>    <span class="s2">eventTypes?: string</span><span class="s1">[]</span><span class="s2">;</span>
+<a name="l117"><span class="ln">117  </span></a>    <span class="s2">objectNamePrefix?: string;</span>
+<a name="l118"><span class="ln">118  </span></a>    <span class="s2">payloadFormat?: string;</span>
+<a name="l119"><span class="ln">119  </span></a>    <span class="s2">userProject?: string;</span>
+<a name="l120"><span class="ln">120  </span></a><span class="s2">}</span>
+<a name="l121"><span class="ln">121  </span></a><span class="s0">export interface </span><span class="s2">CreateNotificationCallback {</span>
+<a name="l122"><span class="ln">122  </span></a>    <span class="s2">(err: Error | null, notification: Notification | null, apiResponse: unknown): void;</span>
+<a name="l123"><span class="ln">123  </span></a><span class="s2">}</span>
+<a name="l124"><span class="ln">124  </span></a><span class="s0">export type </span><span class="s2">CreateNotificationResponse = </span><span class="s1">[</span><span class="s2">Notification, unknown</span><span class="s1">]</span><span class="s2">;</span>
+<a name="l125"><span class="ln">125  </span></a><span class="s0">export interface </span><span class="s2">DeleteBucketOptions {</span>
+<a name="l126"><span class="ln">126  </span></a>    <span class="s2">ignoreNotFound?: boolean;</span>
+<a name="l127"><span class="ln">127  </span></a>    <span class="s2">userProject?: string;</span>
+<a name="l128"><span class="ln">128  </span></a><span class="s2">}</span>
+<a name="l129"><span class="ln">129  </span></a><span class="s0">export type </span><span class="s2">DeleteBucketResponse = </span><span class="s1">[</span><span class="s2">unknown</span><span class="s1">]</span><span class="s2">;</span>
+<a name="l130"><span class="ln">130  </span></a><span class="s0">export interface </span><span class="s2">DeleteBucketCallback </span><span class="s0">extends </span><span class="s2">DeleteCallback {</span>
+<a name="l131"><span class="ln">131  </span></a>    <span class="s2">(err: Error | null, apiResponse: unknown): void;</span>
+<a name="l132"><span class="ln">132  </span></a><span class="s2">}</span>
+<a name="l133"><span class="ln">133  </span></a><span class="s0">export interface </span><span class="s2">DeleteFilesOptions </span><span class="s0">extends </span><span class="s2">GetFilesOptions, PreconditionOptions {</span>
+<a name="l134"><span class="ln">134  </span></a>    <span class="s2">force?: boolean;</span>
+<a name="l135"><span class="ln">135  </span></a><span class="s2">}</span>
+<a name="l136"><span class="ln">136  </span></a><span class="s0">export interface </span><span class="s2">DeleteFilesCallback {</span>
+<a name="l137"><span class="ln">137  </span></a>    <span class="s2">(err: Error | Error</span><span class="s1">[] </span><span class="s2">| null, apiResponse?: object): void;</span>
+<a name="l138"><span class="ln">138  </span></a><span class="s2">}</span>
+<a name="l139"><span class="ln">139  </span></a><span class="s0">export type </span><span class="s2">DeleteLabelsResponse = </span><span class="s1">[</span><span class="s2">unknown</span><span class="s1">]</span><span class="s2">;</span>
+<a name="l140"><span class="ln">140  </span></a><span class="s0">export type </span><span class="s2">DeleteLabelsCallback = SetLabelsCallback;</span>
+<a name="l141"><span class="ln">141  </span></a><span class="s0">export type </span><span class="s2">DeleteLabelsOptions = PreconditionOptions;</span>
+<a name="l142"><span class="ln">142  </span></a><span class="s0">export type </span><span class="s2">DisableRequesterPaysOptions = PreconditionOptions;</span>
+<a name="l143"><span class="ln">143  </span></a><span class="s0">export type </span><span class="s2">DisableRequesterPaysResponse = </span><span class="s1">[</span><span class="s2">unknown</span><span class="s1">]</span><span class="s2">;</span>
+<a name="l144"><span class="ln">144  </span></a><span class="s0">export interface </span><span class="s2">DisableRequesterPaysCallback {</span>
+<a name="l145"><span class="ln">145  </span></a>    <span class="s2">(err?: Error | null, apiResponse?: object): void;</span>
+<a name="l146"><span class="ln">146  </span></a><span class="s2">}</span>
+<a name="l147"><span class="ln">147  </span></a><span class="s0">export type </span><span class="s2">EnableRequesterPaysResponse = </span><span class="s1">[</span><span class="s2">unknown</span><span class="s1">]</span><span class="s2">;</span>
+<a name="l148"><span class="ln">148  </span></a><span class="s0">export interface </span><span class="s2">EnableRequesterPaysCallback {</span>
+<a name="l149"><span class="ln">149  </span></a>    <span class="s2">(err?: Error | null, apiResponse?: unknown): void;</span>
+<a name="l150"><span class="ln">150  </span></a><span class="s2">}</span>
+<a name="l151"><span class="ln">151  </span></a><span class="s0">export type </span><span class="s2">EnableRequesterPaysOptions = PreconditionOptions;</span>
+<a name="l152"><span class="ln">152  </span></a><span class="s0">export interface </span><span class="s2">BucketExistsOptions </span><span class="s0">extends </span><span class="s2">GetConfig {</span>
+<a name="l153"><span class="ln">153  </span></a>    <span class="s2">userProject?: string;</span>
+<a name="l154"><span class="ln">154  </span></a><span class="s2">}</span>
+<a name="l155"><span class="ln">155  </span></a><span class="s0">export type </span><span class="s2">BucketExistsResponse = </span><span class="s1">[</span><span class="s2">boolean</span><span class="s1">]</span><span class="s2">;</span>
+<a name="l156"><span class="ln">156  </span></a><span class="s0">export type </span><span class="s2">BucketExistsCallback = ExistsCallback;</span>
+<a name="l157"><span class="ln">157  </span></a><span class="s0">export interface </span><span class="s2">GetBucketOptions </span><span class="s0">extends </span><span class="s2">GetConfig {</span>
+<a name="l158"><span class="ln">158  </span></a>    <span class="s2">userProject?: string;</span>
+<a name="l159"><span class="ln">159  </span></a><span class="s2">}</span>
+<a name="l160"><span class="ln">160  </span></a><span class="s0">export type </span><span class="s2">GetBucketResponse = </span><span class="s1">[</span><span class="s2">Bucket, unknown</span><span class="s1">]</span><span class="s2">;</span>
+<a name="l161"><span class="ln">161  </span></a><span class="s0">export interface </span><span class="s2">GetBucketCallback {</span>
+<a name="l162"><span class="ln">162  </span></a>    <span class="s2">(err: ApiError | null, bucket: Bucket | null, apiResponse: unknown): void;</span>
+<a name="l163"><span class="ln">163  </span></a><span class="s2">}</span>
+<a name="l164"><span class="ln">164  </span></a><span class="s0">export interface </span><span class="s2">GetLabelsOptions {</span>
+<a name="l165"><span class="ln">165  </span></a>    <span class="s2">userProject?: string;</span>
+<a name="l166"><span class="ln">166  </span></a><span class="s2">}</span>
+<a name="l167"><span class="ln">167  </span></a><span class="s0">export type </span><span class="s2">GetLabelsResponse = </span><span class="s1">[</span><span class="s2">unknown</span><span class="s1">]</span><span class="s2">;</span>
+<a name="l168"><span class="ln">168  </span></a><span class="s0">export interface </span><span class="s2">GetLabelsCallback {</span>
+<a name="l169"><span class="ln">169  </span></a>    <span class="s2">(err: Error | null, labels: object | null): void;</span>
+<a name="l170"><span class="ln">170  </span></a><span class="s2">}</span>
+<a name="l171"><span class="ln">171  </span></a><span class="s0">export interface </span><span class="s2">RestoreOptions {</span>
+<a name="l172"><span class="ln">172  </span></a>    <span class="s2">generation: string;</span>
+<a name="l173"><span class="ln">173  </span></a>    <span class="s2">projection?: '</span><span class="s3">full</span><span class="s2">' | '</span><span class="s3">noAcl</span><span class="s2">';</span>
+<a name="l174"><span class="ln">174  </span></a><span class="s2">}</span>
+<a name="l175"><span class="ln">175  </span></a><span class="s0">export interface </span><span class="s2">BucketMetadata </span><span class="s0">extends </span><span class="s2">BaseMetadata {</span>
+<a name="l176"><span class="ln">176  </span></a>    <span class="s2">acl?: AclMetadata</span><span class="s1">[] </span><span class="s2">| null;</span>
+<a name="l177"><span class="ln">177  </span></a>    <span class="s2">autoclass?: {</span>
+<a name="l178"><span class="ln">178  </span></a>        <span class="s2">enabled?: boolean;</span>
+<a name="l179"><span class="ln">179  </span></a>        <span class="s2">toggleTime?: string;</span>
+<a name="l180"><span class="ln">180  </span></a>        <span class="s2">terminalStorageClass?: string;</span>
+<a name="l181"><span class="ln">181  </span></a>        <span class="s2">terminalStorageClassUpdateTime?: string;</span>
+<a name="l182"><span class="ln">182  </span></a>    <span class="s2">};</span>
+<a name="l183"><span class="ln">183  </span></a>    <span class="s2">billing?: {</span>
+<a name="l184"><span class="ln">184  </span></a>        <span class="s2">requesterPays?: boolean;</span>
+<a name="l185"><span class="ln">185  </span></a>    <span class="s2">};</span>
+<a name="l186"><span class="ln">186  </span></a>    <span class="s2">cors?: Cors</span><span class="s1">[]</span><span class="s2">;</span>
+<a name="l187"><span class="ln">187  </span></a>    <span class="s2">customPlacementConfig?: {</span>
+<a name="l188"><span class="ln">188  </span></a>        <span class="s2">dataLocations?: string</span><span class="s1">[]</span><span class="s2">;</span>
+<a name="l189"><span class="ln">189  </span></a>    <span class="s2">};</span>
+<a name="l190"><span class="ln">190  </span></a>    <span class="s2">defaultEventBasedHold?: boolean;</span>
+<a name="l191"><span class="ln">191  </span></a>    <span class="s2">defaultObjectAcl?: AclMetadata</span><span class="s1">[]</span><span class="s2">;</span>
+<a name="l192"><span class="ln">192  </span></a>    <span class="s2">encryption?: {</span>
+<a name="l193"><span class="ln">193  </span></a>        <span class="s2">defaultKmsKeyName?: string;</span>
+<a name="l194"><span class="ln">194  </span></a>    <span class="s2">} | null;</span>
+<a name="l195"><span class="ln">195  </span></a>    <span class="s2">hierarchicalNamespace?: {</span>
+<a name="l196"><span class="ln">196  </span></a>        <span class="s2">enabled?: boolean;</span>
+<a name="l197"><span class="ln">197  </span></a>    <span class="s2">};</span>
+<a name="l198"><span class="ln">198  </span></a>    <span class="s2">iamConfiguration?: {</span>
+<a name="l199"><span class="ln">199  </span></a>        <span class="s2">publicAccessPrevention?: string;</span>
+<a name="l200"><span class="ln">200  </span></a>        <span class="s2">uniformBucketLevelAccess?: {</span>
+<a name="l201"><span class="ln">201  </span></a>            <span class="s2">enabled?: boolean;</span>
+<a name="l202"><span class="ln">202  </span></a>            <span class="s2">lockedTime?: string;</span>
+<a name="l203"><span class="ln">203  </span></a>        <span class="s2">};</span>
+<a name="l204"><span class="ln">204  </span></a>    <span class="s2">};</span>
+<a name="l205"><span class="ln">205  </span></a>    <span class="s2">labels?: {</span>
+<a name="l206"><span class="ln">206  </span></a>        <span class="s1">[</span><span class="s2">key: string</span><span class="s1">]</span><span class="s2">: string | null;</span>
+<a name="l207"><span class="ln">207  </span></a>    <span class="s2">};</span>
+<a name="l208"><span class="ln">208  </span></a>    <span class="s2">lifecycle?: {</span>
+<a name="l209"><span class="ln">209  </span></a>        <span class="s2">rule?: LifecycleRule</span><span class="s1">[]</span><span class="s2">;</span>
+<a name="l210"><span class="ln">210  </span></a>    <span class="s2">} | null;</span>
+<a name="l211"><span class="ln">211  </span></a>    <span class="s2">location?: string;</span>
+<a name="l212"><span class="ln">212  </span></a>    <span class="s2">locationType?: string;</span>
+<a name="l213"><span class="ln">213  </span></a>    <span class="s2">logging?: {</span>
+<a name="l214"><span class="ln">214  </span></a>        <span class="s2">logBucket?: string;</span>
+<a name="l215"><span class="ln">215  </span></a>        <span class="s2">logObjectPrefix?: string;</span>
+<a name="l216"><span class="ln">216  </span></a>    <span class="s2">};</span>
+<a name="l217"><span class="ln">217  </span></a>    <span class="s2">generation?: string;</span>
+<a name="l218"><span class="ln">218  </span></a>    <span class="s2">metageneration?: string;</span>
+<a name="l219"><span class="ln">219  </span></a>    <span class="s2">name?: string;</span>
+<a name="l220"><span class="ln">220  </span></a>    <span class="s2">objectRetention?: {</span>
+<a name="l221"><span class="ln">221  </span></a>        <span class="s2">mode?: string;</span>
+<a name="l222"><span class="ln">222  </span></a>    <span class="s2">};</span>
+<a name="l223"><span class="ln">223  </span></a>    <span class="s2">owner?: {</span>
+<a name="l224"><span class="ln">224  </span></a>        <span class="s2">entity?: string;</span>
+<a name="l225"><span class="ln">225  </span></a>        <span class="s2">entityId?: string;</span>
+<a name="l226"><span class="ln">226  </span></a>    <span class="s2">};</span>
+<a name="l227"><span class="ln">227  </span></a>    <span class="s2">projectNumber?: string | number;</span>
+<a name="l228"><span class="ln">228  </span></a>    <span class="s2">retentionPolicy?: {</span>
+<a name="l229"><span class="ln">229  </span></a>        <span class="s2">effectiveTime?: string;</span>
+<a name="l230"><span class="ln">230  </span></a>        <span class="s2">isLocked?: boolean;</span>
+<a name="l231"><span class="ln">231  </span></a>        <span class="s2">retentionPeriod?: string | number;</span>
+<a name="l232"><span class="ln">232  </span></a>    <span class="s2">} | null;</span>
+<a name="l233"><span class="ln">233  </span></a>    <span class="s2">rpo?: string;</span>
+<a name="l234"><span class="ln">234  </span></a>    <span class="s2">softDeleteTime?: string;</span>
+<a name="l235"><span class="ln">235  </span></a>    <span class="s2">hardDeleteTime?: string;</span>
+<a name="l236"><span class="ln">236  </span></a>    <span class="s2">softDeletePolicy?: {</span>
+<a name="l237"><span class="ln">237  </span></a>        <span class="s2">retentionDurationSeconds?: string | number;</span>
+<a name="l238"><span class="ln">238  </span></a>        <span class="s0">readonly </span><span class="s2">effectiveTime?: string;</span>
+<a name="l239"><span class="ln">239  </span></a>    <span class="s2">};</span>
+<a name="l240"><span class="ln">240  </span></a>    <span class="s2">storageClass?: string;</span>
+<a name="l241"><span class="ln">241  </span></a>    <span class="s2">timeCreated?: string;</span>
+<a name="l242"><span class="ln">242  </span></a>    <span class="s2">updated?: string;</span>
+<a name="l243"><span class="ln">243  </span></a>    <span class="s2">versioning?: {</span>
+<a name="l244"><span class="ln">244  </span></a>        <span class="s2">enabled?: boolean;</span>
+<a name="l245"><span class="ln">245  </span></a>    <span class="s2">};</span>
+<a name="l246"><span class="ln">246  </span></a>    <span class="s2">website?: {</span>
+<a name="l247"><span class="ln">247  </span></a>        <span class="s2">mainPageSuffix?: string;</span>
+<a name="l248"><span class="ln">248  </span></a>        <span class="s2">notFoundPage?: string;</span>
+<a name="l249"><span class="ln">249  </span></a>    <span class="s2">};</span>
+<a name="l250"><span class="ln">250  </span></a><span class="s2">}</span>
+<a name="l251"><span class="ln">251  </span></a><span class="s0">export type </span><span class="s2">GetBucketMetadataResponse = </span><span class="s1">[</span><span class="s2">BucketMetadata, unknown</span><span class="s1">]</span><span class="s2">;</span>
+<a name="l252"><span class="ln">252  </span></a><span class="s0">export interface </span><span class="s2">GetBucketMetadataCallback {</span>
+<a name="l253"><span class="ln">253  </span></a>    <span class="s2">(err: ApiError | null, metadata: BucketMetadata | null, apiResponse: unknown): void;</span>
+<a name="l254"><span class="ln">254  </span></a><span class="s2">}</span>
+<a name="l255"><span class="ln">255  </span></a><span class="s0">export interface </span><span class="s2">GetBucketMetadataOptions {</span>
+<a name="l256"><span class="ln">256  </span></a>    <span class="s2">userProject?: string;</span>
+<a name="l257"><span class="ln">257  </span></a><span class="s2">}</span>
+<a name="l258"><span class="ln">258  </span></a><span class="s0">export interface </span><span class="s2">GetBucketSignedUrlConfig </span><span class="s0">extends </span><span class="s2">Pick&lt;SignerGetSignedUrlConfig, '</span><span class="s3">host</span><span class="s2">' | '</span><span class="s3">signingEndpoint</span><span class="s2">'&gt; {</span>
+<a name="l259"><span class="ln">259  </span></a>    <span class="s2">action: '</span><span class="s3">list</span><span class="s2">';</span>
+<a name="l260"><span class="ln">260  </span></a>    <span class="s2">version?: '</span><span class="s3">v2</span><span class="s2">' | '</span><span class="s3">v4</span><span class="s2">';</span>
+<a name="l261"><span class="ln">261  </span></a>    <span class="s2">cname?: string;</span>
+<a name="l262"><span class="ln">262  </span></a>    <span class="s2">virtualHostedStyle?: boolean;</span>
+<a name="l263"><span class="ln">263  </span></a>    <span class="s2">expires: string | number | Date;</span>
+<a name="l264"><span class="ln">264  </span></a>    <span class="s2">extensionHeaders?: http.OutgoingHttpHeaders;</span>
+<a name="l265"><span class="ln">265  </span></a>    <span class="s2">queryParams?: Query;</span>
+<a name="l266"><span class="ln">266  </span></a><span class="s2">}</span>
+<a name="l267"><span class="ln">267  </span></a><span class="s0">export declare enum </span><span class="s2">BucketActionToHTTPMethod {</span>
+<a name="l268"><span class="ln">268  </span></a>    <span class="s2">list = &quot;</span><span class="s3">GET</span><span class="s2">&quot;</span>
+<a name="l269"><span class="ln">269  </span></a><span class="s2">}</span>
+<a name="l270"><span class="ln">270  </span></a><span class="s0">export declare enum </span><span class="s2">AvailableServiceObjectMethods {</span>
+<a name="l271"><span class="ln">271  </span></a>    <span class="s2">setMetadata = </span><span class="s5">0</span><span class="s2">,</span>
+<a name="l272"><span class="ln">272  </span></a>    <span class="s2">delete = </span><span class="s5">1</span>
+<a name="l273"><span class="ln">273  </span></a><span class="s2">}</span>
+<a name="l274"><span class="ln">274  </span></a><span class="s0">export interface </span><span class="s2">GetNotificationsOptions {</span>
+<a name="l275"><span class="ln">275  </span></a>    <span class="s2">userProject?: string;</span>
+<a name="l276"><span class="ln">276  </span></a><span class="s2">}</span>
+<a name="l277"><span class="ln">277  </span></a><span class="s0">export interface </span><span class="s2">GetNotificationsCallback {</span>
+<a name="l278"><span class="ln">278  </span></a>    <span class="s2">(err: Error | null, notifications: Notification</span><span class="s1">[] </span><span class="s2">| null, apiResponse: unknown): void;</span>
+<a name="l279"><span class="ln">279  </span></a><span class="s2">}</span>
+<a name="l280"><span class="ln">280  </span></a><span class="s0">export type </span><span class="s2">GetNotificationsResponse = </span><span class="s1">[</span><span class="s2">Notification</span><span class="s1">[]</span><span class="s2">, unknown</span><span class="s1">]</span><span class="s2">;</span>
+<a name="l281"><span class="ln">281  </span></a><span class="s0">export interface </span><span class="s2">MakeBucketPrivateOptions {</span>
+<a name="l282"><span class="ln">282  </span></a>    <span class="s2">includeFiles?: boolean;</span>
+<a name="l283"><span class="ln">283  </span></a>    <span class="s2">force?: boolean;</span>
+<a name="l284"><span class="ln">284  </span></a>    <span class="s2">metadata?: BucketMetadata;</span>
+<a name="l285"><span class="ln">285  </span></a>    <span class="s2">userProject?: string;</span>
+<a name="l286"><span class="ln">286  </span></a>    <span class="s2">preconditionOpts?: PreconditionOptions;</span>
+<a name="l287"><span class="ln">287  </span></a><span class="s2">}</span>
+<a name="l288"><span class="ln">288  </span></a><span class="s0">export type </span><span class="s2">MakeBucketPrivateResponse = </span><span class="s1">[</span><span class="s2">File</span><span class="s1">[]]</span><span class="s2">;</span>
+<a name="l289"><span class="ln">289  </span></a><span class="s0">export interface </span><span class="s2">MakeBucketPrivateCallback {</span>
+<a name="l290"><span class="ln">290  </span></a>    <span class="s2">(err?: Error | null, files?: File</span><span class="s1">[]</span><span class="s2">): void;</span>
+<a name="l291"><span class="ln">291  </span></a><span class="s2">}</span>
+<a name="l292"><span class="ln">292  </span></a><span class="s0">export interface </span><span class="s2">MakeBucketPublicOptions {</span>
+<a name="l293"><span class="ln">293  </span></a>    <span class="s2">includeFiles?: boolean;</span>
+<a name="l294"><span class="ln">294  </span></a>    <span class="s2">force?: boolean;</span>
+<a name="l295"><span class="ln">295  </span></a><span class="s2">}</span>
+<a name="l296"><span class="ln">296  </span></a><span class="s0">export interface </span><span class="s2">MakeBucketPublicCallback {</span>
+<a name="l297"><span class="ln">297  </span></a>    <span class="s2">(err?: Error | null, files?: File</span><span class="s1">[]</span><span class="s2">): void;</span>
+<a name="l298"><span class="ln">298  </span></a><span class="s2">}</span>
+<a name="l299"><span class="ln">299  </span></a><span class="s0">export type </span><span class="s2">MakeBucketPublicResponse = </span><span class="s1">[</span><span class="s2">File</span><span class="s1">[]]</span><span class="s2">;</span>
+<a name="l300"><span class="ln">300  </span></a><span class="s0">export interface </span><span class="s2">SetBucketMetadataOptions </span><span class="s0">extends </span><span class="s2">PreconditionOptions {</span>
+<a name="l301"><span class="ln">301  </span></a>    <span class="s2">userProject?: string;</span>
+<a name="l302"><span class="ln">302  </span></a><span class="s2">}</span>
+<a name="l303"><span class="ln">303  </span></a><span class="s0">export type </span><span class="s2">SetBucketMetadataResponse = </span><span class="s1">[</span><span class="s2">BucketMetadata</span><span class="s1">]</span><span class="s2">;</span>
+<a name="l304"><span class="ln">304  </span></a><span class="s0">export interface </span><span class="s2">SetBucketMetadataCallback {</span>
+<a name="l305"><span class="ln">305  </span></a>    <span class="s2">(err?: Error | null, metadata?: BucketMetadata): void;</span>
+<a name="l306"><span class="ln">306  </span></a><span class="s2">}</span>
+<a name="l307"><span class="ln">307  </span></a><span class="s0">export interface </span><span class="s2">BucketLockCallback {</span>
+<a name="l308"><span class="ln">308  </span></a>    <span class="s2">(err?: Error | null, apiResponse?: unknown): void;</span>
+<a name="l309"><span class="ln">309  </span></a><span class="s2">}</span>
+<a name="l310"><span class="ln">310  </span></a><span class="s0">export type </span><span class="s2">BucketLockResponse = </span><span class="s1">[</span><span class="s2">unknown</span><span class="s1">]</span><span class="s2">;</span>
+<a name="l311"><span class="ln">311  </span></a><span class="s0">export interface </span><span class="s2">Labels {</span>
+<a name="l312"><span class="ln">312  </span></a>    <span class="s1">[</span><span class="s2">key: string</span><span class="s1">]</span><span class="s2">: string;</span>
+<a name="l313"><span class="ln">313  </span></a><span class="s2">}</span>
+<a name="l314"><span class="ln">314  </span></a><span class="s0">export interface </span><span class="s2">SetLabelsOptions </span><span class="s0">extends </span><span class="s2">PreconditionOptions {</span>
+<a name="l315"><span class="ln">315  </span></a>    <span class="s2">userProject?: string;</span>
+<a name="l316"><span class="ln">316  </span></a><span class="s2">}</span>
+<a name="l317"><span class="ln">317  </span></a><span class="s0">export type </span><span class="s2">SetLabelsResponse = </span><span class="s1">[</span><span class="s2">unknown</span><span class="s1">]</span><span class="s2">;</span>
+<a name="l318"><span class="ln">318  </span></a><span class="s0">export interface </span><span class="s2">SetLabelsCallback {</span>
+<a name="l319"><span class="ln">319  </span></a>    <span class="s2">(err?: Error | null, metadata?: unknown): void;</span>
+<a name="l320"><span class="ln">320  </span></a><span class="s2">}</span>
+<a name="l321"><span class="ln">321  </span></a><span class="s0">export interface </span><span class="s2">SetBucketStorageClassOptions </span><span class="s0">extends </span><span class="s2">PreconditionOptions {</span>
+<a name="l322"><span class="ln">322  </span></a>    <span class="s2">userProject?: string;</span>
+<a name="l323"><span class="ln">323  </span></a><span class="s2">}</span>
+<a name="l324"><span class="ln">324  </span></a><span class="s0">export interface </span><span class="s2">SetBucketStorageClassCallback {</span>
+<a name="l325"><span class="ln">325  </span></a>    <span class="s2">(err?: Error | null): void;</span>
+<a name="l326"><span class="ln">326  </span></a><span class="s2">}</span>
+<a name="l327"><span class="ln">327  </span></a><span class="s0">export type </span><span class="s2">UploadResponse = </span><span class="s1">[</span><span class="s2">File, unknown</span><span class="s1">]</span><span class="s2">;</span>
+<a name="l328"><span class="ln">328  </span></a><span class="s0">export interface </span><span class="s2">UploadCallback {</span>
+<a name="l329"><span class="ln">329  </span></a>    <span class="s2">(err: Error | null, file?: File | null, apiResponse?: unknown): void;</span>
+<a name="l330"><span class="ln">330  </span></a><span class="s2">}</span>
+<a name="l331"><span class="ln">331  </span></a><span class="s0">export interface </span><span class="s2">UploadOptions </span><span class="s0">extends </span><span class="s2">CreateResumableUploadOptions, CreateWriteStreamOptions {</span>
+<a name="l332"><span class="ln">332  </span></a>    <span class="s2">destination?: string | File;</span>
+<a name="l333"><span class="ln">333  </span></a>    <span class="s2">encryptionKey?: string | Buffer;</span>
+<a name="l334"><span class="ln">334  </span></a>    <span class="s2">kmsKeyName?: string;</span>
+<a name="l335"><span class="ln">335  </span></a>    <span class="s6">onUploadProgress</span><span class="s2">?: (progressEvent: any) </span><span class="s0">=&gt; </span><span class="s2">void;</span>
+<a name="l336"><span class="ln">336  </span></a><span class="s2">}</span>
+<a name="l337"><span class="ln">337  </span></a><span class="s0">export interface </span><span class="s2">MakeAllFilesPublicPrivateOptions {</span>
+<a name="l338"><span class="ln">338  </span></a>    <span class="s2">force?: boolean;</span>
+<a name="l339"><span class="ln">339  </span></a>    <span class="s2">private?: boolean;</span>
+<a name="l340"><span class="ln">340  </span></a>    <span class="s2">public?: boolean;</span>
+<a name="l341"><span class="ln">341  </span></a>    <span class="s2">userProject?: string;</span>
+<a name="l342"><span class="ln">342  </span></a><span class="s2">}</span>
+<a name="l343"><span class="ln">343  </span></a><span class="s0">interface </span><span class="s2">MakeAllFilesPublicPrivateCallback {</span>
+<a name="l344"><span class="ln">344  </span></a>    <span class="s2">(err?: Error | Error</span><span class="s1">[] </span><span class="s2">| null, files?: File</span><span class="s1">[]</span><span class="s2">): void;</span>
+<a name="l345"><span class="ln">345  </span></a><span class="s2">}</span>
+<a name="l346"><span class="ln">346  </span></a><span class="s0">type </span><span class="s2">MakeAllFilesPublicPrivateResponse = </span><span class="s1">[</span><span class="s2">File</span><span class="s1">[]]</span><span class="s2">;</span>
+<a name="l347"><span class="ln">347  </span></a><span class="s0">export declare enum </span><span class="s2">BucketExceptionMessages {</span>
+<a name="l348"><span class="ln">348  </span></a>    <span class="s2">PROVIDE_SOURCE_FILE = &quot;</span><span class="s3">You must provide at least one source file.</span><span class="s2">&quot;,</span>
+<a name="l349"><span class="ln">349  </span></a>    <span class="s2">DESTINATION_FILE_NOT_SPECIFIED = &quot;</span><span class="s3">A destination file must be specified.</span><span class="s2">&quot;,</span>
+<a name="l350"><span class="ln">350  </span></a>    <span class="s2">CHANNEL_ID_REQUIRED = &quot;</span><span class="s3">An ID is required to create a channel.</span><span class="s2">&quot;,</span>
+<a name="l351"><span class="ln">351  </span></a>    <span class="s2">TOPIC_NAME_REQUIRED = &quot;</span><span class="s3">A valid topic name is required.</span><span class="s2">&quot;,</span>
+<a name="l352"><span class="ln">352  </span></a>    <span class="s2">CONFIGURATION_OBJECT_PREFIX_REQUIRED = &quot;</span><span class="s3">A configuration object with a prefix is required.</span><span class="s2">&quot;,</span>
+<a name="l353"><span class="ln">353  </span></a>    <span class="s2">SPECIFY_FILE_NAME = &quot;</span><span class="s3">A file name must be specified.</span><span class="s2">&quot;,</span>
+<a name="l354"><span class="ln">354  </span></a>    <span class="s2">METAGENERATION_NOT_PROVIDED = &quot;</span><span class="s3">A metageneration must be provided.</span><span class="s2">&quot;,</span>
+<a name="l355"><span class="ln">355  </span></a>    <span class="s2">SUPPLY_NOTIFICATION_ID = &quot;</span><span class="s3">You must supply a notification ID.</span><span class="s2">&quot;</span>
+<a name="l356"><span class="ln">356  </span></a><span class="s2">}</span>
+<a name="l357"><span class="ln">357  </span></a><span class="s2">/**</span>
+<a name="l358"><span class="ln">358  </span></a> <span class="s7">* </span><span class="s2">@</span><span class="s0">callback </span><span class="s2">Crc32cGeneratorToStringCallback</span>
+<a name="l359"><span class="ln">359  </span></a> <span class="s7">* A method returning the CRC32C as a base64-encoded string. 
+<a name="l360"><span class="ln">360  </span></a> * 
+<a name="l361"><span class="ln">361  </span></a> * </span><span class="s2">@</span><span class="s0">returns </span><span class="s2">{string}</span>
+<a name="l362"><span class="ln">362  </span></a> <span class="s7">* 
+<a name="l363"><span class="ln">363  </span></a> * </span><span class="s2">@</span><span class="s0">example</span>
+<a name="l364"><span class="ln">364  </span></a> <span class="s7">* </span><span class="s1">Hashing the string 'data' should return 'rth90Q==' 
+<a name="l365"><span class="ln">365  </span></a> </span><span class="s7">* 
+<a name="l366"><span class="ln">366  </span></a> * </span><span class="s1">```js 
+<a name="l367"><span class="ln">367  </span></a> </span><span class="s7">* </span><span class="s1">const buffer = Buffer.from('data'); 
+<a name="l368"><span class="ln">368  </span></a> </span><span class="s7">* </span><span class="s1">crc32c.update(buffer); 
+<a name="l369"><span class="ln">369  </span></a> </span><span class="s7">* </span><span class="s1">crc32c.toString(); // 'rth90Q==' 
+<a name="l370"><span class="ln">370  </span></a> </span><span class="s7">* </span><span class="s1">``` 
+<a name="l371"><span class="ln">371  </span></a> </span><span class="s7">*</span><span class="s2">*/</span>
+<a name="l372"><span class="ln">372  </span></a><span class="s2">/**</span>
+<a name="l373"><span class="ln">373  </span></a> <span class="s7">* </span><span class="s2">@</span><span class="s0">callback </span><span class="s2">Crc32cGeneratorValidateCallback</span>
+<a name="l374"><span class="ln">374  </span></a> <span class="s7">* A method validating a base64-encoded CRC32C string. 
+<a name="l375"><span class="ln">375  </span></a> * 
+<a name="l376"><span class="ln">376  </span></a> * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">{string} [value] </span><span class="s7">base64-encoded CRC32C string to validate 
+<a name="l377"><span class="ln">377  </span></a> * </span><span class="s2">@</span><span class="s0">returns </span><span class="s2">{boolean}</span>
+<a name="l378"><span class="ln">378  </span></a> <span class="s7">* 
+<a name="l379"><span class="ln">379  </span></a> * </span><span class="s2">@</span><span class="s0">example</span>
+<a name="l380"><span class="ln">380  </span></a> <span class="s7">* </span><span class="s1">Should return `true` if the value matches, `false` otherwise 
+<a name="l381"><span class="ln">381  </span></a> </span><span class="s7">* 
+<a name="l382"><span class="ln">382  </span></a> * </span><span class="s1">```js 
+<a name="l383"><span class="ln">383  </span></a> </span><span class="s7">* </span><span class="s1">const buffer = Buffer.from('data'); 
+<a name="l384"><span class="ln">384  </span></a> </span><span class="s7">* </span><span class="s1">crc32c.update(buffer); 
+<a name="l385"><span class="ln">385  </span></a> </span><span class="s7">* </span><span class="s1">crc32c.validate('DkjKuA=='); // false 
+<a name="l386"><span class="ln">386  </span></a> </span><span class="s7">* </span><span class="s1">crc32c.validate('rth90Q=='); // true 
+<a name="l387"><span class="ln">387  </span></a> </span><span class="s7">* </span><span class="s1">``` 
+<a name="l388"><span class="ln">388  </span></a> </span><span class="s7">*</span><span class="s2">*/</span>
+<a name="l389"><span class="ln">389  </span></a><span class="s2">/**</span>
+<a name="l390"><span class="ln">390  </span></a> <span class="s7">* </span><span class="s2">@</span><span class="s0">callback </span><span class="s2">Crc32cGeneratorUpdateCallback</span>
+<a name="l391"><span class="ln">391  </span></a> <span class="s7">* A method for passing `Buffer`s for CRC32C generation. 
+<a name="l392"><span class="ln">392  </span></a> * 
+<a name="l393"><span class="ln">393  </span></a> * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">{Buffer} [data] </span><span class="s7">data to update CRC32C value with 
+<a name="l394"><span class="ln">394  </span></a> * </span><span class="s2">@</span><span class="s0">returns </span><span class="s2">{undefined}</span>
+<a name="l395"><span class="ln">395  </span></a> <span class="s7">* 
+<a name="l396"><span class="ln">396  </span></a> * </span><span class="s2">@</span><span class="s0">example</span>
+<a name="l397"><span class="ln">397  </span></a> <span class="s7">* </span><span class="s1">Hashing buffers from 'some ' and 'text\n' 
+<a name="l398"><span class="ln">398  </span></a> </span><span class="s7">* 
+<a name="l399"><span class="ln">399  </span></a> * </span><span class="s1">```js 
+<a name="l400"><span class="ln">400  </span></a> </span><span class="s7">* </span><span class="s1">const buffer1 = Buffer.from('some '); 
+<a name="l401"><span class="ln">401  </span></a> </span><span class="s7">* </span><span class="s1">crc32c.update(buffer1); 
+<a name="l402"><span class="ln">402  </span></a> </span><span class="s7">* 
+<a name="l403"><span class="ln">403  </span></a> * </span><span class="s1">const buffer2 = Buffer.from('text\n'); 
+<a name="l404"><span class="ln">404  </span></a> </span><span class="s7">* </span><span class="s1">crc32c.update(buffer2); 
+<a name="l405"><span class="ln">405  </span></a> </span><span class="s7">* 
+<a name="l406"><span class="ln">406  </span></a> * </span><span class="s1">crc32c.toString(); // 'DkjKuA==' 
+<a name="l407"><span class="ln">407  </span></a> </span><span class="s7">* </span><span class="s1">``` 
+<a name="l408"><span class="ln">408  </span></a> </span><span class="s7">*</span><span class="s2">*/</span>
+<a name="l409"><span class="ln">409  </span></a><span class="s2">/**</span>
+<a name="l410"><span class="ln">410  </span></a> <span class="s7">* </span><span class="s2">@</span><span class="s0">typedef </span><span class="s2">{object} CRC32CValidator</span>
+<a name="l411"><span class="ln">411  </span></a> <span class="s7">* </span><span class="s2">@</span><span class="s0">property </span><span class="s2">{Crc32cGeneratorToStringCallback}</span>
+<a name="l412"><span class="ln">412  </span></a> <span class="s7">* </span><span class="s2">@</span><span class="s0">property </span><span class="s2">{Crc32cGeneratorValidateCallback}</span>
+<a name="l413"><span class="ln">413  </span></a> <span class="s7">* </span><span class="s2">@</span><span class="s0">property </span><span class="s2">{Crc32cGeneratorUpdateCallback}</span>
+<a name="l414"><span class="ln">414  </span></a> <span class="s2">*/</span>
+<a name="l415"><span class="ln">415  </span></a><span class="s2">/**</span>
+<a name="l416"><span class="ln">416  </span></a> <span class="s7">* A function that generates a CRC32C Validator. Defaults to </span><span class="s2">{@</span><span class="s0">link </span><span class="s2">CRC32C}</span>
+<a name="l417"><span class="ln">417  </span></a> <span class="s7">* 
+<a name="l418"><span class="ln">418  </span></a> * </span><span class="s2">@</span><span class="s0">name </span><span class="s2">Bucket#crc32cGenerator</span>
+<a name="l419"><span class="ln">419  </span></a> <span class="s7">* </span><span class="s2">@</span><span class="s0">type </span><span class="s2">{CRC32CValidator}</span>
+<a name="l420"><span class="ln">420  </span></a> <span class="s2">*/</span>
+<a name="l421"><span class="ln">421  </span></a><span class="s2">/**</span>
+<a name="l422"><span class="ln">422  </span></a> <span class="s7">* Get and set IAM policies for your bucket. 
+<a name="l423"><span class="ln">423  </span></a> * 
+<a name="l424"><span class="ln">424  </span></a> * </span><span class="s2">@</span><span class="s0">name </span><span class="s2">Bucket#iam</span>
+<a name="l425"><span class="ln">425  </span></a> <span class="s7">* </span><span class="s2">@</span><span class="s0">mixes </span><span class="s2">Iam</span>
+<a name="l426"><span class="ln">426  </span></a> <span class="s7">* 
+<a name="l427"><span class="ln">427  </span></a> * See </span><span class="s2">{@</span><span class="s0">link </span><span class="s2">https://cloud.google.com/storage/docs/access-control/iam#short_title_iam_management| Cloud Storage IAM Management}</span>
+<a name="l428"><span class="ln">428  </span></a> <span class="s7">* See </span><span class="s2">{@</span><span class="s0">link </span><span class="s2">https://cloud.google.com/iam/docs/granting-changing-revoking-access| Granting, Changing, and Revoking Access}</span>
+<a name="l429"><span class="ln">429  </span></a> <span class="s7">* See </span><span class="s2">{@</span><span class="s0">link </span><span class="s2">https://cloud.google.com/iam/docs/understanding-roles| IAM Roles}</span>
+<a name="l430"><span class="ln">430  </span></a> <span class="s7">* 
+<a name="l431"><span class="ln">431  </span></a> * </span><span class="s2">@</span><span class="s0">example</span>
+<a name="l432"><span class="ln">432  </span></a> <span class="s7">* </span><span class="s1">``` 
+<a name="l433"><span class="ln">433  </span></a> </span><span class="s7">* </span><span class="s1">const {Storage} = require('@google-cloud/storage'); 
+<a name="l434"><span class="ln">434  </span></a> </span><span class="s7">* </span><span class="s1">const storage = new Storage(); 
+<a name="l435"><span class="ln">435  </span></a> </span><span class="s7">* </span><span class="s1">const bucket = storage.bucket('albums'); 
+<a name="l436"><span class="ln">436  </span></a> </span><span class="s7">* 
+<a name="l437"><span class="ln">437  </span></a> * </span><span class="s1">//- 
+<a name="l438"><span class="ln">438  </span></a> </span><span class="s7">* </span><span class="s1">// Get the IAM policy for your bucket. 
+<a name="l439"><span class="ln">439  </span></a> </span><span class="s7">* </span><span class="s1">//- 
+<a name="l440"><span class="ln">440  </span></a> </span><span class="s7">* </span><span class="s1">bucket.iam.getPolicy(function(err, policy) { 
+<a name="l441"><span class="ln">441  </span></a> </span><span class="s7">*   </span><span class="s1">console.log(policy); 
+<a name="l442"><span class="ln">442  </span></a> </span><span class="s7">* </span><span class="s1">}); 
+<a name="l443"><span class="ln">443  </span></a> </span><span class="s7">* 
+<a name="l444"><span class="ln">444  </span></a> * </span><span class="s1">//- 
+<a name="l445"><span class="ln">445  </span></a> </span><span class="s7">* </span><span class="s1">// If the callback is omitted, we'll return a Promise. 
+<a name="l446"><span class="ln">446  </span></a> </span><span class="s7">* </span><span class="s1">//- 
+<a name="l447"><span class="ln">447  </span></a> </span><span class="s7">* </span><span class="s1">bucket.iam.getPolicy().then(function(data) { 
+<a name="l448"><span class="ln">448  </span></a> </span><span class="s7">*   </span><span class="s1">const policy = data[0]; 
+<a name="l449"><span class="ln">449  </span></a> </span><span class="s7">*   </span><span class="s1">const apiResponse = data[1]; 
+<a name="l450"><span class="ln">450  </span></a> </span><span class="s7">* </span><span class="s1">}); 
+<a name="l451"><span class="ln">451  </span></a> </span><span class="s7">* 
+<a name="l452"><span class="ln">452  </span></a> * </span><span class="s1">``` 
+<a name="l453"><span class="ln">453  </span></a> </span><span class="s7">* </span><span class="s2">@</span><span class="s0">example </span><span class="s2">&lt;</span><span class="s8">caption</span><span class="s2">&gt;</span><span class="s4">include:samples/iam.js</span><span class="s2">&lt;/</span><span class="s8">caption</span><span class="s2">&gt;</span>
+<a name="l454"><span class="ln">454  </span></a> <span class="s7">* </span><span class="s1">region_tag:storage_view_bucket_iam_members 
+<a name="l455"><span class="ln">455  </span></a> </span><span class="s7">* </span><span class="s1">Example of retrieving a bucket's IAM policy: 
+<a name="l456"><span class="ln">456  </span></a> </span><span class="s7">* 
+<a name="l457"><span class="ln">457  </span></a> * </span><span class="s2">@</span><span class="s0">example </span><span class="s2">&lt;</span><span class="s8">caption</span><span class="s2">&gt;</span><span class="s4">include:samples/iam.js</span><span class="s2">&lt;/</span><span class="s8">caption</span><span class="s2">&gt;</span>
+<a name="l458"><span class="ln">458  </span></a> <span class="s7">* </span><span class="s1">region_tag:storage_add_bucket_iam_member 
+<a name="l459"><span class="ln">459  </span></a> </span><span class="s7">* </span><span class="s1">Example of adding to a bucket's IAM policy: 
+<a name="l460"><span class="ln">460  </span></a> </span><span class="s7">* 
+<a name="l461"><span class="ln">461  </span></a> * </span><span class="s2">@</span><span class="s0">example </span><span class="s2">&lt;</span><span class="s8">caption</span><span class="s2">&gt;</span><span class="s4">include:samples/iam.js</span><span class="s2">&lt;/</span><span class="s8">caption</span><span class="s2">&gt;</span>
+<a name="l462"><span class="ln">462  </span></a> <span class="s7">* </span><span class="s1">region_tag:storage_remove_bucket_iam_member 
+<a name="l463"><span class="ln">463  </span></a> </span><span class="s7">* </span><span class="s1">Example of removing from a bucket's IAM policy: 
+<a name="l464"><span class="ln">464  </span></a> </span><span class="s2">*/</span>
+<a name="l465"><span class="ln">465  </span></a><span class="s2">/**</span>
+<a name="l466"><span class="ln">466  </span></a> <span class="s7">* Cloud Storage uses access control lists (ACLs) to manage object and 
+<a name="l467"><span class="ln">467  </span></a> * bucket access. ACLs are the mechanism you use to share objects with other 
+<a name="l468"><span class="ln">468  </span></a> * users and allow other users to access your buckets and objects. 
+<a name="l469"><span class="ln">469  </span></a> * 
+<a name="l470"><span class="ln">470  </span></a> * An ACL consists of one or more entries, where each entry grants permissions 
+<a name="l471"><span class="ln">471  </span></a> * to an entity. Permissions define the actions that can be performed against 
+<a name="l472"><span class="ln">472  </span></a> * an object or bucket (for example, `READ` or `WRITE`); the entity defines 
+<a name="l473"><span class="ln">473  </span></a> * who the permission applies to (for example, a specific user or group of 
+<a name="l474"><span class="ln">474  </span></a> * users). 
+<a name="l475"><span class="ln">475  </span></a> * 
+<a name="l476"><span class="ln">476  </span></a> * The `acl` object on a Bucket instance provides methods to get you a list of 
+<a name="l477"><span class="ln">477  </span></a> * the ACLs defined on your bucket, as well as set, update, and delete them. 
+<a name="l478"><span class="ln">478  </span></a> * 
+<a name="l479"><span class="ln">479  </span></a> * Buckets also have 
+<a name="l480"><span class="ln">480  </span></a> * </span><span class="s2">{@</span><span class="s0">link </span><span class="s2">https://cloud.google.com/storage/docs/access-control/lists#default| default ACLs}</span>
+<a name="l481"><span class="ln">481  </span></a> <span class="s7">* for all created files. Default ACLs specify permissions that all new 
+<a name="l482"><span class="ln">482  </span></a> * objects added to the bucket will inherit by default. You can add, delete, 
+<a name="l483"><span class="ln">483  </span></a> * get, and update entities and permissions for these as well with 
+<a name="l484"><span class="ln">484  </span></a> * </span><span class="s2">{@</span><span class="s0">link </span><span class="s2">Bucket#acl.default}</span><span class="s7">. 
+<a name="l485"><span class="ln">485  </span></a> * 
+<a name="l486"><span class="ln">486  </span></a> * See </span><span class="s2">{@</span><span class="s0">link </span><span class="s2">http://goo.gl/6qBBPO| About Access Control Lists}</span>
+<a name="l487"><span class="ln">487  </span></a> <span class="s7">* See </span><span class="s2">{@</span><span class="s0">link </span><span class="s2">https://cloud.google.com/storage/docs/access-control/lists#default| Default ACLs}</span>
+<a name="l488"><span class="ln">488  </span></a> <span class="s7">* 
+<a name="l489"><span class="ln">489  </span></a> * </span><span class="s2">@</span><span class="s0">name </span><span class="s2">Bucket#acl</span>
+<a name="l490"><span class="ln">490  </span></a> <span class="s7">* </span><span class="s2">@</span><span class="s0">mixes </span><span class="s2">Acl</span>
+<a name="l491"><span class="ln">491  </span></a> <span class="s7">* </span><span class="s2">@</span><span class="s0">property </span><span class="s2">{Acl} default </span><span class="s7">Cloud Storage Buckets have 
+<a name="l492"><span class="ln">492  </span></a> * </span><span class="s2">{@</span><span class="s0">link </span><span class="s2">https://cloud.google.com/storage/docs/access-control/lists#default| default ACLs}</span>
+<a name="l493"><span class="ln">493  </span></a> <span class="s7">* for all created files. You can add, delete, get, and update entities and 
+<a name="l494"><span class="ln">494  </span></a> * permissions for these as well. The method signatures and examples are all 
+<a name="l495"><span class="ln">495  </span></a> * the same, after only prefixing the method call with `default`. 
+<a name="l496"><span class="ln">496  </span></a> * 
+<a name="l497"><span class="ln">497  </span></a> * </span><span class="s2">@</span><span class="s0">example</span>
+<a name="l498"><span class="ln">498  </span></a> <span class="s7">* </span><span class="s1">``` 
+<a name="l499"><span class="ln">499  </span></a> </span><span class="s7">* </span><span class="s1">const {Storage} = require('@google-cloud/storage'); 
+<a name="l500"><span class="ln">500  </span></a> </span><span class="s7">* </span><span class="s1">const storage = new Storage(); 
+<a name="l501"><span class="ln">501  </span></a> </span><span class="s7">* 
+<a name="l502"><span class="ln">502  </span></a> * </span><span class="s1">//- 
+<a name="l503"><span class="ln">503  </span></a> </span><span class="s7">* </span><span class="s1">// Make a bucket's contents publicly readable. 
+<a name="l504"><span class="ln">504  </span></a> </span><span class="s7">* </span><span class="s1">//- 
+<a name="l505"><span class="ln">505  </span></a> </span><span class="s7">* </span><span class="s1">const myBucket = storage.bucket('my-bucket'); 
+<a name="l506"><span class="ln">506  </span></a> </span><span class="s7">* 
+<a name="l507"><span class="ln">507  </span></a> * </span><span class="s1">const options = { 
+<a name="l508"><span class="ln">508  </span></a> </span><span class="s7">*   </span><span class="s1">entity: 'allUsers', 
+<a name="l509"><span class="ln">509  </span></a> </span><span class="s7">*   </span><span class="s1">role: storage.acl.READER_ROLE 
+<a name="l510"><span class="ln">510  </span></a> </span><span class="s7">* </span><span class="s1">}; 
+<a name="l511"><span class="ln">511  </span></a> </span><span class="s7">* 
+<a name="l512"><span class="ln">512  </span></a> * </span><span class="s1">myBucket.acl.add(options, function(err, aclObject) {}); 
+<a name="l513"><span class="ln">513  </span></a> </span><span class="s7">* 
+<a name="l514"><span class="ln">514  </span></a> * </span><span class="s1">//- 
+<a name="l515"><span class="ln">515  </span></a> </span><span class="s7">* </span><span class="s1">// If the callback is omitted, we'll return a Promise. 
+<a name="l516"><span class="ln">516  </span></a> </span><span class="s7">* </span><span class="s1">//- 
+<a name="l517"><span class="ln">517  </span></a> </span><span class="s7">* </span><span class="s1">myBucket.acl.add(options).then(function(data) { 
+<a name="l518"><span class="ln">518  </span></a> </span><span class="s7">*   </span><span class="s1">const aclObject = data[0]; 
+<a name="l519"><span class="ln">519  </span></a> </span><span class="s7">*   </span><span class="s1">const apiResponse = data[1]; 
+<a name="l520"><span class="ln">520  </span></a> </span><span class="s7">* </span><span class="s1">}); 
+<a name="l521"><span class="ln">521  </span></a> </span><span class="s7">* 
+<a name="l522"><span class="ln">522  </span></a> * </span><span class="s1">``` 
+<a name="l523"><span class="ln">523  </span></a> </span><span class="s7">* </span><span class="s2">@</span><span class="s0">example </span><span class="s2">&lt;</span><span class="s8">caption</span><span class="s2">&gt;</span><span class="s4">include:samples/acl.js</span><span class="s2">&lt;/</span><span class="s8">caption</span><span class="s2">&gt;</span>
+<a name="l524"><span class="ln">524  </span></a> <span class="s7">* </span><span class="s1">region_tag:storage_print_bucket_acl 
+<a name="l525"><span class="ln">525  </span></a> </span><span class="s7">* </span><span class="s1">Example of printing a bucket's ACL: 
+<a name="l526"><span class="ln">526  </span></a> </span><span class="s7">* 
+<a name="l527"><span class="ln">527  </span></a> * </span><span class="s2">@</span><span class="s0">example </span><span class="s2">&lt;</span><span class="s8">caption</span><span class="s2">&gt;</span><span class="s4">include:samples/acl.js</span><span class="s2">&lt;/</span><span class="s8">caption</span><span class="s2">&gt;</span>
+<a name="l528"><span class="ln">528  </span></a> <span class="s7">* </span><span class="s1">region_tag:storage_print_bucket_acl_for_user 
+<a name="l529"><span class="ln">529  </span></a> </span><span class="s7">* </span><span class="s1">Example of printing a bucket's ACL for a specific user: 
+<a name="l530"><span class="ln">530  </span></a> </span><span class="s7">* 
+<a name="l531"><span class="ln">531  </span></a> * </span><span class="s2">@</span><span class="s0">example </span><span class="s2">&lt;</span><span class="s8">caption</span><span class="s2">&gt;</span><span class="s4">include:samples/acl.js</span><span class="s2">&lt;/</span><span class="s8">caption</span><span class="s2">&gt;</span>
+<a name="l532"><span class="ln">532  </span></a> <span class="s7">* </span><span class="s1">region_tag:storage_add_bucket_owner 
+<a name="l533"><span class="ln">533  </span></a> </span><span class="s7">* </span><span class="s1">Example of adding an owner to a bucket: 
+<a name="l534"><span class="ln">534  </span></a> </span><span class="s7">* 
+<a name="l535"><span class="ln">535  </span></a> * </span><span class="s2">@</span><span class="s0">example </span><span class="s2">&lt;</span><span class="s8">caption</span><span class="s2">&gt;</span><span class="s4">include:samples/acl.js</span><span class="s2">&lt;/</span><span class="s8">caption</span><span class="s2">&gt;</span>
+<a name="l536"><span class="ln">536  </span></a> <span class="s7">* </span><span class="s1">region_tag:storage_remove_bucket_owner 
+<a name="l537"><span class="ln">537  </span></a> </span><span class="s7">* </span><span class="s1">Example of removing an owner from a bucket: 
+<a name="l538"><span class="ln">538  </span></a> </span><span class="s7">* 
+<a name="l539"><span class="ln">539  </span></a> * </span><span class="s2">@</span><span class="s0">example </span><span class="s2">&lt;</span><span class="s8">caption</span><span class="s2">&gt;</span><span class="s4">include:samples/acl.js</span><span class="s2">&lt;/</span><span class="s8">caption</span><span class="s2">&gt;</span>
+<a name="l540"><span class="ln">540  </span></a> <span class="s7">* </span><span class="s1">region_tag:storage_add_bucket_default_owner 
+<a name="l541"><span class="ln">541  </span></a> </span><span class="s7">* </span><span class="s1">Example of adding a default owner to a bucket: 
+<a name="l542"><span class="ln">542  </span></a> </span><span class="s7">* 
+<a name="l543"><span class="ln">543  </span></a> * </span><span class="s2">@</span><span class="s0">example </span><span class="s2">&lt;</span><span class="s8">caption</span><span class="s2">&gt;</span><span class="s4">include:samples/acl.js</span><span class="s2">&lt;/</span><span class="s8">caption</span><span class="s2">&gt;</span>
+<a name="l544"><span class="ln">544  </span></a> <span class="s7">* </span><span class="s1">region_tag:storage_remove_bucket_default_owner 
+<a name="l545"><span class="ln">545  </span></a> </span><span class="s7">* </span><span class="s1">Example of removing a default owner from a bucket: 
+<a name="l546"><span class="ln">546  </span></a> </span><span class="s2">*/</span>
+<a name="l547"><span class="ln">547  </span></a><span class="s2">/**</span>
+<a name="l548"><span class="ln">548  </span></a> <span class="s7">* The API-formatted resource description of the bucket. 
+<a name="l549"><span class="ln">549  </span></a> * 
+<a name="l550"><span class="ln">550  </span></a> * Note: This is not guaranteed to be up-to-date when accessed. To get the 
+<a name="l551"><span class="ln">551  </span></a> * latest record, call the `getMetadata()` method. 
+<a name="l552"><span class="ln">552  </span></a> * 
+<a name="l553"><span class="ln">553  </span></a> * </span><span class="s2">@</span><span class="s0">name </span><span class="s2">Bucket#metadata</span>
+<a name="l554"><span class="ln">554  </span></a> <span class="s7">* </span><span class="s2">@</span><span class="s0">type </span><span class="s2">{object}</span>
+<a name="l555"><span class="ln">555  </span></a> <span class="s2">*/</span>
+<a name="l556"><span class="ln">556  </span></a><span class="s2">/**</span>
+<a name="l557"><span class="ln">557  </span></a> <span class="s7">* The bucket's name. 
+<a name="l558"><span class="ln">558  </span></a> * </span><span class="s2">@</span><span class="s0">name </span><span class="s2">Bucket#name</span>
+<a name="l559"><span class="ln">559  </span></a> <span class="s7">* </span><span class="s2">@</span><span class="s0">type </span><span class="s2">{string}</span>
+<a name="l560"><span class="ln">560  </span></a> <span class="s2">*/</span>
+<a name="l561"><span class="ln">561  </span></a><span class="s2">/**</span>
+<a name="l562"><span class="ln">562  </span></a> <span class="s7">* Get </span><span class="s2">{@</span><span class="s0">link </span><span class="s2">File} </span><span class="s7">objects for the files currently in the bucket as a 
+<a name="l563"><span class="ln">563  </span></a> * readable object stream. 
+<a name="l564"><span class="ln">564  </span></a> * 
+<a name="l565"><span class="ln">565  </span></a> * </span><span class="s2">@</span><span class="s0">method </span><span class="s2">Bucket#getFilesStream</span>
+<a name="l566"><span class="ln">566  </span></a> <span class="s7">* </span><span class="s2">@</span><span class="s0">param </span><span class="s2">{GetFilesOptions} [query] </span><span class="s7">Query object for listing files. 
+<a name="l567"><span class="ln">567  </span></a> * </span><span class="s2">@</span><span class="s0">returns </span><span class="s2">{ReadableStream} </span><span class="s7">A readable stream that emits </span><span class="s2">{@</span><span class="s0">link </span><span class="s2">File} </span><span class="s7">instances. 
+<a name="l568"><span class="ln">568  </span></a> * 
+<a name="l569"><span class="ln">569  </span></a> * </span><span class="s2">@</span><span class="s0">example</span>
+<a name="l570"><span class="ln">570  </span></a> <span class="s7">* </span><span class="s1">``` 
+<a name="l571"><span class="ln">571  </span></a> </span><span class="s7">* </span><span class="s1">const {Storage} = require('@google-cloud/storage'); 
+<a name="l572"><span class="ln">572  </span></a> </span><span class="s7">* </span><span class="s1">const storage = new Storage(); 
+<a name="l573"><span class="ln">573  </span></a> </span><span class="s7">* </span><span class="s1">const bucket = storage.bucket('albums'); 
+<a name="l574"><span class="ln">574  </span></a> </span><span class="s7">* 
+<a name="l575"><span class="ln">575  </span></a> * </span><span class="s1">bucket.getFilesStream() 
+<a name="l576"><span class="ln">576  </span></a> </span><span class="s7">*   </span><span class="s1">.on('error', console.error) 
+<a name="l577"><span class="ln">577  </span></a> </span><span class="s7">*   </span><span class="s1">.on('data', function(file) { 
+<a name="l578"><span class="ln">578  </span></a> </span><span class="s7">*     </span><span class="s1">// file is a File object. 
+<a name="l579"><span class="ln">579  </span></a> </span><span class="s7">*   </span><span class="s1">}) 
+<a name="l580"><span class="ln">580  </span></a> </span><span class="s7">*   </span><span class="s1">.on('end', function() { 
+<a name="l581"><span class="ln">581  </span></a> </span><span class="s7">*     </span><span class="s1">// All files retrieved. 
+<a name="l582"><span class="ln">582  </span></a> </span><span class="s7">*   </span><span class="s1">}); 
+<a name="l583"><span class="ln">583  </span></a> </span><span class="s7">* 
+<a name="l584"><span class="ln">584  </span></a> * </span><span class="s1">//- 
+<a name="l585"><span class="ln">585  </span></a> </span><span class="s7">* </span><span class="s1">// If you anticipate many results, you can end a stream early to prevent 
+<a name="l586"><span class="ln">586  </span></a> </span><span class="s7">* </span><span class="s1">// unnecessary processing and API requests. 
+<a name="l587"><span class="ln">587  </span></a> </span><span class="s7">* </span><span class="s1">//- 
+<a name="l588"><span class="ln">588  </span></a> </span><span class="s7">* </span><span class="s1">bucket.getFilesStream() 
+<a name="l589"><span class="ln">589  </span></a> </span><span class="s7">*   </span><span class="s1">.on('data', function(file) { 
+<a name="l590"><span class="ln">590  </span></a> </span><span class="s7">*     </span><span class="s1">this.end(); 
+<a name="l591"><span class="ln">591  </span></a> </span><span class="s7">*   </span><span class="s1">}); 
+<a name="l592"><span class="ln">592  </span></a> </span><span class="s7">* 
+<a name="l593"><span class="ln">593  </span></a> * </span><span class="s1">//- 
+<a name="l594"><span class="ln">594  </span></a> </span><span class="s7">* </span><span class="s1">// If you're filtering files with a delimiter, you should use 
+<a name="l595"><span class="ln">595  </span></a> </span><span class="s7">* </span><span class="s1">// {@link Bucket#getFiles} and set `autoPaginate: false` in order to 
+<a name="l596"><span class="ln">596  </span></a> </span><span class="s7">* </span><span class="s1">// preserve the `apiResponse` argument. 
+<a name="l597"><span class="ln">597  </span></a> </span><span class="s7">* </span><span class="s1">//- 
+<a name="l598"><span class="ln">598  </span></a> </span><span class="s7">* </span><span class="s1">const prefixes = []; 
+<a name="l599"><span class="ln">599  </span></a> </span><span class="s7">* 
+<a name="l600"><span class="ln">600  </span></a> * </span><span class="s1">function callback(err, files, nextQuery, apiResponse) { 
+<a name="l601"><span class="ln">601  </span></a> </span><span class="s7">*   </span><span class="s1">prefixes = prefixes.concat(apiResponse.prefixes); 
+<a name="l602"><span class="ln">602  </span></a> </span><span class="s7">* 
+<a name="l603"><span class="ln">603  </span></a> *   </span><span class="s1">if (nextQuery) { 
+<a name="l604"><span class="ln">604  </span></a> </span><span class="s7">*     </span><span class="s1">bucket.getFiles(nextQuery, callback); 
+<a name="l605"><span class="ln">605  </span></a> </span><span class="s7">*   </span><span class="s1">} else { 
+<a name="l606"><span class="ln">606  </span></a> </span><span class="s7">*     </span><span class="s1">// prefixes = The finished array of prefixes. 
+<a name="l607"><span class="ln">607  </span></a> </span><span class="s7">*   </span><span class="s1">} 
+<a name="l608"><span class="ln">608  </span></a> </span><span class="s7">* </span><span class="s1">} 
+<a name="l609"><span class="ln">609  </span></a> </span><span class="s7">* 
+<a name="l610"><span class="ln">610  </span></a> * </span><span class="s1">bucket.getFiles({ 
+<a name="l611"><span class="ln">611  </span></a> </span><span class="s7">*   </span><span class="s1">autoPaginate: false, 
+<a name="l612"><span class="ln">612  </span></a> </span><span class="s7">*   </span><span class="s1">delimiter: '/' 
+<a name="l613"><span class="ln">613  </span></a> </span><span class="s7">* </span><span class="s1">}, callback); 
+<a name="l614"><span class="ln">614  </span></a> </span><span class="s7">* </span><span class="s1">``` 
+<a name="l615"><span class="ln">615  </span></a> </span><span class="s2">*/</span>
+<a name="l616"><span class="ln">616  </span></a><span class="s2">/**</span>
+<a name="l617"><span class="ln">617  </span></a> <span class="s7">* Create a Bucket object to interact with a Cloud Storage bucket. 
+<a name="l618"><span class="ln">618  </span></a> * 
+<a name="l619"><span class="ln">619  </span></a> * </span><span class="s2">@</span><span class="s0">class</span>
+<a name="l620"><span class="ln">620  </span></a> <span class="s7">* </span><span class="s2">@</span><span class="s0">hideconstructor</span>
+<a name="l621"><span class="ln">621  </span></a> <span class="s7">* 
+<a name="l622"><span class="ln">622  </span></a> * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">{Storage} storage </span><span class="s7">A </span><span class="s2">{@</span><span class="s0">link </span><span class="s2">Storage} </span><span class="s7">instance. 
+<a name="l623"><span class="ln">623  </span></a> * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">{string} name </span><span class="s7">The name of the bucket. 
+<a name="l624"><span class="ln">624  </span></a> * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">{object} [options] </span><span class="s7">Configuration object. 
+<a name="l625"><span class="ln">625  </span></a> * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">{string} [options.userProject] </span><span class="s7">User project. 
+<a name="l626"><span class="ln">626  </span></a> * 
+<a name="l627"><span class="ln">627  </span></a> * </span><span class="s2">@</span><span class="s0">example</span>
+<a name="l628"><span class="ln">628  </span></a> <span class="s7">* </span><span class="s1">``` 
+<a name="l629"><span class="ln">629  </span></a> </span><span class="s7">* </span><span class="s1">const {Storage} = require('@google-cloud/storage'); 
+<a name="l630"><span class="ln">630  </span></a> </span><span class="s7">* </span><span class="s1">const storage = new Storage(); 
+<a name="l631"><span class="ln">631  </span></a> </span><span class="s7">* </span><span class="s1">const bucket = storage.bucket('albums'); 
+<a name="l632"><span class="ln">632  </span></a> </span><span class="s7">* </span><span class="s1">``` 
+<a name="l633"><span class="ln">633  </span></a> </span><span class="s2">*/</span>
+<a name="l634"><span class="ln">634  </span></a><span class="s0">declare class </span><span class="s2">Bucket </span><span class="s0">extends </span><span class="s2">ServiceObject&lt;Bucket, BucketMetadata&gt; {</span>
+<a name="l635"><span class="ln">635  </span></a>    <span class="s2">name: string;</span>
+<a name="l636"><span class="ln">636  </span></a>    <span class="s2">/**</span>
+<a name="l637"><span class="ln">637  </span></a>     <span class="s7">* A reference to the </span><span class="s2">{@</span><span class="s0">link </span><span class="s2">Storage} </span><span class="s7">associated with this </span><span class="s2">{@</span><span class="s0">link </span><span class="s2">Bucket}</span>
+<a name="l638"><span class="ln">638  </span></a>     <span class="s7">* instance. 
+<a name="l639"><span class="ln">639  </span></a>     * </span><span class="s2">@</span><span class="s0">name </span><span class="s2">Bucket#storage</span>
+<a name="l640"><span class="ln">640  </span></a>     <span class="s7">* </span><span class="s2">@</span><span class="s0">type </span><span class="s2">{Storage}</span>
+<a name="l641"><span class="ln">641  </span></a>     <span class="s2">*/</span>
+<a name="l642"><span class="ln">642  </span></a>    <span class="s2">storage: Storage;</span>
+<a name="l643"><span class="ln">643  </span></a>    <span class="s2">/**</span>
+<a name="l644"><span class="ln">644  </span></a>     <span class="s7">* A user project to apply to each request from this bucket. 
+<a name="l645"><span class="ln">645  </span></a>     * </span><span class="s2">@</span><span class="s0">name </span><span class="s2">Bucket#userProject</span>
+<a name="l646"><span class="ln">646  </span></a>     <span class="s7">* </span><span class="s2">@</span><span class="s0">type </span><span class="s2">{string}</span>
+<a name="l647"><span class="ln">647  </span></a>     <span class="s2">*/</span>
+<a name="l648"><span class="ln">648  </span></a>    <span class="s2">userProject?: string;</span>
+<a name="l649"><span class="ln">649  </span></a>    <span class="s2">acl: Acl;</span>
+<a name="l650"><span class="ln">650  </span></a>    <span class="s2">iam: Iam;</span>
+<a name="l651"><span class="ln">651  </span></a>    <span class="s2">crc32cGenerator: CRC32CValidatorGenerator;</span>
+<a name="l652"><span class="ln">652  </span></a>    <span class="s6">getFilesStream</span><span class="s2">(query?: GetFilesOptions): Readable;</span>
+<a name="l653"><span class="ln">653  </span></a>    <span class="s2">signer?: URLSigner;</span>
+<a name="l654"><span class="ln">654  </span></a>    <span class="s0">private </span><span class="s2">instanceRetryValue?;</span>
+<a name="l655"><span class="ln">655  </span></a>    <span class="s2">instancePreconditionOpts?: PreconditionOptions;</span>
+<a name="l656"><span class="ln">656  </span></a>    <span class="s2">/**</span>
+<a name="l657"><span class="ln">657  </span></a>     <span class="s7">* Indicates whether this Bucket object is a placeholder for an item 
+<a name="l658"><span class="ln">658  </span></a>     * that the API failed to retrieve (unreachable) due to partial failure. 
+<a name="l659"><span class="ln">659  </span></a>     * Consumers must check this flag before accessing other properties. 
+<a name="l660"><span class="ln">660  </span></a>     </span><span class="s2">*/</span>
+<a name="l661"><span class="ln">661  </span></a>    <span class="s2">unreachable: boolean;</span>
+<a name="l662"><span class="ln">662  </span></a>    <span class="s0">constructor</span><span class="s2">(storage: Storage, name: string, options?: BucketOptions);</span>
+<a name="l663"><span class="ln">663  </span></a>    <span class="s2">/**</span>
+<a name="l664"><span class="ln">664  </span></a>     <span class="s7">* The bucket's Cloud Storage URI (`gs://`) 
+<a name="l665"><span class="ln">665  </span></a>     * 
+<a name="l666"><span class="ln">666  </span></a>     * </span><span class="s2">@</span><span class="s0">example</span>
+<a name="l667"><span class="ln">667  </span></a>     <span class="s7">* </span><span class="s1">```ts 
+<a name="l668"><span class="ln">668  </span></a>     </span><span class="s7">* </span><span class="s1">const {Storage} = require('@google-cloud/storage'); 
+<a name="l669"><span class="ln">669  </span></a>     </span><span class="s7">* </span><span class="s1">const storage = new Storage(); 
+<a name="l670"><span class="ln">670  </span></a>     </span><span class="s7">* </span><span class="s1">const bucket = storage.bucket('my-bucket'); 
+<a name="l671"><span class="ln">671  </span></a>     </span><span class="s7">* 
+<a name="l672"><span class="ln">672  </span></a>     * </span><span class="s1">// `gs://my-bucket` 
+<a name="l673"><span class="ln">673  </span></a>     </span><span class="s7">* </span><span class="s1">const href = bucket.cloudStorageURI.href; 
+<a name="l674"><span class="ln">674  </span></a>     </span><span class="s7">* </span><span class="s1">``` 
+<a name="l675"><span class="ln">675  </span></a>     </span><span class="s2">*/</span>
+<a name="l676"><span class="ln">676  </span></a>    <span class="s0">get </span><span class="s6">cloudStorageURI</span><span class="s2">(): URL;</span>
+<a name="l677"><span class="ln">677  </span></a>    <span class="s6">addLifecycleRule</span><span class="s2">(rule: LifecycleRule | LifecycleRule</span><span class="s1">[]</span><span class="s2">, options?: AddLifecycleRuleOptions): Promise&lt;SetBucketMetadataResponse&gt;;</span>
+<a name="l678"><span class="ln">678  </span></a>    <span class="s6">addLifecycleRule</span><span class="s2">(rule: LifecycleRule | LifecycleRule</span><span class="s1">[]</span><span class="s2">, options: AddLifecycleRuleOptions, callback: SetBucketMetadataCallback): void;</span>
+<a name="l679"><span class="ln">679  </span></a>    <span class="s6">addLifecycleRule</span><span class="s2">(rule: LifecycleRule | LifecycleRule</span><span class="s1">[]</span><span class="s2">, callback: SetBucketMetadataCallback): void;</span>
+<a name="l680"><span class="ln">680  </span></a>    <span class="s6">combine</span><span class="s2">(sources: string</span><span class="s1">[] </span><span class="s2">| File</span><span class="s1">[]</span><span class="s2">, destination: string | File, options?: CombineOptions): Promise&lt;CombineResponse&gt;;</span>
+<a name="l681"><span class="ln">681  </span></a>    <span class="s6">combine</span><span class="s2">(sources: string</span><span class="s1">[] </span><span class="s2">| File</span><span class="s1">[]</span><span class="s2">, destination: string | File, options: CombineOptions, callback: CombineCallback): void;</span>
+<a name="l682"><span class="ln">682  </span></a>    <span class="s6">combine</span><span class="s2">(sources: string</span><span class="s1">[] </span><span class="s2">| File</span><span class="s1">[]</span><span class="s2">, destination: string | File, callback: CombineCallback): void;</span>
+<a name="l683"><span class="ln">683  </span></a>    <span class="s6">createChannel</span><span class="s2">(id: string, config: CreateChannelConfig, options?: CreateChannelOptions): Promise&lt;CreateChannelResponse&gt;;</span>
+<a name="l684"><span class="ln">684  </span></a>    <span class="s6">createChannel</span><span class="s2">(id: string, config: CreateChannelConfig, callback: CreateChannelCallback): void;</span>
+<a name="l685"><span class="ln">685  </span></a>    <span class="s6">createChannel</span><span class="s2">(id: string, config: CreateChannelConfig, options: CreateChannelOptions, callback: CreateChannelCallback): void;</span>
+<a name="l686"><span class="ln">686  </span></a>    <span class="s6">createNotification</span><span class="s2">(topic: string, options?: CreateNotificationOptions): Promise&lt;CreateNotificationResponse&gt;;</span>
+<a name="l687"><span class="ln">687  </span></a>    <span class="s6">createNotification</span><span class="s2">(topic: string, options: CreateNotificationOptions, callback: CreateNotificationCallback): void;</span>
+<a name="l688"><span class="ln">688  </span></a>    <span class="s6">createNotification</span><span class="s2">(topic: string, callback: CreateNotificationCallback): void;</span>
+<a name="l689"><span class="ln">689  </span></a>    <span class="s6">deleteFiles</span><span class="s2">(query?: DeleteFilesOptions): Promise&lt;void&gt;;</span>
+<a name="l690"><span class="ln">690  </span></a>    <span class="s6">deleteFiles</span><span class="s2">(callback: DeleteFilesCallback): void;</span>
+<a name="l691"><span class="ln">691  </span></a>    <span class="s6">deleteFiles</span><span class="s2">(query: DeleteFilesOptions, callback: DeleteFilesCallback): void;</span>
+<a name="l692"><span class="ln">692  </span></a>    <span class="s6">deleteLabels</span><span class="s2">(labels?: string | string</span><span class="s1">[]</span><span class="s2">): Promise&lt;DeleteLabelsResponse&gt;;</span>
+<a name="l693"><span class="ln">693  </span></a>    <span class="s6">deleteLabels</span><span class="s2">(options: DeleteLabelsOptions): Promise&lt;DeleteLabelsResponse&gt;;</span>
+<a name="l694"><span class="ln">694  </span></a>    <span class="s6">deleteLabels</span><span class="s2">(callback: DeleteLabelsCallback): void;</span>
+<a name="l695"><span class="ln">695  </span></a>    <span class="s6">deleteLabels</span><span class="s2">(labels: string | string</span><span class="s1">[]</span><span class="s2">, options: DeleteLabelsOptions): Promise&lt;DeleteLabelsResponse&gt;;</span>
+<a name="l696"><span class="ln">696  </span></a>    <span class="s6">deleteLabels</span><span class="s2">(labels: string | string</span><span class="s1">[]</span><span class="s2">, callback: DeleteLabelsCallback): void;</span>
+<a name="l697"><span class="ln">697  </span></a>    <span class="s6">deleteLabels</span><span class="s2">(labels: string | string</span><span class="s1">[]</span><span class="s2">, options: DeleteLabelsOptions, callback: DeleteLabelsCallback): void;</span>
+<a name="l698"><span class="ln">698  </span></a>    <span class="s6">disableRequesterPays</span><span class="s2">(options?: DisableRequesterPaysOptions): Promise&lt;DisableRequesterPaysResponse&gt;;</span>
+<a name="l699"><span class="ln">699  </span></a>    <span class="s6">disableRequesterPays</span><span class="s2">(callback: DisableRequesterPaysCallback): void;</span>
+<a name="l700"><span class="ln">700  </span></a>    <span class="s6">disableRequesterPays</span><span class="s2">(options: DisableRequesterPaysOptions, callback: DisableRequesterPaysCallback): void;</span>
+<a name="l701"><span class="ln">701  </span></a>    <span class="s6">enableLogging</span><span class="s2">(config: EnableLoggingOptions): Promise&lt;SetBucketMetadataResponse&gt;;</span>
+<a name="l702"><span class="ln">702  </span></a>    <span class="s6">enableLogging</span><span class="s2">(config: EnableLoggingOptions, callback: SetBucketMetadataCallback): void;</span>
+<a name="l703"><span class="ln">703  </span></a>    <span class="s6">enableRequesterPays</span><span class="s2">(options?: EnableRequesterPaysOptions): Promise&lt;EnableRequesterPaysResponse&gt;;</span>
+<a name="l704"><span class="ln">704  </span></a>    <span class="s6">enableRequesterPays</span><span class="s2">(callback: EnableRequesterPaysCallback): void;</span>
+<a name="l705"><span class="ln">705  </span></a>    <span class="s6">enableRequesterPays</span><span class="s2">(options: EnableRequesterPaysOptions, callback: EnableRequesterPaysCallback): void;</span>
+<a name="l706"><span class="ln">706  </span></a>    <span class="s2">/**</span>
+<a name="l707"><span class="ln">707  </span></a>     <span class="s7">* Create a </span><span class="s2">{@</span><span class="s0">link </span><span class="s2">File} </span><span class="s7">object. See </span><span class="s2">{@</span><span class="s0">link </span><span class="s2">File} </span><span class="s7">to see how to handle 
+<a name="l708"><span class="ln">708  </span></a>     * the different use cases you may have. 
+<a name="l709"><span class="ln">709  </span></a>     * 
+<a name="l710"><span class="ln">710  </span></a>     * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">{string} name </span><span class="s7">The name of the file in this bucket. 
+<a name="l711"><span class="ln">711  </span></a>     * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">{FileOptions} [options] </span><span class="s7">Configuration options. 
+<a name="l712"><span class="ln">712  </span></a>     * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">{string|number} [options.generation] </span><span class="s7">Only use a specific revision of 
+<a name="l713"><span class="ln">713  </span></a>     *     this file. 
+<a name="l714"><span class="ln">714  </span></a>     * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">{string} [options.encryptionKey] </span><span class="s7">A custom encryption key. See 
+<a name="l715"><span class="ln">715  </span></a>     *     </span><span class="s2">{@</span><span class="s0">link </span><span class="s2">https://cloud.google.com/storage/docs/encryption#customer-supplied| Customer-supplied Encryption Keys}</span><span class="s7">. 
+<a name="l716"><span class="ln">716  </span></a>     * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">{string} [options.kmsKeyName] </span><span class="s7">The name of the Cloud KMS key that will 
+<a name="l717"><span class="ln">717  </span></a>     *     be used to encrypt the object. Must be in the format: 
+<a name="l718"><span class="ln">718  </span></a>     *     `projects/my-project/locations/location/keyRings/my-kr/cryptoKeys/my-key`. 
+<a name="l719"><span class="ln">719  </span></a>     *     KMS key ring must use the same location as the bucket. 
+<a name="l720"><span class="ln">720  </span></a>     * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">{string} [options.userProject] </span><span class="s7">The ID of the project which will be 
+<a name="l721"><span class="ln">721  </span></a>     *     billed for all requests made from File object. 
+<a name="l722"><span class="ln">722  </span></a>     * </span><span class="s2">@</span><span class="s0">returns </span><span class="s2">{File}</span>
+<a name="l723"><span class="ln">723  </span></a>     <span class="s7">* 
+<a name="l724"><span class="ln">724  </span></a>     * </span><span class="s2">@</span><span class="s0">example</span>
+<a name="l725"><span class="ln">725  </span></a>     <span class="s7">* </span><span class="s1">``` 
+<a name="l726"><span class="ln">726  </span></a>     </span><span class="s7">* </span><span class="s1">const {Storage} = require('@google-cloud/storage'); 
+<a name="l727"><span class="ln">727  </span></a>     </span><span class="s7">* </span><span class="s1">const storage = new Storage(); 
+<a name="l728"><span class="ln">728  </span></a>     </span><span class="s7">* </span><span class="s1">const bucket = storage.bucket('albums'); 
+<a name="l729"><span class="ln">729  </span></a>     </span><span class="s7">* </span><span class="s1">const file = bucket.file('my-existing-file.png'); 
+<a name="l730"><span class="ln">730  </span></a>     </span><span class="s7">* </span><span class="s1">``` 
+<a name="l731"><span class="ln">731  </span></a>     </span><span class="s2">*/</span>
+<a name="l732"><span class="ln">732  </span></a>    <span class="s6">file</span><span class="s2">(name: string, options?: FileOptions): File;</span>
+<a name="l733"><span class="ln">733  </span></a>    <span class="s6">getFiles</span><span class="s2">(query?: GetFilesOptions): Promise&lt;GetFilesResponse&gt;;</span>
+<a name="l734"><span class="ln">734  </span></a>    <span class="s6">getFiles</span><span class="s2">(query: GetFilesOptions, callback: GetFilesCallback): void;</span>
+<a name="l735"><span class="ln">735  </span></a>    <span class="s6">getFiles</span><span class="s2">(callback: GetFilesCallback): void;</span>
+<a name="l736"><span class="ln">736  </span></a>    <span class="s6">getLabels</span><span class="s2">(options?: GetLabelsOptions): Promise&lt;GetLabelsResponse&gt;;</span>
+<a name="l737"><span class="ln">737  </span></a>    <span class="s6">getLabels</span><span class="s2">(callback: GetLabelsCallback): void;</span>
+<a name="l738"><span class="ln">738  </span></a>    <span class="s6">getLabels</span><span class="s2">(options: GetLabelsOptions, callback: GetLabelsCallback): void;</span>
+<a name="l739"><span class="ln">739  </span></a>    <span class="s6">getNotifications</span><span class="s2">(options?: GetNotificationsOptions): Promise&lt;GetNotificationsResponse&gt;;</span>
+<a name="l740"><span class="ln">740  </span></a>    <span class="s6">getNotifications</span><span class="s2">(callback: GetNotificationsCallback): void;</span>
+<a name="l741"><span class="ln">741  </span></a>    <span class="s6">getNotifications</span><span class="s2">(options: GetNotificationsOptions, callback: GetNotificationsCallback): void;</span>
+<a name="l742"><span class="ln">742  </span></a>    <span class="s6">getSignedUrl</span><span class="s2">(cfg: GetBucketSignedUrlConfig): Promise&lt;GetSignedUrlResponse&gt;;</span>
+<a name="l743"><span class="ln">743  </span></a>    <span class="s6">getSignedUrl</span><span class="s2">(cfg: GetBucketSignedUrlConfig, callback: GetSignedUrlCallback): void;</span>
+<a name="l744"><span class="ln">744  </span></a>    <span class="s6">lock</span><span class="s2">(metageneration: number | string): Promise&lt;BucketLockResponse&gt;;</span>
+<a name="l745"><span class="ln">745  </span></a>    <span class="s6">lock</span><span class="s2">(metageneration: number | string, callback: BucketLockCallback): void;</span>
+<a name="l746"><span class="ln">746  </span></a>    <span class="s2">/**</span>
+<a name="l747"><span class="ln">747  </span></a>     <span class="s7">* </span><span class="s2">@</span><span class="s0">typedef </span><span class="s2">{object} RestoreOptions </span><span class="s7">Options for Bucket#restore(). See an 
+<a name="l748"><span class="ln">748  </span></a>     *     </span><span class="s2">{@</span><span class="s0">link </span><span class="s2">https://cloud.google.com/storage/docs/json_api/v1/buckets/restore#resource| Object resource}</span><span class="s7">. 
+<a name="l749"><span class="ln">749  </span></a>     * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">{number} [generation] </span><span class="s7">If present, selects a specific revision of this object. 
+<a name="l750"><span class="ln">750  </span></a>     * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">{string} [projection] </span><span class="s7">Specifies the set of properties to return. If used, must be 'full' or 'noAcl'. 
+<a name="l751"><span class="ln">751  </span></a>     </span><span class="s2">*/</span>
+<a name="l752"><span class="ln">752  </span></a>    <span class="s2">/**</span>
+<a name="l753"><span class="ln">753  </span></a>     <span class="s7">* Restores a soft-deleted bucket 
+<a name="l754"><span class="ln">754  </span></a>     * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">{RestoreOptions} options </span><span class="s7">Restore options. 
+<a name="l755"><span class="ln">755  </span></a>     * </span><span class="s2">@</span><span class="s0">returns </span><span class="s2">{Promise&lt;Bucket&gt;}</span>
+<a name="l756"><span class="ln">756  </span></a>     <span class="s2">*/</span>
+<a name="l757"><span class="ln">757  </span></a>    <span class="s6">restore</span><span class="s2">(options: RestoreOptions): Promise&lt;Bucket&gt;;</span>
+<a name="l758"><span class="ln">758  </span></a>    <span class="s6">makePrivate</span><span class="s2">(options?: MakeBucketPrivateOptions): Promise&lt;MakeBucketPrivateResponse&gt;;</span>
+<a name="l759"><span class="ln">759  </span></a>    <span class="s6">makePrivate</span><span class="s2">(callback: MakeBucketPrivateCallback): void;</span>
+<a name="l760"><span class="ln">760  </span></a>    <span class="s6">makePrivate</span><span class="s2">(options: MakeBucketPrivateOptions, callback: MakeBucketPrivateCallback): void;</span>
+<a name="l761"><span class="ln">761  </span></a>    <span class="s6">makePublic</span><span class="s2">(options?: MakeBucketPublicOptions): Promise&lt;MakeBucketPublicResponse&gt;;</span>
+<a name="l762"><span class="ln">762  </span></a>    <span class="s6">makePublic</span><span class="s2">(callback: MakeBucketPublicCallback): void;</span>
+<a name="l763"><span class="ln">763  </span></a>    <span class="s6">makePublic</span><span class="s2">(options: MakeBucketPublicOptions, callback: MakeBucketPublicCallback): void;</span>
+<a name="l764"><span class="ln">764  </span></a>    <span class="s2">/**</span>
+<a name="l765"><span class="ln">765  </span></a>     <span class="s7">* Get a reference to a Cloud Pub/Sub Notification. 
+<a name="l766"><span class="ln">766  </span></a>     * 
+<a name="l767"><span class="ln">767  </span></a>     * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">{string} id </span><span class="s7">ID of notification. 
+<a name="l768"><span class="ln">768  </span></a>     * </span><span class="s2">@</span><span class="s0">returns </span><span class="s2">{Notification}</span>
+<a name="l769"><span class="ln">769  </span></a>     <span class="s7">* </span><span class="s2">@</span><span class="s0">see </span><span class="s2">Notification</span>
+<a name="l770"><span class="ln">770  </span></a>     <span class="s7">* 
+<a name="l771"><span class="ln">771  </span></a>     * </span><span class="s2">@</span><span class="s0">example</span>
+<a name="l772"><span class="ln">772  </span></a>     <span class="s7">* </span><span class="s1">``` 
+<a name="l773"><span class="ln">773  </span></a>     </span><span class="s7">* </span><span class="s1">const {Storage} = require('@google-cloud/storage'); 
+<a name="l774"><span class="ln">774  </span></a>     </span><span class="s7">* </span><span class="s1">const storage = new Storage(); 
+<a name="l775"><span class="ln">775  </span></a>     </span><span class="s7">* </span><span class="s1">const bucket = storage.bucket('my-bucket'); 
+<a name="l776"><span class="ln">776  </span></a>     </span><span class="s7">* </span><span class="s1">const notification = bucket.notification('1'); 
+<a name="l777"><span class="ln">777  </span></a>     </span><span class="s7">* </span><span class="s1">``` 
+<a name="l778"><span class="ln">778  </span></a>     </span><span class="s2">*/</span>
+<a name="l779"><span class="ln">779  </span></a>    <span class="s6">notification</span><span class="s2">(id: string): Notification;</span>
+<a name="l780"><span class="ln">780  </span></a>    <span class="s6">removeRetentionPeriod</span><span class="s2">(options?: SetBucketMetadataOptions): Promise&lt;SetBucketMetadataResponse&gt;;</span>
+<a name="l781"><span class="ln">781  </span></a>    <span class="s6">removeRetentionPeriod</span><span class="s2">(callback: SetBucketMetadataCallback): void;</span>
+<a name="l782"><span class="ln">782  </span></a>    <span class="s6">removeRetentionPeriod</span><span class="s2">(options: SetBucketMetadataOptions, callback: SetBucketMetadataCallback): void;</span>
+<a name="l783"><span class="ln">783  </span></a>    <span class="s6">request</span><span class="s2">(reqOpts: DecorateRequestOptions): Promise&lt;RequestResponse&gt;;</span>
+<a name="l784"><span class="ln">784  </span></a>    <span class="s6">request</span><span class="s2">(reqOpts: DecorateRequestOptions, callback: BodyResponseCallback): void;</span>
+<a name="l785"><span class="ln">785  </span></a>    <span class="s6">setLabels</span><span class="s2">(labels: Labels, options?: SetLabelsOptions): Promise&lt;SetLabelsResponse&gt;;</span>
+<a name="l786"><span class="ln">786  </span></a>    <span class="s6">setLabels</span><span class="s2">(labels: Labels, callback: SetLabelsCallback): void;</span>
+<a name="l787"><span class="ln">787  </span></a>    <span class="s6">setLabels</span><span class="s2">(labels: Labels, options: SetLabelsOptions, callback: SetLabelsCallback): void;</span>
+<a name="l788"><span class="ln">788  </span></a>    <span class="s6">setMetadata</span><span class="s2">(metadata: BucketMetadata, options?: SetMetadataOptions): Promise&lt;SetMetadataResponse&lt;BucketMetadata&gt;&gt;;</span>
+<a name="l789"><span class="ln">789  </span></a>    <span class="s6">setMetadata</span><span class="s2">(metadata: BucketMetadata, callback: MetadataCallback&lt;BucketMetadata&gt;): void;</span>
+<a name="l790"><span class="ln">790  </span></a>    <span class="s6">setMetadata</span><span class="s2">(metadata: BucketMetadata, options: SetMetadataOptions, callback: MetadataCallback&lt;BucketMetadata&gt;): void;</span>
+<a name="l791"><span class="ln">791  </span></a>    <span class="s6">setRetentionPeriod</span><span class="s2">(duration: number, options?: SetBucketMetadataOptions): Promise&lt;SetBucketMetadataResponse&gt;;</span>
+<a name="l792"><span class="ln">792  </span></a>    <span class="s6">setRetentionPeriod</span><span class="s2">(duration: number, callback: SetBucketMetadataCallback): void;</span>
+<a name="l793"><span class="ln">793  </span></a>    <span class="s6">setRetentionPeriod</span><span class="s2">(duration: number, options: SetBucketMetadataOptions, callback: SetBucketMetadataCallback): void;</span>
+<a name="l794"><span class="ln">794  </span></a>    <span class="s6">setCorsConfiguration</span><span class="s2">(corsConfiguration: Cors</span><span class="s1">[]</span><span class="s2">, options?: SetBucketMetadataOptions): Promise&lt;SetBucketMetadataResponse&gt;;</span>
+<a name="l795"><span class="ln">795  </span></a>    <span class="s6">setCorsConfiguration</span><span class="s2">(corsConfiguration: Cors</span><span class="s1">[]</span><span class="s2">, callback: SetBucketMetadataCallback): void;</span>
+<a name="l796"><span class="ln">796  </span></a>    <span class="s6">setCorsConfiguration</span><span class="s2">(corsConfiguration: Cors</span><span class="s1">[]</span><span class="s2">, options: SetBucketMetadataOptions, callback: SetBucketMetadataCallback): void;</span>
+<a name="l797"><span class="ln">797  </span></a>    <span class="s6">setStorageClass</span><span class="s2">(storageClass: string, options?: SetBucketStorageClassOptions): Promise&lt;SetBucketMetadataResponse&gt;;</span>
+<a name="l798"><span class="ln">798  </span></a>    <span class="s6">setStorageClass</span><span class="s2">(storageClass: string, callback: SetBucketStorageClassCallback): void;</span>
+<a name="l799"><span class="ln">799  </span></a>    <span class="s6">setStorageClass</span><span class="s2">(storageClass: string, options: SetBucketStorageClassOptions, callback: SetBucketStorageClassCallback): void;</span>
+<a name="l800"><span class="ln">800  </span></a>    <span class="s2">/**</span>
+<a name="l801"><span class="ln">801  </span></a>     <span class="s7">* Set a user project to be billed for all requests made from this Bucket 
+<a name="l802"><span class="ln">802  </span></a>     * object and any files referenced from this Bucket object. 
+<a name="l803"><span class="ln">803  </span></a>     * 
+<a name="l804"><span class="ln">804  </span></a>     * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">{string} userProject </span><span class="s7">The user project. 
+<a name="l805"><span class="ln">805  </span></a>     * 
+<a name="l806"><span class="ln">806  </span></a>     * </span><span class="s2">@</span><span class="s0">example</span>
+<a name="l807"><span class="ln">807  </span></a>     <span class="s7">* </span><span class="s1">``` 
+<a name="l808"><span class="ln">808  </span></a>     </span><span class="s7">* </span><span class="s1">const {Storage} = require('@google-cloud/storage'); 
+<a name="l809"><span class="ln">809  </span></a>     </span><span class="s7">* </span><span class="s1">const storage = new Storage(); 
+<a name="l810"><span class="ln">810  </span></a>     </span><span class="s7">* </span><span class="s1">const bucket = storage.bucket('albums'); 
+<a name="l811"><span class="ln">811  </span></a>     </span><span class="s7">* 
+<a name="l812"><span class="ln">812  </span></a>     * </span><span class="s1">bucket.setUserProject('grape-spaceship-123'); 
+<a name="l813"><span class="ln">813  </span></a>     </span><span class="s7">* </span><span class="s1">``` 
+<a name="l814"><span class="ln">814  </span></a>     </span><span class="s2">*/</span>
+<a name="l815"><span class="ln">815  </span></a>    <span class="s6">setUserProject</span><span class="s2">(userProject: string): void;</span>
+<a name="l816"><span class="ln">816  </span></a>    <span class="s6">upload</span><span class="s2">(pathString: string, options?: UploadOptions): Promise&lt;UploadResponse&gt;;</span>
+<a name="l817"><span class="ln">817  </span></a>    <span class="s6">upload</span><span class="s2">(pathString: string, options: UploadOptions, callback: UploadCallback): void;</span>
+<a name="l818"><span class="ln">818  </span></a>    <span class="s6">upload</span><span class="s2">(pathString: string, callback: UploadCallback): void;</span>
+<a name="l819"><span class="ln">819  </span></a>    <span class="s6">makeAllFilesPublicPrivate_</span><span class="s2">(options?: MakeAllFilesPublicPrivateOptions): Promise&lt;MakeAllFilesPublicPrivateResponse&gt;;</span>
+<a name="l820"><span class="ln">820  </span></a>    <span class="s6">makeAllFilesPublicPrivate_</span><span class="s2">(callback: MakeAllFilesPublicPrivateCallback): void;</span>
+<a name="l821"><span class="ln">821  </span></a>    <span class="s6">makeAllFilesPublicPrivate_</span><span class="s2">(options: MakeAllFilesPublicPrivateOptions, callback: MakeAllFilesPublicPrivateCallback): void;</span>
+<a name="l822"><span class="ln">822  </span></a>    <span class="s6">getId</span><span class="s2">(): string;</span>
+<a name="l823"><span class="ln">823  </span></a>    <span class="s6">disableAutoRetryConditionallyIdempotent_</span><span class="s2">(coreOpts: any, methodType: AvailableServiceObjectMethods, localPreconditionOptions?: PreconditionOptions): void;</span>
+<a name="l824"><span class="ln">824  </span></a><span class="s2">}</span>
+<a name="l825"><span class="ln">825  </span></a><span class="s2">/**</span>
+<a name="l826"><span class="ln">826  </span></a> <span class="s7">* Reference to the </span><span class="s2">{@</span><span class="s0">link </span><span class="s2">Bucket} </span><span class="s7">class. 
+<a name="l827"><span class="ln">827  </span></a> * </span><span class="s2">@</span><span class="s0">name </span><span class="s2">module:</span><span class="s7">@google-cloud/storage.Bucket 
+<a name="l828"><span class="ln">828  </span></a> * </span><span class="s2">@</span><span class="s0">see </span><span class="s2">Bucket</span>
+<a name="l829"><span class="ln">829  </span></a> <span class="s2">*/</span>
+<a name="l830"><span class="ln">830  </span></a><span class="s0">export </span><span class="s2">{ Bucket };</span>
+<a name="l831"><span class="ln">831  </span></a></pre>
+</body>
+</html>

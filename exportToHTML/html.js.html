@@ -1,0 +1,373 @@
+<html>
+<head>
+<title>html.js</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #7a7e85;}
+.s1 { color: #bcbec4;}
+.s2 { color: #6aab73;}
+.s3 { color: #cf8e6d;}
+.s4 { color: #2aacb8;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+html.js</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">/** 
+<a name="l2"><span class="ln">2    </span></a> * @fileoverview HTML reporter 
+<a name="l3"><span class="ln">3    </span></a> * @author Julian Laval 
+<a name="l4"><span class="ln">4    </span></a> */</span>
+<a name="l5"><span class="ln">5    </span></a><span class="s2">&quot;use strict&quot;</span><span class="s1">;</span>
+<a name="l6"><span class="ln">6    </span></a>
+<a name="l7"><span class="ln">7    </span></a><span class="s0">//------------------------------------------------------------------------------</span>
+<a name="l8"><span class="ln">8    </span></a><span class="s0">// Helpers</span>
+<a name="l9"><span class="ln">9    </span></a><span class="s0">//------------------------------------------------------------------------------</span>
+<a name="l10"><span class="ln">10   </span></a>
+<a name="l11"><span class="ln">11   </span></a><span class="s1">const encodeHTML = (</span><span class="s3">function</span><span class="s1">() {</span>
+<a name="l12"><span class="ln">12   </span></a>    <span class="s1">const encodeHTMLRules = {</span>
+<a name="l13"><span class="ln">13   </span></a>        <span class="s2">&quot;&amp;&quot;</span><span class="s1">: </span><span class="s2">&quot;&amp;#38;&quot;</span><span class="s1">,</span>
+<a name="l14"><span class="ln">14   </span></a>        <span class="s2">&quot;&lt;&quot;</span><span class="s1">: </span><span class="s2">&quot;&amp;#60;&quot;</span><span class="s1">,</span>
+<a name="l15"><span class="ln">15   </span></a>        <span class="s2">&quot;&gt;&quot;</span><span class="s1">: </span><span class="s2">&quot;&amp;#62;&quot;</span><span class="s1">,</span>
+<a name="l16"><span class="ln">16   </span></a>        <span class="s2">'&quot;'</span><span class="s1">: </span><span class="s2">&quot;&amp;#34;&quot;</span><span class="s1">,</span>
+<a name="l17"><span class="ln">17   </span></a>        <span class="s2">&quot;'&quot;</span><span class="s1">: </span><span class="s2">&quot;&amp;#39;&quot;</span>
+<a name="l18"><span class="ln">18   </span></a>    <span class="s1">};</span>
+<a name="l19"><span class="ln">19   </span></a>    <span class="s1">const matchHTML = /[&amp;&lt;&gt;</span><span class="s2">&quot;']/ug;</span>
+<a name="l20"><span class="ln">20   </span></a>
+<a name="l21"><span class="ln">21   </span></a>    <span class="s3">return function</span><span class="s1">(code) {</span>
+<a name="l22"><span class="ln">22   </span></a>        <span class="s3">return </span><span class="s1">code</span>
+<a name="l23"><span class="ln">23   </span></a>            <span class="s1">? code.toString().replace(matchHTML, m =&gt; encodeHTMLRules[m] || m)</span>
+<a name="l24"><span class="ln">24   </span></a>            <span class="s1">: </span><span class="s2">&quot;&quot;</span><span class="s1">;</span>
+<a name="l25"><span class="ln">25   </span></a>    <span class="s1">};</span>
+<a name="l26"><span class="ln">26   </span></a><span class="s1">}());</span>
+<a name="l27"><span class="ln">27   </span></a>
+<a name="l28"><span class="ln">28   </span></a><span class="s0">/** 
+<a name="l29"><span class="ln">29   </span></a> * Get the final HTML document. 
+<a name="l30"><span class="ln">30   </span></a> * @param {Object} it data for the document. 
+<a name="l31"><span class="ln">31   </span></a> * @returns {string} HTML document. 
+<a name="l32"><span class="ln">32   </span></a> */</span>
+<a name="l33"><span class="ln">33   </span></a><span class="s3">function </span><span class="s1">pageTemplate(it) {</span>
+<a name="l34"><span class="ln">34   </span></a>    <span class="s1">const { reportColor, reportSummary, date, results } = it;</span>
+<a name="l35"><span class="ln">35   </span></a>
+<a name="l36"><span class="ln">36   </span></a>    <span class="s3">return </span><span class="s1">`</span>
+<a name="l37"><span class="ln">37   </span></a><span class="s1">&lt;!DOCTYPE html&gt;</span>
+<a name="l38"><span class="ln">38   </span></a><span class="s1">&lt;html&gt;</span>
+<a name="l39"><span class="ln">39   </span></a>    <span class="s1">&lt;head&gt;</span>
+<a name="l40"><span class="ln">40   </span></a>        <span class="s1">&lt;meta charset=</span><span class="s2">&quot;UTF-8&quot;</span><span class="s1">&gt;</span>
+<a name="l41"><span class="ln">41   </span></a>        <span class="s1">&lt;title&gt;ESLint Report&lt;/title&gt;</span>
+<a name="l42"><span class="ln">42   </span></a>        <span class="s1">&lt;link rel=</span><span class="s2">&quot;icon&quot; </span><span class="s1">type=</span><span class="s2">&quot;image/png&quot; </span><span class="s1">sizes=</span><span class="s2">&quot;any&quot; </span><span class="s1">href=</span><span class="s2">&quot;data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAACXBIWXMAAAHaAAAB2gGFomX7AAAAGXRFWHRTb2Z0d2FyZQB3d3cuaW5rc2NhcGUub3Jnm+48GgAABD1JREFUWMPFl11sk2UUx3/nbYtjxS1MF7MLMTECMgSTtSSyrQkLhAj7UBPnDSEGoxegGzMwojhXVpmTAA5iYpSoMQa8GBhFOrMFk03buei6yRAlcmOM0SEmU9d90b19jxcM1o5+sGnsc/e+z/l6ztf/HFFVMnns6QieeOCHBePGsHM+wrOtvLG2C4WRVDSSygNV7sCjlspxwDnPB44aols/DXk+mbMBmx/6OseITF1CuOtfevkPh2Uu+/jbdX8lujSScRlT5r7/QDlAfsRmfzmpnkQ/H3H13gf6bBrBn1uqK8WylgEnU8eZmk1repbfchJG1TyKyIKEwuBHFd3lD3naY3O1siiwXsVoBV2VgM1ht/QQUJk2ByqKghsQziYQ8ifKgexIXmuyzC4r67Y7R+xPAfuB/Nn3Cpva+0s7khpQVtZtd4bt51BWxtBYAiciprG7c7D4SixzU9PYalDL6110Ifb/w8W9eY7JqFeFHbO8fPGyLHwwFHJNJTSgwtVTB9oaw9BlQ+tO93vOxypoaQnfEYlI43SeCHDC4TDq9+51/h5fxr33q0ZfV9g04wat9Q943rjJgCp3952W2i8Bi6eDvdsfKj0cK/DYMRyXL4/sUJUmIHd2zYMezsvLaamp4WpcWN3BXSiHpuMwbGbZlnZ8tXY4rgosy+G7oRwQ0cAsd28YGgqfU5UjCZQDLALxDg+Hv/P5Rqvj4hwrS8izXzWb4spwc1GgENFnkpWRzxeuB+ssUHgLdb9UVdt8vpGdKQpze7n7y1U3DBChNRUuqOo9c+0+qpKKxyZqtAIYla7gY4JszAAQri93BSsMRZoyBcUC+w3Q3AyOA4sNhAOZ0q7Iq0b2vUNvK5zPgP+/H8+Zetdoa6uOikhdGurxebwvJY8Iz3V1rTMNAH+opEuQj5KTT/qA1yC+wyUjBm12OidaUtCcPNNX2h0Hx2JG69VulANZAJZJwfU7rzd/FHixuXniTdM0m4GtSQT7bTartqEh9yfImUEzkwKZmTwmo5a5JwkYBfcDL01/RkR5y8iWhtPBknB8ZxwtU9UjwOrrKCeizzc25nTGg1F/turEHoU9wMLpDvWKf8DTmNCAKnd/tqUTF4ElMXJ+A5rWDJS+41WsGWzALhJ+ErBWrLj9g+pqojHxlXJX8HGUg0BsR/x1yhxf3jm4cSzpQFLp6tmi6PEE7g1ZhtZ91ufpSZUAFa6gC+UoQslNaSmypT1U8mHKiUgEKS8KfgF4EpYunFI16tsHin+OG0LcgQK7yj7g6cSzpva2D3hKVNG0Y3mVO1BkqfSlmJrHBQ4uvM12gJHc6ETW8HZVfMRmXvyxxNC1Z/o839zyXlDuCr4nsC11J+MXueaVJWn6yPv+/pJtc9oLTNN4AeTvNGByd3rlhE2x9s5pLwDoHCy+grDzWmOZ95lUtLYj5Bma126Y8eX0/zj/ADxGyViSg4BXAAAAAElFTkSuQmCC&quot;</span><span class="s1">&gt;</span>
+<a name="l43"><span class="ln">43   </span></a>        <span class="s1">&lt;link rel=</span><span class="s2">&quot;icon&quot; </span><span class="s1">type=</span><span class="s2">&quot;image/svg+xml&quot; </span><span class="s1">href=</span><span class="s2">&quot;data:image/svg+xml;base64,PHN2ZyB2aWV3Qm94PScwIDAgMjk0LjgyNSAyNTguOTgyJyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnPg0KPHBhdGggZmlsbD0nIzgwODBGMicgZD0nTTk3LjAyMSw5OS4wMTZsNDguNDMyLTI3Ljk2MmMxLjIxMi0wLjcsMi43MDYtMC43LDMuOTE4LDBsNDguNDMzLDI3Ljk2MiBjMS4yMTEsMC43LDEuOTU5LDEuOTkzLDEuOTU5LDMuMzkzdjU1LjkyNGMwLDEuMzk5LTAuNzQ4LDIuNjkzLTEuOTU5LDMuMzk0bC00OC40MzMsMjcuOTYyYy0xLjIxMiwwLjctMi43MDYsMC43LTMuOTE4LDAgbC00OC40MzItMjcuOTYyYy0xLjIxMi0wLjctMS45NTktMS45OTQtMS45NTktMy4zOTR2LTU1LjkyNEM5NS4wNjMsMTAxLjAwOSw5NS44MSw5OS43MTYsOTcuMDIxLDk5LjAxNicvPg0KPHBhdGggZmlsbD0nIzRCMzJDMycgZD0nTTI3My4zMzYsMTI0LjQ4OEwyMTUuNDY5LDIzLjgxNmMtMi4xMDItMy42NC01Ljk4NS02LjMyNS0xMC4xODgtNi4zMjVIODkuNTQ1IGMtNC4yMDQsMC04LjA4OCwyLjY4NS0xMC4xOSw2LjMyNWwtNTcuODY3LDEwMC40NWMtMi4xMDIsMy42NDEtMi4xMDIsOC4yMzYsMCwxMS44NzdsNTcuODY3LDk5Ljg0NyBjMi4xMDIsMy42NCw1Ljk4Niw1LjUwMSwxMC4xOSw1LjUwMWgxMTUuNzM1YzQuMjAzLDAsOC4wODctMS44MDUsMTAuMTg4LTUuNDQ2bDU3Ljg2Ny0xMDAuMDEgQzI3NS40MzksMTMyLjM5NiwyNzUuNDM5LDEyOC4xMjgsMjczLjMzNiwxMjQuNDg4IE0yMjUuNDE5LDE3Mi44OThjMCwxLjQ4LTAuODkxLDIuODQ5LTIuMTc0LDMuNTlsLTczLjcxLDQyLjUyNyBjLTEuMjgyLDAuNzQtMi44ODgsMC43NC00LjE3LDBsLTczLjc2Ny00Mi41MjdjLTEuMjgyLTAuNzQxLTIuMTc5LTIuMTA5LTIuMTc5LTMuNTlWODcuODQzYzAtMS40ODEsMC44ODQtMi44NDksMi4xNjctMy41OSBsNzMuNzA3LTQyLjUyN2MxLjI4Mi0wLjc0MSwyLjg4Ni0wLjc0MSw0LjE2OCwwbDczLjc3Miw0Mi41MjdjMS4yODMsMC43NDEsMi4xODYsMi4xMDksMi4xODYsMy41OVYxNzIuODk4eicvPg0KPC9zdmc+&quot;</span><span class="s1">&gt;</span>
+<a name="l44"><span class="ln">44   </span></a>        <span class="s1">&lt;style&gt;</span>
+<a name="l45"><span class="ln">45   </span></a>            <span class="s1">body {</span>
+<a name="l46"><span class="ln">46   </span></a>                <span class="s1">font-family: Arial, </span><span class="s2">&quot;Helvetica Neue&quot;</span><span class="s1">, Helvetica, sans-serif;</span>
+<a name="l47"><span class="ln">47   </span></a>                <span class="s1">font-size: </span><span class="s4">16</span><span class="s1">px;</span>
+<a name="l48"><span class="ln">48   </span></a>                <span class="s1">font-weight: normal;</span>
+<a name="l49"><span class="ln">49   </span></a>                <span class="s1">margin: </span><span class="s4">0</span><span class="s1">;</span>
+<a name="l50"><span class="ln">50   </span></a>                <span class="s1">padding: </span><span class="s4">0</span><span class="s1">;</span>
+<a name="l51"><span class="ln">51   </span></a>                <span class="s1">color: #</span><span class="s4">333</span><span class="s1">;</span>
+<a name="l52"><span class="ln">52   </span></a>            <span class="s1">}</span>
+<a name="l53"><span class="ln">53   </span></a>
+<a name="l54"><span class="ln">54   </span></a>            <span class="s1">#overview {</span>
+<a name="l55"><span class="ln">55   </span></a>                <span class="s1">padding: </span><span class="s4">20</span><span class="s1">px </span><span class="s4">30</span><span class="s1">px;</span>
+<a name="l56"><span class="ln">56   </span></a>            <span class="s1">}</span>
+<a name="l57"><span class="ln">57   </span></a>
+<a name="l58"><span class="ln">58   </span></a>            <span class="s1">td,</span>
+<a name="l59"><span class="ln">59   </span></a>            <span class="s1">th {</span>
+<a name="l60"><span class="ln">60   </span></a>                <span class="s1">padding: </span><span class="s4">5</span><span class="s1">px </span><span class="s4">10</span><span class="s1">px;</span>
+<a name="l61"><span class="ln">61   </span></a>            <span class="s1">}</span>
+<a name="l62"><span class="ln">62   </span></a>
+<a name="l63"><span class="ln">63   </span></a>            <span class="s1">h1 {</span>
+<a name="l64"><span class="ln">64   </span></a>                <span class="s1">margin: </span><span class="s4">0</span><span class="s1">;</span>
+<a name="l65"><span class="ln">65   </span></a>            <span class="s1">}</span>
+<a name="l66"><span class="ln">66   </span></a>
+<a name="l67"><span class="ln">67   </span></a>            <span class="s1">table {</span>
+<a name="l68"><span class="ln">68   </span></a>                <span class="s1">margin: </span><span class="s4">30</span><span class="s1">px;</span>
+<a name="l69"><span class="ln">69   </span></a>                <span class="s1">width: calc(</span><span class="s4">100</span><span class="s1">% - </span><span class="s4">60</span><span class="s1">px);</span>
+<a name="l70"><span class="ln">70   </span></a>                <span class="s1">max-width: </span><span class="s4">1000</span><span class="s1">px;</span>
+<a name="l71"><span class="ln">71   </span></a>                <span class="s1">border-radius: </span><span class="s4">5</span><span class="s1">px;</span>
+<a name="l72"><span class="ln">72   </span></a>                <span class="s1">border: </span><span class="s4">1</span><span class="s1">px solid #ddd;</span>
+<a name="l73"><span class="ln">73   </span></a>                <span class="s1">border-spacing: </span><span class="s4">0</span><span class="s1">;</span>
+<a name="l74"><span class="ln">74   </span></a>            <span class="s1">}</span>
+<a name="l75"><span class="ln">75   </span></a>
+<a name="l76"><span class="ln">76   </span></a>            <span class="s1">th {</span>
+<a name="l77"><span class="ln">77   </span></a>                <span class="s1">font-weight: </span><span class="s4">400</span><span class="s1">;</span>
+<a name="l78"><span class="ln">78   </span></a>                <span class="s1">font-size: medium;</span>
+<a name="l79"><span class="ln">79   </span></a>                <span class="s1">text-align: left;</span>
+<a name="l80"><span class="ln">80   </span></a>                <span class="s1">cursor: pointer;</span>
+<a name="l81"><span class="ln">81   </span></a>            <span class="s1">}</span>
+<a name="l82"><span class="ln">82   </span></a>
+<a name="l83"><span class="ln">83   </span></a>            <span class="s1">td.clr-1,</span>
+<a name="l84"><span class="ln">84   </span></a>            <span class="s1">td.clr-2,</span>
+<a name="l85"><span class="ln">85   </span></a>            <span class="s1">th span {</span>
+<a name="l86"><span class="ln">86   </span></a>                <span class="s1">font-weight: </span><span class="s4">700</span><span class="s1">;</span>
+<a name="l87"><span class="ln">87   </span></a>            <span class="s1">}</span>
+<a name="l88"><span class="ln">88   </span></a>
+<a name="l89"><span class="ln">89   </span></a>            <span class="s1">th span {</span>
+<a name="l90"><span class="ln">90   </span></a>                <span class="s1">float: right;</span>
+<a name="l91"><span class="ln">91   </span></a>                <span class="s1">margin-left: </span><span class="s4">20</span><span class="s1">px;</span>
+<a name="l92"><span class="ln">92   </span></a>            <span class="s1">}</span>
+<a name="l93"><span class="ln">93   </span></a>
+<a name="l94"><span class="ln">94   </span></a>            <span class="s1">th span::after {</span>
+<a name="l95"><span class="ln">95   </span></a>                <span class="s1">content: </span><span class="s2">&quot;&quot;</span><span class="s1">;</span>
+<a name="l96"><span class="ln">96   </span></a>                <span class="s1">clear: both;</span>
+<a name="l97"><span class="ln">97   </span></a>                <span class="s1">display: block;</span>
+<a name="l98"><span class="ln">98   </span></a>            <span class="s1">}</span>
+<a name="l99"><span class="ln">99   </span></a>
+<a name="l100"><span class="ln">100  </span></a>            <span class="s1">tr:last-child td {</span>
+<a name="l101"><span class="ln">101  </span></a>                <span class="s1">border-bottom: none;</span>
+<a name="l102"><span class="ln">102  </span></a>            <span class="s1">}</span>
+<a name="l103"><span class="ln">103  </span></a>
+<a name="l104"><span class="ln">104  </span></a>            <span class="s1">tr td:first-child,</span>
+<a name="l105"><span class="ln">105  </span></a>            <span class="s1">tr td:last-child {</span>
+<a name="l106"><span class="ln">106  </span></a>                <span class="s1">color: #</span><span class="s4">9</span><span class="s1">da0a4;</span>
+<a name="l107"><span class="ln">107  </span></a>            <span class="s1">}</span>
+<a name="l108"><span class="ln">108  </span></a>
+<a name="l109"><span class="ln">109  </span></a>            <span class="s1">#overview.bg-0,</span>
+<a name="l110"><span class="ln">110  </span></a>            <span class="s1">tr.bg-0 th {</span>
+<a name="l111"><span class="ln">111  </span></a>                <span class="s1">color: #</span><span class="s4">468847</span><span class="s1">;</span>
+<a name="l112"><span class="ln">112  </span></a>                <span class="s1">background: #dff0d8;</span>
+<a name="l113"><span class="ln">113  </span></a>                <span class="s1">border-bottom: </span><span class="s4">1</span><span class="s1">px solid #d6e9c6;</span>
+<a name="l114"><span class="ln">114  </span></a>            <span class="s1">}</span>
+<a name="l115"><span class="ln">115  </span></a>
+<a name="l116"><span class="ln">116  </span></a>            <span class="s1">#overview.bg-1,</span>
+<a name="l117"><span class="ln">117  </span></a>            <span class="s1">tr.bg-1 th {</span>
+<a name="l118"><span class="ln">118  </span></a>                <span class="s1">color: #f0ad4e;</span>
+<a name="l119"><span class="ln">119  </span></a>                <span class="s1">background: #fcf8e3;</span>
+<a name="l120"><span class="ln">120  </span></a>                <span class="s1">border-bottom: </span><span class="s4">1</span><span class="s1">px solid #fbeed5;</span>
+<a name="l121"><span class="ln">121  </span></a>            <span class="s1">}</span>
+<a name="l122"><span class="ln">122  </span></a>
+<a name="l123"><span class="ln">123  </span></a>            <span class="s1">#overview.bg-2,</span>
+<a name="l124"><span class="ln">124  </span></a>            <span class="s1">tr.bg-2 th {</span>
+<a name="l125"><span class="ln">125  </span></a>                <span class="s1">color: #b94a48;</span>
+<a name="l126"><span class="ln">126  </span></a>                <span class="s1">background: #f2dede;</span>
+<a name="l127"><span class="ln">127  </span></a>                <span class="s1">border-bottom: </span><span class="s4">1</span><span class="s1">px solid #eed3d7;</span>
+<a name="l128"><span class="ln">128  </span></a>            <span class="s1">}</span>
+<a name="l129"><span class="ln">129  </span></a>
+<a name="l130"><span class="ln">130  </span></a>            <span class="s1">td {</span>
+<a name="l131"><span class="ln">131  </span></a>                <span class="s1">border-bottom: </span><span class="s4">1</span><span class="s1">px solid #ddd;</span>
+<a name="l132"><span class="ln">132  </span></a>            <span class="s1">}</span>
+<a name="l133"><span class="ln">133  </span></a>
+<a name="l134"><span class="ln">134  </span></a>            <span class="s1">td.clr-1 {</span>
+<a name="l135"><span class="ln">135  </span></a>                <span class="s1">color: #f0ad4e;</span>
+<a name="l136"><span class="ln">136  </span></a>            <span class="s1">}</span>
+<a name="l137"><span class="ln">137  </span></a>
+<a name="l138"><span class="ln">138  </span></a>            <span class="s1">td.clr-2 {</span>
+<a name="l139"><span class="ln">139  </span></a>                <span class="s1">color: #b94a48;</span>
+<a name="l140"><span class="ln">140  </span></a>            <span class="s1">}</span>
+<a name="l141"><span class="ln">141  </span></a>
+<a name="l142"><span class="ln">142  </span></a>            <span class="s1">td a {</span>
+<a name="l143"><span class="ln">143  </span></a>                <span class="s1">color: #</span><span class="s4">3</span><span class="s1">a33d1;</span>
+<a name="l144"><span class="ln">144  </span></a>                <span class="s1">text-decoration: none;</span>
+<a name="l145"><span class="ln">145  </span></a>            <span class="s1">}</span>
+<a name="l146"><span class="ln">146  </span></a>
+<a name="l147"><span class="ln">147  </span></a>            <span class="s1">td a:hover {</span>
+<a name="l148"><span class="ln">148  </span></a>                <span class="s1">color: #</span><span class="s4">272296</span><span class="s1">;</span>
+<a name="l149"><span class="ln">149  </span></a>                <span class="s1">text-decoration: underline;</span>
+<a name="l150"><span class="ln">150  </span></a>            <span class="s1">}</span>
+<a name="l151"><span class="ln">151  </span></a>        <span class="s1">&lt;/style&gt;</span>
+<a name="l152"><span class="ln">152  </span></a>    <span class="s1">&lt;/head&gt;</span>
+<a name="l153"><span class="ln">153  </span></a>    <span class="s1">&lt;body&gt;</span>
+<a name="l154"><span class="ln">154  </span></a>        <span class="s1">&lt;div id=</span><span class="s2">&quot;overview&quot; </span><span class="s1">class=</span><span class="s2">&quot;bg-${reportColor}&quot;</span><span class="s1">&gt;</span>
+<a name="l155"><span class="ln">155  </span></a>            <span class="s1">&lt;h1&gt;ESLint Report&lt;/h1&gt;</span>
+<a name="l156"><span class="ln">156  </span></a>            <span class="s1">&lt;div&gt;</span>
+<a name="l157"><span class="ln">157  </span></a>                <span class="s1">&lt;span&gt;${reportSummary}&lt;/span&gt; - Generated on ${date}</span>
+<a name="l158"><span class="ln">158  </span></a>            <span class="s1">&lt;/div&gt;</span>
+<a name="l159"><span class="ln">159  </span></a>        <span class="s1">&lt;/div&gt;</span>
+<a name="l160"><span class="ln">160  </span></a>        <span class="s1">&lt;table&gt;</span>
+<a name="l161"><span class="ln">161  </span></a>            <span class="s1">&lt;tbody&gt;</span>
+<a name="l162"><span class="ln">162  </span></a>                <span class="s1">${results}</span>
+<a name="l163"><span class="ln">163  </span></a>            <span class="s1">&lt;/tbody&gt;</span>
+<a name="l164"><span class="ln">164  </span></a>        <span class="s1">&lt;/table&gt;</span>
+<a name="l165"><span class="ln">165  </span></a>        <span class="s1">&lt;script type=</span><span class="s2">&quot;text/javascript&quot;</span><span class="s1">&gt;</span>
+<a name="l166"><span class="ln">166  </span></a>            <span class="s3">var </span><span class="s1">groups = document.querySelectorAll(</span><span class="s2">&quot;tr[data-group]&quot;</span><span class="s1">);</span>
+<a name="l167"><span class="ln">167  </span></a>            <span class="s3">for </span><span class="s1">(i = </span><span class="s4">0</span><span class="s1">; i &lt; groups.length; i++) {</span>
+<a name="l168"><span class="ln">168  </span></a>                <span class="s1">groups[i].addEventListener(</span><span class="s2">&quot;click&quot;</span><span class="s1">, </span><span class="s3">function</span><span class="s1">() {</span>
+<a name="l169"><span class="ln">169  </span></a>                    <span class="s3">var </span><span class="s1">inGroup = document.getElementsByClassName(</span><span class="s3">this</span><span class="s1">.getAttribute(</span><span class="s2">&quot;data-group&quot;</span><span class="s1">));</span>
+<a name="l170"><span class="ln">170  </span></a>                    <span class="s3">this</span><span class="s1">.innerHTML = (</span><span class="s3">this</span><span class="s1">.innerHTML.indexOf(</span><span class="s2">&quot;+&quot;</span><span class="s1">) &gt; -</span><span class="s4">1</span><span class="s1">) ? </span><span class="s3">this</span><span class="s1">.innerHTML.replace(</span><span class="s2">&quot;+&quot;</span><span class="s1">, </span><span class="s2">&quot;-&quot;</span><span class="s1">) : </span><span class="s3">this</span><span class="s1">.innerHTML.replace(</span><span class="s2">&quot;-&quot;</span><span class="s1">, </span><span class="s2">&quot;+&quot;</span><span class="s1">);</span>
+<a name="l171"><span class="ln">171  </span></a>                    <span class="s3">for </span><span class="s1">(</span><span class="s3">var </span><span class="s1">j = </span><span class="s4">0</span><span class="s1">; j &lt; inGroup.length; j++) {</span>
+<a name="l172"><span class="ln">172  </span></a>                        <span class="s1">inGroup[j].style.display = (inGroup[j].style.display !== </span><span class="s2">&quot;none&quot;</span><span class="s1">) ? </span><span class="s2">&quot;none&quot; </span><span class="s1">: </span><span class="s2">&quot;table-row&quot;</span><span class="s1">;</span>
+<a name="l173"><span class="ln">173  </span></a>                    <span class="s1">}</span>
+<a name="l174"><span class="ln">174  </span></a>                <span class="s1">});</span>
+<a name="l175"><span class="ln">175  </span></a>            <span class="s1">}</span>
+<a name="l176"><span class="ln">176  </span></a>        <span class="s1">&lt;/script&gt;</span>
+<a name="l177"><span class="ln">177  </span></a>    <span class="s1">&lt;/body&gt;</span>
+<a name="l178"><span class="ln">178  </span></a><span class="s1">&lt;/html&gt;</span>
+<a name="l179"><span class="ln">179  </span></a><span class="s1">`.trimStart();</span>
+<a name="l180"><span class="ln">180  </span></a><span class="s1">}</span>
+<a name="l181"><span class="ln">181  </span></a>
+<a name="l182"><span class="ln">182  </span></a><span class="s0">/** 
+<a name="l183"><span class="ln">183  </span></a> * Given a word and a count, append an s if count is not one. 
+<a name="l184"><span class="ln">184  </span></a> * @param {string} word A word in its singular form. 
+<a name="l185"><span class="ln">185  </span></a> * @param {int} count A number controlling whether word should be pluralized. 
+<a name="l186"><span class="ln">186  </span></a> * @returns {string} The original word with an s on the end if count is not one. 
+<a name="l187"><span class="ln">187  </span></a> */</span>
+<a name="l188"><span class="ln">188  </span></a><span class="s3">function </span><span class="s1">pluralize(word, count) {</span>
+<a name="l189"><span class="ln">189  </span></a>    <span class="s3">return </span><span class="s1">(count === </span><span class="s4">1 </span><span class="s1">? word : `${word}s`);</span>
+<a name="l190"><span class="ln">190  </span></a><span class="s1">}</span>
+<a name="l191"><span class="ln">191  </span></a>
+<a name="l192"><span class="ln">192  </span></a><span class="s0">/** 
+<a name="l193"><span class="ln">193  </span></a> * Renders text along the template of x problems (x errors, x warnings) 
+<a name="l194"><span class="ln">194  </span></a> * @param {string} totalErrors Total errors 
+<a name="l195"><span class="ln">195  </span></a> * @param {string} totalWarnings Total warnings 
+<a name="l196"><span class="ln">196  </span></a> * @returns {string} The formatted string, pluralized where necessary 
+<a name="l197"><span class="ln">197  </span></a> */</span>
+<a name="l198"><span class="ln">198  </span></a><span class="s3">function </span><span class="s1">renderSummary(totalErrors, totalWarnings) {</span>
+<a name="l199"><span class="ln">199  </span></a>    <span class="s1">const totalProblems = totalErrors + totalWarnings;</span>
+<a name="l200"><span class="ln">200  </span></a>    <span class="s1">let renderedText = `${totalProblems} ${pluralize(</span><span class="s2">&quot;problem&quot;</span><span class="s1">, totalProblems)}`;</span>
+<a name="l201"><span class="ln">201  </span></a>
+<a name="l202"><span class="ln">202  </span></a>    <span class="s3">if </span><span class="s1">(totalProblems !== </span><span class="s4">0</span><span class="s1">) {</span>
+<a name="l203"><span class="ln">203  </span></a>        <span class="s1">renderedText += ` (${totalErrors} ${pluralize(</span><span class="s2">&quot;error&quot;</span><span class="s1">, totalErrors)}, ${totalWarnings} ${pluralize(</span><span class="s2">&quot;warning&quot;</span><span class="s1">, totalWarnings)})`;</span>
+<a name="l204"><span class="ln">204  </span></a>    <span class="s1">}</span>
+<a name="l205"><span class="ln">205  </span></a>    <span class="s3">return </span><span class="s1">renderedText;</span>
+<a name="l206"><span class="ln">206  </span></a><span class="s1">}</span>
+<a name="l207"><span class="ln">207  </span></a>
+<a name="l208"><span class="ln">208  </span></a><span class="s0">/** 
+<a name="l209"><span class="ln">209  </span></a> * Get the color based on whether there are errors/warnings... 
+<a name="l210"><span class="ln">210  </span></a> * @param {string} totalErrors Total errors 
+<a name="l211"><span class="ln">211  </span></a> * @param {string} totalWarnings Total warnings 
+<a name="l212"><span class="ln">212  </span></a> * @returns {int} The color code (0 = green, 1 = yellow, 2 = red) 
+<a name="l213"><span class="ln">213  </span></a> */</span>
+<a name="l214"><span class="ln">214  </span></a><span class="s3">function </span><span class="s1">renderColor(totalErrors, totalWarnings) {</span>
+<a name="l215"><span class="ln">215  </span></a>    <span class="s3">if </span><span class="s1">(totalErrors !== </span><span class="s4">0</span><span class="s1">) {</span>
+<a name="l216"><span class="ln">216  </span></a>        <span class="s3">return </span><span class="s4">2</span><span class="s1">;</span>
+<a name="l217"><span class="ln">217  </span></a>    <span class="s1">}</span>
+<a name="l218"><span class="ln">218  </span></a>    <span class="s3">if </span><span class="s1">(totalWarnings !== </span><span class="s4">0</span><span class="s1">) {</span>
+<a name="l219"><span class="ln">219  </span></a>        <span class="s3">return </span><span class="s4">1</span><span class="s1">;</span>
+<a name="l220"><span class="ln">220  </span></a>    <span class="s1">}</span>
+<a name="l221"><span class="ln">221  </span></a>    <span class="s3">return </span><span class="s4">0</span><span class="s1">;</span>
+<a name="l222"><span class="ln">222  </span></a><span class="s1">}</span>
+<a name="l223"><span class="ln">223  </span></a>
+<a name="l224"><span class="ln">224  </span></a><span class="s0">/** 
+<a name="l225"><span class="ln">225  </span></a> * Get HTML (table row) describing a single message. 
+<a name="l226"><span class="ln">226  </span></a> * @param {Object} it data for the message. 
+<a name="l227"><span class="ln">227  </span></a> * @returns {string} HTML (table row) describing the message. 
+<a name="l228"><span class="ln">228  </span></a> */</span>
+<a name="l229"><span class="ln">229  </span></a><span class="s3">function </span><span class="s1">messageTemplate(it) {</span>
+<a name="l230"><span class="ln">230  </span></a>    <span class="s1">const {</span>
+<a name="l231"><span class="ln">231  </span></a>        <span class="s1">parentIndex,</span>
+<a name="l232"><span class="ln">232  </span></a>        <span class="s1">lineNumber,</span>
+<a name="l233"><span class="ln">233  </span></a>        <span class="s1">columnNumber,</span>
+<a name="l234"><span class="ln">234  </span></a>        <span class="s1">severityNumber,</span>
+<a name="l235"><span class="ln">235  </span></a>        <span class="s1">severityName,</span>
+<a name="l236"><span class="ln">236  </span></a>        <span class="s1">message,</span>
+<a name="l237"><span class="ln">237  </span></a>        <span class="s1">ruleUrl,</span>
+<a name="l238"><span class="ln">238  </span></a>        <span class="s1">ruleId</span>
+<a name="l239"><span class="ln">239  </span></a>    <span class="s1">} = it;</span>
+<a name="l240"><span class="ln">240  </span></a>
+<a name="l241"><span class="ln">241  </span></a>    <span class="s3">return </span><span class="s1">`</span>
+<a name="l242"><span class="ln">242  </span></a><span class="s1">&lt;tr style=</span><span class="s2">&quot;display: none;&quot; </span><span class="s1">class=</span><span class="s2">&quot;f-${parentIndex}&quot;</span><span class="s1">&gt;</span>
+<a name="l243"><span class="ln">243  </span></a>    <span class="s1">&lt;td&gt;${lineNumber}:${columnNumber}&lt;/td&gt;</span>
+<a name="l244"><span class="ln">244  </span></a>    <span class="s1">&lt;td class=</span><span class="s2">&quot;clr-${severityNumber}&quot;</span><span class="s1">&gt;${severityName}&lt;/td&gt;</span>
+<a name="l245"><span class="ln">245  </span></a>    <span class="s1">&lt;td&gt;${encodeHTML(message)}&lt;/td&gt;</span>
+<a name="l246"><span class="ln">246  </span></a>    <span class="s1">&lt;td&gt;</span>
+<a name="l247"><span class="ln">247  </span></a>        <span class="s1">&lt;a href=</span><span class="s2">&quot;${ruleUrl ? ruleUrl : &quot;&quot;}&quot; </span><span class="s1">target=</span><span class="s2">&quot;_blank&quot; </span><span class="s1">rel=</span><span class="s2">&quot;noopener noreferrer&quot;</span><span class="s1">&gt;${ruleId ? ruleId : </span><span class="s2">&quot;&quot;</span><span class="s1">}&lt;/a&gt;</span>
+<a name="l248"><span class="ln">248  </span></a>    <span class="s1">&lt;/td&gt;</span>
+<a name="l249"><span class="ln">249  </span></a><span class="s1">&lt;/tr&gt;</span>
+<a name="l250"><span class="ln">250  </span></a><span class="s1">`.trimStart();</span>
+<a name="l251"><span class="ln">251  </span></a><span class="s1">}</span>
+<a name="l252"><span class="ln">252  </span></a>
+<a name="l253"><span class="ln">253  </span></a><span class="s0">/** 
+<a name="l254"><span class="ln">254  </span></a> * Get HTML (table rows) describing the messages. 
+<a name="l255"><span class="ln">255  </span></a> * @param {Array} messages Messages. 
+<a name="l256"><span class="ln">256  </span></a> * @param {int} parentIndex Index of the parent HTML row. 
+<a name="l257"><span class="ln">257  </span></a> * @param {Object} rulesMeta Dictionary containing metadata for each rule executed by the analysis. 
+<a name="l258"><span class="ln">258  </span></a> * @returns {string} HTML (table rows) describing the messages. 
+<a name="l259"><span class="ln">259  </span></a> */</span>
+<a name="l260"><span class="ln">260  </span></a><span class="s3">function </span><span class="s1">renderMessages(messages, parentIndex, rulesMeta) {</span>
+<a name="l261"><span class="ln">261  </span></a>
+<a name="l262"><span class="ln">262  </span></a>    <span class="s0">/** 
+<a name="l263"><span class="ln">263  </span></a>     * Get HTML (table row) describing a message. 
+<a name="l264"><span class="ln">264  </span></a>     * @param {Object} message Message. 
+<a name="l265"><span class="ln">265  </span></a>     * @returns {string} HTML (table row) describing a message. 
+<a name="l266"><span class="ln">266  </span></a>     */</span>
+<a name="l267"><span class="ln">267  </span></a>    <span class="s3">return </span><span class="s1">messages.map(message =&gt; {</span>
+<a name="l268"><span class="ln">268  </span></a>        <span class="s1">const lineNumber = message.line || </span><span class="s4">0</span><span class="s1">;</span>
+<a name="l269"><span class="ln">269  </span></a>        <span class="s1">const columnNumber = message.column || </span><span class="s4">0</span><span class="s1">;</span>
+<a name="l270"><span class="ln">270  </span></a>        <span class="s1">let ruleUrl;</span>
+<a name="l271"><span class="ln">271  </span></a>
+<a name="l272"><span class="ln">272  </span></a>        <span class="s3">if </span><span class="s1">(rulesMeta) {</span>
+<a name="l273"><span class="ln">273  </span></a>            <span class="s1">const meta = rulesMeta[message.ruleId];</span>
+<a name="l274"><span class="ln">274  </span></a>
+<a name="l275"><span class="ln">275  </span></a>            <span class="s3">if </span><span class="s1">(meta &amp;&amp; meta.docs &amp;&amp; meta.docs.url) {</span>
+<a name="l276"><span class="ln">276  </span></a>                <span class="s1">ruleUrl = meta.docs.url;</span>
+<a name="l277"><span class="ln">277  </span></a>            <span class="s1">}</span>
+<a name="l278"><span class="ln">278  </span></a>        <span class="s1">}</span>
+<a name="l279"><span class="ln">279  </span></a>
+<a name="l280"><span class="ln">280  </span></a>        <span class="s3">return </span><span class="s1">messageTemplate({</span>
+<a name="l281"><span class="ln">281  </span></a>            <span class="s1">parentIndex,</span>
+<a name="l282"><span class="ln">282  </span></a>            <span class="s1">lineNumber,</span>
+<a name="l283"><span class="ln">283  </span></a>            <span class="s1">columnNumber,</span>
+<a name="l284"><span class="ln">284  </span></a>            <span class="s1">severityNumber: message.severity,</span>
+<a name="l285"><span class="ln">285  </span></a>            <span class="s1">severityName: message.severity === </span><span class="s4">1 </span><span class="s1">? </span><span class="s2">&quot;Warning&quot; </span><span class="s1">: </span><span class="s2">&quot;Error&quot;</span><span class="s1">,</span>
+<a name="l286"><span class="ln">286  </span></a>            <span class="s1">message: message.message,</span>
+<a name="l287"><span class="ln">287  </span></a>            <span class="s1">ruleId: message.ruleId,</span>
+<a name="l288"><span class="ln">288  </span></a>            <span class="s1">ruleUrl</span>
+<a name="l289"><span class="ln">289  </span></a>        <span class="s1">});</span>
+<a name="l290"><span class="ln">290  </span></a>    <span class="s1">}).join(</span><span class="s2">&quot;</span><span class="s3">\n</span><span class="s2">&quot;</span><span class="s1">);</span>
+<a name="l291"><span class="ln">291  </span></a><span class="s1">}</span>
+<a name="l292"><span class="ln">292  </span></a>
+<a name="l293"><span class="ln">293  </span></a><span class="s0">/** 
+<a name="l294"><span class="ln">294  </span></a> * Get HTML (table row) describing the result for a single file. 
+<a name="l295"><span class="ln">295  </span></a> * @param {Object} it data for the file. 
+<a name="l296"><span class="ln">296  </span></a> * @returns {string} HTML (table row) describing the result for the file. 
+<a name="l297"><span class="ln">297  </span></a> */</span>
+<a name="l298"><span class="ln">298  </span></a><span class="s3">function </span><span class="s1">resultTemplate(it) {</span>
+<a name="l299"><span class="ln">299  </span></a>    <span class="s1">const { color, index, filePath, summary } = it;</span>
+<a name="l300"><span class="ln">300  </span></a>
+<a name="l301"><span class="ln">301  </span></a>    <span class="s3">return </span><span class="s1">`</span>
+<a name="l302"><span class="ln">302  </span></a><span class="s1">&lt;tr class=</span><span class="s2">&quot;bg-${color}&quot; </span><span class="s1">data-group=</span><span class="s2">&quot;f-${index}&quot;</span><span class="s1">&gt;</span>
+<a name="l303"><span class="ln">303  </span></a>    <span class="s1">&lt;th colspan=</span><span class="s2">&quot;4&quot;</span><span class="s1">&gt;</span>
+<a name="l304"><span class="ln">304  </span></a>        <span class="s1">[+] ${encodeHTML(filePath)}</span>
+<a name="l305"><span class="ln">305  </span></a>        <span class="s1">&lt;span&gt;${encodeHTML(summary)}&lt;/span&gt;</span>
+<a name="l306"><span class="ln">306  </span></a>    <span class="s1">&lt;/th&gt;</span>
+<a name="l307"><span class="ln">307  </span></a><span class="s1">&lt;/tr&gt;</span>
+<a name="l308"><span class="ln">308  </span></a><span class="s1">`.trimStart();</span>
+<a name="l309"><span class="ln">309  </span></a><span class="s1">}</span>
+<a name="l310"><span class="ln">310  </span></a>
+<a name="l311"><span class="ln">311  </span></a><span class="s0">/** 
+<a name="l312"><span class="ln">312  </span></a> * Render the results. 
+<a name="l313"><span class="ln">313  </span></a> * @param {Array} results Test results. 
+<a name="l314"><span class="ln">314  </span></a> * @param {Object} rulesMeta Dictionary containing metadata for each rule executed by the analysis. 
+<a name="l315"><span class="ln">315  </span></a> * @returns {string} HTML string describing the results. 
+<a name="l316"><span class="ln">316  </span></a> */</span>
+<a name="l317"><span class="ln">317  </span></a><span class="s3">function </span><span class="s1">renderResults(results, rulesMeta) {</span>
+<a name="l318"><span class="ln">318  </span></a>    <span class="s3">return </span><span class="s1">results.map((result, index) =&gt; resultTemplate({</span>
+<a name="l319"><span class="ln">319  </span></a>        <span class="s1">index,</span>
+<a name="l320"><span class="ln">320  </span></a>        <span class="s1">color: renderColor(result.errorCount, result.warningCount),</span>
+<a name="l321"><span class="ln">321  </span></a>        <span class="s1">filePath: result.filePath,</span>
+<a name="l322"><span class="ln">322  </span></a>        <span class="s1">summary: renderSummary(result.errorCount, result.warningCount)</span>
+<a name="l323"><span class="ln">323  </span></a>    <span class="s1">}) + renderMessages(result.messages, index, rulesMeta)).join(</span><span class="s2">&quot;</span><span class="s3">\n</span><span class="s2">&quot;</span><span class="s1">);</span>
+<a name="l324"><span class="ln">324  </span></a><span class="s1">}</span>
+<a name="l325"><span class="ln">325  </span></a>
+<a name="l326"><span class="ln">326  </span></a><span class="s0">//------------------------------------------------------------------------------</span>
+<a name="l327"><span class="ln">327  </span></a><span class="s0">// Public Interface</span>
+<a name="l328"><span class="ln">328  </span></a><span class="s0">//------------------------------------------------------------------------------</span>
+<a name="l329"><span class="ln">329  </span></a>
+<a name="l330"><span class="ln">330  </span></a><span class="s1">module.exports = </span><span class="s3">function</span><span class="s1">(results, data) {</span>
+<a name="l331"><span class="ln">331  </span></a>    <span class="s1">let totalErrors,</span>
+<a name="l332"><span class="ln">332  </span></a>        <span class="s1">totalWarnings;</span>
+<a name="l333"><span class="ln">333  </span></a>
+<a name="l334"><span class="ln">334  </span></a>    <span class="s1">const metaData = data ? data.rulesMeta : {};</span>
+<a name="l335"><span class="ln">335  </span></a>
+<a name="l336"><span class="ln">336  </span></a>    <span class="s1">totalErrors = </span><span class="s4">0</span><span class="s1">;</span>
+<a name="l337"><span class="ln">337  </span></a>    <span class="s1">totalWarnings = </span><span class="s4">0</span><span class="s1">;</span>
+<a name="l338"><span class="ln">338  </span></a>
+<a name="l339"><span class="ln">339  </span></a>    <span class="s0">// Iterate over results to get totals</span>
+<a name="l340"><span class="ln">340  </span></a>    <span class="s1">results.forEach(result =&gt; {</span>
+<a name="l341"><span class="ln">341  </span></a>        <span class="s1">totalErrors += result.errorCount;</span>
+<a name="l342"><span class="ln">342  </span></a>        <span class="s1">totalWarnings += result.warningCount;</span>
+<a name="l343"><span class="ln">343  </span></a>    <span class="s1">});</span>
+<a name="l344"><span class="ln">344  </span></a>
+<a name="l345"><span class="ln">345  </span></a>    <span class="s3">return </span><span class="s1">pageTemplate({</span>
+<a name="l346"><span class="ln">346  </span></a>        <span class="s1">date: </span><span class="s3">new </span><span class="s1">Date(),</span>
+<a name="l347"><span class="ln">347  </span></a>        <span class="s1">reportColor: renderColor(totalErrors, totalWarnings),</span>
+<a name="l348"><span class="ln">348  </span></a>        <span class="s1">reportSummary: renderSummary(totalErrors, totalWarnings),</span>
+<a name="l349"><span class="ln">349  </span></a>        <span class="s1">results: renderResults(results, metaData)</span>
+<a name="l350"><span class="ln">350  </span></a>    <span class="s1">});</span>
+<a name="l351"><span class="ln">351  </span></a><span class="s1">};</span>
+<a name="l352"><span class="ln">352  </span></a></pre>
+</body>
+</html>

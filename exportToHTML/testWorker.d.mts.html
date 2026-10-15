@@ -1,0 +1,58 @@
+<html>
+<head>
+<title>testWorker.d.mts</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #cf8e6d;}
+.s1 { color: #bcbec4;}
+.s2 { color: #bcbec4;}
+.s3 { color: #6aab73;}
+.s4 { color: #7a7e85;}
+.s5 { color: #56a8f5;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+testWorker.d.mts</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">import </span><span class="s2">{ SerializableModuleMap } </span><span class="s0">from </span><span class="s2">&quot;</span><span class="s3">jest-haste-map</span><span class="s2">&quot;;</span>
+<a name="l2"><span class="ln">2    </span></a><span class="s0">import </span><span class="s2">Runtime </span><span class="s0">from </span><span class="s2">&quot;</span><span class="s3">jest-runtime</span><span class="s2">&quot;;</span>
+<a name="l3"><span class="ln">3    </span></a><span class="s0">import </span><span class="s2">{ TestResult } </span><span class="s0">from </span><span class="s2">&quot;</span><span class="s3">@jest/test-result</span><span class="s2">&quot;;</span>
+<a name="l4"><span class="ln">4    </span></a><span class="s0">import </span><span class="s2">{ Config } </span><span class="s0">from </span><span class="s2">&quot;</span><span class="s3">@jest/types</span><span class="s2">&quot;;</span>
+<a name="l5"><span class="ln">5    </span></a>
+<a name="l6"><span class="ln">6    </span></a><span class="s2">//</span><span class="s4">#region src/types.d.ts</span>
+<a name="l7"><span class="ln">7    </span></a>
+<a name="l8"><span class="ln">8    </span></a><span class="s0">type </span><span class="s2">TestRunnerContext = {</span>
+<a name="l9"><span class="ln">9    </span></a>  <span class="s2">changedFiles?: Set&lt;string&gt;;</span>
+<a name="l10"><span class="ln">10   </span></a>  <span class="s2">sourcesRelatedToTestsInChangedFiles?: Set&lt;string&gt;;</span>
+<a name="l11"><span class="ln">11   </span></a><span class="s2">};</span>
+<a name="l12"><span class="ln">12   </span></a><span class="s0">type </span><span class="s2">SerializeSet&lt;T&gt; = T </span><span class="s0">extends </span><span class="s2">Set&lt;infer U&gt; ? Array&lt;U&gt; : T;</span>
+<a name="l13"><span class="ln">13   </span></a><span class="s0">type </span><span class="s2">TestRunnerSerializedContext = { </span><span class="s1">[</span><span class="s2">K in keyof TestRunnerContext</span><span class="s1">]</span><span class="s2">: SerializeSet&lt;TestRunnerContext</span><span class="s1">[</span><span class="s2">K</span><span class="s1">]</span><span class="s2">&gt; };</span>
+<a name="l14"><span class="ln">14   </span></a><span class="s2">//</span><span class="s4">#endregion</span>
+<a name="l15"><span class="ln">15   </span></a><span class="s2">//</span><span class="s4">#region src/testWorker.d.ts</span>
+<a name="l16"><span class="ln">16   </span></a><span class="s0">type </span><span class="s2">SerializableResolver = {</span>
+<a name="l17"><span class="ln">17   </span></a>  <span class="s2">config: Config.ProjectConfig;</span>
+<a name="l18"><span class="ln">18   </span></a>  <span class="s2">serializableModuleMap: SerializableModuleMap;</span>
+<a name="l19"><span class="ln">19   </span></a><span class="s2">};</span>
+<a name="l20"><span class="ln">20   </span></a><span class="s0">type </span><span class="s2">WorkerData = {</span>
+<a name="l21"><span class="ln">21   </span></a>  <span class="s2">config: Config.ProjectConfig;</span>
+<a name="l22"><span class="ln">22   </span></a>  <span class="s2">globalConfig: Config.GlobalConfig;</span>
+<a name="l23"><span class="ln">23   </span></a>  <span class="s2">path: string;</span>
+<a name="l24"><span class="ln">24   </span></a>  <span class="s2">context: TestRunnerSerializedContext;</span>
+<a name="l25"><span class="ln">25   </span></a><span class="s2">};</span>
+<a name="l26"><span class="ln">26   </span></a><span class="s0">declare function </span><span class="s5">setup</span><span class="s2">(setupData: {</span>
+<a name="l27"><span class="ln">27   </span></a>  <span class="s2">serializableResolvers: Array&lt;SerializableResolver&gt;;</span>
+<a name="l28"><span class="ln">28   </span></a><span class="s2">}): void;</span>
+<a name="l29"><span class="ln">29   </span></a><span class="s0">declare function </span><span class="s5">worker</span><span class="s2">({</span>
+<a name="l30"><span class="ln">30   </span></a>  <span class="s2">config,</span>
+<a name="l31"><span class="ln">31   </span></a>  <span class="s2">globalConfig,</span>
+<a name="l32"><span class="ln">32   </span></a>  <span class="s2">path,</span>
+<a name="l33"><span class="ln">33   </span></a>  <span class="s2">context</span>
+<a name="l34"><span class="ln">34   </span></a><span class="s2">}: WorkerData): Promise&lt;TestResult&gt;;</span>
+<a name="l35"><span class="ln">35   </span></a><span class="s2">//</span><span class="s4">#endregion</span>
+<a name="l36"><span class="ln">36   </span></a><span class="s0">export </span><span class="s2">{ SerializableResolver, setup, worker };</span></pre>
+</body>
+</html>

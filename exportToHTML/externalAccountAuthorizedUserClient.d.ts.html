@@ -1,0 +1,101 @@
+<html>
+<head>
+<title>externalAccountAuthorizedUserClient.d.ts</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #cf8e6d;}
+.s1 { color: #bcbec4;}
+.s2 { color: #bcbec4;}
+.s3 { color: #6aab73;}
+.s4 { color: #7a7e85;}
+.s5 { color: #56a8f5;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+externalAccountAuthorizedUserClient.d.ts</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">import </span><span class="s2">{ AuthClient, AuthClientOptions } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">./authclient</span><span class="s2">';</span>
+<a name="l2"><span class="ln">2    </span></a><span class="s0">import </span><span class="s2">{ Headers } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">./oauth2client</span><span class="s2">';</span>
+<a name="l3"><span class="ln">3    </span></a><span class="s0">import </span><span class="s2">{ BodyResponseCallback } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">../transporters</span><span class="s2">';</span>
+<a name="l4"><span class="ln">4    </span></a><span class="s0">import </span><span class="s2">{ GaxiosOptions, GaxiosPromise, GaxiosResponse } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">gaxios</span><span class="s2">';</span>
+<a name="l5"><span class="ln">5    </span></a><span class="s0">import </span><span class="s2">{ Credentials } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">./credentials</span><span class="s2">';</span>
+<a name="l6"><span class="ln">6    </span></a><span class="s0">import </span><span class="s2">{ SharedExternalAccountClientOptions } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">./baseexternalclient</span><span class="s2">';</span>
+<a name="l7"><span class="ln">7    </span></a><span class="s2">/**</span>
+<a name="l8"><span class="ln">8    </span></a> <span class="s4">* The credentials JSON file type for external account authorized user clients. 
+<a name="l9"><span class="ln">9    </span></a> </span><span class="s2">*/</span>
+<a name="l10"><span class="ln">10   </span></a><span class="s0">export declare const </span><span class="s2">EXTERNAL_ACCOUNT_AUTHORIZED_USER_TYPE = &quot;</span><span class="s3">external_account_authorized_user</span><span class="s2">&quot;;</span>
+<a name="l11"><span class="ln">11   </span></a><span class="s2">/**</span>
+<a name="l12"><span class="ln">12   </span></a> <span class="s4">* External Account Authorized User Credentials JSON interface. 
+<a name="l13"><span class="ln">13   </span></a> </span><span class="s2">*/</span>
+<a name="l14"><span class="ln">14   </span></a><span class="s0">export interface </span><span class="s2">ExternalAccountAuthorizedUserClientOptions </span><span class="s0">extends </span><span class="s2">SharedExternalAccountClientOptions {</span>
+<a name="l15"><span class="ln">15   </span></a>    <span class="s2">type: typeof EXTERNAL_ACCOUNT_AUTHORIZED_USER_TYPE;</span>
+<a name="l16"><span class="ln">16   </span></a>    <span class="s2">client_id: string;</span>
+<a name="l17"><span class="ln">17   </span></a>    <span class="s2">client_secret: string;</span>
+<a name="l18"><span class="ln">18   </span></a>    <span class="s2">refresh_token: string;</span>
+<a name="l19"><span class="ln">19   </span></a>    <span class="s2">token_info_url: string;</span>
+<a name="l20"><span class="ln">20   </span></a>    <span class="s2">revoke_url?: string;</span>
+<a name="l21"><span class="ln">21   </span></a><span class="s2">}</span>
+<a name="l22"><span class="ln">22   </span></a><span class="s2">/**</span>
+<a name="l23"><span class="ln">23   </span></a> <span class="s4">* Internal interface for tracking the access token expiration time. 
+<a name="l24"><span class="ln">24   </span></a> </span><span class="s2">*/</span>
+<a name="l25"><span class="ln">25   </span></a><span class="s0">interface </span><span class="s2">CredentialsWithResponse </span><span class="s0">extends </span><span class="s2">Credentials {</span>
+<a name="l26"><span class="ln">26   </span></a>    <span class="s2">res?: GaxiosResponse | null;</span>
+<a name="l27"><span class="ln">27   </span></a><span class="s2">}</span>
+<a name="l28"><span class="ln">28   </span></a><span class="s2">/**</span>
+<a name="l29"><span class="ln">29   </span></a> <span class="s4">* External Account Authorized User Client. This is used for OAuth2 credentials 
+<a name="l30"><span class="ln">30   </span></a> * sourced using external identities through Workforce Identity Federation. 
+<a name="l31"><span class="ln">31   </span></a> * Obtaining the initial access and refresh token can be done through the 
+<a name="l32"><span class="ln">32   </span></a> * Google Cloud CLI. 
+<a name="l33"><span class="ln">33   </span></a> </span><span class="s2">*/</span>
+<a name="l34"><span class="ln">34   </span></a><span class="s0">export declare class </span><span class="s2">ExternalAccountAuthorizedUserClient </span><span class="s0">extends </span><span class="s2">AuthClient {</span>
+<a name="l35"><span class="ln">35   </span></a>    <span class="s0">private </span><span class="s2">cachedAccessToken;</span>
+<a name="l36"><span class="ln">36   </span></a>    <span class="s0">private readonly </span><span class="s2">externalAccountAuthorizedUserHandler;</span>
+<a name="l37"><span class="ln">37   </span></a>    <span class="s0">private </span><span class="s2">refreshToken;</span>
+<a name="l38"><span class="ln">38   </span></a>    <span class="s2">/**</span>
+<a name="l39"><span class="ln">39   </span></a>     <span class="s4">* Instantiates an ExternalAccountAuthorizedUserClient instances using the 
+<a name="l40"><span class="ln">40   </span></a>     * provided JSON object loaded from a credentials files. 
+<a name="l41"><span class="ln">41   </span></a>     * An error is throws if the credential is not valid. 
+<a name="l42"><span class="ln">42   </span></a>     * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">options </span><span class="s4">The external account authorized user option object typically 
+<a name="l43"><span class="ln">43   </span></a>     *   from the external accoutn authorized user JSON credential file. 
+<a name="l44"><span class="ln">44   </span></a>     * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">additionalOptions </span><span class="s4">**DEPRECATED, all options are available in the 
+<a name="l45"><span class="ln">45   </span></a>     *   `options` parameter.** Optional additional behavior customization options. 
+<a name="l46"><span class="ln">46   </span></a>     *   These currently customize expiration threshold time and whether to retry 
+<a name="l47"><span class="ln">47   </span></a>     *   on 401/403 API request errors. 
+<a name="l48"><span class="ln">48   </span></a>     </span><span class="s2">*/</span>
+<a name="l49"><span class="ln">49   </span></a>    <span class="s0">constructor</span><span class="s2">(options: ExternalAccountAuthorizedUserClientOptions, additionalOptions?: AuthClientOptions);</span>
+<a name="l50"><span class="ln">50   </span></a>    <span class="s5">getAccessToken</span><span class="s2">(): Promise&lt;{</span>
+<a name="l51"><span class="ln">51   </span></a>        <span class="s2">token?: string | null;</span>
+<a name="l52"><span class="ln">52   </span></a>        <span class="s2">res?: GaxiosResponse | null;</span>
+<a name="l53"><span class="ln">53   </span></a>    <span class="s2">}&gt;;</span>
+<a name="l54"><span class="ln">54   </span></a>    <span class="s5">getRequestHeaders</span><span class="s2">(): Promise&lt;Headers&gt;;</span>
+<a name="l55"><span class="ln">55   </span></a>    <span class="s5">request</span><span class="s2">&lt;T&gt;(opts: GaxiosOptions): GaxiosPromise&lt;T&gt;;</span>
+<a name="l56"><span class="ln">56   </span></a>    <span class="s5">request</span><span class="s2">&lt;T&gt;(opts: GaxiosOptions, callback: BodyResponseCallback&lt;T&gt;): void;</span>
+<a name="l57"><span class="ln">57   </span></a>    <span class="s2">/**</span>
+<a name="l58"><span class="ln">58   </span></a>     <span class="s4">* Authenticates the provided HTTP request, processes it and resolves with the 
+<a name="l59"><span class="ln">59   </span></a>     * returned response. 
+<a name="l60"><span class="ln">60   </span></a>     * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">opts </span><span class="s4">The HTTP request options. 
+<a name="l61"><span class="ln">61   </span></a>     * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">reAuthRetried </span><span class="s4">Whether the current attempt is a retry after a failed attempt due to an auth failure. 
+<a name="l62"><span class="ln">62   </span></a>     * </span><span class="s2">@</span><span class="s0">return </span><span class="s4">A promise that resolves with the successful response. 
+<a name="l63"><span class="ln">63   </span></a>     </span><span class="s2">*/</span>
+<a name="l64"><span class="ln">64   </span></a>    <span class="s0">protected </span><span class="s5">requestAsync</span><span class="s2">&lt;T&gt;(opts: GaxiosOptions, reAuthRetried?: boolean): Promise&lt;GaxiosResponse&lt;T&gt;&gt;;</span>
+<a name="l65"><span class="ln">65   </span></a>    <span class="s2">/**</span>
+<a name="l66"><span class="ln">66   </span></a>     <span class="s4">* Forces token refresh, even if unexpired tokens are currently cached. 
+<a name="l67"><span class="ln">67   </span></a>     * </span><span class="s2">@</span><span class="s0">return </span><span class="s4">A promise that resolves with the refreshed credential. 
+<a name="l68"><span class="ln">68   </span></a>     </span><span class="s2">*/</span>
+<a name="l69"><span class="ln">69   </span></a>    <span class="s0">protected </span><span class="s5">refreshAccessTokenAsync</span><span class="s2">(): Promise&lt;CredentialsWithResponse&gt;;</span>
+<a name="l70"><span class="ln">70   </span></a>    <span class="s2">/**</span>
+<a name="l71"><span class="ln">71   </span></a>     <span class="s4">* Returns whether the provided credentials are expired or not. 
+<a name="l72"><span class="ln">72   </span></a>     * If there is no expiry time, assumes the token is not expired or expiring. 
+<a name="l73"><span class="ln">73   </span></a>     * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">credentials </span><span class="s4">The credentials to check for expiration. 
+<a name="l74"><span class="ln">74   </span></a>     * </span><span class="s2">@</span><span class="s0">return </span><span class="s4">Whether the credentials are expired or not. 
+<a name="l75"><span class="ln">75   </span></a>     </span><span class="s2">*/</span>
+<a name="l76"><span class="ln">76   </span></a>    <span class="s0">private </span><span class="s2">isExpired;</span>
+<a name="l77"><span class="ln">77   </span></a><span class="s2">}</span>
+<a name="l78"><span class="ln">78   </span></a><span class="s0">export </span><span class="s2">{};</span>
+<a name="l79"><span class="ln">79   </span></a></pre>
+</body>
+</html>

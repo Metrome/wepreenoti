@@ -1,0 +1,86 @@
+<html>
+<head>
+<title>v7.js</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4;}
+.s1 { color: #6aab73;}
+.s2 { color: #cf8e6d;}
+.s3 { color: #2aacb8;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+v7.js</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">import rng from </span><span class="s1">'./rng.js'</span><span class="s0">;</span>
+<a name="l2"><span class="ln">2    </span></a><span class="s0">import { unsafeStringify } from </span><span class="s1">'./stringify.js'</span><span class="s0">;</span>
+<a name="l3"><span class="ln">3    </span></a><span class="s0">const _state = {};</span>
+<a name="l4"><span class="ln">4    </span></a><span class="s2">function </span><span class="s0">v7(options, buf, offset) {</span>
+<a name="l5"><span class="ln">5    </span></a>    <span class="s0">let bytes;</span>
+<a name="l6"><span class="ln">6    </span></a>    <span class="s2">if </span><span class="s0">(options) {</span>
+<a name="l7"><span class="ln">7    </span></a>        <span class="s0">bytes = v7Bytes(options.random ?? options.rng?.() ?? rng(), options.msecs, options.seq, buf, offset);</span>
+<a name="l8"><span class="ln">8    </span></a>    <span class="s0">}</span>
+<a name="l9"><span class="ln">9    </span></a>    <span class="s2">else </span><span class="s0">{</span>
+<a name="l10"><span class="ln">10   </span></a>        <span class="s0">const now = Date.now();</span>
+<a name="l11"><span class="ln">11   </span></a>        <span class="s0">const rnds = rng();</span>
+<a name="l12"><span class="ln">12   </span></a>        <span class="s0">updateV7State(_state, now, rnds);</span>
+<a name="l13"><span class="ln">13   </span></a>        <span class="s0">bytes = v7Bytes(rnds, _state.msecs, _state.seq, buf, offset);</span>
+<a name="l14"><span class="ln">14   </span></a>    <span class="s0">}</span>
+<a name="l15"><span class="ln">15   </span></a>    <span class="s2">return </span><span class="s0">buf ?? unsafeStringify(bytes);</span>
+<a name="l16"><span class="ln">16   </span></a><span class="s0">}</span>
+<a name="l17"><span class="ln">17   </span></a><span class="s0">export </span><span class="s2">function </span><span class="s0">updateV7State(state, now, rnds) {</span>
+<a name="l18"><span class="ln">18   </span></a>    <span class="s0">state.msecs ??= -Infinity;</span>
+<a name="l19"><span class="ln">19   </span></a>    <span class="s0">state.seq ??= </span><span class="s3">0</span><span class="s0">;</span>
+<a name="l20"><span class="ln">20   </span></a>    <span class="s2">if </span><span class="s0">(now &gt; state.msecs) {</span>
+<a name="l21"><span class="ln">21   </span></a>        <span class="s0">state.seq = (rnds[</span><span class="s3">6</span><span class="s0">] &lt;&lt; </span><span class="s3">23</span><span class="s0">) | (rnds[</span><span class="s3">7</span><span class="s0">] &lt;&lt; </span><span class="s3">16</span><span class="s0">) | (rnds[</span><span class="s3">8</span><span class="s0">] &lt;&lt; </span><span class="s3">8</span><span class="s0">) | rnds[</span><span class="s3">9</span><span class="s0">];</span>
+<a name="l22"><span class="ln">22   </span></a>        <span class="s0">state.msecs = now;</span>
+<a name="l23"><span class="ln">23   </span></a>    <span class="s0">}</span>
+<a name="l24"><span class="ln">24   </span></a>    <span class="s2">else </span><span class="s0">{</span>
+<a name="l25"><span class="ln">25   </span></a>        <span class="s0">state.seq = (state.seq + </span><span class="s3">1</span><span class="s0">) | </span><span class="s3">0</span><span class="s0">;</span>
+<a name="l26"><span class="ln">26   </span></a>        <span class="s2">if </span><span class="s0">(state.seq === </span><span class="s3">0</span><span class="s0">) {</span>
+<a name="l27"><span class="ln">27   </span></a>            <span class="s0">state.msecs++;</span>
+<a name="l28"><span class="ln">28   </span></a>        <span class="s0">}</span>
+<a name="l29"><span class="ln">29   </span></a>    <span class="s0">}</span>
+<a name="l30"><span class="ln">30   </span></a>    <span class="s2">return </span><span class="s0">state;</span>
+<a name="l31"><span class="ln">31   </span></a><span class="s0">}</span>
+<a name="l32"><span class="ln">32   </span></a><span class="s2">function </span><span class="s0">v7Bytes(rnds, msecs, seq, buf, offset = </span><span class="s3">0</span><span class="s0">) {</span>
+<a name="l33"><span class="ln">33   </span></a>    <span class="s2">if </span><span class="s0">(rnds.length &lt; </span><span class="s3">16</span><span class="s0">) {</span>
+<a name="l34"><span class="ln">34   </span></a>        <span class="s2">throw new </span><span class="s0">Error(</span><span class="s1">'Random bytes length must be &gt;= 16'</span><span class="s0">);</span>
+<a name="l35"><span class="ln">35   </span></a>    <span class="s0">}</span>
+<a name="l36"><span class="ln">36   </span></a>    <span class="s2">if </span><span class="s0">(!buf) {</span>
+<a name="l37"><span class="ln">37   </span></a>        <span class="s0">buf = </span><span class="s2">new </span><span class="s0">Uint8Array(</span><span class="s3">16</span><span class="s0">);</span>
+<a name="l38"><span class="ln">38   </span></a>        <span class="s0">offset = </span><span class="s3">0</span><span class="s0">;</span>
+<a name="l39"><span class="ln">39   </span></a>    <span class="s0">}</span>
+<a name="l40"><span class="ln">40   </span></a>    <span class="s2">else </span><span class="s0">{</span>
+<a name="l41"><span class="ln">41   </span></a>        <span class="s2">if </span><span class="s0">(offset &lt; </span><span class="s3">0 </span><span class="s0">|| offset + </span><span class="s3">16 </span><span class="s0">&gt; buf.length) {</span>
+<a name="l42"><span class="ln">42   </span></a>            <span class="s2">throw new </span><span class="s0">RangeError(`UUID byte range ${offset}:${offset + </span><span class="s3">15</span><span class="s0">} is out of buffer bounds`);</span>
+<a name="l43"><span class="ln">43   </span></a>        <span class="s0">}</span>
+<a name="l44"><span class="ln">44   </span></a>    <span class="s0">}</span>
+<a name="l45"><span class="ln">45   </span></a>    <span class="s0">msecs ??= Date.now();</span>
+<a name="l46"><span class="ln">46   </span></a>    <span class="s0">seq ??= ((rnds[</span><span class="s3">6</span><span class="s0">] * </span><span class="s3">0</span><span class="s0">x7f) &lt;&lt; </span><span class="s3">24</span><span class="s0">) | (rnds[</span><span class="s3">7</span><span class="s0">] &lt;&lt; </span><span class="s3">16</span><span class="s0">) | (rnds[</span><span class="s3">8</span><span class="s0">] &lt;&lt; </span><span class="s3">8</span><span class="s0">) | rnds[</span><span class="s3">9</span><span class="s0">];</span>
+<a name="l47"><span class="ln">47   </span></a>    <span class="s0">buf[offset++] = (msecs / </span><span class="s3">0</span><span class="s0">x10000000000) &amp; </span><span class="s3">0</span><span class="s0">xff;</span>
+<a name="l48"><span class="ln">48   </span></a>    <span class="s0">buf[offset++] = (msecs / </span><span class="s3">0</span><span class="s0">x100000000) &amp; </span><span class="s3">0</span><span class="s0">xff;</span>
+<a name="l49"><span class="ln">49   </span></a>    <span class="s0">buf[offset++] = (msecs / </span><span class="s3">0</span><span class="s0">x1000000) &amp; </span><span class="s3">0</span><span class="s0">xff;</span>
+<a name="l50"><span class="ln">50   </span></a>    <span class="s0">buf[offset++] = (msecs / </span><span class="s3">0</span><span class="s0">x10000) &amp; </span><span class="s3">0</span><span class="s0">xff;</span>
+<a name="l51"><span class="ln">51   </span></a>    <span class="s0">buf[offset++] = (msecs / </span><span class="s3">0</span><span class="s0">x100) &amp; </span><span class="s3">0</span><span class="s0">xff;</span>
+<a name="l52"><span class="ln">52   </span></a>    <span class="s0">buf[offset++] = msecs &amp; </span><span class="s3">0</span><span class="s0">xff;</span>
+<a name="l53"><span class="ln">53   </span></a>    <span class="s0">buf[offset++] = </span><span class="s3">0</span><span class="s0">x70 | ((seq &gt;&gt;&gt; </span><span class="s3">28</span><span class="s0">) &amp; </span><span class="s3">0</span><span class="s0">x0f);</span>
+<a name="l54"><span class="ln">54   </span></a>    <span class="s0">buf[offset++] = (seq &gt;&gt;&gt; </span><span class="s3">20</span><span class="s0">) &amp; </span><span class="s3">0</span><span class="s0">xff;</span>
+<a name="l55"><span class="ln">55   </span></a>    <span class="s0">buf[offset++] = </span><span class="s3">0</span><span class="s0">x80 | ((seq &gt;&gt;&gt; </span><span class="s3">14</span><span class="s0">) &amp; </span><span class="s3">0</span><span class="s0">x3f);</span>
+<a name="l56"><span class="ln">56   </span></a>    <span class="s0">buf[offset++] = (seq &gt;&gt;&gt; </span><span class="s3">6</span><span class="s0">) &amp; </span><span class="s3">0</span><span class="s0">xff;</span>
+<a name="l57"><span class="ln">57   </span></a>    <span class="s0">buf[offset++] = ((seq &lt;&lt; </span><span class="s3">2</span><span class="s0">) &amp; </span><span class="s3">0</span><span class="s0">xff) | (rnds[</span><span class="s3">10</span><span class="s0">] &amp; </span><span class="s3">0</span><span class="s0">x03);</span>
+<a name="l58"><span class="ln">58   </span></a>    <span class="s0">buf[offset++] = rnds[</span><span class="s3">11</span><span class="s0">];</span>
+<a name="l59"><span class="ln">59   </span></a>    <span class="s0">buf[offset++] = rnds[</span><span class="s3">12</span><span class="s0">];</span>
+<a name="l60"><span class="ln">60   </span></a>    <span class="s0">buf[offset++] = rnds[</span><span class="s3">13</span><span class="s0">];</span>
+<a name="l61"><span class="ln">61   </span></a>    <span class="s0">buf[offset++] = rnds[</span><span class="s3">14</span><span class="s0">];</span>
+<a name="l62"><span class="ln">62   </span></a>    <span class="s0">buf[offset++] = rnds[</span><span class="s3">15</span><span class="s0">];</span>
+<a name="l63"><span class="ln">63   </span></a>    <span class="s2">return </span><span class="s0">buf;</span>
+<a name="l64"><span class="ln">64   </span></a><span class="s0">}</span>
+<a name="l65"><span class="ln">65   </span></a><span class="s0">export </span><span class="s2">default </span><span class="s0">v7;</span>
+<a name="l66"><span class="ln">66   </span></a></pre>
+</body>
+</html>

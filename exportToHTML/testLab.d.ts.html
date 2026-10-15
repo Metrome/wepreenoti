@@ -1,0 +1,133 @@
+<html>
+<head>
+<title>testLab.d.ts</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #cf8e6d;}
+.s1 { color: #bcbec4;}
+.s2 { color: #bcbec4;}
+.s3 { color: #6aab73;}
+.s4 { color: #7a7e85;}
+.s5 { color: #56a8f5;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+testLab.d.ts</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">import </span><span class="s2">{ CloudEvent, CloudFunction } </span><span class="s0">from </span><span class="s2">&quot;</span><span class="s3">../core</span><span class="s2">&quot;;</span>
+<a name="l2"><span class="ln">2    </span></a><span class="s0">import </span><span class="s2">{ EventHandlerOptions } </span><span class="s0">from </span><span class="s2">&quot;</span><span class="s3">../options</span><span class="s2">&quot;;</span>
+<a name="l3"><span class="ln">3    </span></a><span class="s2">/** </span><span class="s4">Possible test states for a test matrix. </span><span class="s2">*/</span>
+<a name="l4"><span class="ln">4    </span></a><span class="s0">export type </span><span class="s2">TestState = </span>
+<a name="l5"><span class="ln">5    </span></a><span class="s2">/** </span><span class="s4">The default value. This value is used if the state is omitted. </span><span class="s2">*/</span>
+<a name="l6"><span class="ln">6    </span></a><span class="s2">&quot;</span><span class="s3">TEST_STATE_UNSPECIFIED</span><span class="s2">&quot;</span>
+<a name="l7"><span class="ln">7    </span></a><span class="s2">/** </span><span class="s4">The test matrix is being validated. </span><span class="s2">*/</span>
+<a name="l8"><span class="ln">8    </span></a> <span class="s2">| &quot;</span><span class="s3">VALIDATING</span><span class="s2">&quot;</span>
+<a name="l9"><span class="ln">9    </span></a><span class="s2">/** </span><span class="s4">The test matrix is waiting for resources to become available. </span><span class="s2">*/</span>
+<a name="l10"><span class="ln">10   </span></a> <span class="s2">| &quot;</span><span class="s3">PENDING</span><span class="s2">&quot;</span>
+<a name="l11"><span class="ln">11   </span></a><span class="s2">/** </span><span class="s4">The test matrix has completed normally. </span><span class="s2">*/</span>
+<a name="l12"><span class="ln">12   </span></a> <span class="s2">| &quot;</span><span class="s3">FINISHED</span><span class="s2">&quot;</span>
+<a name="l13"><span class="ln">13   </span></a><span class="s2">/** </span><span class="s4">The test matrix has completed because of an infrastructure failure. </span><span class="s2">*/</span>
+<a name="l14"><span class="ln">14   </span></a> <span class="s2">| &quot;</span><span class="s3">ERROR</span><span class="s2">&quot;</span>
+<a name="l15"><span class="ln">15   </span></a><span class="s2">/** </span><span class="s4">The test matrix was not run because the provided inputs are not valid. </span><span class="s2">*/</span>
+<a name="l16"><span class="ln">16   </span></a> <span class="s2">| &quot;</span><span class="s3">INVALID</span><span class="s2">&quot;;</span>
+<a name="l17"><span class="ln">17   </span></a><span class="s2">/** </span><span class="s4">Outcome summary for a finished test matrix. </span><span class="s2">*/</span>
+<a name="l18"><span class="ln">18   </span></a><span class="s0">export type </span><span class="s2">OutcomeSummary = </span>
+<a name="l19"><span class="ln">19   </span></a><span class="s2">/** </span><span class="s4">The default value. This value is used if the state is omitted. </span><span class="s2">*/</span>
+<a name="l20"><span class="ln">20   </span></a><span class="s2">&quot;</span><span class="s3">OUTCOME_SUMMARY_UNSPECIFIED</span><span class="s2">&quot;</span>
+<a name="l21"><span class="ln">21   </span></a><span class="s2">/**</span>
+<a name="l22"><span class="ln">22   </span></a> <span class="s4">* The test matrix run was successful, for instance: 
+<a name="l23"><span class="ln">23   </span></a> * - All test cases passed. 
+<a name="l24"><span class="ln">24   </span></a> * - No crash of the application under test was detected. 
+<a name="l25"><span class="ln">25   </span></a> </span><span class="s2">*/</span>
+<a name="l26"><span class="ln">26   </span></a> <span class="s2">| &quot;</span><span class="s3">SUCCESS</span><span class="s2">&quot;</span>
+<a name="l27"><span class="ln">27   </span></a><span class="s2">/**</span>
+<a name="l28"><span class="ln">28   </span></a> <span class="s4">* A run failed, for instance: 
+<a name="l29"><span class="ln">29   </span></a> * - One or more test case failed. 
+<a name="l30"><span class="ln">30   </span></a> * - A test timed out. 
+<a name="l31"><span class="ln">31   </span></a> * - The application under test crashed. 
+<a name="l32"><span class="ln">32   </span></a> </span><span class="s2">*/</span>
+<a name="l33"><span class="ln">33   </span></a> <span class="s2">| &quot;</span><span class="s3">FAILURE</span><span class="s2">&quot;</span>
+<a name="l34"><span class="ln">34   </span></a><span class="s2">/**</span>
+<a name="l35"><span class="ln">35   </span></a> <span class="s4">* Something unexpected happened. The test run should still be considered 
+<a name="l36"><span class="ln">36   </span></a> * unsuccessful but this is likely a transient problem and re-running the 
+<a name="l37"><span class="ln">37   </span></a> * test might be successful. 
+<a name="l38"><span class="ln">38   </span></a> </span><span class="s2">*/</span>
+<a name="l39"><span class="ln">39   </span></a> <span class="s2">| &quot;</span><span class="s3">INCONCLUSIVE</span><span class="s2">&quot;</span>
+<a name="l40"><span class="ln">40   </span></a><span class="s2">/** </span><span class="s4">All tests were skipped. </span><span class="s2">*/</span>
+<a name="l41"><span class="ln">41   </span></a> <span class="s2">| &quot;</span><span class="s3">SKIPPED</span><span class="s2">&quot;;</span>
+<a name="l42"><span class="ln">42   </span></a><span class="s2">/** </span><span class="s4">Locations where test results are stored. </span><span class="s2">*/</span>
+<a name="l43"><span class="ln">43   </span></a><span class="s0">export interface </span><span class="s2">ResultStorage {</span>
+<a name="l44"><span class="ln">44   </span></a>    <span class="s2">/**</span>
+<a name="l45"><span class="ln">45   </span></a>     <span class="s4">* Tool Results history resource containing test results. Format is 
+<a name="l46"><span class="ln">46   </span></a>     * `projects/{project_id}/histories/{history_id}`. 
+<a name="l47"><span class="ln">47   </span></a>     * See https://firebase.google.com/docs/test-lab/reference/toolresults/rest 
+<a name="l48"><span class="ln">48   </span></a>     * for more information. 
+<a name="l49"><span class="ln">49   </span></a>     </span><span class="s2">*/</span>
+<a name="l50"><span class="ln">50   </span></a>    <span class="s2">toolResultsHistory: string;</span>
+<a name="l51"><span class="ln">51   </span></a>    <span class="s2">/**</span>
+<a name="l52"><span class="ln">52   </span></a>     <span class="s4">* Tool Results execution resource containing test results. Format is 
+<a name="l53"><span class="ln">53   </span></a>     * `projects/{project_id}/histories/{history_id}/executions/{execution_id}`. 
+<a name="l54"><span class="ln">54   </span></a>     * Optional, can be omitted in erroneous test states. 
+<a name="l55"><span class="ln">55   </span></a>     * See https://firebase.google.com/docs/test-lab/reference/toolresults/rest 
+<a name="l56"><span class="ln">56   </span></a>     * for more information. 
+<a name="l57"><span class="ln">57   </span></a>     </span><span class="s2">*/</span>
+<a name="l58"><span class="ln">58   </span></a>    <span class="s2">toolResultsExecution: string;</span>
+<a name="l59"><span class="ln">59   </span></a>    <span class="s2">/** </span><span class="s4">URI to the test results in the Firebase Web Console. </span><span class="s2">*/</span>
+<a name="l60"><span class="ln">60   </span></a>    <span class="s2">resultsUri: string;</span>
+<a name="l61"><span class="ln">61   </span></a>    <span class="s2">/**</span>
+<a name="l62"><span class="ln">62   </span></a>     <span class="s4">* Location in Google Cloud Storage where test results are written to. 
+<a name="l63"><span class="ln">63   </span></a>     * In the form &quot;gs://bucket/path/to/somewhere&quot;. 
+<a name="l64"><span class="ln">64   </span></a>     </span><span class="s2">*/</span>
+<a name="l65"><span class="ln">65   </span></a>    <span class="s2">gcsPath: string;</span>
+<a name="l66"><span class="ln">66   </span></a><span class="s2">}</span>
+<a name="l67"><span class="ln">67   </span></a><span class="s2">/** </span><span class="s4">Information about the client which invoked the test. </span><span class="s2">*/</span>
+<a name="l68"><span class="ln">68   </span></a><span class="s0">export interface </span><span class="s2">ClientInfo {</span>
+<a name="l69"><span class="ln">69   </span></a>    <span class="s2">/** </span><span class="s4">Client name, such as &quot;gcloud&quot;. </span><span class="s2">*/</span>
+<a name="l70"><span class="ln">70   </span></a>    <span class="s2">client: string;</span>
+<a name="l71"><span class="ln">71   </span></a>    <span class="s2">/** </span><span class="s4">Map of detailed information about the client. </span><span class="s2">*/</span>
+<a name="l72"><span class="ln">72   </span></a>    <span class="s2">details: Record&lt;string, string&gt;;</span>
+<a name="l73"><span class="ln">73   </span></a><span class="s2">}</span>
+<a name="l74"><span class="ln">74   </span></a><span class="s2">/** </span><span class="s4">The data within all Firebase test matrix completed events. </span><span class="s2">*/</span>
+<a name="l75"><span class="ln">75   </span></a><span class="s0">export interface </span><span class="s2">TestMatrixCompletedData {</span>
+<a name="l76"><span class="ln">76   </span></a>    <span class="s2">/** </span><span class="s4">Time the test matrix was created. </span><span class="s2">*/</span>
+<a name="l77"><span class="ln">77   </span></a>    <span class="s2">createTime: string;</span>
+<a name="l78"><span class="ln">78   </span></a>    <span class="s2">/** </span><span class="s4">State of the test matrix. </span><span class="s2">*/</span>
+<a name="l79"><span class="ln">79   </span></a>    <span class="s2">state: TestState;</span>
+<a name="l80"><span class="ln">80   </span></a>    <span class="s2">/**</span>
+<a name="l81"><span class="ln">81   </span></a>     <span class="s4">* Code that describes why the test matrix is considered invalid. Only set for 
+<a name="l82"><span class="ln">82   </span></a>     * matrices in the INVALID state. 
+<a name="l83"><span class="ln">83   </span></a>     </span><span class="s2">*/</span>
+<a name="l84"><span class="ln">84   </span></a>    <span class="s2">invalidMatrixDetails: string;</span>
+<a name="l85"><span class="ln">85   </span></a>    <span class="s2">/** </span><span class="s4">Outcome summary of the test matrix. </span><span class="s2">*/</span>
+<a name="l86"><span class="ln">86   </span></a>    <span class="s2">outcomeSummary: OutcomeSummary;</span>
+<a name="l87"><span class="ln">87   </span></a>    <span class="s2">/** </span><span class="s4">Locations where test results are stored. </span><span class="s2">*/</span>
+<a name="l88"><span class="ln">88   </span></a>    <span class="s2">resultStorage: ResultStorage;</span>
+<a name="l89"><span class="ln">89   </span></a>    <span class="s2">/** </span><span class="s4">Information provided by the client that created the test matrix. </span><span class="s2">*/</span>
+<a name="l90"><span class="ln">90   </span></a>    <span class="s2">clientInfo: ClientInfo;</span>
+<a name="l91"><span class="ln">91   </span></a>    <span class="s2">/** </span><span class="s4">ID of the test matrix this event belongs to. </span><span class="s2">*/</span>
+<a name="l92"><span class="ln">92   </span></a>    <span class="s2">testMatrixId: string;</span>
+<a name="l93"><span class="ln">93   </span></a><span class="s2">}</span>
+<a name="l94"><span class="ln">94   </span></a><span class="s2">/**</span>
+<a name="l95"><span class="ln">95   </span></a> <span class="s4">* Event handler which triggers when a Firebase test matrix completes. 
+<a name="l96"><span class="ln">96   </span></a> * 
+<a name="l97"><span class="ln">97   </span></a> * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">handler </span><span class="s4">- Event handler which is run every time a Firebase test matrix completes. 
+<a name="l98"><span class="ln">98   </span></a> * </span><span class="s2">@</span><span class="s0">returns </span><span class="s4">A Cloud Function that you can export and deploy. 
+<a name="l99"><span class="ln">99   </span></a> * </span><span class="s2">@</span><span class="s0">alpha</span>
+<a name="l100"><span class="ln">100  </span></a> <span class="s2">*/</span>
+<a name="l101"><span class="ln">101  </span></a><span class="s0">export declare function </span><span class="s5">onTestMatrixCompleted</span><span class="s2">(</span><span class="s5">handler</span><span class="s2">: (event: CloudEvent&lt;TestMatrixCompletedData&gt;) </span><span class="s0">=&gt; </span><span class="s2">any | Promise&lt;any&gt;): CloudFunction&lt;CloudEvent&lt;TestMatrixCompletedData&gt;&gt;;</span>
+<a name="l102"><span class="ln">102  </span></a><span class="s2">/**</span>
+<a name="l103"><span class="ln">103  </span></a> <span class="s4">* Event handler which triggers when a Firebase test matrix completes. 
+<a name="l104"><span class="ln">104  </span></a> * 
+<a name="l105"><span class="ln">105  </span></a> * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">opts </span><span class="s4">- Options that can be set on an individual event-handling function. 
+<a name="l106"><span class="ln">106  </span></a> * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">handler </span><span class="s4">- Event handler which is run every time a Firebase test matrix completes. 
+<a name="l107"><span class="ln">107  </span></a> * </span><span class="s2">@</span><span class="s0">returns </span><span class="s4">A Cloud Function that you can export and deploy. 
+<a name="l108"><span class="ln">108  </span></a> * </span><span class="s2">@</span><span class="s0">alpha</span>
+<a name="l109"><span class="ln">109  </span></a> <span class="s2">*/</span>
+<a name="l110"><span class="ln">110  </span></a><span class="s0">export declare function </span><span class="s5">onTestMatrixCompleted</span><span class="s2">(opts: EventHandlerOptions, </span><span class="s5">handler</span><span class="s2">: (event: CloudEvent&lt;TestMatrixCompletedData&gt;) </span><span class="s0">=&gt; </span><span class="s2">any | Promise&lt;any&gt;): CloudFunction&lt;CloudEvent&lt;TestMatrixCompletedData&gt;&gt;;</span>
+<a name="l111"><span class="ln">111  </span></a></pre>
+</body>
+</html>

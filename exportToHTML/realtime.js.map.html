@@ -1,0 +1,21 @@
+<html>
+<head>
+<title>realtime.js.map</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4;}
+.s1 { color: #2aacb8; font-style: italic;}
+.s2 { color: #6aab73;}
+.s3 { color: #cf8e6d; font-style: italic;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+realtime.js.map</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">{&quot;version&quot;:</span><span class="s1">3</span><span class="s0">,&quot;sources&quot;:[&quot;</span><span class="s2">../../src/realtime.js</span><span class="s0">&quot;],&quot;names&quot;:[&quot;</span><span class="s2">getRealtimeSignals</span><span class="s0">&quot;,&quot;</span><span class="s2">length</span><span class="s0">&quot;,&quot;</span><span class="s2">SIGRTMAX</span><span class="s0">&quot;,&quot;</span><span class="s2">SIGRTMIN</span><span class="s0">&quot;,&quot;</span><span class="s2">Array</span><span class="s0">&quot;,&quot;</span><span class="s2">from</span><span class="s0">&quot;,&quot;</span><span class="s2">getRealtimeSignal</span><span class="s0">&quot;,&quot;</span><span class="s2">value</span><span class="s0">&quot;,&quot;</span><span class="s2">index</span><span class="s0">&quot;,&quot;</span><span class="s2">name</span><span class="s0">&quot;,&quot;</span><span class="s2">number</span><span class="s0">&quot;,&quot;</span><span class="s2">action</span><span class="s0">&quot;,&quot;</span><span class="s2">description</span><span class="s0">&quot;,&quot;</span><span class="s2">standard</span><span class="s0">&quot;],&quot;mappings&quot;:&quot;</span><span class="s2">;AACO,KAAMA,CAAAA,kBAAkB,CAAG,UAAW;AAC3C,KAAMC,CAAAA,MAAM,CAAGC,QAAQ,CAAGC,QAAX,CAAsB,CAArC;AACA,MAAOC,CAAAA,KAAK,CAACC,IAAN,CAAW,CAAEJ,MAAF,CAAX,CAAuBK,iBAAvB,CAAP;AACD,CAHM,C;;AAKP,KAAMA,CAAAA,iBAAiB,CAAG,SAASC,KAAT,CAAgBC,KAAhB,CAAuB;AAC/C,MAAO;AACLC,IAAI,CAAG,QAAOD,KAAK,CAAG,CAAE,EADnB;AAELE,MAAM,CAAEP,QAAQ,CAAGK,KAFd;AAGLG,MAAM,CAAE,WAHH;AAILC,WAAW,CAAE,wCAJR;AAKLC,QAAQ,CAAE,OALL,CAAP;;AAOD,CARD;;AAUA,KAAMV,CAAAA,QAAQ,CAAG,EAAjB;AACO,KAAMD,CAAAA,QAAQ,CAAG,EAAjB,C</span><span class="s0">&quot;,&quot;sourcesContent&quot;:[&quot;</span><span class="s2">// List of realtime signals with information about them</span><span class="s3">\n</span><span class="s2">export const getRealtimeSignals = function() {</span><span class="s3">\n  </span><span class="s2">const length = SIGRTMAX - SIGRTMIN + 1</span><span class="s3">\n  </span><span class="s2">return Array.from({ length }, getRealtimeSignal)</span><span class="s3">\n</span><span class="s2">}</span><span class="s3">\n\n</span><span class="s2">const getRealtimeSignal = function(value, index) {</span><span class="s3">\n  </span><span class="s2">return {</span><span class="s3">\n    </span><span class="s2">name: `SIGRT${index + 1}`,</span><span class="s3">\n    </span><span class="s2">number: SIGRTMIN + index,</span><span class="s3">\n    </span><span class="s2">action: 'terminate',</span><span class="s3">\n    </span><span class="s2">description: 'Application-specific signal (realtime)',</span><span class="s3">\n    </span><span class="s2">standard: 'posix',</span><span class="s3">\n  </span><span class="s2">}</span><span class="s3">\n</span><span class="s2">}</span><span class="s3">\n\n</span><span class="s2">const SIGRTMIN = 34</span><span class="s3">\n</span><span class="s2">export const SIGRTMAX = 64</span><span class="s3">\n</span><span class="s0">&quot;],&quot;file&quot;:&quot;</span><span class="s2">src/realtime.js</span><span class="s0">&quot;}</span></pre>
+</body>
+</html>

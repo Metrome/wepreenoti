@@ -1,0 +1,60 @@
+<html>
+<head>
+<title>FileDescriptorProto.d.ts</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #cf8e6d;}
+.s1 { color: #bcbec4;}
+.s2 { color: #bcbec4;}
+.s3 { color: #6aab73;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+FileDescriptorProto.d.ts</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">import type </span><span class="s2">{ DescriptorProto </span><span class="s0">as </span><span class="s2">_google_protobuf_DescriptorProto, DescriptorProto__Output </span><span class="s0">as </span><span class="s2">_google_protobuf_DescriptorProto__Output } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">../../google/protobuf/DescriptorProto</span><span class="s2">';</span>
+<a name="l2"><span class="ln">2    </span></a><span class="s0">import type </span><span class="s2">{ EnumDescriptorProto </span><span class="s0">as </span><span class="s2">_google_protobuf_EnumDescriptorProto, EnumDescriptorProto__Output </span><span class="s0">as </span><span class="s2">_google_protobuf_EnumDescriptorProto__Output } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">../../google/protobuf/EnumDescriptorProto</span><span class="s2">';</span>
+<a name="l3"><span class="ln">3    </span></a><span class="s0">import type </span><span class="s2">{ ServiceDescriptorProto </span><span class="s0">as </span><span class="s2">_google_protobuf_ServiceDescriptorProto, ServiceDescriptorProto__Output </span><span class="s0">as </span><span class="s2">_google_protobuf_ServiceDescriptorProto__Output } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">../../google/protobuf/ServiceDescriptorProto</span><span class="s2">';</span>
+<a name="l4"><span class="ln">4    </span></a><span class="s0">import type </span><span class="s2">{ FieldDescriptorProto </span><span class="s0">as </span><span class="s2">_google_protobuf_FieldDescriptorProto, FieldDescriptorProto__Output </span><span class="s0">as </span><span class="s2">_google_protobuf_FieldDescriptorProto__Output } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">../../google/protobuf/FieldDescriptorProto</span><span class="s2">';</span>
+<a name="l5"><span class="ln">5    </span></a><span class="s0">import type </span><span class="s2">{ FileOptions </span><span class="s0">as </span><span class="s2">_google_protobuf_FileOptions, FileOptions__Output </span><span class="s0">as </span><span class="s2">_google_protobuf_FileOptions__Output } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">../../google/protobuf/FileOptions</span><span class="s2">';</span>
+<a name="l6"><span class="ln">6    </span></a><span class="s0">import type </span><span class="s2">{ SourceCodeInfo </span><span class="s0">as </span><span class="s2">_google_protobuf_SourceCodeInfo, SourceCodeInfo__Output </span><span class="s0">as </span><span class="s2">_google_protobuf_SourceCodeInfo__Output } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">../../google/protobuf/SourceCodeInfo</span><span class="s2">';</span>
+<a name="l7"><span class="ln">7    </span></a><span class="s0">import type </span><span class="s2">{ Edition </span><span class="s0">as </span><span class="s2">_google_protobuf_Edition, Edition__Output </span><span class="s0">as </span><span class="s2">_google_protobuf_Edition__Output } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">../../google/protobuf/Edition</span><span class="s2">';</span>
+<a name="l8"><span class="ln">8    </span></a><span class="s0">export interface </span><span class="s2">FileDescriptorProto {</span>
+<a name="l9"><span class="ln">9    </span></a>    <span class="s2">'</span><span class="s3">name</span><span class="s2">'?: </span><span class="s1">(</span><span class="s2">string</span><span class="s1">)</span><span class="s2">;</span>
+<a name="l10"><span class="ln">10   </span></a>    <span class="s2">'</span><span class="s3">package</span><span class="s2">'?: </span><span class="s1">(</span><span class="s2">string</span><span class="s1">)</span><span class="s2">;</span>
+<a name="l11"><span class="ln">11   </span></a>    <span class="s2">'</span><span class="s3">dependency</span><span class="s2">'?: </span><span class="s1">(</span><span class="s2">string</span><span class="s1">)[]</span><span class="s2">;</span>
+<a name="l12"><span class="ln">12   </span></a>    <span class="s2">'</span><span class="s3">messageType</span><span class="s2">'?: </span><span class="s1">(</span><span class="s2">_google_protobuf_DescriptorProto</span><span class="s1">)[]</span><span class="s2">;</span>
+<a name="l13"><span class="ln">13   </span></a>    <span class="s2">'</span><span class="s3">enumType</span><span class="s2">'?: </span><span class="s1">(</span><span class="s2">_google_protobuf_EnumDescriptorProto</span><span class="s1">)[]</span><span class="s2">;</span>
+<a name="l14"><span class="ln">14   </span></a>    <span class="s2">'</span><span class="s3">service</span><span class="s2">'?: </span><span class="s1">(</span><span class="s2">_google_protobuf_ServiceDescriptorProto</span><span class="s1">)[]</span><span class="s2">;</span>
+<a name="l15"><span class="ln">15   </span></a>    <span class="s2">'</span><span class="s3">extension</span><span class="s2">'?: </span><span class="s1">(</span><span class="s2">_google_protobuf_FieldDescriptorProto</span><span class="s1">)[]</span><span class="s2">;</span>
+<a name="l16"><span class="ln">16   </span></a>    <span class="s2">'</span><span class="s3">options</span><span class="s2">'?: </span><span class="s1">(</span><span class="s2">_google_protobuf_FileOptions | null</span><span class="s1">)</span><span class="s2">;</span>
+<a name="l17"><span class="ln">17   </span></a>    <span class="s2">'</span><span class="s3">sourceCodeInfo</span><span class="s2">'?: </span><span class="s1">(</span><span class="s2">_google_protobuf_SourceCodeInfo | null</span><span class="s1">)</span><span class="s2">;</span>
+<a name="l18"><span class="ln">18   </span></a>    <span class="s2">'</span><span class="s3">publicDependency</span><span class="s2">'?: </span><span class="s1">(</span><span class="s2">number</span><span class="s1">)[]</span><span class="s2">;</span>
+<a name="l19"><span class="ln">19   </span></a>    <span class="s2">'</span><span class="s3">weakDependency</span><span class="s2">'?: </span><span class="s1">(</span><span class="s2">number</span><span class="s1">)[]</span><span class="s2">;</span>
+<a name="l20"><span class="ln">20   </span></a>    <span class="s2">'</span><span class="s3">syntax</span><span class="s2">'?: </span><span class="s1">(</span><span class="s2">string</span><span class="s1">)</span><span class="s2">;</span>
+<a name="l21"><span class="ln">21   </span></a>    <span class="s2">'</span><span class="s3">edition</span><span class="s2">'?: </span><span class="s1">(</span><span class="s2">_google_protobuf_Edition</span><span class="s1">)</span><span class="s2">;</span>
+<a name="l22"><span class="ln">22   </span></a>    <span class="s2">'</span><span class="s3">optionDependency</span><span class="s2">'?: </span><span class="s1">(</span><span class="s2">string</span><span class="s1">)[]</span><span class="s2">;</span>
+<a name="l23"><span class="ln">23   </span></a><span class="s2">}</span>
+<a name="l24"><span class="ln">24   </span></a><span class="s0">export interface </span><span class="s2">FileDescriptorProto__Output {</span>
+<a name="l25"><span class="ln">25   </span></a>    <span class="s2">'</span><span class="s3">name</span><span class="s2">': </span><span class="s1">(</span><span class="s2">string</span><span class="s1">)</span><span class="s2">;</span>
+<a name="l26"><span class="ln">26   </span></a>    <span class="s2">'</span><span class="s3">package</span><span class="s2">': </span><span class="s1">(</span><span class="s2">string</span><span class="s1">)</span><span class="s2">;</span>
+<a name="l27"><span class="ln">27   </span></a>    <span class="s2">'</span><span class="s3">dependency</span><span class="s2">': </span><span class="s1">(</span><span class="s2">string</span><span class="s1">)[]</span><span class="s2">;</span>
+<a name="l28"><span class="ln">28   </span></a>    <span class="s2">'</span><span class="s3">messageType</span><span class="s2">': </span><span class="s1">(</span><span class="s2">_google_protobuf_DescriptorProto__Output</span><span class="s1">)[]</span><span class="s2">;</span>
+<a name="l29"><span class="ln">29   </span></a>    <span class="s2">'</span><span class="s3">enumType</span><span class="s2">': </span><span class="s1">(</span><span class="s2">_google_protobuf_EnumDescriptorProto__Output</span><span class="s1">)[]</span><span class="s2">;</span>
+<a name="l30"><span class="ln">30   </span></a>    <span class="s2">'</span><span class="s3">service</span><span class="s2">': </span><span class="s1">(</span><span class="s2">_google_protobuf_ServiceDescriptorProto__Output</span><span class="s1">)[]</span><span class="s2">;</span>
+<a name="l31"><span class="ln">31   </span></a>    <span class="s2">'</span><span class="s3">extension</span><span class="s2">': </span><span class="s1">(</span><span class="s2">_google_protobuf_FieldDescriptorProto__Output</span><span class="s1">)[]</span><span class="s2">;</span>
+<a name="l32"><span class="ln">32   </span></a>    <span class="s2">'</span><span class="s3">options</span><span class="s2">': </span><span class="s1">(</span><span class="s2">_google_protobuf_FileOptions__Output | null</span><span class="s1">)</span><span class="s2">;</span>
+<a name="l33"><span class="ln">33   </span></a>    <span class="s2">'</span><span class="s3">sourceCodeInfo</span><span class="s2">': </span><span class="s1">(</span><span class="s2">_google_protobuf_SourceCodeInfo__Output | null</span><span class="s1">)</span><span class="s2">;</span>
+<a name="l34"><span class="ln">34   </span></a>    <span class="s2">'</span><span class="s3">publicDependency</span><span class="s2">': </span><span class="s1">(</span><span class="s2">number</span><span class="s1">)[]</span><span class="s2">;</span>
+<a name="l35"><span class="ln">35   </span></a>    <span class="s2">'</span><span class="s3">weakDependency</span><span class="s2">': </span><span class="s1">(</span><span class="s2">number</span><span class="s1">)[]</span><span class="s2">;</span>
+<a name="l36"><span class="ln">36   </span></a>    <span class="s2">'</span><span class="s3">syntax</span><span class="s2">': </span><span class="s1">(</span><span class="s2">string</span><span class="s1">)</span><span class="s2">;</span>
+<a name="l37"><span class="ln">37   </span></a>    <span class="s2">'</span><span class="s3">edition</span><span class="s2">': </span><span class="s1">(</span><span class="s2">_google_protobuf_Edition__Output</span><span class="s1">)</span><span class="s2">;</span>
+<a name="l38"><span class="ln">38   </span></a>    <span class="s2">'</span><span class="s3">optionDependency</span><span class="s2">': </span><span class="s1">(</span><span class="s2">string</span><span class="s1">)[]</span><span class="s2">;</span>
+<a name="l39"><span class="ln">39   </span></a><span class="s2">}</span>
+<a name="l40"><span class="ln">40   </span></a></pre>
+</body>
+</html>

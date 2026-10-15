@@ -1,0 +1,115 @@
+<html>
+<head>
+<title>build-source-map-tree.ts</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #cf8e6d;}
+.s1 { color: #bcbec4;}
+.s2 { color: #bcbec4;}
+.s3 { color: #6aab73;}
+.s4 { color: #56a8f5;}
+.s5 { color: #7a7e85;}
+.s6 { color: #2aacb8; font-style: italic;}
+.s7 { color: #cf8e6d; font-style: italic;}
+.s8 { color: #c77dbb; font-style: italic;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+build-source-map-tree.ts</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">import </span><span class="s2">{ TraceMap } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">@jridgewell/trace-mapping</span><span class="s2">';</span>
+<a name="l2"><span class="ln">2    </span></a>
+<a name="l3"><span class="ln">3    </span></a><span class="s0">import </span><span class="s2">{ OriginalSource, MapSource } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">./source-map-tree</span><span class="s2">';</span>
+<a name="l4"><span class="ln">4    </span></a>
+<a name="l5"><span class="ln">5    </span></a><span class="s0">import type </span><span class="s2">{ Sources, MapSource </span><span class="s0">as </span><span class="s2">MapSourceType } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">./source-map-tree</span><span class="s2">';</span>
+<a name="l6"><span class="ln">6    </span></a><span class="s0">import type </span><span class="s2">{ SourceMapInput, SourceMapLoader, LoaderContext } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">./types</span><span class="s2">';</span>
+<a name="l7"><span class="ln">7    </span></a>
+<a name="l8"><span class="ln">8    </span></a><span class="s0">function </span><span class="s4">asArray</span><span class="s2">&lt;T&gt;(value: T | T</span><span class="s1">[]</span><span class="s2">): T</span><span class="s1">[] </span><span class="s2">{</span>
+<a name="l9"><span class="ln">9    </span></a>  <span class="s0">if </span><span class="s1">(</span><span class="s2">Array.</span><span class="s4">isArray</span><span class="s1">(</span><span class="s2">value</span><span class="s1">)) </span><span class="s0">return </span><span class="s2">value;</span>
+<a name="l10"><span class="ln">10   </span></a>  <span class="s0">return </span><span class="s1">[</span><span class="s2">value</span><span class="s1">]</span><span class="s2">;</span>
+<a name="l11"><span class="ln">11   </span></a><span class="s2">}</span>
+<a name="l12"><span class="ln">12   </span></a>
+<a name="l13"><span class="ln">13   </span></a><span class="s2">/**</span>
+<a name="l14"><span class="ln">14   </span></a> <span class="s5">* Recursively builds a tree structure out of sourcemap files, with each node 
+<a name="l15"><span class="ln">15   </span></a> * being either an `OriginalSource` &quot;leaf&quot; or a `SourceMapTree` composed of 
+<a name="l16"><span class="ln">16   </span></a> * `OriginalSource`s and `SourceMapTree`s. 
+<a name="l17"><span class="ln">17   </span></a> * 
+<a name="l18"><span class="ln">18   </span></a> * Every sourcemap is composed of a collection of source files and mappings 
+<a name="l19"><span class="ln">19   </span></a> * into locations of those source files. When we generate a `SourceMapTree` for 
+<a name="l20"><span class="ln">20   </span></a> * the sourcemap, we attempt to load each source file's own sourcemap. If it 
+<a name="l21"><span class="ln">21   </span></a> * does not have an associated sourcemap, it is considered an original, 
+<a name="l22"><span class="ln">22   </span></a> * unmodified source file. 
+<a name="l23"><span class="ln">23   </span></a> </span><span class="s2">*/</span>
+<a name="l24"><span class="ln">24   </span></a><span class="s0">export default function </span><span class="s4">buildSourceMapTree</span><span class="s2">(</span>
+<a name="l25"><span class="ln">25   </span></a>  <span class="s2">input: SourceMapInput | SourceMapInput</span><span class="s1">[]</span><span class="s2">,</span>
+<a name="l26"><span class="ln">26   </span></a>  <span class="s2">loader: SourceMapLoader,</span>
+<a name="l27"><span class="ln">27   </span></a><span class="s2">): MapSourceType {</span>
+<a name="l28"><span class="ln">28   </span></a>  <span class="s0">const </span><span class="s2">maps = </span><span class="s4">asArray</span><span class="s1">(</span><span class="s2">input</span><span class="s1">)</span><span class="s2">.</span><span class="s4">map</span><span class="s1">(</span><span class="s2">(m) </span><span class="s0">=&gt; </span><span class="s2">new </span><span class="s4">TraceMap</span><span class="s1">(</span><span class="s2">m, ''</span><span class="s1">))</span><span class="s2">;</span>
+<a name="l29"><span class="ln">29   </span></a>  <span class="s0">const </span><span class="s2">map = maps.</span><span class="s4">pop</span><span class="s1">()</span><span class="s2">!;</span>
+<a name="l30"><span class="ln">30   </span></a>
+<a name="l31"><span class="ln">31   </span></a>  <span class="s0">for </span><span class="s1">(</span><span class="s0">let </span><span class="s2">i = </span><span class="s6">0</span><span class="s2">; i &lt; maps.</span><span class="s1">length</span><span class="s2">; i++</span><span class="s1">) </span><span class="s2">{</span>
+<a name="l32"><span class="ln">32   </span></a>    <span class="s0">if </span><span class="s1">(</span><span class="s2">maps</span><span class="s1">[</span><span class="s2">i</span><span class="s1">]</span><span class="s2">.sources.</span><span class="s1">length </span><span class="s2">&gt; </span><span class="s6">1</span><span class="s1">) </span><span class="s2">{</span>
+<a name="l33"><span class="ln">33   </span></a>      <span class="s0">throw </span><span class="s2">new </span><span class="s4">Error</span><span class="s1">(</span>
+<a name="l34"><span class="ln">34   </span></a>        <span class="s2">`</span><span class="s3">Transformation map </span><span class="s2">${i} </span><span class="s3">must have exactly one source file.</span><span class="s7">\n</span><span class="s2">` +</span>
+<a name="l35"><span class="ln">35   </span></a>          <span class="s2">'</span><span class="s3">Did you specify these with the most recent transformation maps first?</span><span class="s2">',</span>
+<a name="l36"><span class="ln">36   </span></a>      <span class="s1">)</span><span class="s2">;</span>
+<a name="l37"><span class="ln">37   </span></a>    <span class="s2">}</span>
+<a name="l38"><span class="ln">38   </span></a>  <span class="s2">}</span>
+<a name="l39"><span class="ln">39   </span></a>
+<a name="l40"><span class="ln">40   </span></a>  <span class="s0">let </span><span class="s2">tree = </span><span class="s4">build</span><span class="s1">(</span><span class="s2">map, loader, '', </span><span class="s6">0</span><span class="s1">)</span><span class="s2">;</span>
+<a name="l41"><span class="ln">41   </span></a>  <span class="s0">for </span><span class="s1">(</span><span class="s0">let </span><span class="s2">i = maps.</span><span class="s1">length </span><span class="s2">- </span><span class="s6">1</span><span class="s2">; i &gt;= </span><span class="s6">0</span><span class="s2">; i--</span><span class="s1">) </span><span class="s2">{</span>
+<a name="l42"><span class="ln">42   </span></a>    <span class="s2">tree = </span><span class="s4">MapSource</span><span class="s1">(</span><span class="s2">maps</span><span class="s1">[</span><span class="s2">i</span><span class="s1">]</span><span class="s2">, </span><span class="s1">[</span><span class="s2">tree</span><span class="s1">])</span><span class="s2">;</span>
+<a name="l43"><span class="ln">43   </span></a>  <span class="s2">}</span>
+<a name="l44"><span class="ln">44   </span></a>  <span class="s0">return </span><span class="s2">tree;</span>
+<a name="l45"><span class="ln">45   </span></a><span class="s2">}</span>
+<a name="l46"><span class="ln">46   </span></a>
+<a name="l47"><span class="ln">47   </span></a><span class="s0">function </span><span class="s4">build</span><span class="s2">(</span>
+<a name="l48"><span class="ln">48   </span></a>  <span class="s2">map: TraceMap,</span>
+<a name="l49"><span class="ln">49   </span></a>  <span class="s2">loader: SourceMapLoader,</span>
+<a name="l50"><span class="ln">50   </span></a>  <span class="s2">importer: string,</span>
+<a name="l51"><span class="ln">51   </span></a>  <span class="s2">importerDepth: number,</span>
+<a name="l52"><span class="ln">52   </span></a><span class="s2">): MapSourceType {</span>
+<a name="l53"><span class="ln">53   </span></a>  <span class="s0">const </span><span class="s2">{ resolvedSources, sourcesContent, ignoreList } = map;</span>
+<a name="l54"><span class="ln">54   </span></a>
+<a name="l55"><span class="ln">55   </span></a>  <span class="s0">const </span><span class="s2">depth = importerDepth + </span><span class="s6">1</span><span class="s2">;</span>
+<a name="l56"><span class="ln">56   </span></a>  <span class="s0">const </span><span class="s2">children = resolvedSources.</span><span class="s4">map</span><span class="s1">(</span><span class="s2">(sourceFile: string | null, i: number): Sources </span><span class="s0">=&gt; </span><span class="s2">{</span>
+<a name="l57"><span class="ln">57   </span></a>    <span class="s2">// </span><span class="s5">The loading context gives the loader more information about why this file is being loaded</span>
+<a name="l58"><span class="ln">58   </span></a>    <span class="s2">// </span><span class="s5">(eg, from which importer). It also allows the loader to override the location of the loaded</span>
+<a name="l59"><span class="ln">59   </span></a>    <span class="s2">// </span><span class="s5">sourcemap/original source, or to override the content in the sourcesContent field if it's</span>
+<a name="l60"><span class="ln">60   </span></a>    <span class="s2">// </span><span class="s5">an unmodified source file.</span>
+<a name="l61"><span class="ln">61   </span></a>    <span class="s0">const </span><span class="s2">ctx: LoaderContext = {</span>
+<a name="l62"><span class="ln">62   </span></a>      <span class="s2">importer,</span>
+<a name="l63"><span class="ln">63   </span></a>      <span class="s2">depth,</span>
+<a name="l64"><span class="ln">64   </span></a>      <span class="s1">source</span><span class="s2">: sourceFile || '',</span>
+<a name="l65"><span class="ln">65   </span></a>      <span class="s1">content</span><span class="s2">: </span><span class="s8">undefined</span><span class="s2">,</span>
+<a name="l66"><span class="ln">66   </span></a>      <span class="s1">ignore</span><span class="s2">: </span><span class="s8">undefined</span><span class="s2">,</span>
+<a name="l67"><span class="ln">67   </span></a>    <span class="s2">};</span>
+<a name="l68"><span class="ln">68   </span></a>
+<a name="l69"><span class="ln">69   </span></a>    <span class="s2">// </span><span class="s5">Use the provided loader callback to retrieve the file's sourcemap.</span>
+<a name="l70"><span class="ln">70   </span></a>    <span class="s2">// </span><span class="s5">TODO: We should eventually support async loading of sourcemap files.</span>
+<a name="l71"><span class="ln">71   </span></a>    <span class="s0">const </span><span class="s2">sourceMap = </span><span class="s4">loader</span><span class="s1">(</span><span class="s2">ctx.source, ctx</span><span class="s1">)</span><span class="s2">;</span>
+<a name="l72"><span class="ln">72   </span></a>
+<a name="l73"><span class="ln">73   </span></a>    <span class="s0">const </span><span class="s2">{ source, content, ignore } = ctx;</span>
+<a name="l74"><span class="ln">74   </span></a>
+<a name="l75"><span class="ln">75   </span></a>    <span class="s2">// </span><span class="s5">If there is a sourcemap, then we need to recurse into it to load its source files.</span>
+<a name="l76"><span class="ln">76   </span></a>    <span class="s0">if </span><span class="s1">(</span><span class="s2">sourceMap</span><span class="s1">) </span><span class="s0">return </span><span class="s4">build</span><span class="s1">(</span><span class="s2">new </span><span class="s4">TraceMap</span><span class="s1">(</span><span class="s2">sourceMap, source</span><span class="s1">)</span><span class="s2">, loader, source, depth</span><span class="s1">)</span><span class="s2">;</span>
+<a name="l77"><span class="ln">77   </span></a>
+<a name="l78"><span class="ln">78   </span></a>    <span class="s2">// </span><span class="s5">Else, it's an unmodified source file.</span>
+<a name="l79"><span class="ln">79   </span></a>    <span class="s2">// </span><span class="s5">The contents of this unmodified source file can be overridden via the loader context,</span>
+<a name="l80"><span class="ln">80   </span></a>    <span class="s2">// </span><span class="s5">allowing it to be explicitly null or a string. If it remains undefined, we fall back to</span>
+<a name="l81"><span class="ln">81   </span></a>    <span class="s2">// </span><span class="s5">the importing sourcemap's `sourcesContent` field.</span>
+<a name="l82"><span class="ln">82   </span></a>    <span class="s0">const </span><span class="s2">sourceContent =</span>
+<a name="l83"><span class="ln">83   </span></a>      <span class="s2">content !== </span><span class="s8">undefined </span><span class="s2">? content : sourcesContent ? sourcesContent</span><span class="s1">[</span><span class="s2">i</span><span class="s1">] </span><span class="s2">: </span><span class="s8">null</span><span class="s2">;</span>
+<a name="l84"><span class="ln">84   </span></a>    <span class="s0">const </span><span class="s2">ignored = ignore !== </span><span class="s8">undefined </span><span class="s2">? ignore : ignoreList ? ignoreList.</span><span class="s4">includes</span><span class="s1">(</span><span class="s2">i</span><span class="s1">) </span><span class="s2">: </span><span class="s8">false</span><span class="s2">;</span>
+<a name="l85"><span class="ln">85   </span></a>    <span class="s0">return </span><span class="s4">OriginalSource</span><span class="s1">(</span><span class="s2">source, sourceContent, ignored</span><span class="s1">)</span><span class="s2">;</span>
+<a name="l86"><span class="ln">86   </span></a>  <span class="s2">}</span><span class="s1">)</span><span class="s2">;</span>
+<a name="l87"><span class="ln">87   </span></a>
+<a name="l88"><span class="ln">88   </span></a>  <span class="s0">return </span><span class="s4">MapSource</span><span class="s1">(</span><span class="s2">map, children</span><span class="s1">)</span><span class="s2">;</span>
+<a name="l89"><span class="ln">89   </span></a><span class="s2">}</span>
+<a name="l90"><span class="ln">90   </span></a></pre>
+</body>
+</html>

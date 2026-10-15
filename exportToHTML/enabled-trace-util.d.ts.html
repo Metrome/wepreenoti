@@ -1,0 +1,59 @@
+<html>
+<head>
+<title>enabled-trace-util.d.ts</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4;}
+.s1 { color: #7a7e85;}
+.s2 { color: #bcbec4;}
+.s3 { color: #cf8e6d;}
+.s4 { color: #6aab73;}
+.s5 { color: #56a8f5;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+enabled-trace-util.d.ts</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">/**</span>
+<a name="l2"><span class="ln">2    </span></a> <span class="s1">* Copyright 2024 Google LLC. All Rights Reserved. 
+<a name="l3"><span class="ln">3    </span></a> * 
+<a name="l4"><span class="ln">4    </span></a> * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;); 
+<a name="l5"><span class="ln">5    </span></a> * you may not use this file except in compliance with the License. 
+<a name="l6"><span class="ln">6    </span></a> * You may obtain a copy of the License at 
+<a name="l7"><span class="ln">7    </span></a> * 
+<a name="l8"><span class="ln">8    </span></a> *      http://www.apache.org/licenses/LICENSE-2.0 
+<a name="l9"><span class="ln">9    </span></a> * 
+<a name="l10"><span class="ln">10   </span></a> * Unless required by applicable law or agreed to in writing, software 
+<a name="l11"><span class="ln">11   </span></a> * distributed under the License is distributed on an &quot;AS IS&quot; BASIS, 
+<a name="l12"><span class="ln">12   </span></a> * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. 
+<a name="l13"><span class="ln">13   </span></a> * See the License for the specific language governing permissions and 
+<a name="l14"><span class="ln">14   </span></a> * limitations under the License. 
+<a name="l15"><span class="ln">15   </span></a> </span><span class="s0">*/</span>
+<a name="l16"><span class="ln">16   </span></a><span class="s3">import </span><span class="s0">{ Settings } </span><span class="s3">from </span><span class="s0">'</span><span class="s4">@google-cloud/firestore</span><span class="s0">';</span>
+<a name="l17"><span class="ln">17   </span></a><span class="s3">import </span><span class="s0">{ Span </span><span class="s3">as </span><span class="s0">OpenTelemetrySpan, TracerProvider } </span><span class="s3">from </span><span class="s0">'</span><span class="s4">@opentelemetry/api</span><span class="s0">';</span>
+<a name="l18"><span class="ln">18   </span></a><span class="s3">import </span><span class="s0">{ Span } </span><span class="s3">from </span><span class="s0">'</span><span class="s4">./span</span><span class="s0">';</span>
+<a name="l19"><span class="ln">19   </span></a><span class="s3">import </span><span class="s0">{ Attributes, TraceUtil } </span><span class="s3">from </span><span class="s0">'</span><span class="s4">./trace-util</span><span class="s0">';</span>
+<a name="l20"><span class="ln">20   </span></a><span class="s0">/**</span>
+<a name="l21"><span class="ln">21   </span></a> <span class="s1">* </span><span class="s0">@</span><span class="s3">private</span>
+<a name="l22"><span class="ln">22   </span></a> <span class="s1">* </span><span class="s0">@</span><span class="s3">internal</span>
+<a name="l23"><span class="ln">23   </span></a> <span class="s0">*/</span>
+<a name="l24"><span class="ln">24   </span></a><span class="s3">export declare class </span><span class="s0">EnabledTraceUtil </span><span class="s3">implements </span><span class="s0">TraceUtil {</span>
+<a name="l25"><span class="ln">25   </span></a>    <span class="s3">private </span><span class="s0">tracer;</span>
+<a name="l26"><span class="ln">26   </span></a>    <span class="s3">private </span><span class="s0">settingsAttributes;</span>
+<a name="l27"><span class="ln">27   </span></a>    <span class="s0">tracerProvider: TracerProvider;</span>
+<a name="l28"><span class="ln">28   </span></a>    <span class="s3">constructor</span><span class="s0">(settings: Settings);</span>
+<a name="l29"><span class="ln">29   </span></a>    <span class="s5">recordProjectId</span><span class="s0">(projectId: string): void;</span>
+<a name="l30"><span class="ln">30   </span></a>    <span class="s3">private </span><span class="s0">millisToSecondString;</span>
+<a name="l31"><span class="ln">31   </span></a>    <span class="s3">private </span><span class="s0">endSpan;</span>
+<a name="l32"><span class="ln">32   </span></a>    <span class="s5">startActiveSpan</span><span class="s0">&lt;F </span><span class="s3">extends </span><span class="s0">(span: Span) </span><span class="s3">=&gt; </span><span class="s0">unknown&gt;(name: string, fn: F, attributes?: Attributes): ReturnType&lt;F&gt;;</span>
+<a name="l33"><span class="ln">33   </span></a>    <span class="s5">startSpan</span><span class="s0">(name: string): Span;</span>
+<a name="l34"><span class="ln">34   </span></a>    <span class="s5">currentSpan</span><span class="s0">(): Span;</span>
+<a name="l35"><span class="ln">35   </span></a>    <span class="s5">addCommonAttributes</span><span class="s0">(otelSpan: OpenTelemetrySpan): void;</span>
+<a name="l36"><span class="ln">36   </span></a><span class="s0">}</span>
+<a name="l37"><span class="ln">37   </span></a></pre>
+</body>
+</html>

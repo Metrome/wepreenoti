@@ -1,0 +1,487 @@
+<html>
+<head>
+<title>writer.js</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #6aab73;}
+.s1 { color: #bcbec4;}
+.s2 { color: #cf8e6d;}
+.s3 { color: #7a7e85;}
+.s4 { color: #2aacb8;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+writer.js</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">&quot;use strict&quot;</span><span class="s1">;</span>
+<a name="l2"><span class="ln">2    </span></a><span class="s1">module.exports = Writer;</span>
+<a name="l3"><span class="ln">3    </span></a>
+<a name="l4"><span class="ln">4    </span></a><span class="s2">var </span><span class="s1">util      = require(</span><span class="s0">&quot;./util/minimal&quot;</span><span class="s1">);</span>
+<a name="l5"><span class="ln">5    </span></a>
+<a name="l6"><span class="ln">6    </span></a><span class="s2">var </span><span class="s1">BufferWriter; </span><span class="s3">// cyclic</span>
+<a name="l7"><span class="ln">7    </span></a>
+<a name="l8"><span class="ln">8    </span></a><span class="s2">var </span><span class="s1">LongBits  = util.LongBits,</span>
+<a name="l9"><span class="ln">9    </span></a>    <span class="s1">base64    = util.base64,</span>
+<a name="l10"><span class="ln">10   </span></a>    <span class="s1">utf8      = util.utf8;</span>
+<a name="l11"><span class="ln">11   </span></a>
+<a name="l12"><span class="ln">12   </span></a><span class="s3">/** 
+<a name="l13"><span class="ln">13   </span></a> * Constructs a new writer operation instance. 
+<a name="l14"><span class="ln">14   </span></a> * @classdesc Scheduled writer operation. 
+<a name="l15"><span class="ln">15   </span></a> * @constructor 
+<a name="l16"><span class="ln">16   </span></a> * @param {function(*, Uint8Array, number)} fn Function to call 
+<a name="l17"><span class="ln">17   </span></a> * @param {number} len Value byte length 
+<a name="l18"><span class="ln">18   </span></a> * @param {*} val Value to write 
+<a name="l19"><span class="ln">19   </span></a> * @ignore 
+<a name="l20"><span class="ln">20   </span></a> */</span>
+<a name="l21"><span class="ln">21   </span></a><span class="s2">function </span><span class="s1">Op(fn, len, val) {</span>
+<a name="l22"><span class="ln">22   </span></a>
+<a name="l23"><span class="ln">23   </span></a>    <span class="s3">/** 
+<a name="l24"><span class="ln">24   </span></a>     * Function to call. 
+<a name="l25"><span class="ln">25   </span></a>     * @type {function(Uint8Array, number, *)} 
+<a name="l26"><span class="ln">26   </span></a>     */</span>
+<a name="l27"><span class="ln">27   </span></a>    <span class="s2">this</span><span class="s1">.fn = fn;</span>
+<a name="l28"><span class="ln">28   </span></a>
+<a name="l29"><span class="ln">29   </span></a>    <span class="s3">/** 
+<a name="l30"><span class="ln">30   </span></a>     * Value byte length. 
+<a name="l31"><span class="ln">31   </span></a>     * @type {number} 
+<a name="l32"><span class="ln">32   </span></a>     */</span>
+<a name="l33"><span class="ln">33   </span></a>    <span class="s2">this</span><span class="s1">.len = len;</span>
+<a name="l34"><span class="ln">34   </span></a>
+<a name="l35"><span class="ln">35   </span></a>    <span class="s3">/** 
+<a name="l36"><span class="ln">36   </span></a>     * Next operation. 
+<a name="l37"><span class="ln">37   </span></a>     * @type {Writer.Op|undefined} 
+<a name="l38"><span class="ln">38   </span></a>     */</span>
+<a name="l39"><span class="ln">39   </span></a>    <span class="s2">this</span><span class="s1">.next = undefined;</span>
+<a name="l40"><span class="ln">40   </span></a>
+<a name="l41"><span class="ln">41   </span></a>    <span class="s3">/** 
+<a name="l42"><span class="ln">42   </span></a>     * Value to write. 
+<a name="l43"><span class="ln">43   </span></a>     * @type {*} 
+<a name="l44"><span class="ln">44   </span></a>     */</span>
+<a name="l45"><span class="ln">45   </span></a>    <span class="s2">this</span><span class="s1">.val = val; </span><span class="s3">// type varies</span>
+<a name="l46"><span class="ln">46   </span></a><span class="s1">}</span>
+<a name="l47"><span class="ln">47   </span></a>
+<a name="l48"><span class="ln">48   </span></a><span class="s3">/* istanbul ignore next */</span>
+<a name="l49"><span class="ln">49   </span></a><span class="s2">function </span><span class="s1">noop() {} </span><span class="s3">// eslint-disable-line no-empty-function</span>
+<a name="l50"><span class="ln">50   </span></a>
+<a name="l51"><span class="ln">51   </span></a><span class="s3">/** 
+<a name="l52"><span class="ln">52   </span></a> * Constructs a new writer state instance. 
+<a name="l53"><span class="ln">53   </span></a> * @classdesc Copied writer state. 
+<a name="l54"><span class="ln">54   </span></a> * @memberof Writer 
+<a name="l55"><span class="ln">55   </span></a> * @constructor 
+<a name="l56"><span class="ln">56   </span></a> * @param {Writer} writer Writer to copy state from 
+<a name="l57"><span class="ln">57   </span></a> * @ignore 
+<a name="l58"><span class="ln">58   </span></a> */</span>
+<a name="l59"><span class="ln">59   </span></a><span class="s2">function </span><span class="s1">State(writer) {</span>
+<a name="l60"><span class="ln">60   </span></a>
+<a name="l61"><span class="ln">61   </span></a>    <span class="s3">/** 
+<a name="l62"><span class="ln">62   </span></a>     * Current head. 
+<a name="l63"><span class="ln">63   </span></a>     * @type {Writer.Op} 
+<a name="l64"><span class="ln">64   </span></a>     */</span>
+<a name="l65"><span class="ln">65   </span></a>    <span class="s2">this</span><span class="s1">.head = writer.head;</span>
+<a name="l66"><span class="ln">66   </span></a>
+<a name="l67"><span class="ln">67   </span></a>    <span class="s3">/** 
+<a name="l68"><span class="ln">68   </span></a>     * Current tail. 
+<a name="l69"><span class="ln">69   </span></a>     * @type {Writer.Op} 
+<a name="l70"><span class="ln">70   </span></a>     */</span>
+<a name="l71"><span class="ln">71   </span></a>    <span class="s2">this</span><span class="s1">.tail = writer.tail;</span>
+<a name="l72"><span class="ln">72   </span></a>
+<a name="l73"><span class="ln">73   </span></a>    <span class="s3">/** 
+<a name="l74"><span class="ln">74   </span></a>     * Current buffer length. 
+<a name="l75"><span class="ln">75   </span></a>     * @type {number} 
+<a name="l76"><span class="ln">76   </span></a>     */</span>
+<a name="l77"><span class="ln">77   </span></a>    <span class="s2">this</span><span class="s1">.len = writer.len;</span>
+<a name="l78"><span class="ln">78   </span></a>
+<a name="l79"><span class="ln">79   </span></a>    <span class="s3">/** 
+<a name="l80"><span class="ln">80   </span></a>     * Next state. 
+<a name="l81"><span class="ln">81   </span></a>     * @type {State|null} 
+<a name="l82"><span class="ln">82   </span></a>     */</span>
+<a name="l83"><span class="ln">83   </span></a>    <span class="s2">this</span><span class="s1">.next = writer.states;</span>
+<a name="l84"><span class="ln">84   </span></a><span class="s1">}</span>
+<a name="l85"><span class="ln">85   </span></a>
+<a name="l86"><span class="ln">86   </span></a><span class="s3">/** 
+<a name="l87"><span class="ln">87   </span></a> * Constructs a new writer instance. 
+<a name="l88"><span class="ln">88   </span></a> * @classdesc Wire format writer using `Uint8Array` if available, otherwise `Array`. 
+<a name="l89"><span class="ln">89   </span></a> * @constructor 
+<a name="l90"><span class="ln">90   </span></a> */</span>
+<a name="l91"><span class="ln">91   </span></a><span class="s2">function </span><span class="s1">Writer() {</span>
+<a name="l92"><span class="ln">92   </span></a>
+<a name="l93"><span class="ln">93   </span></a>    <span class="s3">/** 
+<a name="l94"><span class="ln">94   </span></a>     * Current length. 
+<a name="l95"><span class="ln">95   </span></a>     * @type {number} 
+<a name="l96"><span class="ln">96   </span></a>     */</span>
+<a name="l97"><span class="ln">97   </span></a>    <span class="s2">this</span><span class="s1">.len = </span><span class="s4">0</span><span class="s1">;</span>
+<a name="l98"><span class="ln">98   </span></a>
+<a name="l99"><span class="ln">99   </span></a>    <span class="s3">/** 
+<a name="l100"><span class="ln">100  </span></a>     * Operations head. 
+<a name="l101"><span class="ln">101  </span></a>     * @type {Object} 
+<a name="l102"><span class="ln">102  </span></a>     */</span>
+<a name="l103"><span class="ln">103  </span></a>    <span class="s2">this</span><span class="s1">.head = </span><span class="s2">new </span><span class="s1">Op(noop, </span><span class="s4">0</span><span class="s1">, </span><span class="s4">0</span><span class="s1">);</span>
+<a name="l104"><span class="ln">104  </span></a>
+<a name="l105"><span class="ln">105  </span></a>    <span class="s3">/** 
+<a name="l106"><span class="ln">106  </span></a>     * Operations tail 
+<a name="l107"><span class="ln">107  </span></a>     * @type {Object} 
+<a name="l108"><span class="ln">108  </span></a>     */</span>
+<a name="l109"><span class="ln">109  </span></a>    <span class="s2">this</span><span class="s1">.tail = </span><span class="s2">this</span><span class="s1">.head;</span>
+<a name="l110"><span class="ln">110  </span></a>
+<a name="l111"><span class="ln">111  </span></a>    <span class="s3">/** 
+<a name="l112"><span class="ln">112  </span></a>     * Linked forked states. 
+<a name="l113"><span class="ln">113  </span></a>     * @type {Object|null} 
+<a name="l114"><span class="ln">114  </span></a>     */</span>
+<a name="l115"><span class="ln">115  </span></a>    <span class="s2">this</span><span class="s1">.states = </span><span class="s2">null</span><span class="s1">;</span>
+<a name="l116"><span class="ln">116  </span></a>
+<a name="l117"><span class="ln">117  </span></a>    <span class="s3">// When a value is written, the writer calculates its byte length and puts it into a linked</span>
+<a name="l118"><span class="ln">118  </span></a>    <span class="s3">// list of operations to perform when finish() is called. This both allows us to allocate</span>
+<a name="l119"><span class="ln">119  </span></a>    <span class="s3">// buffers of the exact required size and reduces the amount of work we have to do compared</span>
+<a name="l120"><span class="ln">120  </span></a>    <span class="s3">// to first calculating over objects and then encoding over objects. In our case, the encoding</span>
+<a name="l121"><span class="ln">121  </span></a>    <span class="s3">// part is just a linked list walk calling operations with already prepared values.</span>
+<a name="l122"><span class="ln">122  </span></a><span class="s1">}</span>
+<a name="l123"><span class="ln">123  </span></a>
+<a name="l124"><span class="ln">124  </span></a><span class="s2">var </span><span class="s1">create = </span><span class="s2">function </span><span class="s1">create() {</span>
+<a name="l125"><span class="ln">125  </span></a>    <span class="s2">return </span><span class="s1">util.Buffer</span>
+<a name="l126"><span class="ln">126  </span></a>        <span class="s1">? </span><span class="s2">function </span><span class="s1">create_buffer_setup() {</span>
+<a name="l127"><span class="ln">127  </span></a>            <span class="s2">return </span><span class="s1">(Writer.create = </span><span class="s2">function </span><span class="s1">create_buffer() {</span>
+<a name="l128"><span class="ln">128  </span></a>                <span class="s2">return new </span><span class="s1">BufferWriter();</span>
+<a name="l129"><span class="ln">129  </span></a>            <span class="s1">})();</span>
+<a name="l130"><span class="ln">130  </span></a>        <span class="s1">}</span>
+<a name="l131"><span class="ln">131  </span></a>        <span class="s3">/* istanbul ignore next */</span>
+<a name="l132"><span class="ln">132  </span></a>        <span class="s1">: </span><span class="s2">function </span><span class="s1">create_array() {</span>
+<a name="l133"><span class="ln">133  </span></a>            <span class="s2">return new </span><span class="s1">Writer();</span>
+<a name="l134"><span class="ln">134  </span></a>        <span class="s1">};</span>
+<a name="l135"><span class="ln">135  </span></a><span class="s1">};</span>
+<a name="l136"><span class="ln">136  </span></a>
+<a name="l137"><span class="ln">137  </span></a><span class="s3">/** 
+<a name="l138"><span class="ln">138  </span></a> * Creates a new writer. 
+<a name="l139"><span class="ln">139  </span></a> * @function 
+<a name="l140"><span class="ln">140  </span></a> * @returns {BufferWriter|Writer} A {@link BufferWriter} when Buffers are supported, otherwise a {@link Writer} 
+<a name="l141"><span class="ln">141  </span></a> */</span>
+<a name="l142"><span class="ln">142  </span></a><span class="s1">Writer.create = create();</span>
+<a name="l143"><span class="ln">143  </span></a>
+<a name="l144"><span class="ln">144  </span></a><span class="s3">/** 
+<a name="l145"><span class="ln">145  </span></a> * Allocates a buffer of the specified size. 
+<a name="l146"><span class="ln">146  </span></a> * @param {number} size Buffer size 
+<a name="l147"><span class="ln">147  </span></a> * @returns {Uint8Array} Buffer 
+<a name="l148"><span class="ln">148  </span></a> */</span>
+<a name="l149"><span class="ln">149  </span></a><span class="s1">Writer.alloc = </span><span class="s2">function </span><span class="s1">alloc(size) {</span>
+<a name="l150"><span class="ln">150  </span></a>    <span class="s2">return new </span><span class="s1">util.Array(size);</span>
+<a name="l151"><span class="ln">151  </span></a><span class="s1">};</span>
+<a name="l152"><span class="ln">152  </span></a>
+<a name="l153"><span class="ln">153  </span></a><span class="s3">// Use Uint8Array buffer pool in the browser, just like node does with buffers</span>
+<a name="l154"><span class="ln">154  </span></a><span class="s3">/* istanbul ignore else */</span>
+<a name="l155"><span class="ln">155  </span></a><span class="s2">if </span><span class="s1">(util.Array !== Array)</span>
+<a name="l156"><span class="ln">156  </span></a>    <span class="s1">Writer.alloc = util.pool(Writer.alloc, util.Array.prototype.subarray);</span>
+<a name="l157"><span class="ln">157  </span></a>
+<a name="l158"><span class="ln">158  </span></a><span class="s3">/** 
+<a name="l159"><span class="ln">159  </span></a> * Pushes a new operation to the queue. 
+<a name="l160"><span class="ln">160  </span></a> * @param {function(Uint8Array, number, *)} fn Function to call 
+<a name="l161"><span class="ln">161  </span></a> * @param {number} len Value byte length 
+<a name="l162"><span class="ln">162  </span></a> * @param {number} val Value to write 
+<a name="l163"><span class="ln">163  </span></a> * @returns {Writer} `this` 
+<a name="l164"><span class="ln">164  </span></a> * @private 
+<a name="l165"><span class="ln">165  </span></a> */</span>
+<a name="l166"><span class="ln">166  </span></a><span class="s1">Writer.prototype._push = </span><span class="s2">function </span><span class="s1">push(fn, len, val) {</span>
+<a name="l167"><span class="ln">167  </span></a>    <span class="s2">this</span><span class="s1">.tail = </span><span class="s2">this</span><span class="s1">.tail.next = </span><span class="s2">new </span><span class="s1">Op(fn, len, val);</span>
+<a name="l168"><span class="ln">168  </span></a>    <span class="s2">this</span><span class="s1">.len += len;</span>
+<a name="l169"><span class="ln">169  </span></a>    <span class="s2">return this</span><span class="s1">;</span>
+<a name="l170"><span class="ln">170  </span></a><span class="s1">};</span>
+<a name="l171"><span class="ln">171  </span></a>
+<a name="l172"><span class="ln">172  </span></a><span class="s2">function </span><span class="s1">writeByte(val, buf, pos) {</span>
+<a name="l173"><span class="ln">173  </span></a>    <span class="s1">buf[pos] = val &amp; </span><span class="s4">255</span><span class="s1">;</span>
+<a name="l174"><span class="ln">174  </span></a><span class="s1">}</span>
+<a name="l175"><span class="ln">175  </span></a>
+<a name="l176"><span class="ln">176  </span></a><span class="s2">function </span><span class="s1">writeVarint32(val, buf, pos) {</span>
+<a name="l177"><span class="ln">177  </span></a>    <span class="s2">while </span><span class="s1">(val &gt; </span><span class="s4">127</span><span class="s1">) {</span>
+<a name="l178"><span class="ln">178  </span></a>        <span class="s1">buf[pos++] = val &amp; </span><span class="s4">127 </span><span class="s1">| </span><span class="s4">128</span><span class="s1">;</span>
+<a name="l179"><span class="ln">179  </span></a>        <span class="s1">val &gt;&gt;&gt;= </span><span class="s4">7</span><span class="s1">;</span>
+<a name="l180"><span class="ln">180  </span></a>    <span class="s1">}</span>
+<a name="l181"><span class="ln">181  </span></a>    <span class="s1">buf[pos] = val;</span>
+<a name="l182"><span class="ln">182  </span></a><span class="s1">}</span>
+<a name="l183"><span class="ln">183  </span></a>
+<a name="l184"><span class="ln">184  </span></a><span class="s3">/** 
+<a name="l185"><span class="ln">185  </span></a> * Constructs a new varint writer operation instance. 
+<a name="l186"><span class="ln">186  </span></a> * @classdesc Scheduled varint writer operation. 
+<a name="l187"><span class="ln">187  </span></a> * @extends Op 
+<a name="l188"><span class="ln">188  </span></a> * @constructor 
+<a name="l189"><span class="ln">189  </span></a> * @param {number} len Value byte length 
+<a name="l190"><span class="ln">190  </span></a> * @param {number} val Value to write 
+<a name="l191"><span class="ln">191  </span></a> * @ignore 
+<a name="l192"><span class="ln">192  </span></a> */</span>
+<a name="l193"><span class="ln">193  </span></a><span class="s2">function </span><span class="s1">VarintOp(len, val) {</span>
+<a name="l194"><span class="ln">194  </span></a>    <span class="s2">this</span><span class="s1">.len = len;</span>
+<a name="l195"><span class="ln">195  </span></a>    <span class="s2">this</span><span class="s1">.next = undefined;</span>
+<a name="l196"><span class="ln">196  </span></a>    <span class="s2">this</span><span class="s1">.val = val;</span>
+<a name="l197"><span class="ln">197  </span></a><span class="s1">}</span>
+<a name="l198"><span class="ln">198  </span></a>
+<a name="l199"><span class="ln">199  </span></a><span class="s1">VarintOp.prototype = Object.create(Op.prototype);</span>
+<a name="l200"><span class="ln">200  </span></a><span class="s1">VarintOp.prototype.fn = writeVarint32;</span>
+<a name="l201"><span class="ln">201  </span></a>
+<a name="l202"><span class="ln">202  </span></a><span class="s3">/** 
+<a name="l203"><span class="ln">203  </span></a> * Writes an unsigned 32 bit value as a varint. 
+<a name="l204"><span class="ln">204  </span></a> * @param {number} value Value to write 
+<a name="l205"><span class="ln">205  </span></a> * @returns {Writer} `this` 
+<a name="l206"><span class="ln">206  </span></a> */</span>
+<a name="l207"><span class="ln">207  </span></a><span class="s1">Writer.prototype.uint32 = </span><span class="s2">function </span><span class="s1">write_uint32(value) {</span>
+<a name="l208"><span class="ln">208  </span></a>    <span class="s3">// here, the call to this.push has been inlined and a varint specific Op subclass is used.</span>
+<a name="l209"><span class="ln">209  </span></a>    <span class="s3">// uint32 is by far the most frequently used operation and benefits significantly from this.</span>
+<a name="l210"><span class="ln">210  </span></a>    <span class="s2">this</span><span class="s1">.len += (</span><span class="s2">this</span><span class="s1">.tail = </span><span class="s2">this</span><span class="s1">.tail.next = </span><span class="s2">new </span><span class="s1">VarintOp(</span>
+<a name="l211"><span class="ln">211  </span></a>        <span class="s1">(value = value &gt;&gt;&gt; </span><span class="s4">0</span><span class="s1">)</span>
+<a name="l212"><span class="ln">212  </span></a>                <span class="s1">&lt; </span><span class="s4">128       </span><span class="s1">? </span><span class="s4">1</span>
+<a name="l213"><span class="ln">213  </span></a>        <span class="s1">: value &lt; </span><span class="s4">16384     </span><span class="s1">? </span><span class="s4">2</span>
+<a name="l214"><span class="ln">214  </span></a>        <span class="s1">: value &lt; </span><span class="s4">2097152   </span><span class="s1">? </span><span class="s4">3</span>
+<a name="l215"><span class="ln">215  </span></a>        <span class="s1">: value &lt; </span><span class="s4">268435456 </span><span class="s1">? </span><span class="s4">4</span>
+<a name="l216"><span class="ln">216  </span></a>        <span class="s1">:                     </span><span class="s4">5</span><span class="s1">,</span>
+<a name="l217"><span class="ln">217  </span></a>    <span class="s1">value)).len;</span>
+<a name="l218"><span class="ln">218  </span></a>    <span class="s2">return this</span><span class="s1">;</span>
+<a name="l219"><span class="ln">219  </span></a><span class="s1">};</span>
+<a name="l220"><span class="ln">220  </span></a>
+<a name="l221"><span class="ln">221  </span></a><span class="s3">/** 
+<a name="l222"><span class="ln">222  </span></a> * Writes a signed 32 bit value as a varint. 
+<a name="l223"><span class="ln">223  </span></a> * @function 
+<a name="l224"><span class="ln">224  </span></a> * @param {number} value Value to write 
+<a name="l225"><span class="ln">225  </span></a> * @returns {Writer} `this` 
+<a name="l226"><span class="ln">226  </span></a> */</span>
+<a name="l227"><span class="ln">227  </span></a><span class="s1">Writer.prototype.int32 = </span><span class="s2">function </span><span class="s1">write_int32(value) {</span>
+<a name="l228"><span class="ln">228  </span></a>    <span class="s2">return </span><span class="s1">value &lt; </span><span class="s4">0</span>
+<a name="l229"><span class="ln">229  </span></a>        <span class="s1">? </span><span class="s2">this</span><span class="s1">._push(writeVarint64, </span><span class="s4">10</span><span class="s1">, LongBits.fromNumber(value)) </span><span class="s3">// 10 bytes per spec</span>
+<a name="l230"><span class="ln">230  </span></a>        <span class="s1">: </span><span class="s2">this</span><span class="s1">.uint32(value);</span>
+<a name="l231"><span class="ln">231  </span></a><span class="s1">};</span>
+<a name="l232"><span class="ln">232  </span></a>
+<a name="l233"><span class="ln">233  </span></a><span class="s3">/** 
+<a name="l234"><span class="ln">234  </span></a> * Writes a 32 bit value as a varint, zig-zag encoded. 
+<a name="l235"><span class="ln">235  </span></a> * @param {number} value Value to write 
+<a name="l236"><span class="ln">236  </span></a> * @returns {Writer} `this` 
+<a name="l237"><span class="ln">237  </span></a> */</span>
+<a name="l238"><span class="ln">238  </span></a><span class="s1">Writer.prototype.sint32 = </span><span class="s2">function </span><span class="s1">write_sint32(value) {</span>
+<a name="l239"><span class="ln">239  </span></a>    <span class="s2">return this</span><span class="s1">.uint32((value &lt;&lt; </span><span class="s4">1 </span><span class="s1">^ value &gt;&gt; </span><span class="s4">31</span><span class="s1">) &gt;&gt;&gt; </span><span class="s4">0</span><span class="s1">);</span>
+<a name="l240"><span class="ln">240  </span></a><span class="s1">};</span>
+<a name="l241"><span class="ln">241  </span></a>
+<a name="l242"><span class="ln">242  </span></a><span class="s2">function </span><span class="s1">writeVarint64(val, buf, pos) {</span>
+<a name="l243"><span class="ln">243  </span></a>    <span class="s2">while </span><span class="s1">(val.hi) {</span>
+<a name="l244"><span class="ln">244  </span></a>        <span class="s1">buf[pos++] = val.lo &amp; </span><span class="s4">127 </span><span class="s1">| </span><span class="s4">128</span><span class="s1">;</span>
+<a name="l245"><span class="ln">245  </span></a>        <span class="s1">val.lo = (val.lo &gt;&gt;&gt; </span><span class="s4">7 </span><span class="s1">| val.hi &lt;&lt; </span><span class="s4">25</span><span class="s1">) &gt;&gt;&gt; </span><span class="s4">0</span><span class="s1">;</span>
+<a name="l246"><span class="ln">246  </span></a>        <span class="s1">val.hi &gt;&gt;&gt;= </span><span class="s4">7</span><span class="s1">;</span>
+<a name="l247"><span class="ln">247  </span></a>    <span class="s1">}</span>
+<a name="l248"><span class="ln">248  </span></a>    <span class="s2">while </span><span class="s1">(val.lo &gt; </span><span class="s4">127</span><span class="s1">) {</span>
+<a name="l249"><span class="ln">249  </span></a>        <span class="s1">buf[pos++] = val.lo &amp; </span><span class="s4">127 </span><span class="s1">| </span><span class="s4">128</span><span class="s1">;</span>
+<a name="l250"><span class="ln">250  </span></a>        <span class="s1">val.lo = val.lo &gt;&gt;&gt; </span><span class="s4">7</span><span class="s1">;</span>
+<a name="l251"><span class="ln">251  </span></a>    <span class="s1">}</span>
+<a name="l252"><span class="ln">252  </span></a>    <span class="s1">buf[pos++] = val.lo;</span>
+<a name="l253"><span class="ln">253  </span></a><span class="s1">}</span>
+<a name="l254"><span class="ln">254  </span></a>
+<a name="l255"><span class="ln">255  </span></a><span class="s3">/** 
+<a name="l256"><span class="ln">256  </span></a> * Writes an unsigned 64 bit value as a varint. 
+<a name="l257"><span class="ln">257  </span></a> * @param {Long|number|string} value Value to write 
+<a name="l258"><span class="ln">258  </span></a> * @returns {Writer} `this` 
+<a name="l259"><span class="ln">259  </span></a> * @throws {TypeError} If `value` is a string and no long library is present. 
+<a name="l260"><span class="ln">260  </span></a> */</span>
+<a name="l261"><span class="ln">261  </span></a><span class="s1">Writer.prototype.uint64 = </span><span class="s2">function </span><span class="s1">write_uint64(value) {</span>
+<a name="l262"><span class="ln">262  </span></a>    <span class="s2">var </span><span class="s1">bits = LongBits.from(value);</span>
+<a name="l263"><span class="ln">263  </span></a>    <span class="s2">return this</span><span class="s1">._push(writeVarint64, bits.length(), bits);</span>
+<a name="l264"><span class="ln">264  </span></a><span class="s1">};</span>
+<a name="l265"><span class="ln">265  </span></a>
+<a name="l266"><span class="ln">266  </span></a><span class="s3">/** 
+<a name="l267"><span class="ln">267  </span></a> * Writes a signed 64 bit value as a varint. 
+<a name="l268"><span class="ln">268  </span></a> * @function 
+<a name="l269"><span class="ln">269  </span></a> * @param {Long|number|string} value Value to write 
+<a name="l270"><span class="ln">270  </span></a> * @returns {Writer} `this` 
+<a name="l271"><span class="ln">271  </span></a> * @throws {TypeError} If `value` is a string and no long library is present. 
+<a name="l272"><span class="ln">272  </span></a> */</span>
+<a name="l273"><span class="ln">273  </span></a><span class="s1">Writer.prototype.int64 = Writer.prototype.uint64;</span>
+<a name="l274"><span class="ln">274  </span></a>
+<a name="l275"><span class="ln">275  </span></a><span class="s3">/** 
+<a name="l276"><span class="ln">276  </span></a> * Writes a signed 64 bit value as a varint, zig-zag encoded. 
+<a name="l277"><span class="ln">277  </span></a> * @param {Long|number|string} value Value to write 
+<a name="l278"><span class="ln">278  </span></a> * @returns {Writer} `this` 
+<a name="l279"><span class="ln">279  </span></a> * @throws {TypeError} If `value` is a string and no long library is present. 
+<a name="l280"><span class="ln">280  </span></a> */</span>
+<a name="l281"><span class="ln">281  </span></a><span class="s1">Writer.prototype.sint64 = </span><span class="s2">function </span><span class="s1">write_sint64(value) {</span>
+<a name="l282"><span class="ln">282  </span></a>    <span class="s2">var </span><span class="s1">bits = LongBits.from(value).zzEncode();</span>
+<a name="l283"><span class="ln">283  </span></a>    <span class="s2">return this</span><span class="s1">._push(writeVarint64, bits.length(), bits);</span>
+<a name="l284"><span class="ln">284  </span></a><span class="s1">};</span>
+<a name="l285"><span class="ln">285  </span></a>
+<a name="l286"><span class="ln">286  </span></a><span class="s3">/** 
+<a name="l287"><span class="ln">287  </span></a> * Writes a boolish value as a varint. 
+<a name="l288"><span class="ln">288  </span></a> * @param {boolean} value Value to write 
+<a name="l289"><span class="ln">289  </span></a> * @returns {Writer} `this` 
+<a name="l290"><span class="ln">290  </span></a> */</span>
+<a name="l291"><span class="ln">291  </span></a><span class="s1">Writer.prototype.bool = </span><span class="s2">function </span><span class="s1">write_bool(value) {</span>
+<a name="l292"><span class="ln">292  </span></a>    <span class="s2">return this</span><span class="s1">._push(writeByte, </span><span class="s4">1</span><span class="s1">, value ? </span><span class="s4">1 </span><span class="s1">: </span><span class="s4">0</span><span class="s1">);</span>
+<a name="l293"><span class="ln">293  </span></a><span class="s1">};</span>
+<a name="l294"><span class="ln">294  </span></a>
+<a name="l295"><span class="ln">295  </span></a><span class="s2">function </span><span class="s1">writeFixed32(val, buf, pos) {</span>
+<a name="l296"><span class="ln">296  </span></a>    <span class="s1">buf[pos    ] =  val         &amp; </span><span class="s4">255</span><span class="s1">;</span>
+<a name="l297"><span class="ln">297  </span></a>    <span class="s1">buf[pos + </span><span class="s4">1</span><span class="s1">] =  val &gt;&gt;&gt; </span><span class="s4">8   </span><span class="s1">&amp; </span><span class="s4">255</span><span class="s1">;</span>
+<a name="l298"><span class="ln">298  </span></a>    <span class="s1">buf[pos + </span><span class="s4">2</span><span class="s1">] =  val &gt;&gt;&gt; </span><span class="s4">16  </span><span class="s1">&amp; </span><span class="s4">255</span><span class="s1">;</span>
+<a name="l299"><span class="ln">299  </span></a>    <span class="s1">buf[pos + </span><span class="s4">3</span><span class="s1">] =  val &gt;&gt;&gt; </span><span class="s4">24</span><span class="s1">;</span>
+<a name="l300"><span class="ln">300  </span></a><span class="s1">}</span>
+<a name="l301"><span class="ln">301  </span></a>
+<a name="l302"><span class="ln">302  </span></a><span class="s3">/** 
+<a name="l303"><span class="ln">303  </span></a> * Writes an unsigned 32 bit value as fixed 32 bits. 
+<a name="l304"><span class="ln">304  </span></a> * @param {number} value Value to write 
+<a name="l305"><span class="ln">305  </span></a> * @returns {Writer} `this` 
+<a name="l306"><span class="ln">306  </span></a> */</span>
+<a name="l307"><span class="ln">307  </span></a><span class="s1">Writer.prototype.fixed32 = </span><span class="s2">function </span><span class="s1">write_fixed32(value) {</span>
+<a name="l308"><span class="ln">308  </span></a>    <span class="s2">return this</span><span class="s1">._push(writeFixed32, </span><span class="s4">4</span><span class="s1">, value &gt;&gt;&gt; </span><span class="s4">0</span><span class="s1">);</span>
+<a name="l309"><span class="ln">309  </span></a><span class="s1">};</span>
+<a name="l310"><span class="ln">310  </span></a>
+<a name="l311"><span class="ln">311  </span></a><span class="s3">/** 
+<a name="l312"><span class="ln">312  </span></a> * Writes a signed 32 bit value as fixed 32 bits. 
+<a name="l313"><span class="ln">313  </span></a> * @function 
+<a name="l314"><span class="ln">314  </span></a> * @param {number} value Value to write 
+<a name="l315"><span class="ln">315  </span></a> * @returns {Writer} `this` 
+<a name="l316"><span class="ln">316  </span></a> */</span>
+<a name="l317"><span class="ln">317  </span></a><span class="s1">Writer.prototype.sfixed32 = Writer.prototype.fixed32;</span>
+<a name="l318"><span class="ln">318  </span></a>
+<a name="l319"><span class="ln">319  </span></a><span class="s3">/** 
+<a name="l320"><span class="ln">320  </span></a> * Writes an unsigned 64 bit value as fixed 64 bits. 
+<a name="l321"><span class="ln">321  </span></a> * @param {Long|number|string} value Value to write 
+<a name="l322"><span class="ln">322  </span></a> * @returns {Writer} `this` 
+<a name="l323"><span class="ln">323  </span></a> * @throws {TypeError} If `value` is a string and no long library is present. 
+<a name="l324"><span class="ln">324  </span></a> */</span>
+<a name="l325"><span class="ln">325  </span></a><span class="s1">Writer.prototype.fixed64 = </span><span class="s2">function </span><span class="s1">write_fixed64(value) {</span>
+<a name="l326"><span class="ln">326  </span></a>    <span class="s2">var </span><span class="s1">bits = LongBits.from(value);</span>
+<a name="l327"><span class="ln">327  </span></a>    <span class="s2">return this</span><span class="s1">._push(writeFixed32, </span><span class="s4">4</span><span class="s1">, bits.lo)._push(writeFixed32, </span><span class="s4">4</span><span class="s1">, bits.hi);</span>
+<a name="l328"><span class="ln">328  </span></a><span class="s1">};</span>
+<a name="l329"><span class="ln">329  </span></a>
+<a name="l330"><span class="ln">330  </span></a><span class="s3">/** 
+<a name="l331"><span class="ln">331  </span></a> * Writes a signed 64 bit value as fixed 64 bits. 
+<a name="l332"><span class="ln">332  </span></a> * @function 
+<a name="l333"><span class="ln">333  </span></a> * @param {Long|number|string} value Value to write 
+<a name="l334"><span class="ln">334  </span></a> * @returns {Writer} `this` 
+<a name="l335"><span class="ln">335  </span></a> * @throws {TypeError} If `value` is a string and no long library is present. 
+<a name="l336"><span class="ln">336  </span></a> */</span>
+<a name="l337"><span class="ln">337  </span></a><span class="s1">Writer.prototype.sfixed64 = Writer.prototype.fixed64;</span>
+<a name="l338"><span class="ln">338  </span></a>
+<a name="l339"><span class="ln">339  </span></a><span class="s3">/** 
+<a name="l340"><span class="ln">340  </span></a> * Writes a float (32 bit). 
+<a name="l341"><span class="ln">341  </span></a> * @function 
+<a name="l342"><span class="ln">342  </span></a> * @param {number} value Value to write 
+<a name="l343"><span class="ln">343  </span></a> * @returns {Writer} `this` 
+<a name="l344"><span class="ln">344  </span></a> */</span>
+<a name="l345"><span class="ln">345  </span></a><span class="s1">Writer.prototype.float = </span><span class="s2">function </span><span class="s1">write_float(value) {</span>
+<a name="l346"><span class="ln">346  </span></a>    <span class="s2">return this</span><span class="s1">._push(util.float.writeFloatLE, </span><span class="s4">4</span><span class="s1">, value);</span>
+<a name="l347"><span class="ln">347  </span></a><span class="s1">};</span>
+<a name="l348"><span class="ln">348  </span></a>
+<a name="l349"><span class="ln">349  </span></a><span class="s3">/** 
+<a name="l350"><span class="ln">350  </span></a> * Writes a double (64 bit float). 
+<a name="l351"><span class="ln">351  </span></a> * @function 
+<a name="l352"><span class="ln">352  </span></a> * @param {number} value Value to write 
+<a name="l353"><span class="ln">353  </span></a> * @returns {Writer} `this` 
+<a name="l354"><span class="ln">354  </span></a> */</span>
+<a name="l355"><span class="ln">355  </span></a><span class="s1">Writer.prototype.double = </span><span class="s2">function </span><span class="s1">write_double(value) {</span>
+<a name="l356"><span class="ln">356  </span></a>    <span class="s2">return this</span><span class="s1">._push(util.float.writeDoubleLE, </span><span class="s4">8</span><span class="s1">, value);</span>
+<a name="l357"><span class="ln">357  </span></a><span class="s1">};</span>
+<a name="l358"><span class="ln">358  </span></a>
+<a name="l359"><span class="ln">359  </span></a><span class="s2">var </span><span class="s1">writeBytes = util.Array.prototype.set</span>
+<a name="l360"><span class="ln">360  </span></a>    <span class="s1">? </span><span class="s2">function </span><span class="s1">writeBytes_set(val, buf, pos) {</span>
+<a name="l361"><span class="ln">361  </span></a>        <span class="s1">buf.set(val, pos); </span><span class="s3">// also works for plain array values</span>
+<a name="l362"><span class="ln">362  </span></a>    <span class="s1">}</span>
+<a name="l363"><span class="ln">363  </span></a>    <span class="s3">/* istanbul ignore next */</span>
+<a name="l364"><span class="ln">364  </span></a>    <span class="s1">: </span><span class="s2">function </span><span class="s1">writeBytes_for(val, buf, pos) {</span>
+<a name="l365"><span class="ln">365  </span></a>        <span class="s2">for </span><span class="s1">(</span><span class="s2">var </span><span class="s1">i = </span><span class="s4">0</span><span class="s1">; i &lt; val.length; ++i)</span>
+<a name="l366"><span class="ln">366  </span></a>            <span class="s1">buf[pos + i] = val[i];</span>
+<a name="l367"><span class="ln">367  </span></a>    <span class="s1">};</span>
+<a name="l368"><span class="ln">368  </span></a>
+<a name="l369"><span class="ln">369  </span></a><span class="s3">/** 
+<a name="l370"><span class="ln">370  </span></a> * Writes a sequence of bytes. 
+<a name="l371"><span class="ln">371  </span></a> * @param {Uint8Array|string} value Buffer or base64 encoded string to write 
+<a name="l372"><span class="ln">372  </span></a> * @returns {Writer} `this` 
+<a name="l373"><span class="ln">373  </span></a> */</span>
+<a name="l374"><span class="ln">374  </span></a><span class="s1">Writer.prototype.bytes = </span><span class="s2">function </span><span class="s1">write_bytes(value) {</span>
+<a name="l375"><span class="ln">375  </span></a>    <span class="s2">var </span><span class="s1">len = value.length &gt;&gt;&gt; </span><span class="s4">0</span><span class="s1">;</span>
+<a name="l376"><span class="ln">376  </span></a>    <span class="s2">if </span><span class="s1">(!len)</span>
+<a name="l377"><span class="ln">377  </span></a>        <span class="s2">return this</span><span class="s1">._push(writeByte, </span><span class="s4">1</span><span class="s1">, </span><span class="s4">0</span><span class="s1">);</span>
+<a name="l378"><span class="ln">378  </span></a>    <span class="s2">if </span><span class="s1">(util.isString(value)) {</span>
+<a name="l379"><span class="ln">379  </span></a>        <span class="s2">var </span><span class="s1">buf = Writer.alloc(len = base64.length(value));</span>
+<a name="l380"><span class="ln">380  </span></a>        <span class="s1">base64.decode(value, buf, </span><span class="s4">0</span><span class="s1">);</span>
+<a name="l381"><span class="ln">381  </span></a>        <span class="s1">value = buf;</span>
+<a name="l382"><span class="ln">382  </span></a>    <span class="s1">}</span>
+<a name="l383"><span class="ln">383  </span></a>    <span class="s2">return this</span><span class="s1">.uint32(len)._push(writeBytes, len, value);</span>
+<a name="l384"><span class="ln">384  </span></a><span class="s1">};</span>
+<a name="l385"><span class="ln">385  </span></a>
+<a name="l386"><span class="ln">386  </span></a><span class="s3">/** 
+<a name="l387"><span class="ln">387  </span></a> * Writes a string. 
+<a name="l388"><span class="ln">388  </span></a> * @param {string} value Value to write 
+<a name="l389"><span class="ln">389  </span></a> * @returns {Writer} `this` 
+<a name="l390"><span class="ln">390  </span></a> */</span>
+<a name="l391"><span class="ln">391  </span></a><span class="s1">Writer.prototype.string = </span><span class="s2">function </span><span class="s1">write_string(value) {</span>
+<a name="l392"><span class="ln">392  </span></a>    <span class="s2">var </span><span class="s1">len = utf8.length(value);</span>
+<a name="l393"><span class="ln">393  </span></a>    <span class="s2">return </span><span class="s1">len</span>
+<a name="l394"><span class="ln">394  </span></a>        <span class="s1">? </span><span class="s2">this</span><span class="s1">.uint32(len)._push(utf8.write, len, value)</span>
+<a name="l395"><span class="ln">395  </span></a>        <span class="s1">: </span><span class="s2">this</span><span class="s1">._push(writeByte, </span><span class="s4">1</span><span class="s1">, </span><span class="s4">0</span><span class="s1">);</span>
+<a name="l396"><span class="ln">396  </span></a><span class="s1">};</span>
+<a name="l397"><span class="ln">397  </span></a>
+<a name="l398"><span class="ln">398  </span></a><span class="s3">/** 
+<a name="l399"><span class="ln">399  </span></a> * Forks this writer's state by pushing it to a stack. 
+<a name="l400"><span class="ln">400  </span></a> * Calling {@link Writer#reset|reset} or {@link Writer#ldelim|ldelim} resets the writer to the previous state. 
+<a name="l401"><span class="ln">401  </span></a> * @returns {Writer} `this` 
+<a name="l402"><span class="ln">402  </span></a> */</span>
+<a name="l403"><span class="ln">403  </span></a><span class="s1">Writer.prototype.fork = </span><span class="s2">function </span><span class="s1">fork() {</span>
+<a name="l404"><span class="ln">404  </span></a>    <span class="s2">this</span><span class="s1">.states = </span><span class="s2">new </span><span class="s1">State(</span><span class="s2">this</span><span class="s1">);</span>
+<a name="l405"><span class="ln">405  </span></a>    <span class="s2">this</span><span class="s1">.head = </span><span class="s2">this</span><span class="s1">.tail = </span><span class="s2">new </span><span class="s1">Op(noop, </span><span class="s4">0</span><span class="s1">, </span><span class="s4">0</span><span class="s1">);</span>
+<a name="l406"><span class="ln">406  </span></a>    <span class="s2">this</span><span class="s1">.len = </span><span class="s4">0</span><span class="s1">;</span>
+<a name="l407"><span class="ln">407  </span></a>    <span class="s2">return this</span><span class="s1">;</span>
+<a name="l408"><span class="ln">408  </span></a><span class="s1">};</span>
+<a name="l409"><span class="ln">409  </span></a>
+<a name="l410"><span class="ln">410  </span></a><span class="s3">/** 
+<a name="l411"><span class="ln">411  </span></a> * Resets this instance to the last state. 
+<a name="l412"><span class="ln">412  </span></a> * @returns {Writer} `this` 
+<a name="l413"><span class="ln">413  </span></a> */</span>
+<a name="l414"><span class="ln">414  </span></a><span class="s1">Writer.prototype.reset = </span><span class="s2">function </span><span class="s1">reset() {</span>
+<a name="l415"><span class="ln">415  </span></a>    <span class="s2">if </span><span class="s1">(</span><span class="s2">this</span><span class="s1">.states) {</span>
+<a name="l416"><span class="ln">416  </span></a>        <span class="s2">this</span><span class="s1">.head   = </span><span class="s2">this</span><span class="s1">.states.head;</span>
+<a name="l417"><span class="ln">417  </span></a>        <span class="s2">this</span><span class="s1">.tail   = </span><span class="s2">this</span><span class="s1">.states.tail;</span>
+<a name="l418"><span class="ln">418  </span></a>        <span class="s2">this</span><span class="s1">.len    = </span><span class="s2">this</span><span class="s1">.states.len;</span>
+<a name="l419"><span class="ln">419  </span></a>        <span class="s2">this</span><span class="s1">.states = </span><span class="s2">this</span><span class="s1">.states.next;</span>
+<a name="l420"><span class="ln">420  </span></a>    <span class="s1">} </span><span class="s2">else </span><span class="s1">{</span>
+<a name="l421"><span class="ln">421  </span></a>        <span class="s2">this</span><span class="s1">.head = </span><span class="s2">this</span><span class="s1">.tail = </span><span class="s2">new </span><span class="s1">Op(noop, </span><span class="s4">0</span><span class="s1">, </span><span class="s4">0</span><span class="s1">);</span>
+<a name="l422"><span class="ln">422  </span></a>        <span class="s2">this</span><span class="s1">.len  = </span><span class="s4">0</span><span class="s1">;</span>
+<a name="l423"><span class="ln">423  </span></a>    <span class="s1">}</span>
+<a name="l424"><span class="ln">424  </span></a>    <span class="s2">return this</span><span class="s1">;</span>
+<a name="l425"><span class="ln">425  </span></a><span class="s1">};</span>
+<a name="l426"><span class="ln">426  </span></a>
+<a name="l427"><span class="ln">427  </span></a><span class="s3">/** 
+<a name="l428"><span class="ln">428  </span></a> * Resets to the last state and appends the fork state's current write length as a varint followed by its operations. 
+<a name="l429"><span class="ln">429  </span></a> * @returns {Writer} `this` 
+<a name="l430"><span class="ln">430  </span></a> */</span>
+<a name="l431"><span class="ln">431  </span></a><span class="s1">Writer.prototype.ldelim = </span><span class="s2">function </span><span class="s1">ldelim() {</span>
+<a name="l432"><span class="ln">432  </span></a>    <span class="s2">var </span><span class="s1">head = </span><span class="s2">this</span><span class="s1">.head,</span>
+<a name="l433"><span class="ln">433  </span></a>        <span class="s1">tail = </span><span class="s2">this</span><span class="s1">.tail,</span>
+<a name="l434"><span class="ln">434  </span></a>        <span class="s1">len  = </span><span class="s2">this</span><span class="s1">.len;</span>
+<a name="l435"><span class="ln">435  </span></a>    <span class="s2">this</span><span class="s1">.reset().uint32(len);</span>
+<a name="l436"><span class="ln">436  </span></a>    <span class="s2">if </span><span class="s1">(len) {</span>
+<a name="l437"><span class="ln">437  </span></a>        <span class="s2">this</span><span class="s1">.tail.next = head.next; </span><span class="s3">// skip noop</span>
+<a name="l438"><span class="ln">438  </span></a>        <span class="s2">this</span><span class="s1">.tail = tail;</span>
+<a name="l439"><span class="ln">439  </span></a>        <span class="s2">this</span><span class="s1">.len += len;</span>
+<a name="l440"><span class="ln">440  </span></a>    <span class="s1">}</span>
+<a name="l441"><span class="ln">441  </span></a>    <span class="s2">return this</span><span class="s1">;</span>
+<a name="l442"><span class="ln">442  </span></a><span class="s1">};</span>
+<a name="l443"><span class="ln">443  </span></a>
+<a name="l444"><span class="ln">444  </span></a><span class="s3">/** 
+<a name="l445"><span class="ln">445  </span></a> * Finishes the write operation. 
+<a name="l446"><span class="ln">446  </span></a> * @returns {Uint8Array} Finished buffer 
+<a name="l447"><span class="ln">447  </span></a> */</span>
+<a name="l448"><span class="ln">448  </span></a><span class="s1">Writer.prototype.finish = </span><span class="s2">function </span><span class="s1">finish() {</span>
+<a name="l449"><span class="ln">449  </span></a>    <span class="s2">var </span><span class="s1">head = </span><span class="s2">this</span><span class="s1">.head.next, </span><span class="s3">// skip noop</span>
+<a name="l450"><span class="ln">450  </span></a>        <span class="s1">buf  = </span><span class="s2">this</span><span class="s1">.constructor.alloc(</span><span class="s2">this</span><span class="s1">.len),</span>
+<a name="l451"><span class="ln">451  </span></a>        <span class="s1">pos  = </span><span class="s4">0</span><span class="s1">;</span>
+<a name="l452"><span class="ln">452  </span></a>    <span class="s2">while </span><span class="s1">(head) {</span>
+<a name="l453"><span class="ln">453  </span></a>        <span class="s1">head.fn(head.val, buf, pos);</span>
+<a name="l454"><span class="ln">454  </span></a>        <span class="s1">pos += head.len;</span>
+<a name="l455"><span class="ln">455  </span></a>        <span class="s1">head = head.next;</span>
+<a name="l456"><span class="ln">456  </span></a>    <span class="s1">}</span>
+<a name="l457"><span class="ln">457  </span></a>    <span class="s3">// this.head = this.tail = null;</span>
+<a name="l458"><span class="ln">458  </span></a>    <span class="s2">return </span><span class="s1">buf;</span>
+<a name="l459"><span class="ln">459  </span></a><span class="s1">};</span>
+<a name="l460"><span class="ln">460  </span></a>
+<a name="l461"><span class="ln">461  </span></a><span class="s1">Writer._configure = </span><span class="s2">function</span><span class="s1">(BufferWriter_) {</span>
+<a name="l462"><span class="ln">462  </span></a>    <span class="s1">BufferWriter = BufferWriter_;</span>
+<a name="l463"><span class="ln">463  </span></a>    <span class="s1">Writer.create = create();</span>
+<a name="l464"><span class="ln">464  </span></a>    <span class="s1">BufferWriter._configure();</span>
+<a name="l465"><span class="ln">465  </span></a><span class="s1">};</span>
+<a name="l466"><span class="ln">466  </span></a></pre>
+</body>
+</html>

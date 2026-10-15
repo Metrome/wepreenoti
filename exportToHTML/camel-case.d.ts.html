@@ -1,0 +1,86 @@
+<html>
+<head>
+<title>camel-case.d.ts</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #cf8e6d;}
+.s1 { color: #bcbec4;}
+.s2 { color: #bcbec4;}
+.s3 { color: #6aab73;}
+.s4 { color: #7a7e85;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+camel-case.d.ts</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">import </span><span class="s2">{WordSeparators} </span><span class="s0">from </span><span class="s2">'</span><span class="s3">../source/utilities</span><span class="s2">';</span>
+<a name="l2"><span class="ln">2    </span></a><span class="s0">import </span><span class="s2">{Split} </span><span class="s0">from </span><span class="s2">'</span><span class="s3">./utilities</span><span class="s2">';</span>
+<a name="l3"><span class="ln">3    </span></a>
+<a name="l4"><span class="ln">4    </span></a><span class="s2">/**</span>
+<a name="l5"><span class="ln">5    </span></a><span class="s4">Step by step takes the first item in an array literal, formats it and adds it to a string literal, and then recursively appends the remainder. 
+<a name="l6"><span class="ln">6    </span></a></span>
+<a name="l7"><span class="ln">7    </span></a><span class="s4">Only to be used by `CamelCaseStringArray&lt;&gt;`. 
+<a name="l8"><span class="ln">8    </span></a></span>
+<a name="l9"><span class="ln">9    </span></a><span class="s2">@</span><span class="s0">see </span><span class="s2">CamelCaseStringArray</span>
+<a name="l10"><span class="ln">10   </span></a><span class="s2">*/</span>
+<a name="l11"><span class="ln">11   </span></a><span class="s0">type </span><span class="s2">InnerCamelCaseStringArray&lt;Parts </span><span class="s0">extends </span><span class="s2">any</span><span class="s1">[]</span><span class="s2">, PreviousPart&gt; =</span>
+<a name="l12"><span class="ln">12   </span></a>	<span class="s2">Parts </span><span class="s0">extends </span><span class="s1">[</span><span class="s2">`${infer FirstPart}`, ...infer RemainingParts</span><span class="s1">]</span>
+<a name="l13"><span class="ln">13   </span></a>		<span class="s2">? FirstPart </span><span class="s0">extends </span><span class="s2">undefined</span>
+<a name="l14"><span class="ln">14   </span></a>			<span class="s2">? ''</span>
+<a name="l15"><span class="ln">15   </span></a>			<span class="s2">: FirstPart </span><span class="s0">extends </span><span class="s2">''</span>
+<a name="l16"><span class="ln">16   </span></a>					<span class="s2">? InnerCamelCaseStringArray&lt;RemainingParts, PreviousPart&gt;</span>
+<a name="l17"><span class="ln">17   </span></a>					<span class="s2">: `${PreviousPart </span><span class="s0">extends </span><span class="s2">'' ? FirstPart : Capitalize&lt;FirstPart&gt;}${InnerCamelCaseStringArray&lt;RemainingParts, FirstPart&gt;}`</span>
+<a name="l18"><span class="ln">18   </span></a>		<span class="s2">: '';</span>
+<a name="l19"><span class="ln">19   </span></a>
+<a name="l20"><span class="ln">20   </span></a><span class="s2">/**</span>
+<a name="l21"><span class="ln">21   </span></a><span class="s4">Starts fusing the output of `Split&lt;&gt;`, an array literal of strings, into a camel-cased string literal. 
+<a name="l22"><span class="ln">22   </span></a></span>
+<a name="l23"><span class="ln">23   </span></a><span class="s4">It's separate from `InnerCamelCaseStringArray&lt;&gt;` to keep a clean API outwards to the rest of the code. 
+<a name="l24"><span class="ln">24   </span></a></span>
+<a name="l25"><span class="ln">25   </span></a><span class="s2">@</span><span class="s0">see </span><span class="s2">Split</span>
+<a name="l26"><span class="ln">26   </span></a><span class="s2">*/</span>
+<a name="l27"><span class="ln">27   </span></a><span class="s0">type </span><span class="s2">CamelCaseStringArray&lt;Parts </span><span class="s0">extends </span><span class="s2">string</span><span class="s1">[]</span><span class="s2">&gt; =</span>
+<a name="l28"><span class="ln">28   </span></a>	<span class="s2">Parts </span><span class="s0">extends </span><span class="s1">[</span><span class="s2">`${infer FirstPart}`, ...infer RemainingParts</span><span class="s1">]</span>
+<a name="l29"><span class="ln">29   </span></a>		<span class="s2">? Uncapitalize&lt;`${FirstPart}${InnerCamelCaseStringArray&lt;RemainingParts, FirstPart&gt;}`&gt;</span>
+<a name="l30"><span class="ln">30   </span></a>		<span class="s2">: never;</span>
+<a name="l31"><span class="ln">31   </span></a>
+<a name="l32"><span class="ln">32   </span></a><span class="s2">/**</span>
+<a name="l33"><span class="ln">33   </span></a><span class="s4">Convert a string literal to camel-case. 
+<a name="l34"><span class="ln">34   </span></a></span>
+<a name="l35"><span class="ln">35   </span></a><span class="s4">This can be useful when, for example, converting some kebab-cased command-line flags or a snake-cased database result. 
+<a name="l36"><span class="ln">36   </span></a></span>
+<a name="l37"><span class="ln">37   </span></a><span class="s2">@</span><span class="s0">example</span>
+<a name="l38"><span class="ln">38   </span></a><span class="s1">``` 
+<a name="l39"><span class="ln">39   </span></a>import {CamelCase} from 'type-fest'; 
+<a name="l40"><span class="ln">40   </span></a></span>
+<a name="l41"><span class="ln">41   </span></a><span class="s1">// Simple 
+<a name="l42"><span class="ln">42   </span></a></span>
+<a name="l43"><span class="ln">43   </span></a><span class="s1">const someVariable: CamelCase&lt;'foo-bar'&gt; = 'fooBar'; 
+<a name="l44"><span class="ln">44   </span></a></span>
+<a name="l45"><span class="ln">45   </span></a><span class="s1">// Advanced 
+<a name="l46"><span class="ln">46   </span></a></span>
+<a name="l47"><span class="ln">47   </span></a><span class="s1">type CamelCasedProps&lt;T&gt; = { 
+<a name="l48"><span class="ln">48   </span></a>	[K in keyof T as CamelCase&lt;K&gt;]: T[K] 
+<a name="l49"><span class="ln">49   </span></a>}; 
+<a name="l50"><span class="ln">50   </span></a></span>
+<a name="l51"><span class="ln">51   </span></a><span class="s1">interface RawOptions { 
+<a name="l52"><span class="ln">52   </span></a>	'dry-run': boolean; 
+<a name="l53"><span class="ln">53   </span></a>	'full_family_name': string; 
+<a name="l54"><span class="ln">54   </span></a>	foo: number; 
+<a name="l55"><span class="ln">55   </span></a>} 
+<a name="l56"><span class="ln">56   </span></a></span>
+<a name="l57"><span class="ln">57   </span></a><span class="s1">const dbResult: CamelCasedProps&lt;ModelProps&gt; = { 
+<a name="l58"><span class="ln">58   </span></a>	dryRun: true, 
+<a name="l59"><span class="ln">59   </span></a>	fullFamilyName: 'bar.js', 
+<a name="l60"><span class="ln">60   </span></a>	foo: 123 
+<a name="l61"><span class="ln">61   </span></a>}; 
+<a name="l62"><span class="ln">62   </span></a>``` 
+<a name="l63"><span class="ln">63   </span></a></span><span class="s2">*/</span>
+<a name="l64"><span class="ln">64   </span></a><span class="s0">export type </span><span class="s2">CamelCase&lt;K&gt; = K </span><span class="s0">extends </span><span class="s2">string ? CamelCaseStringArray&lt;Split&lt;K, WordSeparators&gt;&gt; : K;</span>
+<a name="l65"><span class="ln">65   </span></a></pre>
+</body>
+</html>

@@ -1,0 +1,808 @@
+<html>
+<head>
+<title>worker_threads.d.ts</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4;}
+.s1 { color: #7a7e85;}
+.s2 { color: #cf8e6d;}
+.s3 { color: #bcbec4;}
+.s4 { color: #6aab73;}
+.s5 { color: #56a8f5;}
+.s6 { color: #c77dbb; font-style: italic;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+worker_threads.d.ts</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">/**</span>
+<a name="l2"><span class="ln">2    </span></a> <span class="s1">* The `node:worker_threads` module enables the use of threads that execute 
+<a name="l3"><span class="ln">3    </span></a> * JavaScript in parallel. To access it: 
+<a name="l4"><span class="ln">4    </span></a> * 
+<a name="l5"><span class="ln">5    </span></a> * ```js 
+<a name="l6"><span class="ln">6    </span></a> * import worker from 'node:worker_threads'; 
+<a name="l7"><span class="ln">7    </span></a> * ``` 
+<a name="l8"><span class="ln">8    </span></a> * 
+<a name="l9"><span class="ln">9    </span></a> * Workers (threads) are useful for performing CPU-intensive JavaScript operations. 
+<a name="l10"><span class="ln">10   </span></a> * They do not help much with I/O-intensive work. The Node.js built-in 
+<a name="l11"><span class="ln">11   </span></a> * asynchronous I/O operations are more efficient than Workers can be. 
+<a name="l12"><span class="ln">12   </span></a> * 
+<a name="l13"><span class="ln">13   </span></a> * Unlike `child_process` or `cluster`, `worker_threads` can share memory. They do 
+<a name="l14"><span class="ln">14   </span></a> * so by transferring `ArrayBuffer` instances or sharing `SharedArrayBuffer` instances. 
+<a name="l15"><span class="ln">15   </span></a> * 
+<a name="l16"><span class="ln">16   </span></a> * ```js 
+<a name="l17"><span class="ln">17   </span></a> * import { 
+<a name="l18"><span class="ln">18   </span></a> *   Worker, 
+<a name="l19"><span class="ln">19   </span></a> *   isMainThread, 
+<a name="l20"><span class="ln">20   </span></a> *   parentPort, 
+<a name="l21"><span class="ln">21   </span></a> *   workerData, 
+<a name="l22"><span class="ln">22   </span></a> * } from 'node:worker_threads'; 
+<a name="l23"><span class="ln">23   </span></a> * 
+<a name="l24"><span class="ln">24   </span></a> * if (!isMainThread) { 
+<a name="l25"><span class="ln">25   </span></a> *   const { parse } = await import('some-js-parsing-library'); 
+<a name="l26"><span class="ln">26   </span></a> *   const script = workerData; 
+<a name="l27"><span class="ln">27   </span></a> *   parentPort.postMessage(parse(script)); 
+<a name="l28"><span class="ln">28   </span></a> * } 
+<a name="l29"><span class="ln">29   </span></a> * 
+<a name="l30"><span class="ln">30   </span></a> * export default function parseJSAsync(script) { 
+<a name="l31"><span class="ln">31   </span></a> *   return new Promise((resolve, reject) =&gt; { 
+<a name="l32"><span class="ln">32   </span></a> *     const worker = new Worker(new URL(import.meta.url), { 
+<a name="l33"><span class="ln">33   </span></a> *       workerData: script, 
+<a name="l34"><span class="ln">34   </span></a> *     }); 
+<a name="l35"><span class="ln">35   </span></a> *     worker.on('message', resolve); 
+<a name="l36"><span class="ln">36   </span></a> *     worker.on('error', reject); 
+<a name="l37"><span class="ln">37   </span></a> *     worker.on('exit', (code) =&gt; { 
+<a name="l38"><span class="ln">38   </span></a> *       if (code !== 0) 
+<a name="l39"><span class="ln">39   </span></a> *         reject(new Error(`Worker stopped with exit code ${code}`)); 
+<a name="l40"><span class="ln">40   </span></a> *     }); 
+<a name="l41"><span class="ln">41   </span></a> *   }); 
+<a name="l42"><span class="ln">42   </span></a> * }; 
+<a name="l43"><span class="ln">43   </span></a> * ``` 
+<a name="l44"><span class="ln">44   </span></a> * 
+<a name="l45"><span class="ln">45   </span></a> * The above example spawns a Worker thread for each `parseJSAsync()` call. In 
+<a name="l46"><span class="ln">46   </span></a> * practice, use a pool of Workers for these kinds of tasks. Otherwise, the 
+<a name="l47"><span class="ln">47   </span></a> * overhead of creating Workers would likely exceed their benefit. 
+<a name="l48"><span class="ln">48   </span></a> * 
+<a name="l49"><span class="ln">49   </span></a> * When implementing a worker pool, use the `AsyncResource` API to inform 
+<a name="l50"><span class="ln">50   </span></a> * diagnostic tools (e.g. to provide asynchronous stack traces) about the 
+<a name="l51"><span class="ln">51   </span></a> * correlation between tasks and their outcomes. See `&quot;Using AsyncResource for a Worker thread pool&quot;` in the `async_hooks` documentation for an example implementation. 
+<a name="l52"><span class="ln">52   </span></a> * 
+<a name="l53"><span class="ln">53   </span></a> * Worker threads inherit non-process-specific options by default. Refer to `Worker constructor options` to know how to customize worker thread options, 
+<a name="l54"><span class="ln">54   </span></a> * specifically `argv` and `execArgv` options. 
+<a name="l55"><span class="ln">55   </span></a> * </span><span class="s0">@</span><span class="s2">see </span><span class="s0">[source](https:</span><span class="s1">//github.com/nodejs/node/blob/v22.x/lib/worker_threads.js) 
+<a name="l56"><span class="ln">56   </span></a> </span><span class="s0">*/</span>
+<a name="l57"><span class="ln">57   </span></a><span class="s2">declare module </span><span class="s0">&quot;</span><span class="s4">worker_threads</span><span class="s0">&quot; {</span>
+<a name="l58"><span class="ln">58   </span></a>    <span class="s2">import </span><span class="s0">{ Context } </span><span class="s2">from </span><span class="s0">&quot;</span><span class="s4">node:vm</span><span class="s0">&quot;;</span>
+<a name="l59"><span class="ln">59   </span></a>    <span class="s2">import </span><span class="s0">{ EventEmitter, NodeEventTarget } </span><span class="s2">from </span><span class="s0">&quot;</span><span class="s4">node:events</span><span class="s0">&quot;;</span>
+<a name="l60"><span class="ln">60   </span></a>    <span class="s2">import </span><span class="s0">{ EventLoopUtilityFunction } </span><span class="s2">from </span><span class="s0">&quot;</span><span class="s4">node:perf_hooks</span><span class="s0">&quot;;</span>
+<a name="l61"><span class="ln">61   </span></a>    <span class="s2">import </span><span class="s0">{ FileHandle } </span><span class="s2">from </span><span class="s0">&quot;</span><span class="s4">node:fs/promises</span><span class="s0">&quot;;</span>
+<a name="l62"><span class="ln">62   </span></a>    <span class="s2">import </span><span class="s0">{ Readable, Writable } </span><span class="s2">from </span><span class="s0">&quot;</span><span class="s4">node:stream</span><span class="s0">&quot;;</span>
+<a name="l63"><span class="ln">63   </span></a>    <span class="s2">import </span><span class="s0">{ ReadableStream, TransformStream, WritableStream } </span><span class="s2">from </span><span class="s0">&quot;</span><span class="s4">node:stream/web</span><span class="s0">&quot;;</span>
+<a name="l64"><span class="ln">64   </span></a>    <span class="s2">import </span><span class="s0">{ URL } </span><span class="s2">from </span><span class="s0">&quot;</span><span class="s4">node:url</span><span class="s0">&quot;;</span>
+<a name="l65"><span class="ln">65   </span></a>    <span class="s2">import </span><span class="s0">{ HeapInfo } </span><span class="s2">from </span><span class="s0">&quot;</span><span class="s4">node:v8</span><span class="s0">&quot;;</span>
+<a name="l66"><span class="ln">66   </span></a>    <span class="s2">import </span><span class="s0">{ MessageEvent } </span><span class="s2">from </span><span class="s0">&quot;</span><span class="s4">undici-types</span><span class="s0">&quot;;</span>
+<a name="l67"><span class="ln">67   </span></a>    <span class="s2">const </span><span class="s0">isInternalThread: boolean;</span>
+<a name="l68"><span class="ln">68   </span></a>    <span class="s2">const </span><span class="s0">isMainThread: boolean;</span>
+<a name="l69"><span class="ln">69   </span></a>    <span class="s2">const </span><span class="s0">parentPort: null | MessagePort;</span>
+<a name="l70"><span class="ln">70   </span></a>    <span class="s2">const </span><span class="s0">resourceLimits: ResourceLimits;</span>
+<a name="l71"><span class="ln">71   </span></a>    <span class="s2">const </span><span class="s0">SHARE_ENV: unique symbol;</span>
+<a name="l72"><span class="ln">72   </span></a>    <span class="s2">const </span><span class="s0">threadId: number;</span>
+<a name="l73"><span class="ln">73   </span></a>    <span class="s2">const </span><span class="s0">workerData: any;</span>
+<a name="l74"><span class="ln">74   </span></a>    <span class="s0">/**</span>
+<a name="l75"><span class="ln">75   </span></a>     <span class="s1">* Instances of the `worker.MessageChannel` class represent an asynchronous, 
+<a name="l76"><span class="ln">76   </span></a>     * two-way communications channel. 
+<a name="l77"><span class="ln">77   </span></a>     * The `MessageChannel` has no methods of its own. `new MessageChannel()` yields an object with `port1` and `port2` properties, which refer to linked `MessagePort` instances. 
+<a name="l78"><span class="ln">78   </span></a>     * 
+<a name="l79"><span class="ln">79   </span></a>     * ```js 
+<a name="l80"><span class="ln">80   </span></a>     * import { MessageChannel } from 'node:worker_threads'; 
+<a name="l81"><span class="ln">81   </span></a>     * 
+<a name="l82"><span class="ln">82   </span></a>     * const { port1, port2 } = new MessageChannel(); 
+<a name="l83"><span class="ln">83   </span></a>     * port1.on('message', (message) =&gt; console.log('received', message)); 
+<a name="l84"><span class="ln">84   </span></a>     * port2.postMessage({ foo: 'bar' }); 
+<a name="l85"><span class="ln">85   </span></a>     * // Prints: received { foo: 'bar' } from the `port1.on('message')` listener 
+<a name="l86"><span class="ln">86   </span></a>     * ``` 
+<a name="l87"><span class="ln">87   </span></a>     * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v10.5.0 
+<a name="l88"><span class="ln">88   </span></a>     </span><span class="s0">*/</span>
+<a name="l89"><span class="ln">89   </span></a>    <span class="s2">class </span><span class="s0">MessageChannel {</span>
+<a name="l90"><span class="ln">90   </span></a>        <span class="s2">readonly </span><span class="s0">port1: MessagePort;</span>
+<a name="l91"><span class="ln">91   </span></a>        <span class="s2">readonly </span><span class="s0">port2: MessagePort;</span>
+<a name="l92"><span class="ln">92   </span></a>    <span class="s0">}</span>
+<a name="l93"><span class="ln">93   </span></a>    <span class="s2">interface </span><span class="s0">WorkerPerformance {</span>
+<a name="l94"><span class="ln">94   </span></a>        <span class="s0">eventLoopUtilization: EventLoopUtilityFunction;</span>
+<a name="l95"><span class="ln">95   </span></a>    <span class="s0">}</span>
+<a name="l96"><span class="ln">96   </span></a>    <span class="s2">type </span><span class="s0">Transferable =</span>
+<a name="l97"><span class="ln">97   </span></a>        <span class="s0">| ArrayBuffer</span>
+<a name="l98"><span class="ln">98   </span></a>        <span class="s0">| MessagePort</span>
+<a name="l99"><span class="ln">99   </span></a>        <span class="s0">| AbortSignal</span>
+<a name="l100"><span class="ln">100  </span></a>        <span class="s0">| FileHandle</span>
+<a name="l101"><span class="ln">101  </span></a>        <span class="s0">| ReadableStream</span>
+<a name="l102"><span class="ln">102  </span></a>        <span class="s0">| WritableStream</span>
+<a name="l103"><span class="ln">103  </span></a>        <span class="s0">| TransformStream;</span>
+<a name="l104"><span class="ln">104  </span></a>    <span class="s0">/** @</span><span class="s2">deprecated </span><span class="s1">Use `import { Transferable } from &quot;node:worker_threads&quot;` instead. </span><span class="s0">*/</span>
+<a name="l105"><span class="ln">105  </span></a>    <span class="s2">type </span><span class="s0">TransferListItem = Transferable;</span>
+<a name="l106"><span class="ln">106  </span></a>    <span class="s0">/**</span>
+<a name="l107"><span class="ln">107  </span></a>     <span class="s1">* Instances of the `worker.MessagePort` class represent one end of an 
+<a name="l108"><span class="ln">108  </span></a>     * asynchronous, two-way communications channel. It can be used to transfer 
+<a name="l109"><span class="ln">109  </span></a>     * structured data, memory regions and other `MessagePort`s between different `Worker`s. 
+<a name="l110"><span class="ln">110  </span></a>     * 
+<a name="l111"><span class="ln">111  </span></a>     * This implementation matches [browser `MessagePort`](https://developer.mozilla.org/en-US/docs/Web/API/MessagePort) s. 
+<a name="l112"><span class="ln">112  </span></a>     * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v10.5.0 
+<a name="l113"><span class="ln">113  </span></a>     </span><span class="s0">*/</span>
+<a name="l114"><span class="ln">114  </span></a>    <span class="s2">class </span><span class="s0">MessagePort </span><span class="s2">implements </span><span class="s0">EventTarget {</span>
+<a name="l115"><span class="ln">115  </span></a>        <span class="s0">/**</span>
+<a name="l116"><span class="ln">116  </span></a>         <span class="s1">* Disables further sending of messages on either side of the connection. 
+<a name="l117"><span class="ln">117  </span></a>         * This method can be called when no further communication will happen over this `MessagePort`. 
+<a name="l118"><span class="ln">118  </span></a>         * 
+<a name="l119"><span class="ln">119  </span></a>         * The `'close' event` is emitted on both `MessagePort` instances that 
+<a name="l120"><span class="ln">120  </span></a>         * are part of the channel. 
+<a name="l121"><span class="ln">121  </span></a>         * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v10.5.0 
+<a name="l122"><span class="ln">122  </span></a>         </span><span class="s0">*/</span>
+<a name="l123"><span class="ln">123  </span></a>        <span class="s5">close</span><span class="s0">(): void;</span>
+<a name="l124"><span class="ln">124  </span></a>        <span class="s0">/**</span>
+<a name="l125"><span class="ln">125  </span></a>         <span class="s1">* Sends a JavaScript value to the receiving side of this channel. `value` is transferred in a way which is compatible with 
+<a name="l126"><span class="ln">126  </span></a>         * the [HTML structured clone algorithm](https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Structured_clone_algorithm). 
+<a name="l127"><span class="ln">127  </span></a>         * 
+<a name="l128"><span class="ln">128  </span></a>         * In particular, the significant differences to `JSON` are: 
+<a name="l129"><span class="ln">129  </span></a>         * 
+<a name="l130"><span class="ln">130  </span></a>         * * `value` may contain circular references. 
+<a name="l131"><span class="ln">131  </span></a>         * * `value` may contain instances of builtin JS types such as `RegExp`s, `BigInt`s, `Map`s, `Set`s, etc. 
+<a name="l132"><span class="ln">132  </span></a>         * * `value` may contain typed arrays, both using `ArrayBuffer`s 
+<a name="l133"><span class="ln">133  </span></a>         * and `SharedArrayBuffer`s. 
+<a name="l134"><span class="ln">134  </span></a>         * * `value` may contain [`WebAssembly.Module`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/WebAssembly/Module) instances. 
+<a name="l135"><span class="ln">135  </span></a>         * * `value` may not contain native (C++-backed) objects other than: 
+<a name="l136"><span class="ln">136  </span></a>         * 
+<a name="l137"><span class="ln">137  </span></a>         * ```js 
+<a name="l138"><span class="ln">138  </span></a>         * import { MessageChannel } from 'node:worker_threads'; 
+<a name="l139"><span class="ln">139  </span></a>         * const { port1, port2 } = new MessageChannel(); 
+<a name="l140"><span class="ln">140  </span></a>         * 
+<a name="l141"><span class="ln">141  </span></a>         * port1.on('message', (message) =&gt; console.log(message)); 
+<a name="l142"><span class="ln">142  </span></a>         * 
+<a name="l143"><span class="ln">143  </span></a>         * const circularData = {}; 
+<a name="l144"><span class="ln">144  </span></a>         * circularData.foo = circularData; 
+<a name="l145"><span class="ln">145  </span></a>         * // Prints: { foo: [Circular] } 
+<a name="l146"><span class="ln">146  </span></a>         * port2.postMessage(circularData); 
+<a name="l147"><span class="ln">147  </span></a>         * ``` 
+<a name="l148"><span class="ln">148  </span></a>         * 
+<a name="l149"><span class="ln">149  </span></a>         * `transferList` may be a list of [`ArrayBuffer`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/ArrayBuffer), `MessagePort`, and `FileHandle` objects. 
+<a name="l150"><span class="ln">150  </span></a>         * After transferring, they are not usable on the sending side of the channel 
+<a name="l151"><span class="ln">151  </span></a>         * anymore (even if they are not contained in `value`). Unlike with `child processes`, transferring handles such as network sockets is currently 
+<a name="l152"><span class="ln">152  </span></a>         * not supported. 
+<a name="l153"><span class="ln">153  </span></a>         * 
+<a name="l154"><span class="ln">154  </span></a>         * If `value` contains [`SharedArrayBuffer`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/SharedArrayBuffer) instances, those are accessible 
+<a name="l155"><span class="ln">155  </span></a>         * from either thread. They cannot be listed in `transferList`. 
+<a name="l156"><span class="ln">156  </span></a>         * 
+<a name="l157"><span class="ln">157  </span></a>         * `value` may still contain `ArrayBuffer` instances that are not in `transferList`; in that case, the underlying memory is copied rather than moved. 
+<a name="l158"><span class="ln">158  </span></a>         * 
+<a name="l159"><span class="ln">159  </span></a>         * ```js 
+<a name="l160"><span class="ln">160  </span></a>         * import { MessageChannel } from 'node:worker_threads'; 
+<a name="l161"><span class="ln">161  </span></a>         * const { port1, port2 } = new MessageChannel(); 
+<a name="l162"><span class="ln">162  </span></a>         * 
+<a name="l163"><span class="ln">163  </span></a>         * port1.on('message', (message) =&gt; console.log(message)); 
+<a name="l164"><span class="ln">164  </span></a>         * 
+<a name="l165"><span class="ln">165  </span></a>         * const uint8Array = new Uint8Array([ 1, 2, 3, 4 ]); 
+<a name="l166"><span class="ln">166  </span></a>         * // This posts a copy of `uint8Array`: 
+<a name="l167"><span class="ln">167  </span></a>         * port2.postMessage(uint8Array); 
+<a name="l168"><span class="ln">168  </span></a>         * // This does not copy data, but renders `uint8Array` unusable: 
+<a name="l169"><span class="ln">169  </span></a>         * port2.postMessage(uint8Array, [ uint8Array.buffer ]); 
+<a name="l170"><span class="ln">170  </span></a>         * 
+<a name="l171"><span class="ln">171  </span></a>         * // The memory for the `sharedUint8Array` is accessible from both the 
+<a name="l172"><span class="ln">172  </span></a>         * // original and the copy received by `.on('message')`: 
+<a name="l173"><span class="ln">173  </span></a>         * const sharedUint8Array = new Uint8Array(new SharedArrayBuffer(4)); 
+<a name="l174"><span class="ln">174  </span></a>         * port2.postMessage(sharedUint8Array); 
+<a name="l175"><span class="ln">175  </span></a>         * 
+<a name="l176"><span class="ln">176  </span></a>         * // This transfers a freshly created message port to the receiver. 
+<a name="l177"><span class="ln">177  </span></a>         * // This can be used, for example, to create communication channels between 
+<a name="l178"><span class="ln">178  </span></a>         * // multiple `Worker` threads that are children of the same parent thread. 
+<a name="l179"><span class="ln">179  </span></a>         * const otherChannel = new MessageChannel(); 
+<a name="l180"><span class="ln">180  </span></a>         * port2.postMessage({ port: otherChannel.port1 }, [ otherChannel.port1 ]); 
+<a name="l181"><span class="ln">181  </span></a>         * ``` 
+<a name="l182"><span class="ln">182  </span></a>         * 
+<a name="l183"><span class="ln">183  </span></a>         * The message object is cloned immediately, and can be modified after 
+<a name="l184"><span class="ln">184  </span></a>         * posting without having side effects. 
+<a name="l185"><span class="ln">185  </span></a>         * 
+<a name="l186"><span class="ln">186  </span></a>         * For more information on the serialization and deserialization mechanisms 
+<a name="l187"><span class="ln">187  </span></a>         * behind this API, see the `serialization API of the node:v8 module`. 
+<a name="l188"><span class="ln">188  </span></a>         * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v10.5.0 
+<a name="l189"><span class="ln">189  </span></a>         </span><span class="s0">*/</span>
+<a name="l190"><span class="ln">190  </span></a>        <span class="s5">postMessage</span><span class="s0">(value: any, transferList?: </span><span class="s2">readonly </span><span class="s0">Transferable</span><span class="s3">[]</span><span class="s0">): void;</span>
+<a name="l191"><span class="ln">191  </span></a>        <span class="s0">/**</span>
+<a name="l192"><span class="ln">192  </span></a>         <span class="s1">* If true, the `MessagePort` object will keep the Node.js event loop active. 
+<a name="l193"><span class="ln">193  </span></a>         * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v18.1.0, v16.17.0 
+<a name="l194"><span class="ln">194  </span></a>         </span><span class="s0">*/</span>
+<a name="l195"><span class="ln">195  </span></a>        <span class="s5">hasRef</span><span class="s0">(): boolean;</span>
+<a name="l196"><span class="ln">196  </span></a>        <span class="s0">/**</span>
+<a name="l197"><span class="ln">197  </span></a>         <span class="s1">* Opposite of `unref()`. Calling `ref()` on a previously `unref()`ed port does _not_ let the program exit if it's the only active handle left (the default 
+<a name="l198"><span class="ln">198  </span></a>         * behavior). If the port is `ref()`ed, calling `ref()` again has no effect. 
+<a name="l199"><span class="ln">199  </span></a>         * 
+<a name="l200"><span class="ln">200  </span></a>         * If listeners are attached or removed using `.on('message')`, the port 
+<a name="l201"><span class="ln">201  </span></a>         * is `ref()`ed and `unref()`ed automatically depending on whether 
+<a name="l202"><span class="ln">202  </span></a>         * listeners for the event exist. 
+<a name="l203"><span class="ln">203  </span></a>         * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v10.5.0 
+<a name="l204"><span class="ln">204  </span></a>         </span><span class="s0">*/</span>
+<a name="l205"><span class="ln">205  </span></a>        <span class="s5">ref</span><span class="s0">(): void;</span>
+<a name="l206"><span class="ln">206  </span></a>        <span class="s0">/**</span>
+<a name="l207"><span class="ln">207  </span></a>         <span class="s1">* Calling `unref()` on a port allows the thread to exit if this is the only 
+<a name="l208"><span class="ln">208  </span></a>         * active handle in the event system. If the port is already `unref()`ed calling `unref()` again has no effect. 
+<a name="l209"><span class="ln">209  </span></a>         * 
+<a name="l210"><span class="ln">210  </span></a>         * If listeners are attached or removed using `.on('message')`, the port is `ref()`ed and `unref()`ed automatically depending on whether 
+<a name="l211"><span class="ln">211  </span></a>         * listeners for the event exist. 
+<a name="l212"><span class="ln">212  </span></a>         * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v10.5.0 
+<a name="l213"><span class="ln">213  </span></a>         </span><span class="s0">*/</span>
+<a name="l214"><span class="ln">214  </span></a>        <span class="s5">unref</span><span class="s0">(): void;</span>
+<a name="l215"><span class="ln">215  </span></a>        <span class="s0">/**</span>
+<a name="l216"><span class="ln">216  </span></a>         <span class="s1">* Starts receiving messages on this `MessagePort`. When using this port 
+<a name="l217"><span class="ln">217  </span></a>         * as an event emitter, this is called automatically once `'message'` listeners are attached. 
+<a name="l218"><span class="ln">218  </span></a>         * 
+<a name="l219"><span class="ln">219  </span></a>         * This method exists for parity with the Web `MessagePort` API. In Node.js, 
+<a name="l220"><span class="ln">220  </span></a>         * it is only useful for ignoring messages when no event listener is present. 
+<a name="l221"><span class="ln">221  </span></a>         * Node.js also diverges in its handling of `.onmessage`. Setting it 
+<a name="l222"><span class="ln">222  </span></a>         * automatically calls `.start()`, but unsetting it lets messages queue up 
+<a name="l223"><span class="ln">223  </span></a>         * until a new handler is set or the port is discarded. 
+<a name="l224"><span class="ln">224  </span></a>         * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v10.5.0 
+<a name="l225"><span class="ln">225  </span></a>         </span><span class="s0">*/</span>
+<a name="l226"><span class="ln">226  </span></a>        <span class="s5">start</span><span class="s0">(): void;</span>
+<a name="l227"><span class="ln">227  </span></a>        <span class="s5">addListener</span><span class="s0">(event: &quot;</span><span class="s4">close</span><span class="s0">&quot;, </span><span class="s5">listener</span><span class="s0">: (ev: Event) </span><span class="s2">=&gt; </span><span class="s0">void): this;</span>
+<a name="l228"><span class="ln">228  </span></a>        <span class="s5">addListener</span><span class="s0">(event: &quot;</span><span class="s4">message</span><span class="s0">&quot;, </span><span class="s5">listener</span><span class="s0">: (value: any) </span><span class="s2">=&gt; </span><span class="s0">void): this;</span>
+<a name="l229"><span class="ln">229  </span></a>        <span class="s5">addListener</span><span class="s0">(event: &quot;</span><span class="s4">messageerror</span><span class="s0">&quot;, </span><span class="s5">listener</span><span class="s0">: (error: Error) </span><span class="s2">=&gt; </span><span class="s0">void): this;</span>
+<a name="l230"><span class="ln">230  </span></a>        <span class="s5">addListener</span><span class="s0">(event: string, </span><span class="s5">listener</span><span class="s0">: (arg: any) </span><span class="s2">=&gt; </span><span class="s0">void): this;</span>
+<a name="l231"><span class="ln">231  </span></a>        <span class="s5">emit</span><span class="s0">(event: &quot;</span><span class="s4">close</span><span class="s0">&quot;, ev: Event): boolean;</span>
+<a name="l232"><span class="ln">232  </span></a>        <span class="s5">emit</span><span class="s0">(event: &quot;</span><span class="s4">message</span><span class="s0">&quot;, value: any): boolean;</span>
+<a name="l233"><span class="ln">233  </span></a>        <span class="s5">emit</span><span class="s0">(event: &quot;</span><span class="s4">messageerror</span><span class="s0">&quot;, error: Error): boolean;</span>
+<a name="l234"><span class="ln">234  </span></a>        <span class="s5">emit</span><span class="s0">(event: string, arg: any): boolean;</span>
+<a name="l235"><span class="ln">235  </span></a>        <span class="s5">off</span><span class="s0">(event: &quot;</span><span class="s4">close</span><span class="s0">&quot;, </span><span class="s5">listener</span><span class="s0">: (ev: Event) </span><span class="s2">=&gt; </span><span class="s0">void, options?: EventListenerOptions): this;</span>
+<a name="l236"><span class="ln">236  </span></a>        <span class="s5">off</span><span class="s0">(event: &quot;</span><span class="s4">message</span><span class="s0">&quot;, </span><span class="s5">listener</span><span class="s0">: (value: any) </span><span class="s2">=&gt; </span><span class="s0">void, options?: EventListenerOptions): this;</span>
+<a name="l237"><span class="ln">237  </span></a>        <span class="s5">off</span><span class="s0">(event: &quot;</span><span class="s4">messageerror</span><span class="s0">&quot;, </span><span class="s5">listener</span><span class="s0">: (error: Error) </span><span class="s2">=&gt; </span><span class="s0">void, options?: EventListenerOptions): this;</span>
+<a name="l238"><span class="ln">238  </span></a>        <span class="s5">off</span><span class="s0">(event: string, </span><span class="s5">listener</span><span class="s0">: (arg: any) </span><span class="s2">=&gt; </span><span class="s0">void, options?: EventListenerOptions): this;</span>
+<a name="l239"><span class="ln">239  </span></a>        <span class="s5">on</span><span class="s0">(event: &quot;</span><span class="s4">close</span><span class="s0">&quot;, </span><span class="s5">listener</span><span class="s0">: (ev: Event) </span><span class="s2">=&gt; </span><span class="s0">void): this;</span>
+<a name="l240"><span class="ln">240  </span></a>        <span class="s5">on</span><span class="s0">(event: &quot;</span><span class="s4">message</span><span class="s0">&quot;, </span><span class="s5">listener</span><span class="s0">: (value: any) </span><span class="s2">=&gt; </span><span class="s0">void): this;</span>
+<a name="l241"><span class="ln">241  </span></a>        <span class="s5">on</span><span class="s0">(event: &quot;</span><span class="s4">messageerror</span><span class="s0">&quot;, </span><span class="s5">listener</span><span class="s0">: (error: Error) </span><span class="s2">=&gt; </span><span class="s0">void): this;</span>
+<a name="l242"><span class="ln">242  </span></a>        <span class="s5">on</span><span class="s0">(event: string, </span><span class="s5">listener</span><span class="s0">: (arg: any) </span><span class="s2">=&gt; </span><span class="s0">void): this;</span>
+<a name="l243"><span class="ln">243  </span></a>        <span class="s5">once</span><span class="s0">(event: &quot;</span><span class="s4">close</span><span class="s0">&quot;, </span><span class="s5">listener</span><span class="s0">: (ev: Event) </span><span class="s2">=&gt; </span><span class="s0">void): this;</span>
+<a name="l244"><span class="ln">244  </span></a>        <span class="s5">once</span><span class="s0">(event: &quot;</span><span class="s4">message</span><span class="s0">&quot;, </span><span class="s5">listener</span><span class="s0">: (value: any) </span><span class="s2">=&gt; </span><span class="s0">void): this;</span>
+<a name="l245"><span class="ln">245  </span></a>        <span class="s5">once</span><span class="s0">(event: &quot;</span><span class="s4">messageerror</span><span class="s0">&quot;, </span><span class="s5">listener</span><span class="s0">: (error: Error) </span><span class="s2">=&gt; </span><span class="s0">void): this;</span>
+<a name="l246"><span class="ln">246  </span></a>        <span class="s5">once</span><span class="s0">(event: string, </span><span class="s5">listener</span><span class="s0">: (arg: any) </span><span class="s2">=&gt; </span><span class="s0">void): this;</span>
+<a name="l247"><span class="ln">247  </span></a>        <span class="s5">removeListener</span><span class="s0">(event: &quot;</span><span class="s4">close</span><span class="s0">&quot;, </span><span class="s5">listener</span><span class="s0">: (ev: Event) </span><span class="s2">=&gt; </span><span class="s0">void, options?: EventListenerOptions): this;</span>
+<a name="l248"><span class="ln">248  </span></a>        <span class="s5">removeListener</span><span class="s0">(event: &quot;</span><span class="s4">message</span><span class="s0">&quot;, </span><span class="s5">listener</span><span class="s0">: (value: any) </span><span class="s2">=&gt; </span><span class="s0">void, options?: EventListenerOptions): this;</span>
+<a name="l249"><span class="ln">249  </span></a>        <span class="s5">removeListener</span><span class="s0">(event: &quot;</span><span class="s4">messageerror</span><span class="s0">&quot;, </span><span class="s5">listener</span><span class="s0">: (error: Error) </span><span class="s2">=&gt; </span><span class="s0">void, options?: EventListenerOptions): this;</span>
+<a name="l250"><span class="ln">250  </span></a>        <span class="s5">removeListener</span><span class="s0">(event: string, </span><span class="s5">listener</span><span class="s0">: (arg: any) </span><span class="s2">=&gt; </span><span class="s0">void, options?: EventListenerOptions): this;</span>
+<a name="l251"><span class="ln">251  </span></a>    <span class="s0">}</span>
+<a name="l252"><span class="ln">252  </span></a>    <span class="s2">interface </span><span class="s0">MessagePort </span><span class="s2">extends </span><span class="s0">NodeEventTarget {}</span>
+<a name="l253"><span class="ln">253  </span></a>    <span class="s2">interface </span><span class="s0">WorkerOptions {</span>
+<a name="l254"><span class="ln">254  </span></a>        <span class="s0">/**</span>
+<a name="l255"><span class="ln">255  </span></a>         <span class="s1">* List of arguments which would be stringified and appended to 
+<a name="l256"><span class="ln">256  </span></a>         * `process.argv` in the worker. This is mostly similar to the `workerData` 
+<a name="l257"><span class="ln">257  </span></a>         * but the values will be available on the global `process.argv` as if they 
+<a name="l258"><span class="ln">258  </span></a>         * were passed as CLI options to the script. 
+<a name="l259"><span class="ln">259  </span></a>         </span><span class="s0">*/</span>
+<a name="l260"><span class="ln">260  </span></a>        <span class="s0">argv?: any</span><span class="s3">[] </span><span class="s0">| undefined;</span>
+<a name="l261"><span class="ln">261  </span></a>        <span class="s0">env?: NodeJS.Dict&lt;string&gt; | typeof SHARE_ENV | undefined;</span>
+<a name="l262"><span class="ln">262  </span></a>        <span class="s0">eval?: boolean | undefined;</span>
+<a name="l263"><span class="ln">263  </span></a>        <span class="s0">workerData?: any;</span>
+<a name="l264"><span class="ln">264  </span></a>        <span class="s0">stdin?: boolean | undefined;</span>
+<a name="l265"><span class="ln">265  </span></a>        <span class="s0">stdout?: boolean | undefined;</span>
+<a name="l266"><span class="ln">266  </span></a>        <span class="s0">stderr?: boolean | undefined;</span>
+<a name="l267"><span class="ln">267  </span></a>        <span class="s0">execArgv?: string</span><span class="s3">[] </span><span class="s0">| undefined;</span>
+<a name="l268"><span class="ln">268  </span></a>        <span class="s0">resourceLimits?: ResourceLimits | undefined;</span>
+<a name="l269"><span class="ln">269  </span></a>        <span class="s0">/**</span>
+<a name="l270"><span class="ln">270  </span></a>         <span class="s1">* Additional data to send in the first worker message. 
+<a name="l271"><span class="ln">271  </span></a>         </span><span class="s0">*/</span>
+<a name="l272"><span class="ln">272  </span></a>        <span class="s0">transferList?: Transferable</span><span class="s3">[] </span><span class="s0">| undefined;</span>
+<a name="l273"><span class="ln">273  </span></a>        <span class="s0">/**</span>
+<a name="l274"><span class="ln">274  </span></a>         <span class="s1">* </span><span class="s0">@</span><span class="s2">default </span><span class="s0">true</span>
+<a name="l275"><span class="ln">275  </span></a>         <span class="s0">*/</span>
+<a name="l276"><span class="ln">276  </span></a>        <span class="s0">trackUnmanagedFds?: boolean | undefined;</span>
+<a name="l277"><span class="ln">277  </span></a>        <span class="s0">/**</span>
+<a name="l278"><span class="ln">278  </span></a>         <span class="s1">* An optional `name` to be appended to the worker title 
+<a name="l279"><span class="ln">279  </span></a>         * for debugging/identification purposes, making the final title as 
+<a name="l280"><span class="ln">280  </span></a>         * `[worker ${id}] ${name}`. 
+<a name="l281"><span class="ln">281  </span></a>         </span><span class="s0">*/</span>
+<a name="l282"><span class="ln">282  </span></a>        <span class="s0">name?: string | undefined;</span>
+<a name="l283"><span class="ln">283  </span></a>    <span class="s0">}</span>
+<a name="l284"><span class="ln">284  </span></a>    <span class="s2">interface </span><span class="s0">ResourceLimits {</span>
+<a name="l285"><span class="ln">285  </span></a>        <span class="s0">/**</span>
+<a name="l286"><span class="ln">286  </span></a>         <span class="s1">* The maximum size of a heap space for recently created objects. 
+<a name="l287"><span class="ln">287  </span></a>         </span><span class="s0">*/</span>
+<a name="l288"><span class="ln">288  </span></a>        <span class="s0">maxYoungGenerationSizeMb?: number | undefined;</span>
+<a name="l289"><span class="ln">289  </span></a>        <span class="s0">/**</span>
+<a name="l290"><span class="ln">290  </span></a>         <span class="s1">* The maximum size of the main heap in MB. 
+<a name="l291"><span class="ln">291  </span></a>         </span><span class="s0">*/</span>
+<a name="l292"><span class="ln">292  </span></a>        <span class="s0">maxOldGenerationSizeMb?: number | undefined;</span>
+<a name="l293"><span class="ln">293  </span></a>        <span class="s0">/**</span>
+<a name="l294"><span class="ln">294  </span></a>         <span class="s1">* The size of a pre-allocated memory range used for generated code. 
+<a name="l295"><span class="ln">295  </span></a>         </span><span class="s0">*/</span>
+<a name="l296"><span class="ln">296  </span></a>        <span class="s0">codeRangeSizeMb?: number | undefined;</span>
+<a name="l297"><span class="ln">297  </span></a>        <span class="s0">/**</span>
+<a name="l298"><span class="ln">298  </span></a>         <span class="s1">* The default maximum stack size for the thread. Small values may lead to unusable Worker instances. 
+<a name="l299"><span class="ln">299  </span></a>         * </span><span class="s0">@</span><span class="s2">default </span><span class="s0">4</span>
+<a name="l300"><span class="ln">300  </span></a>         <span class="s0">*/</span>
+<a name="l301"><span class="ln">301  </span></a>        <span class="s0">stackSizeMb?: number | undefined;</span>
+<a name="l302"><span class="ln">302  </span></a>    <span class="s0">}</span>
+<a name="l303"><span class="ln">303  </span></a>    <span class="s0">/**</span>
+<a name="l304"><span class="ln">304  </span></a>     <span class="s1">* The `Worker` class represents an independent JavaScript execution thread. 
+<a name="l305"><span class="ln">305  </span></a>     * Most Node.js APIs are available inside of it. 
+<a name="l306"><span class="ln">306  </span></a>     * 
+<a name="l307"><span class="ln">307  </span></a>     * Notable differences inside a Worker environment are: 
+<a name="l308"><span class="ln">308  </span></a>     * 
+<a name="l309"><span class="ln">309  </span></a>     * * The `process.stdin`, `process.stdout`, and `process.stderr` streams may be redirected by the parent thread. 
+<a name="l310"><span class="ln">310  </span></a>     * * The `import { isMainThread } from 'node:worker_threads'` variable is set to `false`. 
+<a name="l311"><span class="ln">311  </span></a>     * * The `import { parentPort } from 'node:worker_threads'` message port is available. 
+<a name="l312"><span class="ln">312  </span></a>     * * `process.exit()` does not stop the whole program, just the single thread, 
+<a name="l313"><span class="ln">313  </span></a>     * and `process.abort()` is not available. 
+<a name="l314"><span class="ln">314  </span></a>     * * `process.chdir()` and `process` methods that set group or user ids 
+<a name="l315"><span class="ln">315  </span></a>     * are not available. 
+<a name="l316"><span class="ln">316  </span></a>     * * `process.env` is a copy of the parent thread's environment variables, 
+<a name="l317"><span class="ln">317  </span></a>     * unless otherwise specified. Changes to one copy are not visible in other 
+<a name="l318"><span class="ln">318  </span></a>     * threads, and are not visible to native add-ons (unless `worker.SHARE_ENV` is passed as the `env` option to the `Worker` constructor). On Windows, unlike the main thread, a copy of the 
+<a name="l319"><span class="ln">319  </span></a>     * environment variables operates in a case-sensitive manner. 
+<a name="l320"><span class="ln">320  </span></a>     * * `process.title` cannot be modified. 
+<a name="l321"><span class="ln">321  </span></a>     * * Signals are not delivered through `process.on('...')`. 
+<a name="l322"><span class="ln">322  </span></a>     * * Execution may stop at any point as a result of `worker.terminate()` being invoked. 
+<a name="l323"><span class="ln">323  </span></a>     * * IPC channels from parent processes are not accessible. 
+<a name="l324"><span class="ln">324  </span></a>     * * The `trace_events` module is not supported. 
+<a name="l325"><span class="ln">325  </span></a>     * * Native add-ons can only be loaded from multiple threads if they fulfill `certain conditions`. 
+<a name="l326"><span class="ln">326  </span></a>     * 
+<a name="l327"><span class="ln">327  </span></a>     * Creating `Worker` instances inside of other `Worker`s is possible. 
+<a name="l328"><span class="ln">328  </span></a>     * 
+<a name="l329"><span class="ln">329  </span></a>     * Like [Web Workers](https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API) and the `node:cluster module`, two-way communication 
+<a name="l330"><span class="ln">330  </span></a>     * can be achieved through inter-thread message passing. Internally, a `Worker` has 
+<a name="l331"><span class="ln">331  </span></a>     * a built-in pair of `MessagePort` s that are already associated with each 
+<a name="l332"><span class="ln">332  </span></a>     * other when the `Worker` is created. While the `MessagePort` object on the parent 
+<a name="l333"><span class="ln">333  </span></a>     * side is not directly exposed, its functionalities are exposed through `worker.postMessage()` and the `worker.on('message')` event 
+<a name="l334"><span class="ln">334  </span></a>     * on the `Worker` object for the parent thread. 
+<a name="l335"><span class="ln">335  </span></a>     * 
+<a name="l336"><span class="ln">336  </span></a>     * To create custom messaging channels (which is encouraged over using the default 
+<a name="l337"><span class="ln">337  </span></a>     * global channel because it facilitates separation of concerns), users can create 
+<a name="l338"><span class="ln">338  </span></a>     * a `MessageChannel` object on either thread and pass one of the`MessagePort`s on that `MessageChannel` to the other thread through a 
+<a name="l339"><span class="ln">339  </span></a>     * pre-existing channel, such as the global one. 
+<a name="l340"><span class="ln">340  </span></a>     * 
+<a name="l341"><span class="ln">341  </span></a>     * See `port.postMessage()` for more information on how messages are passed, 
+<a name="l342"><span class="ln">342  </span></a>     * and what kind of JavaScript values can be successfully transported through 
+<a name="l343"><span class="ln">343  </span></a>     * the thread barrier. 
+<a name="l344"><span class="ln">344  </span></a>     * 
+<a name="l345"><span class="ln">345  </span></a>     * ```js 
+<a name="l346"><span class="ln">346  </span></a>     * import assert from 'node:assert'; 
+<a name="l347"><span class="ln">347  </span></a>     * import { 
+<a name="l348"><span class="ln">348  </span></a>     *   Worker, MessageChannel, MessagePort, isMainThread, parentPort, 
+<a name="l349"><span class="ln">349  </span></a>     * } from 'node:worker_threads'; 
+<a name="l350"><span class="ln">350  </span></a>     * if (isMainThread) { 
+<a name="l351"><span class="ln">351  </span></a>     *   const worker = new Worker(__filename); 
+<a name="l352"><span class="ln">352  </span></a>     *   const subChannel = new MessageChannel(); 
+<a name="l353"><span class="ln">353  </span></a>     *   worker.postMessage({ hereIsYourPort: subChannel.port1 }, [subChannel.port1]); 
+<a name="l354"><span class="ln">354  </span></a>     *   subChannel.port2.on('message', (value) =&gt; { 
+<a name="l355"><span class="ln">355  </span></a>     *     console.log('received:', value); 
+<a name="l356"><span class="ln">356  </span></a>     *   }); 
+<a name="l357"><span class="ln">357  </span></a>     * } else { 
+<a name="l358"><span class="ln">358  </span></a>     *   parentPort.once('message', (value) =&gt; { 
+<a name="l359"><span class="ln">359  </span></a>     *     assert(value.hereIsYourPort instanceof MessagePort); 
+<a name="l360"><span class="ln">360  </span></a>     *     value.hereIsYourPort.postMessage('the worker is sending this'); 
+<a name="l361"><span class="ln">361  </span></a>     *     value.hereIsYourPort.close(); 
+<a name="l362"><span class="ln">362  </span></a>     *   }); 
+<a name="l363"><span class="ln">363  </span></a>     * } 
+<a name="l364"><span class="ln">364  </span></a>     * ``` 
+<a name="l365"><span class="ln">365  </span></a>     * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v10.5.0 
+<a name="l366"><span class="ln">366  </span></a>     </span><span class="s0">*/</span>
+<a name="l367"><span class="ln">367  </span></a>    <span class="s2">class </span><span class="s0">Worker </span><span class="s2">extends </span><span class="s0">EventEmitter {</span>
+<a name="l368"><span class="ln">368  </span></a>        <span class="s0">/**</span>
+<a name="l369"><span class="ln">369  </span></a>         <span class="s1">* If `stdin: true` was passed to the `Worker` constructor, this is a 
+<a name="l370"><span class="ln">370  </span></a>         * writable stream. The data written to this stream will be made available in 
+<a name="l371"><span class="ln">371  </span></a>         * the worker thread as `process.stdin`. 
+<a name="l372"><span class="ln">372  </span></a>         * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v10.5.0 
+<a name="l373"><span class="ln">373  </span></a>         </span><span class="s0">*/</span>
+<a name="l374"><span class="ln">374  </span></a>        <span class="s2">readonly </span><span class="s0">stdin: Writable | null;</span>
+<a name="l375"><span class="ln">375  </span></a>        <span class="s0">/**</span>
+<a name="l376"><span class="ln">376  </span></a>         <span class="s1">* This is a readable stream which contains data written to `process.stdout` inside the worker thread. If `stdout: true` was not passed to the `Worker` constructor, then data is piped to the 
+<a name="l377"><span class="ln">377  </span></a>         * parent thread's `process.stdout` stream. 
+<a name="l378"><span class="ln">378  </span></a>         * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v10.5.0 
+<a name="l379"><span class="ln">379  </span></a>         </span><span class="s0">*/</span>
+<a name="l380"><span class="ln">380  </span></a>        <span class="s2">readonly </span><span class="s0">stdout: Readable;</span>
+<a name="l381"><span class="ln">381  </span></a>        <span class="s0">/**</span>
+<a name="l382"><span class="ln">382  </span></a>         <span class="s1">* This is a readable stream which contains data written to `process.stderr` inside the worker thread. If `stderr: true` was not passed to the `Worker` constructor, then data is piped to the 
+<a name="l383"><span class="ln">383  </span></a>         * parent thread's `process.stderr` stream. 
+<a name="l384"><span class="ln">384  </span></a>         * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v10.5.0 
+<a name="l385"><span class="ln">385  </span></a>         </span><span class="s0">*/</span>
+<a name="l386"><span class="ln">386  </span></a>        <span class="s2">readonly </span><span class="s0">stderr: Readable;</span>
+<a name="l387"><span class="ln">387  </span></a>        <span class="s0">/**</span>
+<a name="l388"><span class="ln">388  </span></a>         <span class="s1">* An integer identifier for the referenced thread. Inside the worker thread, 
+<a name="l389"><span class="ln">389  </span></a>         * it is available as `import { threadId } from 'node:worker_threads'`. 
+<a name="l390"><span class="ln">390  </span></a>         * This value is unique for each `Worker` instance inside a single process. 
+<a name="l391"><span class="ln">391  </span></a>         * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v10.5.0 
+<a name="l392"><span class="ln">392  </span></a>         </span><span class="s0">*/</span>
+<a name="l393"><span class="ln">393  </span></a>        <span class="s2">readonly </span><span class="s0">threadId: number;</span>
+<a name="l394"><span class="ln">394  </span></a>        <span class="s0">/**</span>
+<a name="l395"><span class="ln">395  </span></a>         <span class="s1">* Provides the set of JS engine resource constraints for this Worker thread. 
+<a name="l396"><span class="ln">396  </span></a>         * If the `resourceLimits` option was passed to the `Worker` constructor, 
+<a name="l397"><span class="ln">397  </span></a>         * this matches its values. 
+<a name="l398"><span class="ln">398  </span></a>         * 
+<a name="l399"><span class="ln">399  </span></a>         * If the worker has stopped, the return value is an empty object. 
+<a name="l400"><span class="ln">400  </span></a>         * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v13.2.0, v12.16.0 
+<a name="l401"><span class="ln">401  </span></a>         </span><span class="s0">*/</span>
+<a name="l402"><span class="ln">402  </span></a>        <span class="s2">readonly </span><span class="s0">resourceLimits?: ResourceLimits | undefined;</span>
+<a name="l403"><span class="ln">403  </span></a>        <span class="s0">/**</span>
+<a name="l404"><span class="ln">404  </span></a>         <span class="s1">* An object that can be used to query performance information from a worker 
+<a name="l405"><span class="ln">405  </span></a>         * instance. Similar to `perf_hooks.performance`. 
+<a name="l406"><span class="ln">406  </span></a>         * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v15.1.0, v14.17.0, v12.22.0 
+<a name="l407"><span class="ln">407  </span></a>         </span><span class="s0">*/</span>
+<a name="l408"><span class="ln">408  </span></a>        <span class="s2">readonly </span><span class="s0">performance: WorkerPerformance;</span>
+<a name="l409"><span class="ln">409  </span></a>        <span class="s0">/**</span>
+<a name="l410"><span class="ln">410  </span></a>         <span class="s1">* </span><span class="s0">@</span><span class="s2">param </span><span class="s0">filename  </span><span class="s1">The path to the Worker’s main script or module. 
+<a name="l411"><span class="ln">411  </span></a>         *                  Must be either an absolute path or a relative path (i.e. relative to the current working directory) starting with ./ or ../, 
+<a name="l412"><span class="ln">412  </span></a>         *                  or a WHATWG URL object using file: protocol. If options.eval is true, this is a string containing JavaScript code rather than a path. 
+<a name="l413"><span class="ln">413  </span></a>         </span><span class="s0">*/</span>
+<a name="l414"><span class="ln">414  </span></a>        <span class="s2">constructor</span><span class="s0">(filename: string | URL, options?: WorkerOptions);</span>
+<a name="l415"><span class="ln">415  </span></a>        <span class="s0">/**</span>
+<a name="l416"><span class="ln">416  </span></a>         <span class="s1">* Send a message to the worker that is received via `require('node:worker_threads').parentPort.on('message')`. 
+<a name="l417"><span class="ln">417  </span></a>         * See `port.postMessage()` for more details. 
+<a name="l418"><span class="ln">418  </span></a>         * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v10.5.0 
+<a name="l419"><span class="ln">419  </span></a>         </span><span class="s0">*/</span>
+<a name="l420"><span class="ln">420  </span></a>        <span class="s5">postMessage</span><span class="s0">(value: any, transferList?: </span><span class="s2">readonly </span><span class="s0">Transferable</span><span class="s3">[]</span><span class="s0">): void;</span>
+<a name="l421"><span class="ln">421  </span></a>        <span class="s0">/**</span>
+<a name="l422"><span class="ln">422  </span></a>         <span class="s1">* Opposite of `unref()`, calling `ref()` on a previously `unref()`ed worker does _not_ let the program exit if it's the only active handle left (the default 
+<a name="l423"><span class="ln">423  </span></a>         * behavior). If the worker is `ref()`ed, calling `ref()` again has 
+<a name="l424"><span class="ln">424  </span></a>         * no effect. 
+<a name="l425"><span class="ln">425  </span></a>         * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v10.5.0 
+<a name="l426"><span class="ln">426  </span></a>         </span><span class="s0">*/</span>
+<a name="l427"><span class="ln">427  </span></a>        <span class="s5">ref</span><span class="s0">(): void;</span>
+<a name="l428"><span class="ln">428  </span></a>        <span class="s0">/**</span>
+<a name="l429"><span class="ln">429  </span></a>         <span class="s1">* Calling `unref()` on a worker allows the thread to exit if this is the only 
+<a name="l430"><span class="ln">430  </span></a>         * active handle in the event system. If the worker is already `unref()`ed calling `unref()` again has no effect. 
+<a name="l431"><span class="ln">431  </span></a>         * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v10.5.0 
+<a name="l432"><span class="ln">432  </span></a>         </span><span class="s0">*/</span>
+<a name="l433"><span class="ln">433  </span></a>        <span class="s5">unref</span><span class="s0">(): void;</span>
+<a name="l434"><span class="ln">434  </span></a>        <span class="s0">/**</span>
+<a name="l435"><span class="ln">435  </span></a>         <span class="s1">* Stop all JavaScript execution in the worker thread as soon as possible. 
+<a name="l436"><span class="ln">436  </span></a>         * Returns a Promise for the exit code that is fulfilled when the `'exit' event` is emitted. 
+<a name="l437"><span class="ln">437  </span></a>         * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v10.5.0 
+<a name="l438"><span class="ln">438  </span></a>         </span><span class="s0">*/</span>
+<a name="l439"><span class="ln">439  </span></a>        <span class="s5">terminate</span><span class="s0">(): Promise&lt;number&gt;;</span>
+<a name="l440"><span class="ln">440  </span></a>        <span class="s0">/**</span>
+<a name="l441"><span class="ln">441  </span></a>         <span class="s1">* This method returns a `Promise` that will resolve to an object identical to `process.threadCpuUsage()`, 
+<a name="l442"><span class="ln">442  </span></a>         * or reject with an `ERR_WORKER_NOT_RUNNING` error if the worker is no longer running. 
+<a name="l443"><span class="ln">443  </span></a>         * This methods allows the statistics to be observed from outside the actual thread. 
+<a name="l444"><span class="ln">444  </span></a>         * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v22.19.0 
+<a name="l445"><span class="ln">445  </span></a>         </span><span class="s0">*/</span>
+<a name="l446"><span class="ln">446  </span></a>        <span class="s5">cpuUsage</span><span class="s0">(prev?: NodeJS.CpuUsage): Promise&lt;NodeJS.CpuUsage&gt;;</span>
+<a name="l447"><span class="ln">447  </span></a>        <span class="s0">/**</span>
+<a name="l448"><span class="ln">448  </span></a>         <span class="s1">* Returns a readable stream for a V8 snapshot of the current state of the Worker. 
+<a name="l449"><span class="ln">449  </span></a>         * See `v8.getHeapSnapshot()` for more details. 
+<a name="l450"><span class="ln">450  </span></a>         * 
+<a name="l451"><span class="ln">451  </span></a>         * If the Worker thread is no longer running, which may occur before the `'exit' event` is emitted, the returned `Promise` is rejected 
+<a name="l452"><span class="ln">452  </span></a>         * immediately with an `ERR_WORKER_NOT_RUNNING` error. 
+<a name="l453"><span class="ln">453  </span></a>         * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v13.9.0, v12.17.0 
+<a name="l454"><span class="ln">454  </span></a>         * </span><span class="s0">@</span><span class="s2">return </span><span class="s1">A promise for a Readable Stream containing a V8 heap snapshot 
+<a name="l455"><span class="ln">455  </span></a>         </span><span class="s0">*/</span>
+<a name="l456"><span class="ln">456  </span></a>        <span class="s5">getHeapSnapshot</span><span class="s0">(): Promise&lt;Readable&gt;;</span>
+<a name="l457"><span class="ln">457  </span></a>        <span class="s0">/**</span>
+<a name="l458"><span class="ln">458  </span></a>         <span class="s1">* This method returns a `Promise` that will resolve to an object identical to `v8.getHeapStatistics()`, 
+<a name="l459"><span class="ln">459  </span></a>         * or reject with an `ERR_WORKER_NOT_RUNNING` error if the worker is no longer running. 
+<a name="l460"><span class="ln">460  </span></a>         * This methods allows the statistics to be observed from outside the actual thread. 
+<a name="l461"><span class="ln">461  </span></a>         * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v22.16.0 
+<a name="l462"><span class="ln">462  </span></a>         </span><span class="s0">*/</span>
+<a name="l463"><span class="ln">463  </span></a>        <span class="s5">getHeapStatistics</span><span class="s0">(): Promise&lt;HeapInfo&gt;;</span>
+<a name="l464"><span class="ln">464  </span></a>        <span class="s0">/**</span>
+<a name="l465"><span class="ln">465  </span></a>         <span class="s1">* Calls `worker.terminate()` when the dispose scope is exited. 
+<a name="l466"><span class="ln">466  </span></a>         * 
+<a name="l467"><span class="ln">467  </span></a>         * ```js 
+<a name="l468"><span class="ln">468  </span></a>         * async function example() { 
+<a name="l469"><span class="ln">469  </span></a>         *   await using worker = new Worker('for (;;) {}', { eval: true }); 
+<a name="l470"><span class="ln">470  </span></a>         *   // Worker is automatically terminate when the scope is exited. 
+<a name="l471"><span class="ln">471  </span></a>         * } 
+<a name="l472"><span class="ln">472  </span></a>         * ``` 
+<a name="l473"><span class="ln">473  </span></a>         * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v22.18.0 
+<a name="l474"><span class="ln">474  </span></a>         </span><span class="s0">*/</span>
+<a name="l475"><span class="ln">475  </span></a>        <span class="s3">[</span><span class="s0">Symbol.asyncDispose</span><span class="s3">]</span><span class="s0">(): Promise&lt;void&gt;;</span>
+<a name="l476"><span class="ln">476  </span></a>        <span class="s5">addListener</span><span class="s0">(event: &quot;</span><span class="s4">error</span><span class="s0">&quot;, </span><span class="s5">listener</span><span class="s0">: (err: Error) </span><span class="s2">=&gt; </span><span class="s0">void): this;</span>
+<a name="l477"><span class="ln">477  </span></a>        <span class="s5">addListener</span><span class="s0">(event: &quot;</span><span class="s4">exit</span><span class="s0">&quot;, </span><span class="s5">listener</span><span class="s0">: (exitCode: number) </span><span class="s2">=&gt; </span><span class="s0">void): this;</span>
+<a name="l478"><span class="ln">478  </span></a>        <span class="s5">addListener</span><span class="s0">(event: &quot;</span><span class="s4">message</span><span class="s0">&quot;, </span><span class="s5">listener</span><span class="s0">: (value: any) </span><span class="s2">=&gt; </span><span class="s0">void): this;</span>
+<a name="l479"><span class="ln">479  </span></a>        <span class="s5">addListener</span><span class="s0">(event: &quot;</span><span class="s4">messageerror</span><span class="s0">&quot;, </span><span class="s5">listener</span><span class="s0">: (error: Error) </span><span class="s2">=&gt; </span><span class="s0">void): this;</span>
+<a name="l480"><span class="ln">480  </span></a>        <span class="s5">addListener</span><span class="s0">(event: &quot;</span><span class="s4">online</span><span class="s0">&quot;, </span><span class="s5">listener</span><span class="s0">: () </span><span class="s2">=&gt; </span><span class="s0">void): this;</span>
+<a name="l481"><span class="ln">481  </span></a>        <span class="s5">addListener</span><span class="s0">(event: string | symbol, </span><span class="s5">listener</span><span class="s0">: (...args: any</span><span class="s3">[]</span><span class="s0">) </span><span class="s2">=&gt; </span><span class="s0">void): this;</span>
+<a name="l482"><span class="ln">482  </span></a>        <span class="s5">emit</span><span class="s0">(event: &quot;</span><span class="s4">error</span><span class="s0">&quot;, err: Error): boolean;</span>
+<a name="l483"><span class="ln">483  </span></a>        <span class="s5">emit</span><span class="s0">(event: &quot;</span><span class="s4">exit</span><span class="s0">&quot;, exitCode: number): boolean;</span>
+<a name="l484"><span class="ln">484  </span></a>        <span class="s5">emit</span><span class="s0">(event: &quot;</span><span class="s4">message</span><span class="s0">&quot;, value: any): boolean;</span>
+<a name="l485"><span class="ln">485  </span></a>        <span class="s5">emit</span><span class="s0">(event: &quot;</span><span class="s4">messageerror</span><span class="s0">&quot;, error: Error): boolean;</span>
+<a name="l486"><span class="ln">486  </span></a>        <span class="s5">emit</span><span class="s0">(event: &quot;</span><span class="s4">online</span><span class="s0">&quot;): boolean;</span>
+<a name="l487"><span class="ln">487  </span></a>        <span class="s5">emit</span><span class="s0">(event: string | symbol, ...args: any</span><span class="s3">[]</span><span class="s0">): boolean;</span>
+<a name="l488"><span class="ln">488  </span></a>        <span class="s5">on</span><span class="s0">(event: &quot;</span><span class="s4">error</span><span class="s0">&quot;, </span><span class="s5">listener</span><span class="s0">: (err: Error) </span><span class="s2">=&gt; </span><span class="s0">void): this;</span>
+<a name="l489"><span class="ln">489  </span></a>        <span class="s5">on</span><span class="s0">(event: &quot;</span><span class="s4">exit</span><span class="s0">&quot;, </span><span class="s5">listener</span><span class="s0">: (exitCode: number) </span><span class="s2">=&gt; </span><span class="s0">void): this;</span>
+<a name="l490"><span class="ln">490  </span></a>        <span class="s5">on</span><span class="s0">(event: &quot;</span><span class="s4">message</span><span class="s0">&quot;, </span><span class="s5">listener</span><span class="s0">: (value: any) </span><span class="s2">=&gt; </span><span class="s0">void): this;</span>
+<a name="l491"><span class="ln">491  </span></a>        <span class="s5">on</span><span class="s0">(event: &quot;</span><span class="s4">messageerror</span><span class="s0">&quot;, </span><span class="s5">listener</span><span class="s0">: (error: Error) </span><span class="s2">=&gt; </span><span class="s0">void): this;</span>
+<a name="l492"><span class="ln">492  </span></a>        <span class="s5">on</span><span class="s0">(event: &quot;</span><span class="s4">online</span><span class="s0">&quot;, </span><span class="s5">listener</span><span class="s0">: () </span><span class="s2">=&gt; </span><span class="s0">void): this;</span>
+<a name="l493"><span class="ln">493  </span></a>        <span class="s5">on</span><span class="s0">(event: string | symbol, </span><span class="s5">listener</span><span class="s0">: (...args: any</span><span class="s3">[]</span><span class="s0">) </span><span class="s2">=&gt; </span><span class="s0">void): this;</span>
+<a name="l494"><span class="ln">494  </span></a>        <span class="s5">once</span><span class="s0">(event: &quot;</span><span class="s4">error</span><span class="s0">&quot;, </span><span class="s5">listener</span><span class="s0">: (err: Error) </span><span class="s2">=&gt; </span><span class="s0">void): this;</span>
+<a name="l495"><span class="ln">495  </span></a>        <span class="s5">once</span><span class="s0">(event: &quot;</span><span class="s4">exit</span><span class="s0">&quot;, </span><span class="s5">listener</span><span class="s0">: (exitCode: number) </span><span class="s2">=&gt; </span><span class="s0">void): this;</span>
+<a name="l496"><span class="ln">496  </span></a>        <span class="s5">once</span><span class="s0">(event: &quot;</span><span class="s4">message</span><span class="s0">&quot;, </span><span class="s5">listener</span><span class="s0">: (value: any) </span><span class="s2">=&gt; </span><span class="s0">void): this;</span>
+<a name="l497"><span class="ln">497  </span></a>        <span class="s5">once</span><span class="s0">(event: &quot;</span><span class="s4">messageerror</span><span class="s0">&quot;, </span><span class="s5">listener</span><span class="s0">: (error: Error) </span><span class="s2">=&gt; </span><span class="s0">void): this;</span>
+<a name="l498"><span class="ln">498  </span></a>        <span class="s5">once</span><span class="s0">(event: &quot;</span><span class="s4">online</span><span class="s0">&quot;, </span><span class="s5">listener</span><span class="s0">: () </span><span class="s2">=&gt; </span><span class="s0">void): this;</span>
+<a name="l499"><span class="ln">499  </span></a>        <span class="s5">once</span><span class="s0">(event: string | symbol, </span><span class="s5">listener</span><span class="s0">: (...args: any</span><span class="s3">[]</span><span class="s0">) </span><span class="s2">=&gt; </span><span class="s0">void): this;</span>
+<a name="l500"><span class="ln">500  </span></a>        <span class="s5">prependListener</span><span class="s0">(event: &quot;</span><span class="s4">error</span><span class="s0">&quot;, </span><span class="s5">listener</span><span class="s0">: (err: Error) </span><span class="s2">=&gt; </span><span class="s0">void): this;</span>
+<a name="l501"><span class="ln">501  </span></a>        <span class="s5">prependListener</span><span class="s0">(event: &quot;</span><span class="s4">exit</span><span class="s0">&quot;, </span><span class="s5">listener</span><span class="s0">: (exitCode: number) </span><span class="s2">=&gt; </span><span class="s0">void): this;</span>
+<a name="l502"><span class="ln">502  </span></a>        <span class="s5">prependListener</span><span class="s0">(event: &quot;</span><span class="s4">message</span><span class="s0">&quot;, </span><span class="s5">listener</span><span class="s0">: (value: any) </span><span class="s2">=&gt; </span><span class="s0">void): this;</span>
+<a name="l503"><span class="ln">503  </span></a>        <span class="s5">prependListener</span><span class="s0">(event: &quot;</span><span class="s4">messageerror</span><span class="s0">&quot;, </span><span class="s5">listener</span><span class="s0">: (error: Error) </span><span class="s2">=&gt; </span><span class="s0">void): this;</span>
+<a name="l504"><span class="ln">504  </span></a>        <span class="s5">prependListener</span><span class="s0">(event: &quot;</span><span class="s4">online</span><span class="s0">&quot;, </span><span class="s5">listener</span><span class="s0">: () </span><span class="s2">=&gt; </span><span class="s0">void): this;</span>
+<a name="l505"><span class="ln">505  </span></a>        <span class="s5">prependListener</span><span class="s0">(event: string | symbol, </span><span class="s5">listener</span><span class="s0">: (...args: any</span><span class="s3">[]</span><span class="s0">) </span><span class="s2">=&gt; </span><span class="s0">void): this;</span>
+<a name="l506"><span class="ln">506  </span></a>        <span class="s5">prependOnceListener</span><span class="s0">(event: &quot;</span><span class="s4">error</span><span class="s0">&quot;, </span><span class="s5">listener</span><span class="s0">: (err: Error) </span><span class="s2">=&gt; </span><span class="s0">void): this;</span>
+<a name="l507"><span class="ln">507  </span></a>        <span class="s5">prependOnceListener</span><span class="s0">(event: &quot;</span><span class="s4">exit</span><span class="s0">&quot;, </span><span class="s5">listener</span><span class="s0">: (exitCode: number) </span><span class="s2">=&gt; </span><span class="s0">void): this;</span>
+<a name="l508"><span class="ln">508  </span></a>        <span class="s5">prependOnceListener</span><span class="s0">(event: &quot;</span><span class="s4">message</span><span class="s0">&quot;, </span><span class="s5">listener</span><span class="s0">: (value: any) </span><span class="s2">=&gt; </span><span class="s0">void): this;</span>
+<a name="l509"><span class="ln">509  </span></a>        <span class="s5">prependOnceListener</span><span class="s0">(event: &quot;</span><span class="s4">messageerror</span><span class="s0">&quot;, </span><span class="s5">listener</span><span class="s0">: (error: Error) </span><span class="s2">=&gt; </span><span class="s0">void): this;</span>
+<a name="l510"><span class="ln">510  </span></a>        <span class="s5">prependOnceListener</span><span class="s0">(event: &quot;</span><span class="s4">online</span><span class="s0">&quot;, </span><span class="s5">listener</span><span class="s0">: () </span><span class="s2">=&gt; </span><span class="s0">void): this;</span>
+<a name="l511"><span class="ln">511  </span></a>        <span class="s5">prependOnceListener</span><span class="s0">(event: string | symbol, </span><span class="s5">listener</span><span class="s0">: (...args: any</span><span class="s3">[]</span><span class="s0">) </span><span class="s2">=&gt; </span><span class="s0">void): this;</span>
+<a name="l512"><span class="ln">512  </span></a>        <span class="s5">removeListener</span><span class="s0">(event: &quot;</span><span class="s4">error</span><span class="s0">&quot;, </span><span class="s5">listener</span><span class="s0">: (err: Error) </span><span class="s2">=&gt; </span><span class="s0">void): this;</span>
+<a name="l513"><span class="ln">513  </span></a>        <span class="s5">removeListener</span><span class="s0">(event: &quot;</span><span class="s4">exit</span><span class="s0">&quot;, </span><span class="s5">listener</span><span class="s0">: (exitCode: number) </span><span class="s2">=&gt; </span><span class="s0">void): this;</span>
+<a name="l514"><span class="ln">514  </span></a>        <span class="s5">removeListener</span><span class="s0">(event: &quot;</span><span class="s4">message</span><span class="s0">&quot;, </span><span class="s5">listener</span><span class="s0">: (value: any) </span><span class="s2">=&gt; </span><span class="s0">void): this;</span>
+<a name="l515"><span class="ln">515  </span></a>        <span class="s5">removeListener</span><span class="s0">(event: &quot;</span><span class="s4">messageerror</span><span class="s0">&quot;, </span><span class="s5">listener</span><span class="s0">: (error: Error) </span><span class="s2">=&gt; </span><span class="s0">void): this;</span>
+<a name="l516"><span class="ln">516  </span></a>        <span class="s5">removeListener</span><span class="s0">(event: &quot;</span><span class="s4">online</span><span class="s0">&quot;, </span><span class="s5">listener</span><span class="s0">: () </span><span class="s2">=&gt; </span><span class="s0">void): this;</span>
+<a name="l517"><span class="ln">517  </span></a>        <span class="s5">removeListener</span><span class="s0">(event: string | symbol, </span><span class="s5">listener</span><span class="s0">: (...args: any</span><span class="s3">[]</span><span class="s0">) </span><span class="s2">=&gt; </span><span class="s0">void): this;</span>
+<a name="l518"><span class="ln">518  </span></a>        <span class="s5">off</span><span class="s0">(event: &quot;</span><span class="s4">error</span><span class="s0">&quot;, </span><span class="s5">listener</span><span class="s0">: (err: Error) </span><span class="s2">=&gt; </span><span class="s0">void): this;</span>
+<a name="l519"><span class="ln">519  </span></a>        <span class="s5">off</span><span class="s0">(event: &quot;</span><span class="s4">exit</span><span class="s0">&quot;, </span><span class="s5">listener</span><span class="s0">: (exitCode: number) </span><span class="s2">=&gt; </span><span class="s0">void): this;</span>
+<a name="l520"><span class="ln">520  </span></a>        <span class="s5">off</span><span class="s0">(event: &quot;</span><span class="s4">message</span><span class="s0">&quot;, </span><span class="s5">listener</span><span class="s0">: (value: any) </span><span class="s2">=&gt; </span><span class="s0">void): this;</span>
+<a name="l521"><span class="ln">521  </span></a>        <span class="s5">off</span><span class="s0">(event: &quot;</span><span class="s4">messageerror</span><span class="s0">&quot;, </span><span class="s5">listener</span><span class="s0">: (error: Error) </span><span class="s2">=&gt; </span><span class="s0">void): this;</span>
+<a name="l522"><span class="ln">522  </span></a>        <span class="s5">off</span><span class="s0">(event: &quot;</span><span class="s4">online</span><span class="s0">&quot;, </span><span class="s5">listener</span><span class="s0">: () </span><span class="s2">=&gt; </span><span class="s0">void): this;</span>
+<a name="l523"><span class="ln">523  </span></a>        <span class="s5">off</span><span class="s0">(event: string | symbol, </span><span class="s5">listener</span><span class="s0">: (...args: any</span><span class="s3">[]</span><span class="s0">) </span><span class="s2">=&gt; </span><span class="s0">void): this;</span>
+<a name="l524"><span class="ln">524  </span></a>    <span class="s0">}</span>
+<a name="l525"><span class="ln">525  </span></a>    <span class="s2">interface </span><span class="s0">BroadcastChannel </span><span class="s2">extends </span><span class="s0">NodeJS.RefCounted {}</span>
+<a name="l526"><span class="ln">526  </span></a>    <span class="s0">/**</span>
+<a name="l527"><span class="ln">527  </span></a>     <span class="s1">* Instances of `BroadcastChannel` allow asynchronous one-to-many communication 
+<a name="l528"><span class="ln">528  </span></a>     * with all other `BroadcastChannel` instances bound to the same channel name. 
+<a name="l529"><span class="ln">529  </span></a>     * 
+<a name="l530"><span class="ln">530  </span></a>     * ```js 
+<a name="l531"><span class="ln">531  </span></a>     * 'use strict'; 
+<a name="l532"><span class="ln">532  </span></a>     * 
+<a name="l533"><span class="ln">533  </span></a>     * import { 
+<a name="l534"><span class="ln">534  </span></a>     *   isMainThread, 
+<a name="l535"><span class="ln">535  </span></a>     *   BroadcastChannel, 
+<a name="l536"><span class="ln">536  </span></a>     *   Worker, 
+<a name="l537"><span class="ln">537  </span></a>     * } from 'node:worker_threads'; 
+<a name="l538"><span class="ln">538  </span></a>     * 
+<a name="l539"><span class="ln">539  </span></a>     * const bc = new BroadcastChannel('hello'); 
+<a name="l540"><span class="ln">540  </span></a>     * 
+<a name="l541"><span class="ln">541  </span></a>     * if (isMainThread) { 
+<a name="l542"><span class="ln">542  </span></a>     *   let c = 0; 
+<a name="l543"><span class="ln">543  </span></a>     *   bc.onmessage = (event) =&gt; { 
+<a name="l544"><span class="ln">544  </span></a>     *     console.log(event.data); 
+<a name="l545"><span class="ln">545  </span></a>     *     if (++c === 10) bc.close(); 
+<a name="l546"><span class="ln">546  </span></a>     *   }; 
+<a name="l547"><span class="ln">547  </span></a>     *   for (let n = 0; n &lt; 10; n++) 
+<a name="l548"><span class="ln">548  </span></a>     *     new Worker(__filename); 
+<a name="l549"><span class="ln">549  </span></a>     * } else { 
+<a name="l550"><span class="ln">550  </span></a>     *   bc.postMessage('hello from every worker'); 
+<a name="l551"><span class="ln">551  </span></a>     *   bc.close(); 
+<a name="l552"><span class="ln">552  </span></a>     * } 
+<a name="l553"><span class="ln">553  </span></a>     * ``` 
+<a name="l554"><span class="ln">554  </span></a>     * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v15.4.0 
+<a name="l555"><span class="ln">555  </span></a>     </span><span class="s0">*/</span>
+<a name="l556"><span class="ln">556  </span></a>    <span class="s2">class </span><span class="s0">BroadcastChannel </span><span class="s2">extends </span><span class="s0">EventTarget {</span>
+<a name="l557"><span class="ln">557  </span></a>        <span class="s2">readonly </span><span class="s0">name: string;</span>
+<a name="l558"><span class="ln">558  </span></a>        <span class="s0">/**</span>
+<a name="l559"><span class="ln">559  </span></a>         <span class="s1">* Invoked with a single \`MessageEvent\` argument when a message is received. 
+<a name="l560"><span class="ln">560  </span></a>         * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v15.4.0 
+<a name="l561"><span class="ln">561  </span></a>         </span><span class="s0">*/</span>
+<a name="l562"><span class="ln">562  </span></a>        <span class="s5">onmessage</span><span class="s0">: (message: MessageEvent) </span><span class="s2">=&gt; </span><span class="s0">void;</span>
+<a name="l563"><span class="ln">563  </span></a>        <span class="s0">/**</span>
+<a name="l564"><span class="ln">564  </span></a>         <span class="s1">* Invoked with a received message cannot be deserialized. 
+<a name="l565"><span class="ln">565  </span></a>         * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v15.4.0 
+<a name="l566"><span class="ln">566  </span></a>         </span><span class="s0">*/</span>
+<a name="l567"><span class="ln">567  </span></a>        <span class="s5">onmessageerror</span><span class="s0">: (message: MessageEvent) </span><span class="s2">=&gt; </span><span class="s0">void;</span>
+<a name="l568"><span class="ln">568  </span></a>        <span class="s2">constructor</span><span class="s0">(name: string);</span>
+<a name="l569"><span class="ln">569  </span></a>        <span class="s0">/**</span>
+<a name="l570"><span class="ln">570  </span></a>         <span class="s1">* Closes the `BroadcastChannel` connection. 
+<a name="l571"><span class="ln">571  </span></a>         * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v15.4.0 
+<a name="l572"><span class="ln">572  </span></a>         </span><span class="s0">*/</span>
+<a name="l573"><span class="ln">573  </span></a>        <span class="s5">close</span><span class="s0">(): void;</span>
+<a name="l574"><span class="ln">574  </span></a>        <span class="s0">/**</span>
+<a name="l575"><span class="ln">575  </span></a>         <span class="s1">* </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v15.4.0 
+<a name="l576"><span class="ln">576  </span></a>         * </span><span class="s0">@</span><span class="s2">param </span><span class="s0">message </span><span class="s1">Any cloneable JavaScript value. 
+<a name="l577"><span class="ln">577  </span></a>         </span><span class="s0">*/</span>
+<a name="l578"><span class="ln">578  </span></a>        <span class="s5">postMessage</span><span class="s0">(message: unknown): void;</span>
+<a name="l579"><span class="ln">579  </span></a>    <span class="s0">}</span>
+<a name="l580"><span class="ln">580  </span></a>    <span class="s0">/**</span>
+<a name="l581"><span class="ln">581  </span></a>     <span class="s1">* Mark an object as not transferable. If `object` occurs in the transfer list of 
+<a name="l582"><span class="ln">582  </span></a>     * a `port.postMessage()` call, it is ignored. 
+<a name="l583"><span class="ln">583  </span></a>     * 
+<a name="l584"><span class="ln">584  </span></a>     * In particular, this makes sense for objects that can be cloned, rather than 
+<a name="l585"><span class="ln">585  </span></a>     * transferred, and which are used by other objects on the sending side. 
+<a name="l586"><span class="ln">586  </span></a>     * For example, Node.js marks the `ArrayBuffer`s it uses for its `Buffer pool` with this. 
+<a name="l587"><span class="ln">587  </span></a>     * 
+<a name="l588"><span class="ln">588  </span></a>     * This operation cannot be undone. 
+<a name="l589"><span class="ln">589  </span></a>     * 
+<a name="l590"><span class="ln">590  </span></a>     * ```js 
+<a name="l591"><span class="ln">591  </span></a>     * import { MessageChannel, markAsUntransferable } from 'node:worker_threads'; 
+<a name="l592"><span class="ln">592  </span></a>     * 
+<a name="l593"><span class="ln">593  </span></a>     * const pooledBuffer = new ArrayBuffer(8); 
+<a name="l594"><span class="ln">594  </span></a>     * const typedArray1 = new Uint8Array(pooledBuffer); 
+<a name="l595"><span class="ln">595  </span></a>     * const typedArray2 = new Float64Array(pooledBuffer); 
+<a name="l596"><span class="ln">596  </span></a>     * 
+<a name="l597"><span class="ln">597  </span></a>     * markAsUntransferable(pooledBuffer); 
+<a name="l598"><span class="ln">598  </span></a>     * 
+<a name="l599"><span class="ln">599  </span></a>     * const { port1 } = new MessageChannel(); 
+<a name="l600"><span class="ln">600  </span></a>     * port1.postMessage(typedArray1, [ typedArray1.buffer ]); 
+<a name="l601"><span class="ln">601  </span></a>     * 
+<a name="l602"><span class="ln">602  </span></a>     * // The following line prints the contents of typedArray1 -- it still owns 
+<a name="l603"><span class="ln">603  </span></a>     * // its memory and has been cloned, not transferred. Without 
+<a name="l604"><span class="ln">604  </span></a>     * // `markAsUntransferable()`, this would print an empty Uint8Array. 
+<a name="l605"><span class="ln">605  </span></a>     * // typedArray2 is intact as well. 
+<a name="l606"><span class="ln">606  </span></a>     * console.log(typedArray1); 
+<a name="l607"><span class="ln">607  </span></a>     * console.log(typedArray2); 
+<a name="l608"><span class="ln">608  </span></a>     * ``` 
+<a name="l609"><span class="ln">609  </span></a>     * 
+<a name="l610"><span class="ln">610  </span></a>     * There is no equivalent to this API in browsers. 
+<a name="l611"><span class="ln">611  </span></a>     * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v14.5.0, v12.19.0 
+<a name="l612"><span class="ln">612  </span></a>     </span><span class="s0">*/</span>
+<a name="l613"><span class="ln">613  </span></a>    <span class="s2">function </span><span class="s5">markAsUntransferable</span><span class="s0">(object: object): void;</span>
+<a name="l614"><span class="ln">614  </span></a>    <span class="s0">/**</span>
+<a name="l615"><span class="ln">615  </span></a>     <span class="s1">* Check if an object is marked as not transferable with 
+<a name="l616"><span class="ln">616  </span></a>     * </span><span class="s0">{@</span><span class="s2">link </span><span class="s0">markAsUntransferable}</span><span class="s1">. 
+<a name="l617"><span class="ln">617  </span></a>     * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v21.0.0 
+<a name="l618"><span class="ln">618  </span></a>     </span><span class="s0">*/</span>
+<a name="l619"><span class="ln">619  </span></a>    <span class="s2">function </span><span class="s5">isMarkedAsUntransferable</span><span class="s0">(object: object): boolean;</span>
+<a name="l620"><span class="ln">620  </span></a>    <span class="s0">/**</span>
+<a name="l621"><span class="ln">621  </span></a>     <span class="s1">* Mark an object as not cloneable. If `object` is used as `message` in 
+<a name="l622"><span class="ln">622  </span></a>     * a `port.postMessage()` call, an error is thrown. This is a no-op if `object` is a 
+<a name="l623"><span class="ln">623  </span></a>     * primitive value. 
+<a name="l624"><span class="ln">624  </span></a>     * 
+<a name="l625"><span class="ln">625  </span></a>     * This has no effect on `ArrayBuffer`, or any `Buffer` like objects. 
+<a name="l626"><span class="ln">626  </span></a>     * 
+<a name="l627"><span class="ln">627  </span></a>     * This operation cannot be undone. 
+<a name="l628"><span class="ln">628  </span></a>     * 
+<a name="l629"><span class="ln">629  </span></a>     * ```js 
+<a name="l630"><span class="ln">630  </span></a>     * const { markAsUncloneable } = require('node:worker_threads'); 
+<a name="l631"><span class="ln">631  </span></a>     * 
+<a name="l632"><span class="ln">632  </span></a>     * const anyObject = { foo: 'bar' }; 
+<a name="l633"><span class="ln">633  </span></a>     * markAsUncloneable(anyObject); 
+<a name="l634"><span class="ln">634  </span></a>     * const { port1 } = new MessageChannel(); 
+<a name="l635"><span class="ln">635  </span></a>     * try { 
+<a name="l636"><span class="ln">636  </span></a>     *   // This will throw an error, because anyObject is not cloneable. 
+<a name="l637"><span class="ln">637  </span></a>     *   port1.postMessage(anyObject) 
+<a name="l638"><span class="ln">638  </span></a>     * } catch (error) { 
+<a name="l639"><span class="ln">639  </span></a>     *   // error.name === 'DataCloneError' 
+<a name="l640"><span class="ln">640  </span></a>     * } 
+<a name="l641"><span class="ln">641  </span></a>     * ``` 
+<a name="l642"><span class="ln">642  </span></a>     * 
+<a name="l643"><span class="ln">643  </span></a>     * There is no equivalent to this API in browsers. 
+<a name="l644"><span class="ln">644  </span></a>     * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v22.10.0 
+<a name="l645"><span class="ln">645  </span></a>     </span><span class="s0">*/</span>
+<a name="l646"><span class="ln">646  </span></a>    <span class="s2">function </span><span class="s5">markAsUncloneable</span><span class="s0">(object: object): void;</span>
+<a name="l647"><span class="ln">647  </span></a>    <span class="s0">/**</span>
+<a name="l648"><span class="ln">648  </span></a>     <span class="s1">* Transfer a `MessagePort` to a different `vm` Context. The original `port` object is rendered unusable, and the returned `MessagePort` instance 
+<a name="l649"><span class="ln">649  </span></a>     * takes its place. 
+<a name="l650"><span class="ln">650  </span></a>     * 
+<a name="l651"><span class="ln">651  </span></a>     * The returned `MessagePort` is an object in the target context and 
+<a name="l652"><span class="ln">652  </span></a>     * inherits from its global `Object` class. Objects passed to the [`port.onmessage()`](https://developer.mozilla.org/en-US/docs/Web/API/MessagePort/onmessage) listener are also created in the 
+<a name="l653"><span class="ln">653  </span></a>     * target context 
+<a name="l654"><span class="ln">654  </span></a>     * and inherit from its global `Object` class. 
+<a name="l655"><span class="ln">655  </span></a>     * 
+<a name="l656"><span class="ln">656  </span></a>     * However, the created `MessagePort` no longer inherits from [`EventTarget`](https://developer.mozilla.org/en-US/docs/Web/API/EventTarget), and only 
+<a name="l657"><span class="ln">657  </span></a>     * [`port.onmessage()`](https://developer.mozilla.org/en-US/docs/Web/API/MessagePort/onmessage) can be used to receive 
+<a name="l658"><span class="ln">658  </span></a>     * events using it. 
+<a name="l659"><span class="ln">659  </span></a>     * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v11.13.0 
+<a name="l660"><span class="ln">660  </span></a>     * </span><span class="s0">@</span><span class="s2">param </span><span class="s0">port </span><span class="s1">The message port to transfer. 
+<a name="l661"><span class="ln">661  </span></a>     * </span><span class="s0">@</span><span class="s2">param </span><span class="s0">contextifiedSandbox </span><span class="s1">A `contextified` object as returned by the `vm.createContext()` method. 
+<a name="l662"><span class="ln">662  </span></a>     </span><span class="s0">*/</span>
+<a name="l663"><span class="ln">663  </span></a>    <span class="s2">function </span><span class="s5">moveMessagePortToContext</span><span class="s0">(port: MessagePort, contextifiedSandbox: Context): MessagePort;</span>
+<a name="l664"><span class="ln">664  </span></a>    <span class="s0">/**</span>
+<a name="l665"><span class="ln">665  </span></a>     <span class="s1">* Receive a single message from a given `MessagePort`. If no message is available,`undefined` is returned, otherwise an object with a single `message` property 
+<a name="l666"><span class="ln">666  </span></a>     * that contains the message payload, corresponding to the oldest message in the `MessagePort`'s queue. 
+<a name="l667"><span class="ln">667  </span></a>     * 
+<a name="l668"><span class="ln">668  </span></a>     * ```js 
+<a name="l669"><span class="ln">669  </span></a>     * import { MessageChannel, receiveMessageOnPort } from 'node:worker_threads'; 
+<a name="l670"><span class="ln">670  </span></a>     * const { port1, port2 } = new MessageChannel(); 
+<a name="l671"><span class="ln">671  </span></a>     * port1.postMessage({ hello: 'world' }); 
+<a name="l672"><span class="ln">672  </span></a>     * 
+<a name="l673"><span class="ln">673  </span></a>     * console.log(receiveMessageOnPort(port2)); 
+<a name="l674"><span class="ln">674  </span></a>     * // Prints: { message: { hello: 'world' } } 
+<a name="l675"><span class="ln">675  </span></a>     * console.log(receiveMessageOnPort(port2)); 
+<a name="l676"><span class="ln">676  </span></a>     * // Prints: undefined 
+<a name="l677"><span class="ln">677  </span></a>     * ``` 
+<a name="l678"><span class="ln">678  </span></a>     * 
+<a name="l679"><span class="ln">679  </span></a>     * When this function is used, no `'message'` event is emitted and the `onmessage` listener is not invoked. 
+<a name="l680"><span class="ln">680  </span></a>     * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v12.3.0 
+<a name="l681"><span class="ln">681  </span></a>     </span><span class="s0">*/</span>
+<a name="l682"><span class="ln">682  </span></a>    <span class="s2">function </span><span class="s5">receiveMessageOnPort</span><span class="s0">(port: MessagePort):</span>
+<a name="l683"><span class="ln">683  </span></a>        <span class="s0">| {</span>
+<a name="l684"><span class="ln">684  </span></a>            <span class="s0">message: any;</span>
+<a name="l685"><span class="ln">685  </span></a>        <span class="s0">}</span>
+<a name="l686"><span class="ln">686  </span></a>        <span class="s0">| </span><span class="s6">undefined</span><span class="s0">;</span>
+<a name="l687"><span class="ln">687  </span></a>    <span class="s2">type </span><span class="s0">Serializable = string | object | number | boolean | bigint;</span>
+<a name="l688"><span class="ln">688  </span></a>    <span class="s0">/**</span>
+<a name="l689"><span class="ln">689  </span></a>     <span class="s1">* Within a worker thread, `worker.getEnvironmentData()` returns a clone 
+<a name="l690"><span class="ln">690  </span></a>     * of data passed to the spawning thread's `worker.setEnvironmentData()`. 
+<a name="l691"><span class="ln">691  </span></a>     * Every new `Worker` receives its own copy of the environment data 
+<a name="l692"><span class="ln">692  </span></a>     * automatically. 
+<a name="l693"><span class="ln">693  </span></a>     * 
+<a name="l694"><span class="ln">694  </span></a>     * ```js 
+<a name="l695"><span class="ln">695  </span></a>     * import { 
+<a name="l696"><span class="ln">696  </span></a>     *   Worker, 
+<a name="l697"><span class="ln">697  </span></a>     *   isMainThread, 
+<a name="l698"><span class="ln">698  </span></a>     *   setEnvironmentData, 
+<a name="l699"><span class="ln">699  </span></a>     *   getEnvironmentData, 
+<a name="l700"><span class="ln">700  </span></a>     * } from 'node:worker_threads'; 
+<a name="l701"><span class="ln">701  </span></a>     * 
+<a name="l702"><span class="ln">702  </span></a>     * if (isMainThread) { 
+<a name="l703"><span class="ln">703  </span></a>     *   setEnvironmentData('Hello', 'World!'); 
+<a name="l704"><span class="ln">704  </span></a>     *   const worker = new Worker(__filename); 
+<a name="l705"><span class="ln">705  </span></a>     * } else { 
+<a name="l706"><span class="ln">706  </span></a>     *   console.log(getEnvironmentData('Hello'));  // Prints 'World!'. 
+<a name="l707"><span class="ln">707  </span></a>     * } 
+<a name="l708"><span class="ln">708  </span></a>     * ``` 
+<a name="l709"><span class="ln">709  </span></a>     * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v15.12.0, v14.18.0 
+<a name="l710"><span class="ln">710  </span></a>     * </span><span class="s0">@</span><span class="s2">param </span><span class="s0">key </span><span class="s1">Any arbitrary, cloneable JavaScript value that can be used as a {Map} key. 
+<a name="l711"><span class="ln">711  </span></a>     </span><span class="s0">*/</span>
+<a name="l712"><span class="ln">712  </span></a>    <span class="s2">function </span><span class="s5">getEnvironmentData</span><span class="s0">(key: Serializable): Serializable;</span>
+<a name="l713"><span class="ln">713  </span></a>    <span class="s0">/**</span>
+<a name="l714"><span class="ln">714  </span></a>     <span class="s1">* The `worker.setEnvironmentData()` API sets the content of `worker.getEnvironmentData()` in the current thread and all new `Worker` instances spawned from the current context. 
+<a name="l715"><span class="ln">715  </span></a>     * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v15.12.0, v14.18.0 
+<a name="l716"><span class="ln">716  </span></a>     * </span><span class="s0">@</span><span class="s2">param </span><span class="s0">key </span><span class="s1">Any arbitrary, cloneable JavaScript value that can be used as a {Map} key. 
+<a name="l717"><span class="ln">717  </span></a>     * </span><span class="s0">@</span><span class="s2">param </span><span class="s0">value </span><span class="s1">Any arbitrary, cloneable JavaScript value that will be cloned and passed automatically to all new `Worker` instances. If `value` is passed as `undefined`, any previously set value 
+<a name="l718"><span class="ln">718  </span></a>     * for the `key` will be deleted. 
+<a name="l719"><span class="ln">719  </span></a>     </span><span class="s0">*/</span>
+<a name="l720"><span class="ln">720  </span></a>    <span class="s2">function </span><span class="s5">setEnvironmentData</span><span class="s0">(key: Serializable, value?: Serializable): void;</span>
+<a name="l721"><span class="ln">721  </span></a>    <span class="s0">/**</span>
+<a name="l722"><span class="ln">722  </span></a>     <span class="s1">* Sends a value to another worker, identified by its thread ID. 
+<a name="l723"><span class="ln">723  </span></a>     * </span><span class="s0">@</span><span class="s2">param </span><span class="s0">threadId </span><span class="s1">The target thread ID. If the thread ID is invalid, a `ERR_WORKER_MESSAGING_FAILED` error will be thrown. 
+<a name="l724"><span class="ln">724  </span></a>     * If the target thread ID is the current thread ID, a `ERR_WORKER_MESSAGING_SAME_THREAD` error will be thrown. 
+<a name="l725"><span class="ln">725  </span></a>     * </span><span class="s0">@</span><span class="s2">param </span><span class="s0">value </span><span class="s1">The value to send. 
+<a name="l726"><span class="ln">726  </span></a>     * </span><span class="s0">@</span><span class="s2">param </span><span class="s0">transferList </span><span class="s1">If one or more `MessagePort`-like objects are passed in value, a `transferList` is required for those items 
+<a name="l727"><span class="ln">727  </span></a>     * or `ERR_MISSING_MESSAGE_PORT_IN_TRANSFER_LIST` is thrown. See `port.postMessage()` for more information. 
+<a name="l728"><span class="ln">728  </span></a>     * </span><span class="s0">@</span><span class="s2">param </span><span class="s0">timeout </span><span class="s1">Time to wait for the message to be delivered in milliseconds. By default it's `undefined`, which means wait forever. 
+<a name="l729"><span class="ln">729  </span></a>     * If the operation times out, a `ERR_WORKER_MESSAGING_TIMEOUT` error is thrown. 
+<a name="l730"><span class="ln">730  </span></a>     * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v22.5.0 
+<a name="l731"><span class="ln">731  </span></a>     </span><span class="s0">*/</span>
+<a name="l732"><span class="ln">732  </span></a>    <span class="s2">function </span><span class="s5">postMessageToThread</span><span class="s0">(threadId: number, value: any, timeout?: number): Promise&lt;void&gt;;</span>
+<a name="l733"><span class="ln">733  </span></a>    <span class="s2">function </span><span class="s5">postMessageToThread</span><span class="s0">(</span>
+<a name="l734"><span class="ln">734  </span></a>        <span class="s0">threadId: number,</span>
+<a name="l735"><span class="ln">735  </span></a>        <span class="s0">value: any,</span>
+<a name="l736"><span class="ln">736  </span></a>        <span class="s0">transferList: </span><span class="s2">readonly </span><span class="s0">Transferable</span><span class="s3">[]</span><span class="s0">,</span>
+<a name="l737"><span class="ln">737  </span></a>        <span class="s0">timeout?: number,</span>
+<a name="l738"><span class="ln">738  </span></a>    <span class="s0">): Promise&lt;void&gt;;</span>
+<a name="l739"><span class="ln">739  </span></a>
+<a name="l740"><span class="ln">740  </span></a>    <span class="s2">import </span><span class="s0">{</span>
+<a name="l741"><span class="ln">741  </span></a>        <span class="s0">BroadcastChannel </span><span class="s2">as </span><span class="s0">_BroadcastChannel,</span>
+<a name="l742"><span class="ln">742  </span></a>        <span class="s0">MessageChannel </span><span class="s2">as </span><span class="s0">_MessageChannel,</span>
+<a name="l743"><span class="ln">743  </span></a>        <span class="s0">MessagePort </span><span class="s2">as </span><span class="s0">_MessagePort,</span>
+<a name="l744"><span class="ln">744  </span></a>    <span class="s0">} </span><span class="s2">from </span><span class="s0">&quot;</span><span class="s4">worker_threads</span><span class="s0">&quot;;</span>
+<a name="l745"><span class="ln">745  </span></a>    <span class="s0">global {</span>
+<a name="l746"><span class="ln">746  </span></a>        <span class="s2">function </span><span class="s5">structuredClone</span><span class="s0">&lt;T&gt;(</span>
+<a name="l747"><span class="ln">747  </span></a>            <span class="s0">value: T,</span>
+<a name="l748"><span class="ln">748  </span></a>            <span class="s0">options?: { transfer?: Transferable</span><span class="s3">[] </span><span class="s0">},</span>
+<a name="l749"><span class="ln">749  </span></a>        <span class="s0">): T;</span>
+<a name="l750"><span class="ln">750  </span></a>        <span class="s0">/**</span>
+<a name="l751"><span class="ln">751  </span></a>         <span class="s1">* `BroadcastChannel` class is a global reference for `import { BroadcastChannel } from 'worker_threads'` 
+<a name="l752"><span class="ln">752  </span></a>         * https://nodejs.org/api/globals.html#broadcastchannel 
+<a name="l753"><span class="ln">753  </span></a>         * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v18.0.0 
+<a name="l754"><span class="ln">754  </span></a>         </span><span class="s0">*/</span>
+<a name="l755"><span class="ln">755  </span></a>        <span class="s2">var </span><span class="s0">BroadcastChannel: typeof globalThis </span><span class="s2">extends </span><span class="s0">{</span>
+<a name="l756"><span class="ln">756  </span></a>            <span class="s0">onmessage: any;</span>
+<a name="l757"><span class="ln">757  </span></a>            <span class="s0">BroadcastChannel: infer T;</span>
+<a name="l758"><span class="ln">758  </span></a>        <span class="s0">} ? T</span>
+<a name="l759"><span class="ln">759  </span></a>            <span class="s0">: typeof _BroadcastChannel;</span>
+<a name="l760"><span class="ln">760  </span></a>        <span class="s0">/**</span>
+<a name="l761"><span class="ln">761  </span></a>         <span class="s1">* `MessageChannel` class is a global reference for `import { MessageChannel } from 'worker_threads'` 
+<a name="l762"><span class="ln">762  </span></a>         * https://nodejs.org/api/globals.html#messagechannel 
+<a name="l763"><span class="ln">763  </span></a>         * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v15.0.0 
+<a name="l764"><span class="ln">764  </span></a>         </span><span class="s0">*/</span>
+<a name="l765"><span class="ln">765  </span></a>        <span class="s2">var </span><span class="s0">MessageChannel: typeof globalThis </span><span class="s2">extends </span><span class="s0">{</span>
+<a name="l766"><span class="ln">766  </span></a>            <span class="s0">onmessage: any;</span>
+<a name="l767"><span class="ln">767  </span></a>            <span class="s0">MessageChannel: infer T;</span>
+<a name="l768"><span class="ln">768  </span></a>        <span class="s0">} ? T</span>
+<a name="l769"><span class="ln">769  </span></a>            <span class="s0">: typeof _MessageChannel;</span>
+<a name="l770"><span class="ln">770  </span></a>        <span class="s0">/**</span>
+<a name="l771"><span class="ln">771  </span></a>         <span class="s1">* `MessagePort` class is a global reference for `import { MessagePort } from 'worker_threads'` 
+<a name="l772"><span class="ln">772  </span></a>         * https://nodejs.org/api/globals.html#messageport 
+<a name="l773"><span class="ln">773  </span></a>         * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v15.0.0 
+<a name="l774"><span class="ln">774  </span></a>         </span><span class="s0">*/</span>
+<a name="l775"><span class="ln">775  </span></a>        <span class="s2">var </span><span class="s0">MessagePort: typeof globalThis </span><span class="s2">extends </span><span class="s0">{</span>
+<a name="l776"><span class="ln">776  </span></a>            <span class="s0">onmessage: any;</span>
+<a name="l777"><span class="ln">777  </span></a>            <span class="s0">MessagePort: infer T;</span>
+<a name="l778"><span class="ln">778  </span></a>        <span class="s0">} ? T</span>
+<a name="l779"><span class="ln">779  </span></a>            <span class="s0">: typeof _MessagePort;</span>
+<a name="l780"><span class="ln">780  </span></a>    <span class="s0">}</span>
+<a name="l781"><span class="ln">781  </span></a><span class="s0">}</span>
+<a name="l782"><span class="ln">782  </span></a><span class="s2">declare module </span><span class="s0">&quot;</span><span class="s4">node:worker_threads</span><span class="s0">&quot; {</span>
+<a name="l783"><span class="ln">783  </span></a>    <span class="s2">export </span><span class="s6">* </span><span class="s2">from </span><span class="s0">&quot;</span><span class="s4">worker_threads</span><span class="s0">&quot;;</span>
+<a name="l784"><span class="ln">784  </span></a><span class="s0">}</span>
+<a name="l785"><span class="ln">785  </span></a></pre>
+</body>
+</html>

@@ -1,0 +1,152 @@
+<html>
+<head>
+<title>postal_address.proto</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+postal_address.proto</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">// Copyright 2021 Google LLC</span>
+<a name="l2"><span class="ln">2    </span></a><span class="s0">//</span>
+<a name="l3"><span class="ln">3    </span></a><span class="s0">// Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);</span>
+<a name="l4"><span class="ln">4    </span></a><span class="s0">// you may not use this file except in compliance with the License.</span>
+<a name="l5"><span class="ln">5    </span></a><span class="s0">// You may obtain a copy of the License at</span>
+<a name="l6"><span class="ln">6    </span></a><span class="s0">//</span>
+<a name="l7"><span class="ln">7    </span></a><span class="s0">//     http://www.apache.org/licenses/LICENSE-2.0</span>
+<a name="l8"><span class="ln">8    </span></a><span class="s0">//</span>
+<a name="l9"><span class="ln">9    </span></a><span class="s0">// Unless required by applicable law or agreed to in writing, software</span>
+<a name="l10"><span class="ln">10   </span></a><span class="s0">// distributed under the License is distributed on an &quot;AS IS&quot; BASIS,</span>
+<a name="l11"><span class="ln">11   </span></a><span class="s0">// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.</span>
+<a name="l12"><span class="ln">12   </span></a><span class="s0">// See the License for the specific language governing permissions and</span>
+<a name="l13"><span class="ln">13   </span></a><span class="s0">// limitations under the License.</span>
+<a name="l14"><span class="ln">14   </span></a>
+<a name="l15"><span class="ln">15   </span></a><span class="s0">syntax = &quot;proto3&quot;;</span>
+<a name="l16"><span class="ln">16   </span></a>
+<a name="l17"><span class="ln">17   </span></a><span class="s0">package google.type;</span>
+<a name="l18"><span class="ln">18   </span></a>
+<a name="l19"><span class="ln">19   </span></a><span class="s0">option cc_enable_arenas = true;</span>
+<a name="l20"><span class="ln">20   </span></a><span class="s0">option go_package = &quot;google.golang.org/genproto/googleapis/type/postaladdress;postaladdress&quot;;</span>
+<a name="l21"><span class="ln">21   </span></a><span class="s0">option java_multiple_files = true;</span>
+<a name="l22"><span class="ln">22   </span></a><span class="s0">option java_outer_classname = &quot;PostalAddressProto&quot;;</span>
+<a name="l23"><span class="ln">23   </span></a><span class="s0">option java_package = &quot;com.google.type&quot;;</span>
+<a name="l24"><span class="ln">24   </span></a><span class="s0">option objc_class_prefix = &quot;GTP&quot;;</span>
+<a name="l25"><span class="ln">25   </span></a>
+<a name="l26"><span class="ln">26   </span></a><span class="s0">// Represents a postal address, e.g. for postal delivery or payments addresses.</span>
+<a name="l27"><span class="ln">27   </span></a><span class="s0">// Given a postal address, a postal service can deliver items to a premise, P.O.</span>
+<a name="l28"><span class="ln">28   </span></a><span class="s0">// Box or similar.</span>
+<a name="l29"><span class="ln">29   </span></a><span class="s0">// It is not intended to model geographical locations (roads, towns,</span>
+<a name="l30"><span class="ln">30   </span></a><span class="s0">// mountains).</span>
+<a name="l31"><span class="ln">31   </span></a><span class="s0">//</span>
+<a name="l32"><span class="ln">32   </span></a><span class="s0">// In typical usage an address would be created via user input or from importing</span>
+<a name="l33"><span class="ln">33   </span></a><span class="s0">// existing data, depending on the type of process.</span>
+<a name="l34"><span class="ln">34   </span></a><span class="s0">//</span>
+<a name="l35"><span class="ln">35   </span></a><span class="s0">// Advice on address input / editing:</span>
+<a name="l36"><span class="ln">36   </span></a><span class="s0">//  - Use an i18n-ready address widget such as</span>
+<a name="l37"><span class="ln">37   </span></a><span class="s0">//    https://github.com/google/libaddressinput)</span>
+<a name="l38"><span class="ln">38   </span></a><span class="s0">// - Users should not be presented with UI elements for input or editing of</span>
+<a name="l39"><span class="ln">39   </span></a><span class="s0">//   fields outside countries where that field is used.</span>
+<a name="l40"><span class="ln">40   </span></a><span class="s0">//</span>
+<a name="l41"><span class="ln">41   </span></a><span class="s0">// For more guidance on how to use this schema, please see:</span>
+<a name="l42"><span class="ln">42   </span></a><span class="s0">// https://support.google.com/business/answer/6397478</span>
+<a name="l43"><span class="ln">43   </span></a><span class="s0">message PostalAddress {</span>
+<a name="l44"><span class="ln">44   </span></a>  <span class="s0">// The schema revision of the `PostalAddress`. This must be set to 0, which is</span>
+<a name="l45"><span class="ln">45   </span></a>  <span class="s0">// the latest revision.</span>
+<a name="l46"><span class="ln">46   </span></a>  <span class="s0">//</span>
+<a name="l47"><span class="ln">47   </span></a>  <span class="s0">// All new revisions **must** be backward compatible with old revisions.</span>
+<a name="l48"><span class="ln">48   </span></a>  <span class="s0">int32 revision = 1;</span>
+<a name="l49"><span class="ln">49   </span></a>
+<a name="l50"><span class="ln">50   </span></a>  <span class="s0">// Required. CLDR region code of the country/region of the address. This</span>
+<a name="l51"><span class="ln">51   </span></a>  <span class="s0">// is never inferred and it is up to the user to ensure the value is</span>
+<a name="l52"><span class="ln">52   </span></a>  <span class="s0">// correct. See http://cldr.unicode.org/ and</span>
+<a name="l53"><span class="ln">53   </span></a>  <span class="s0">// http://www.unicode.org/cldr/charts/30/supplemental/territory_information.html</span>
+<a name="l54"><span class="ln">54   </span></a>  <span class="s0">// for details. Example: &quot;CH&quot; for Switzerland.</span>
+<a name="l55"><span class="ln">55   </span></a>  <span class="s0">string region_code = 2;</span>
+<a name="l56"><span class="ln">56   </span></a>
+<a name="l57"><span class="ln">57   </span></a>  <span class="s0">// Optional. BCP-47 language code of the contents of this address (if</span>
+<a name="l58"><span class="ln">58   </span></a>  <span class="s0">// known). This is often the UI language of the input form or is expected</span>
+<a name="l59"><span class="ln">59   </span></a>  <span class="s0">// to match one of the languages used in the address' country/region, or their</span>
+<a name="l60"><span class="ln">60   </span></a>  <span class="s0">// transliterated equivalents.</span>
+<a name="l61"><span class="ln">61   </span></a>  <span class="s0">// This can affect formatting in certain countries, but is not critical</span>
+<a name="l62"><span class="ln">62   </span></a>  <span class="s0">// to the correctness of the data and will never affect any validation or</span>
+<a name="l63"><span class="ln">63   </span></a>  <span class="s0">// other non-formatting related operations.</span>
+<a name="l64"><span class="ln">64   </span></a>  <span class="s0">//</span>
+<a name="l65"><span class="ln">65   </span></a>  <span class="s0">// If this value is not known, it should be omitted (rather than specifying a</span>
+<a name="l66"><span class="ln">66   </span></a>  <span class="s0">// possibly incorrect default).</span>
+<a name="l67"><span class="ln">67   </span></a>  <span class="s0">//</span>
+<a name="l68"><span class="ln">68   </span></a>  <span class="s0">// Examples: &quot;zh-Hant&quot;, &quot;ja&quot;, &quot;ja-Latn&quot;, &quot;en&quot;.</span>
+<a name="l69"><span class="ln">69   </span></a>  <span class="s0">string language_code = 3;</span>
+<a name="l70"><span class="ln">70   </span></a>
+<a name="l71"><span class="ln">71   </span></a>  <span class="s0">// Optional. Postal code of the address. Not all countries use or require</span>
+<a name="l72"><span class="ln">72   </span></a>  <span class="s0">// postal codes to be present, but where they are used, they may trigger</span>
+<a name="l73"><span class="ln">73   </span></a>  <span class="s0">// additional validation with other parts of the address (e.g. state/zip</span>
+<a name="l74"><span class="ln">74   </span></a>  <span class="s0">// validation in the U.S.A.).</span>
+<a name="l75"><span class="ln">75   </span></a>  <span class="s0">string postal_code = 4;</span>
+<a name="l76"><span class="ln">76   </span></a>
+<a name="l77"><span class="ln">77   </span></a>  <span class="s0">// Optional. Additional, country-specific, sorting code. This is not used</span>
+<a name="l78"><span class="ln">78   </span></a>  <span class="s0">// in most regions. Where it is used, the value is either a string like</span>
+<a name="l79"><span class="ln">79   </span></a>  <span class="s0">// &quot;CEDEX&quot;, optionally followed by a number (e.g. &quot;CEDEX 7&quot;), or just a number</span>
+<a name="l80"><span class="ln">80   </span></a>  <span class="s0">// alone, representing the &quot;sector code&quot; (Jamaica), &quot;delivery area indicator&quot;</span>
+<a name="l81"><span class="ln">81   </span></a>  <span class="s0">// (Malawi) or &quot;post office indicator&quot; (e.g. Côte d'Ivoire).</span>
+<a name="l82"><span class="ln">82   </span></a>  <span class="s0">string sorting_code = 5;</span>
+<a name="l83"><span class="ln">83   </span></a>
+<a name="l84"><span class="ln">84   </span></a>  <span class="s0">// Optional. Highest administrative subdivision which is used for postal</span>
+<a name="l85"><span class="ln">85   </span></a>  <span class="s0">// addresses of a country or region.</span>
+<a name="l86"><span class="ln">86   </span></a>  <span class="s0">// For example, this can be a state, a province, an oblast, or a prefecture.</span>
+<a name="l87"><span class="ln">87   </span></a>  <span class="s0">// Specifically, for Spain this is the province and not the autonomous</span>
+<a name="l88"><span class="ln">88   </span></a>  <span class="s0">// community (e.g. &quot;Barcelona&quot; and not &quot;Catalonia&quot;).</span>
+<a name="l89"><span class="ln">89   </span></a>  <span class="s0">// Many countries don't use an administrative area in postal addresses. E.g.</span>
+<a name="l90"><span class="ln">90   </span></a>  <span class="s0">// in Switzerland this should be left unpopulated.</span>
+<a name="l91"><span class="ln">91   </span></a>  <span class="s0">string administrative_area = 6;</span>
+<a name="l92"><span class="ln">92   </span></a>
+<a name="l93"><span class="ln">93   </span></a>  <span class="s0">// Optional. Generally refers to the city/town portion of the address.</span>
+<a name="l94"><span class="ln">94   </span></a>  <span class="s0">// Examples: US city, IT comune, UK post town.</span>
+<a name="l95"><span class="ln">95   </span></a>  <span class="s0">// In regions of the world where localities are not well defined or do not fit</span>
+<a name="l96"><span class="ln">96   </span></a>  <span class="s0">// into this structure well, leave locality empty and use address_lines.</span>
+<a name="l97"><span class="ln">97   </span></a>  <span class="s0">string locality = 7;</span>
+<a name="l98"><span class="ln">98   </span></a>
+<a name="l99"><span class="ln">99   </span></a>  <span class="s0">// Optional. Sublocality of the address.</span>
+<a name="l100"><span class="ln">100  </span></a>  <span class="s0">// For example, this can be neighborhoods, boroughs, districts.</span>
+<a name="l101"><span class="ln">101  </span></a>  <span class="s0">string sublocality = 8;</span>
+<a name="l102"><span class="ln">102  </span></a>
+<a name="l103"><span class="ln">103  </span></a>  <span class="s0">// Unstructured address lines describing the lower levels of an address.</span>
+<a name="l104"><span class="ln">104  </span></a>  <span class="s0">//</span>
+<a name="l105"><span class="ln">105  </span></a>  <span class="s0">// Because values in address_lines do not have type information and may</span>
+<a name="l106"><span class="ln">106  </span></a>  <span class="s0">// sometimes contain multiple values in a single field (e.g.</span>
+<a name="l107"><span class="ln">107  </span></a>  <span class="s0">// &quot;Austin, TX&quot;), it is important that the line order is clear. The order of</span>
+<a name="l108"><span class="ln">108  </span></a>  <span class="s0">// address lines should be &quot;envelope order&quot; for the country/region of the</span>
+<a name="l109"><span class="ln">109  </span></a>  <span class="s0">// address. In places where this can vary (e.g. Japan), address_language is</span>
+<a name="l110"><span class="ln">110  </span></a>  <span class="s0">// used to make it explicit (e.g. &quot;ja&quot; for large-to-small ordering and</span>
+<a name="l111"><span class="ln">111  </span></a>  <span class="s0">// &quot;ja-Latn&quot; or &quot;en&quot; for small-to-large). This way, the most specific line of</span>
+<a name="l112"><span class="ln">112  </span></a>  <span class="s0">// an address can be selected based on the language.</span>
+<a name="l113"><span class="ln">113  </span></a>  <span class="s0">//</span>
+<a name="l114"><span class="ln">114  </span></a>  <span class="s0">// The minimum permitted structural representation of an address consists</span>
+<a name="l115"><span class="ln">115  </span></a>  <span class="s0">// of a region_code with all remaining information placed in the</span>
+<a name="l116"><span class="ln">116  </span></a>  <span class="s0">// address_lines. It would be possible to format such an address very</span>
+<a name="l117"><span class="ln">117  </span></a>  <span class="s0">// approximately without geocoding, but no semantic reasoning could be</span>
+<a name="l118"><span class="ln">118  </span></a>  <span class="s0">// made about any of the address components until it was at least</span>
+<a name="l119"><span class="ln">119  </span></a>  <span class="s0">// partially resolved.</span>
+<a name="l120"><span class="ln">120  </span></a>  <span class="s0">//</span>
+<a name="l121"><span class="ln">121  </span></a>  <span class="s0">// Creating an address only containing a region_code and address_lines, and</span>
+<a name="l122"><span class="ln">122  </span></a>  <span class="s0">// then geocoding is the recommended way to handle completely unstructured</span>
+<a name="l123"><span class="ln">123  </span></a>  <span class="s0">// addresses (as opposed to guessing which parts of the address should be</span>
+<a name="l124"><span class="ln">124  </span></a>  <span class="s0">// localities or administrative areas).</span>
+<a name="l125"><span class="ln">125  </span></a>  <span class="s0">repeated string address_lines = 9;</span>
+<a name="l126"><span class="ln">126  </span></a>
+<a name="l127"><span class="ln">127  </span></a>  <span class="s0">// Optional. The recipient at the address.</span>
+<a name="l128"><span class="ln">128  </span></a>  <span class="s0">// This field may, under certain circumstances, contain multiline information.</span>
+<a name="l129"><span class="ln">129  </span></a>  <span class="s0">// For example, it might contain &quot;care of&quot; information.</span>
+<a name="l130"><span class="ln">130  </span></a>  <span class="s0">repeated string recipients = 10;</span>
+<a name="l131"><span class="ln">131  </span></a>
+<a name="l132"><span class="ln">132  </span></a>  <span class="s0">// Optional. The name of the organization at the address.</span>
+<a name="l133"><span class="ln">133  </span></a>  <span class="s0">string organization = 11;</span>
+<a name="l134"><span class="ln">134  </span></a><span class="s0">}</span>
+<a name="l135"><span class="ln">135  </span></a></pre>
+</body>
+</html>

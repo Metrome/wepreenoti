@@ -1,0 +1,168 @@
+<html>
+<head>
+<title>Repo.d.ts</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4;}
+.s1 { color: #7a7e85;}
+.s2 { color: #cf8e6d;}
+.s3 { color: #bcbec4;}
+.s4 { color: #6aab73;}
+.s5 { color: #2aacb8; font-style: italic;}
+.s6 { color: #56a8f5;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+Repo.d.ts</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">/**</span>
+<a name="l2"><span class="ln">2    </span></a> <span class="s1">* </span><span class="s0">@</span><span class="s2">license</span>
+<a name="l3"><span class="ln">3    </span></a> <span class="s1">* Copyright 2017 Google LLC 
+<a name="l4"><span class="ln">4    </span></a> * 
+<a name="l5"><span class="ln">5    </span></a> * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;); 
+<a name="l6"><span class="ln">6    </span></a> * you may not use this file except in compliance with the License. 
+<a name="l7"><span class="ln">7    </span></a> * You may obtain a copy of the License at 
+<a name="l8"><span class="ln">8    </span></a> * 
+<a name="l9"><span class="ln">9    </span></a> *   http://www.apache.org/licenses/LICENSE-2.0 
+<a name="l10"><span class="ln">10   </span></a> * 
+<a name="l11"><span class="ln">11   </span></a> * Unless required by applicable law or agreed to in writing, software 
+<a name="l12"><span class="ln">12   </span></a> * distributed under the License is distributed on an &quot;AS IS&quot; BASIS, 
+<a name="l13"><span class="ln">13   </span></a> * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. 
+<a name="l14"><span class="ln">14   </span></a> * See the License for the specific language governing permissions and 
+<a name="l15"><span class="ln">15   </span></a> * limitations under the License. 
+<a name="l16"><span class="ln">16   </span></a> </span><span class="s0">*/</span>
+<a name="l17"><span class="ln">17   </span></a><span class="s2">import </span><span class="s0">{ ValueEventRegistration } </span><span class="s2">from </span><span class="s0">'</span><span class="s4">../api/Reference_impl</span><span class="s0">';</span>
+<a name="l18"><span class="ln">18   </span></a><span class="s2">import </span><span class="s0">{ AppCheckTokenProvider } </span><span class="s2">from </span><span class="s0">'</span><span class="s4">./AppCheckTokenProvider</span><span class="s0">';</span>
+<a name="l19"><span class="ln">19   </span></a><span class="s2">import </span><span class="s0">{ AuthTokenProvider } </span><span class="s2">from </span><span class="s0">'</span><span class="s4">./AuthTokenProvider</span><span class="s0">';</span>
+<a name="l20"><span class="ln">20   </span></a><span class="s2">import </span><span class="s0">{ PersistentConnection } </span><span class="s2">from </span><span class="s0">'</span><span class="s4">./PersistentConnection</span><span class="s0">';</span>
+<a name="l21"><span class="ln">21   </span></a><span class="s2">import </span><span class="s0">{ RepoInfo } </span><span class="s2">from </span><span class="s0">'</span><span class="s4">./RepoInfo</span><span class="s0">';</span>
+<a name="l22"><span class="ln">22   </span></a><span class="s2">import </span><span class="s0">{ ServerActions } </span><span class="s2">from </span><span class="s0">'</span><span class="s4">./ServerActions</span><span class="s0">';</span>
+<a name="l23"><span class="ln">23   </span></a><span class="s2">import </span><span class="s0">{ Node } </span><span class="s2">from </span><span class="s0">'</span><span class="s4">./snap/Node</span><span class="s0">';</span>
+<a name="l24"><span class="ln">24   </span></a><span class="s2">import </span><span class="s0">{ SnapshotHolder } </span><span class="s2">from </span><span class="s0">'</span><span class="s4">./SnapshotHolder</span><span class="s0">';</span>
+<a name="l25"><span class="ln">25   </span></a><span class="s2">import </span><span class="s0">{ SparseSnapshotTree } </span><span class="s2">from </span><span class="s0">'</span><span class="s4">./SparseSnapshotTree</span><span class="s0">';</span>
+<a name="l26"><span class="ln">26   </span></a><span class="s2">import </span><span class="s0">{ StatsCollection } </span><span class="s2">from </span><span class="s0">'</span><span class="s4">./stats/StatsCollection</span><span class="s0">';</span>
+<a name="l27"><span class="ln">27   </span></a><span class="s2">import </span><span class="s0">{ StatsListener } </span><span class="s2">from </span><span class="s0">'</span><span class="s4">./stats/StatsListener</span><span class="s0">';</span>
+<a name="l28"><span class="ln">28   </span></a><span class="s2">import </span><span class="s0">{ StatsReporter } </span><span class="s2">from </span><span class="s0">'</span><span class="s4">./stats/StatsReporter</span><span class="s0">';</span>
+<a name="l29"><span class="ln">29   </span></a><span class="s2">import </span><span class="s0">{ SyncTree } </span><span class="s2">from </span><span class="s0">'</span><span class="s4">./SyncTree</span><span class="s0">';</span>
+<a name="l30"><span class="ln">30   </span></a><span class="s2">import </span><span class="s0">{ Indexable } </span><span class="s2">from </span><span class="s0">'</span><span class="s4">./util/misc</span><span class="s0">';</span>
+<a name="l31"><span class="ln">31   </span></a><span class="s2">import </span><span class="s0">{ Path } </span><span class="s2">from </span><span class="s0">'</span><span class="s4">./util/Path</span><span class="s0">';</span>
+<a name="l32"><span class="ln">32   </span></a><span class="s2">import </span><span class="s0">{ Tree } </span><span class="s2">from </span><span class="s0">'</span><span class="s4">./util/Tree</span><span class="s0">';</span>
+<a name="l33"><span class="ln">33   </span></a><span class="s2">import </span><span class="s0">{ EventQueue } </span><span class="s2">from </span><span class="s0">'</span><span class="s4">./view/EventQueue</span><span class="s0">';</span>
+<a name="l34"><span class="ln">34   </span></a><span class="s2">import </span><span class="s0">{ EventRegistration, QueryContext } </span><span class="s2">from </span><span class="s0">'</span><span class="s4">./view/EventRegistration</span><span class="s0">';</span>
+<a name="l35"><span class="ln">35   </span></a><span class="s2">declare const enum </span><span class="s0">TransactionStatus {</span>
+<a name="l36"><span class="ln">36   </span></a>    <span class="s0">RUN = </span><span class="s5">0</span><span class="s0">,</span>
+<a name="l37"><span class="ln">37   </span></a>    <span class="s0">SENT = </span><span class="s5">1</span><span class="s0">,</span>
+<a name="l38"><span class="ln">38   </span></a>    <span class="s0">COMPLETED = </span><span class="s5">2</span><span class="s0">,</span>
+<a name="l39"><span class="ln">39   </span></a>    <span class="s0">SENT_NEEDS_ABORT = </span><span class="s5">3</span><span class="s0">,</span>
+<a name="l40"><span class="ln">40   </span></a>    <span class="s0">NEEDS_ABORT = </span><span class="s5">4</span>
+<a name="l41"><span class="ln">41   </span></a><span class="s0">}</span>
+<a name="l42"><span class="ln">42   </span></a><span class="s2">interface </span><span class="s0">Transaction {</span>
+<a name="l43"><span class="ln">43   </span></a>    <span class="s0">path: Path;</span>
+<a name="l44"><span class="ln">44   </span></a>    <span class="s6">update</span><span class="s0">: (a: unknown) </span><span class="s2">=&gt; </span><span class="s0">unknown;</span>
+<a name="l45"><span class="ln">45   </span></a>    <span class="s6">onComplete</span><span class="s0">: (error: Error | null, committed: boolean, node: Node | null) </span><span class="s2">=&gt; </span><span class="s0">void;</span>
+<a name="l46"><span class="ln">46   </span></a>    <span class="s0">status: TransactionStatus;</span>
+<a name="l47"><span class="ln">47   </span></a>    <span class="s0">order: number;</span>
+<a name="l48"><span class="ln">48   </span></a>    <span class="s0">applyLocally: boolean;</span>
+<a name="l49"><span class="ln">49   </span></a>    <span class="s0">retryCount: number;</span>
+<a name="l50"><span class="ln">50   </span></a>    <span class="s6">unwatcher</span><span class="s0">: () </span><span class="s2">=&gt; </span><span class="s0">void;</span>
+<a name="l51"><span class="ln">51   </span></a>    <span class="s0">abortReason: string | null;</span>
+<a name="l52"><span class="ln">52   </span></a>    <span class="s0">currentWriteId: number;</span>
+<a name="l53"><span class="ln">53   </span></a>    <span class="s0">currentInputSnapshot: Node | null;</span>
+<a name="l54"><span class="ln">54   </span></a>    <span class="s0">currentOutputSnapshotRaw: Node | null;</span>
+<a name="l55"><span class="ln">55   </span></a>    <span class="s0">currentOutputSnapshotResolved: Node | null;</span>
+<a name="l56"><span class="ln">56   </span></a><span class="s0">}</span>
+<a name="l57"><span class="ln">57   </span></a><span class="s0">/**</span>
+<a name="l58"><span class="ln">58   </span></a> <span class="s1">* A connection to a single data repository. 
+<a name="l59"><span class="ln">59   </span></a> </span><span class="s0">*/</span>
+<a name="l60"><span class="ln">60   </span></a><span class="s2">export declare class </span><span class="s0">Repo {</span>
+<a name="l61"><span class="ln">61   </span></a>    <span class="s0">repoInfo_: RepoInfo;</span>
+<a name="l62"><span class="ln">62   </span></a>    <span class="s0">forceRestClient_: boolean;</span>
+<a name="l63"><span class="ln">63   </span></a>    <span class="s0">authTokenProvider_: AuthTokenProvider;</span>
+<a name="l64"><span class="ln">64   </span></a>    <span class="s0">appCheckProvider_: AppCheckTokenProvider;</span>
+<a name="l65"><span class="ln">65   </span></a>    <span class="s0">/** </span><span class="s1">Key for uniquely identifying this repo, used in RepoManager </span><span class="s0">*/</span>
+<a name="l66"><span class="ln">66   </span></a>    <span class="s2">readonly </span><span class="s0">key: string;</span>
+<a name="l67"><span class="ln">67   </span></a>    <span class="s0">dataUpdateCount: number;</span>
+<a name="l68"><span class="ln">68   </span></a>    <span class="s0">infoSyncTree_: SyncTree;</span>
+<a name="l69"><span class="ln">69   </span></a>    <span class="s0">serverSyncTree_: SyncTree;</span>
+<a name="l70"><span class="ln">70   </span></a>    <span class="s0">stats_: StatsCollection;</span>
+<a name="l71"><span class="ln">71   </span></a>    <span class="s0">statsListener_: StatsListener | null;</span>
+<a name="l72"><span class="ln">72   </span></a>    <span class="s0">eventQueue_: EventQueue;</span>
+<a name="l73"><span class="ln">73   </span></a>    <span class="s0">nextWriteId_: number;</span>
+<a name="l74"><span class="ln">74   </span></a>    <span class="s0">server_: ServerActions;</span>
+<a name="l75"><span class="ln">75   </span></a>    <span class="s0">statsReporter_: StatsReporter;</span>
+<a name="l76"><span class="ln">76   </span></a>    <span class="s0">infoData_: SnapshotHolder;</span>
+<a name="l77"><span class="ln">77   </span></a>    <span class="s0">interceptServerDataCallback_: </span><span class="s3">(</span><span class="s0">(a: string, b: unknown) </span><span class="s2">=&gt; </span><span class="s0">void</span><span class="s3">) </span><span class="s0">| null;</span>
+<a name="l78"><span class="ln">78   </span></a>    <span class="s0">/** </span><span class="s1">A list of data pieces and paths to be set when this client disconnects. </span><span class="s0">*/</span>
+<a name="l79"><span class="ln">79   </span></a>    <span class="s0">onDisconnect_: SparseSnapshotTree;</span>
+<a name="l80"><span class="ln">80   </span></a>    <span class="s0">/** </span><span class="s1">Stores queues of outstanding transactions for Firebase locations. </span><span class="s0">*/</span>
+<a name="l81"><span class="ln">81   </span></a>    <span class="s0">transactionQueueTree_: Tree&lt;Transaction</span><span class="s3">[]</span><span class="s0">&gt;;</span>
+<a name="l82"><span class="ln">82   </span></a>    <span class="s0">persistentConnection_: PersistentConnection | null;</span>
+<a name="l83"><span class="ln">83   </span></a>    <span class="s2">constructor</span><span class="s0">(repoInfo_: RepoInfo, forceRestClient_: boolean, authTokenProvider_: AuthTokenProvider, appCheckProvider_: AppCheckTokenProvider);</span>
+<a name="l84"><span class="ln">84   </span></a>    <span class="s0">/**</span>
+<a name="l85"><span class="ln">85   </span></a>     <span class="s1">* </span><span class="s0">@</span><span class="s2">returns </span><span class="s1">The URL corresponding to the root of this Firebase. 
+<a name="l86"><span class="ln">86   </span></a>     </span><span class="s0">*/</span>
+<a name="l87"><span class="ln">87   </span></a>    <span class="s6">toString</span><span class="s0">(): string;</span>
+<a name="l88"><span class="ln">88   </span></a><span class="s0">}</span>
+<a name="l89"><span class="ln">89   </span></a><span class="s2">export declare function </span><span class="s6">repoStart</span><span class="s0">(repo: Repo, appId: string, authOverride?: object): void;</span>
+<a name="l90"><span class="ln">90   </span></a><span class="s0">/**</span>
+<a name="l91"><span class="ln">91   </span></a> <span class="s1">* </span><span class="s0">@</span><span class="s2">returns </span><span class="s1">The time in milliseconds, taking the server offset into account if we have one. 
+<a name="l92"><span class="ln">92   </span></a> </span><span class="s0">*/</span>
+<a name="l93"><span class="ln">93   </span></a><span class="s2">export declare function </span><span class="s6">repoServerTime</span><span class="s0">(repo: Repo): number;</span>
+<a name="l94"><span class="ln">94   </span></a><span class="s0">/**</span>
+<a name="l95"><span class="ln">95   </span></a> <span class="s1">* Generate ServerValues using some variables from the repo object. 
+<a name="l96"><span class="ln">96   </span></a> </span><span class="s0">*/</span>
+<a name="l97"><span class="ln">97   </span></a><span class="s2">export declare function </span><span class="s6">repoGenerateServerValues</span><span class="s0">(repo: Repo): Indexable;</span>
+<a name="l98"><span class="ln">98   </span></a><span class="s2">export declare function </span><span class="s6">repoInterceptServerData</span><span class="s0">(repo: Repo, callback: </span><span class="s3">(</span><span class="s0">(a: string, b: unknown) </span><span class="s2">=&gt; </span><span class="s0">unknown</span><span class="s3">) </span><span class="s0">| null): void;</span>
+<a name="l99"><span class="ln">99   </span></a><span class="s0">/**</span>
+<a name="l100"><span class="ln">100  </span></a> <span class="s1">* The purpose of `getValue` is to return the latest known value 
+<a name="l101"><span class="ln">101  </span></a> * satisfying `query`. 
+<a name="l102"><span class="ln">102  </span></a> * 
+<a name="l103"><span class="ln">103  </span></a> * This method will first check for in-memory cached values 
+<a name="l104"><span class="ln">104  </span></a> * belonging to active listeners. If they are found, such values 
+<a name="l105"><span class="ln">105  </span></a> * are considered to be the most up-to-date. 
+<a name="l106"><span class="ln">106  </span></a> * 
+<a name="l107"><span class="ln">107  </span></a> * If the client is not connected, this method will wait until the 
+<a name="l108"><span class="ln">108  </span></a> *  repo has established a connection and then request the value for `query`. 
+<a name="l109"><span class="ln">109  </span></a> * If the client is not able to retrieve the query result for another reason, 
+<a name="l110"><span class="ln">110  </span></a> * it reports an error. 
+<a name="l111"><span class="ln">111  </span></a> * 
+<a name="l112"><span class="ln">112  </span></a> * </span><span class="s0">@</span><span class="s2">param </span><span class="s0">query </span><span class="s1">- The query to surface a value for. 
+<a name="l113"><span class="ln">113  </span></a> </span><span class="s0">*/</span>
+<a name="l114"><span class="ln">114  </span></a><span class="s2">export declare function </span><span class="s6">repoGetValue</span><span class="s0">(repo: Repo, query: QueryContext, eventRegistration: ValueEventRegistration): Promise&lt;Node&gt;;</span>
+<a name="l115"><span class="ln">115  </span></a><span class="s2">export declare function </span><span class="s6">repoSetWithPriority</span><span class="s0">(repo: Repo, path: Path, newVal: unknown, newPriority: number | string | null, onComplete: </span><span class="s3">(</span><span class="s0">(status: Error | null, errorReason?: string) </span><span class="s2">=&gt; </span><span class="s0">void</span><span class="s3">) </span><span class="s0">| null): void;</span>
+<a name="l116"><span class="ln">116  </span></a><span class="s2">export declare function </span><span class="s6">repoUpdate</span><span class="s0">(repo: Repo, path: Path, childrenToMerge: {</span>
+<a name="l117"><span class="ln">117  </span></a>    <span class="s3">[</span><span class="s0">k: string</span><span class="s3">]</span><span class="s0">: unknown;</span>
+<a name="l118"><span class="ln">118  </span></a><span class="s0">}, onComplete: </span><span class="s3">(</span><span class="s0">(status: Error | null, errorReason?: string) </span><span class="s2">=&gt; </span><span class="s0">void</span><span class="s3">) </span><span class="s0">| null): void;</span>
+<a name="l119"><span class="ln">119  </span></a><span class="s2">export declare function </span><span class="s6">repoOnDisconnectCancel</span><span class="s0">(repo: Repo, path: Path, onComplete: </span><span class="s3">(</span><span class="s0">(status: Error | null, errorReason?: string) </span><span class="s2">=&gt; </span><span class="s0">void</span><span class="s3">) </span><span class="s0">| null): void;</span>
+<a name="l120"><span class="ln">120  </span></a><span class="s2">export declare function </span><span class="s6">repoOnDisconnectSet</span><span class="s0">(repo: Repo, path: Path, value: unknown, onComplete: </span><span class="s3">(</span><span class="s0">(status: Error | null, errorReason?: string) </span><span class="s2">=&gt; </span><span class="s0">void</span><span class="s3">) </span><span class="s0">| null): void;</span>
+<a name="l121"><span class="ln">121  </span></a><span class="s2">export declare function </span><span class="s6">repoOnDisconnectSetWithPriority</span><span class="s0">(repo: Repo, path: Path, value: unknown, priority: unknown, onComplete: </span><span class="s3">(</span><span class="s0">(status: Error | null, errorReason?: string) </span><span class="s2">=&gt; </span><span class="s0">void</span><span class="s3">) </span><span class="s0">| null): void;</span>
+<a name="l122"><span class="ln">122  </span></a><span class="s2">export declare function </span><span class="s6">repoOnDisconnectUpdate</span><span class="s0">(repo: Repo, path: Path, childrenToMerge: {</span>
+<a name="l123"><span class="ln">123  </span></a>    <span class="s3">[</span><span class="s0">k: string</span><span class="s3">]</span><span class="s0">: unknown;</span>
+<a name="l124"><span class="ln">124  </span></a><span class="s0">}, onComplete: </span><span class="s3">(</span><span class="s0">(status: Error | null, errorReason?: string) </span><span class="s2">=&gt; </span><span class="s0">void</span><span class="s3">) </span><span class="s0">| null): void;</span>
+<a name="l125"><span class="ln">125  </span></a><span class="s2">export declare function </span><span class="s6">repoAddEventCallbackForQuery</span><span class="s0">(repo: Repo, query: QueryContext, eventRegistration: EventRegistration): void;</span>
+<a name="l126"><span class="ln">126  </span></a><span class="s2">export declare function </span><span class="s6">repoRemoveEventCallbackForQuery</span><span class="s0">(repo: Repo, query: QueryContext, eventRegistration: EventRegistration): void;</span>
+<a name="l127"><span class="ln">127  </span></a><span class="s2">export declare function </span><span class="s6">repoInterrupt</span><span class="s0">(repo: Repo): void;</span>
+<a name="l128"><span class="ln">128  </span></a><span class="s2">export declare function </span><span class="s6">repoResume</span><span class="s0">(repo: Repo): void;</span>
+<a name="l129"><span class="ln">129  </span></a><span class="s2">export declare function </span><span class="s6">repoStats</span><span class="s0">(repo: Repo, showDelta?: boolean): void;</span>
+<a name="l130"><span class="ln">130  </span></a><span class="s2">export declare function </span><span class="s6">repoStatsIncrementCounter</span><span class="s0">(repo: Repo, metric: string): void;</span>
+<a name="l131"><span class="ln">131  </span></a><span class="s2">export declare function </span><span class="s6">repoCallOnCompleteCallback</span><span class="s0">(repo: Repo, callback: </span><span class="s3">(</span><span class="s0">(status: Error | null, errorReason?: string) </span><span class="s2">=&gt; </span><span class="s0">void</span><span class="s3">) </span><span class="s0">| null, status: string, errorReason?: string | null): void;</span>
+<a name="l132"><span class="ln">132  </span></a><span class="s0">/**</span>
+<a name="l133"><span class="ln">133  </span></a> <span class="s1">* Creates a new transaction, adds it to the transactions we're tracking, and 
+<a name="l134"><span class="ln">134  </span></a> * sends it to the server if possible. 
+<a name="l135"><span class="ln">135  </span></a> * 
+<a name="l136"><span class="ln">136  </span></a> * </span><span class="s0">@</span><span class="s2">param </span><span class="s0">path </span><span class="s1">- Path at which to do transaction. 
+<a name="l137"><span class="ln">137  </span></a> * </span><span class="s0">@</span><span class="s2">param </span><span class="s0">transactionUpdate </span><span class="s1">- Update callback. 
+<a name="l138"><span class="ln">138  </span></a> * </span><span class="s0">@</span><span class="s2">param </span><span class="s0">onComplete </span><span class="s1">- Completion callback. 
+<a name="l139"><span class="ln">139  </span></a> * </span><span class="s0">@</span><span class="s2">param </span><span class="s0">unwatcher </span><span class="s1">- Function that will be called when the transaction no longer 
+<a name="l140"><span class="ln">140  </span></a> * need data updates for `path`. 
+<a name="l141"><span class="ln">141  </span></a> * </span><span class="s0">@</span><span class="s2">param </span><span class="s0">applyLocally </span><span class="s1">- Whether or not to make intermediate results visible 
+<a name="l142"><span class="ln">142  </span></a> </span><span class="s0">*/</span>
+<a name="l143"><span class="ln">143  </span></a><span class="s2">export declare function </span><span class="s6">repoStartTransaction</span><span class="s0">(repo: Repo, path: Path, </span><span class="s6">transactionUpdate</span><span class="s0">: (a: unknown) </span><span class="s2">=&gt; </span><span class="s0">unknown, onComplete: </span><span class="s3">(</span><span class="s0">(error: Error, committed: boolean, node: Node) </span><span class="s2">=&gt; </span><span class="s0">void</span><span class="s3">) </span><span class="s0">| null, </span><span class="s6">unwatcher</span><span class="s0">: () </span><span class="s2">=&gt; </span><span class="s0">void, applyLocally: boolean): void;</span>
+<a name="l144"><span class="ln">144  </span></a><span class="s2">export </span><span class="s0">{};</span>
+<a name="l145"><span class="ln">145  </span></a></pre>
+</body>
+</html>

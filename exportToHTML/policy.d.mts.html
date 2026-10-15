@@ -1,0 +1,52 @@
+<html>
+<head>
+<title>policy.d.mts</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #cf8e6d;}
+.s1 { color: #bcbec4;}
+.s2 { color: #bcbec4;}
+.s3 { color: #7a7e85;}
+.s4 { color: #6aab73;}
+.s5 { color: #56a8f5;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+policy.d.mts</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">export declare namespace </span><span class="s2">TypeSystemPolicy {</span>
+<a name="l2"><span class="ln">2    </span></a>    <span class="s2">/**</span>
+<a name="l3"><span class="ln">3    </span></a>     <span class="s3">* Configures the instantiation behavior of TypeBox types. The `default` option assigns raw JavaScript 
+<a name="l4"><span class="ln">4    </span></a>     * references for embedded types, which may cause side effects if type properties are explicitly updated 
+<a name="l5"><span class="ln">5    </span></a>     * outside the TypeBox type builder. The `clone` option creates copies of any shared types upon creation, 
+<a name="l6"><span class="ln">6    </span></a>     * preventing unintended side effects. The `freeze` option applies `Object.freeze()` to the type, making 
+<a name="l7"><span class="ln">7    </span></a>     * it fully readonly and immutable. Implementations should use `default` whenever possible, as it is the 
+<a name="l8"><span class="ln">8    </span></a>     * fastest way to instantiate types. The default setting is `default`. 
+<a name="l9"><span class="ln">9    </span></a>     </span><span class="s2">*/</span>
+<a name="l10"><span class="ln">10   </span></a>    <span class="s0">let </span><span class="s2">InstanceMode: '</span><span class="s4">default</span><span class="s2">' | '</span><span class="s4">clone</span><span class="s2">' | '</span><span class="s4">freeze</span><span class="s2">';</span>
+<a name="l11"><span class="ln">11   </span></a>    <span class="s2">/** </span><span class="s3">Sets whether TypeBox should assert optional properties using the TypeScript `exactOptionalPropertyTypes` assertion policy. The default is `false` </span><span class="s2">*/</span>
+<a name="l12"><span class="ln">12   </span></a>    <span class="s0">let </span><span class="s2">ExactOptionalPropertyTypes: boolean;</span>
+<a name="l13"><span class="ln">13   </span></a>    <span class="s2">/** </span><span class="s3">Sets whether arrays should be treated as a kind of objects. The default is `false` </span><span class="s2">*/</span>
+<a name="l14"><span class="ln">14   </span></a>    <span class="s0">let </span><span class="s2">AllowArrayObject: boolean;</span>
+<a name="l15"><span class="ln">15   </span></a>    <span class="s2">/** </span><span class="s3">Sets whether `NaN` or `Infinity` should be treated as valid numeric values. The default is `false` </span><span class="s2">*/</span>
+<a name="l16"><span class="ln">16   </span></a>    <span class="s0">let </span><span class="s2">AllowNaN: boolean;</span>
+<a name="l17"><span class="ln">17   </span></a>    <span class="s2">/** </span><span class="s3">Sets whether `null` should validate for void types. The default is `false` </span><span class="s2">*/</span>
+<a name="l18"><span class="ln">18   </span></a>    <span class="s0">let </span><span class="s2">AllowNullVoid: boolean;</span>
+<a name="l19"><span class="ln">19   </span></a>    <span class="s2">/** </span><span class="s3">Checks this value using the ExactOptionalPropertyTypes policy </span><span class="s2">*/</span>
+<a name="l20"><span class="ln">20   </span></a>    <span class="s0">function </span><span class="s5">IsExactOptionalProperty</span><span class="s2">(value: Record&lt;keyof any, unknown&gt;, key: string): boolean;</span>
+<a name="l21"><span class="ln">21   </span></a>    <span class="s2">/** </span><span class="s3">Checks this value using the AllowArrayObjects policy </span><span class="s2">*/</span>
+<a name="l22"><span class="ln">22   </span></a>    <span class="s0">function </span><span class="s5">IsObjectLike</span><span class="s2">(value: unknown): value is Record&lt;keyof any, unknown&gt;;</span>
+<a name="l23"><span class="ln">23   </span></a>    <span class="s2">/** </span><span class="s3">Checks this value as a record using the AllowArrayObjects policy </span><span class="s2">*/</span>
+<a name="l24"><span class="ln">24   </span></a>    <span class="s0">function </span><span class="s5">IsRecordLike</span><span class="s2">(value: unknown): value is Record&lt;keyof any, unknown&gt;;</span>
+<a name="l25"><span class="ln">25   </span></a>    <span class="s2">/** </span><span class="s3">Checks this value using the AllowNaN policy </span><span class="s2">*/</span>
+<a name="l26"><span class="ln">26   </span></a>    <span class="s0">function </span><span class="s5">IsNumberLike</span><span class="s2">(value: unknown): value is number;</span>
+<a name="l27"><span class="ln">27   </span></a>    <span class="s2">/** </span><span class="s3">Checks this value using the AllowVoidNull policy </span><span class="s2">*/</span>
+<a name="l28"><span class="ln">28   </span></a>    <span class="s0">function </span><span class="s5">IsVoidLike</span><span class="s2">(value: unknown): value is void;</span>
+<a name="l29"><span class="ln">29   </span></a><span class="s2">}</span>
+<a name="l30"><span class="ln">30   </span></a></pre>
+</body>
+</html>

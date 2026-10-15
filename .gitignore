@@ -1,0 +1,36 @@
+# Flutter and Dart
+.dart_tool/
+.packages
+.pub/
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+
+# Android build outputs
+android/app/build/
+android/build/
+android/.gradle/
+*.apk
+*.aab
+
+# Gradle
+.gradle/
+
+# IDE files
+.idea/
+.vscode/
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+android/local.properties
+google-services.json
+GoogleService-Info.plist
+
+# Firebase service-account credentials
+*service-account*.json
+*firebase-adminsdk*.json
+
+# Generated files
+coverage/

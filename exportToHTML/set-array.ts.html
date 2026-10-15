@@ -1,0 +1,107 @@
+<html>
+<head>
+<title>set-array.ts</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #cf8e6d;}
+.s1 { color: #bcbec4;}
+.s2 { color: #bcbec4;}
+.s3 { color: #7a7e85;}
+.s4 { color: #c77dbb; font-style: italic;}
+.s5 { color: #6aab73;}
+.s6 { color: #56a8f5;}
+.s7 { color: #2aacb8; font-style: italic;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+set-array.ts</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">type </span><span class="s2">Key = string | number | symbol;</span>
+<a name="l2"><span class="ln">2    </span></a>
+<a name="l3"><span class="ln">3    </span></a><span class="s2">/**</span>
+<a name="l4"><span class="ln">4    </span></a> <span class="s3">* SetArray acts like a `Set` (allowing only one occurrence of a string `key`), but provides the 
+<a name="l5"><span class="ln">5    </span></a> * index of the `key` in the backing array. 
+<a name="l6"><span class="ln">6    </span></a> * 
+<a name="l7"><span class="ln">7    </span></a> * This is designed to allow synchronizing a second array with the contents of the backing array, 
+<a name="l8"><span class="ln">8    </span></a> * like how in a sourcemap `sourcesContent[i]` is the source content associated with `source[i]`, 
+<a name="l9"><span class="ln">9    </span></a> * and there are never duplicates. 
+<a name="l10"><span class="ln">10   </span></a> </span><span class="s2">*/</span>
+<a name="l11"><span class="ln">11   </span></a><span class="s0">export class </span><span class="s2">SetArray&lt;T </span><span class="s0">extends </span><span class="s2">Key = Key&gt; {</span>
+<a name="l12"><span class="ln">12   </span></a>  <span class="s0">declare private </span><span class="s2">_indexes: Record&lt;T, number | undefined&gt;;</span>
+<a name="l13"><span class="ln">13   </span></a>  <span class="s0">declare </span><span class="s2">array: </span><span class="s0">readonly </span><span class="s2">T</span><span class="s1">[]</span><span class="s2">;</span>
+<a name="l14"><span class="ln">14   </span></a>
+<a name="l15"><span class="ln">15   </span></a>  <span class="s0">constructor</span><span class="s2">() {</span>
+<a name="l16"><span class="ln">16   </span></a>    <span class="s2">this._indexes = { </span><span class="s1">__proto__</span><span class="s2">: </span><span class="s4">null </span><span class="s2">} </span><span class="s0">as </span><span class="s2">any;</span>
+<a name="l17"><span class="ln">17   </span></a>    <span class="s2">this.array = </span><span class="s1">[]</span><span class="s2">;</span>
+<a name="l18"><span class="ln">18   </span></a>  <span class="s2">}</span>
+<a name="l19"><span class="ln">19   </span></a><span class="s2">}</span>
+<a name="l20"><span class="ln">20   </span></a>
+<a name="l21"><span class="ln">21   </span></a><span class="s0">interface </span><span class="s2">PublicSet&lt;T </span><span class="s0">extends </span><span class="s2">Key&gt; {</span>
+<a name="l22"><span class="ln">22   </span></a>  <span class="s2">array: T</span><span class="s1">[]</span><span class="s2">;</span>
+<a name="l23"><span class="ln">23   </span></a>  <span class="s2">_indexes: SetArray&lt;T&gt;</span><span class="s1">[</span><span class="s2">'</span><span class="s5">_indexes</span><span class="s2">'</span><span class="s1">]</span><span class="s2">;</span>
+<a name="l24"><span class="ln">24   </span></a><span class="s2">}</span>
+<a name="l25"><span class="ln">25   </span></a>
+<a name="l26"><span class="ln">26   </span></a><span class="s2">/**</span>
+<a name="l27"><span class="ln">27   </span></a> <span class="s3">* Typescript doesn't allow friend access to private fields, so this just casts the set into a type 
+<a name="l28"><span class="ln">28   </span></a> * with public access modifiers. 
+<a name="l29"><span class="ln">29   </span></a> </span><span class="s2">*/</span>
+<a name="l30"><span class="ln">30   </span></a><span class="s0">function </span><span class="s6">cast</span><span class="s2">&lt;T </span><span class="s0">extends </span><span class="s2">Key&gt;(set: SetArray&lt;T&gt;): PublicSet&lt;T&gt; {</span>
+<a name="l31"><span class="ln">31   </span></a>  <span class="s0">return </span><span class="s2">set </span><span class="s0">as </span><span class="s2">any;</span>
+<a name="l32"><span class="ln">32   </span></a><span class="s2">}</span>
+<a name="l33"><span class="ln">33   </span></a>
+<a name="l34"><span class="ln">34   </span></a><span class="s2">/**</span>
+<a name="l35"><span class="ln">35   </span></a> <span class="s3">* Gets the index associated with `key` in the backing array, if it is already present. 
+<a name="l36"><span class="ln">36   </span></a> </span><span class="s2">*/</span>
+<a name="l37"><span class="ln">37   </span></a><span class="s0">export function </span><span class="s6">get</span><span class="s2">&lt;T </span><span class="s0">extends </span><span class="s2">Key&gt;(setarr: SetArray&lt;T&gt;, key: T): number | undefined {</span>
+<a name="l38"><span class="ln">38   </span></a>  <span class="s0">return </span><span class="s6">cast</span><span class="s1">(</span><span class="s2">setarr</span><span class="s1">)</span><span class="s2">._indexes</span><span class="s1">[</span><span class="s2">key</span><span class="s1">]</span><span class="s2">;</span>
+<a name="l39"><span class="ln">39   </span></a><span class="s2">}</span>
+<a name="l40"><span class="ln">40   </span></a>
+<a name="l41"><span class="ln">41   </span></a><span class="s2">/**</span>
+<a name="l42"><span class="ln">42   </span></a> <span class="s3">* Puts `key` into the backing array, if it is not already present. Returns 
+<a name="l43"><span class="ln">43   </span></a> * the index of the `key` in the backing array. 
+<a name="l44"><span class="ln">44   </span></a> </span><span class="s2">*/</span>
+<a name="l45"><span class="ln">45   </span></a><span class="s0">export function </span><span class="s6">put</span><span class="s2">&lt;T </span><span class="s0">extends </span><span class="s2">Key&gt;(setarr: SetArray&lt;T&gt;, key: T): number {</span>
+<a name="l46"><span class="ln">46   </span></a>  <span class="s2">// </span><span class="s3">The key may or may not be present. If it is present, it's a number.</span>
+<a name="l47"><span class="ln">47   </span></a>  <span class="s0">const </span><span class="s2">index = </span><span class="s6">get</span><span class="s1">(</span><span class="s2">setarr, key</span><span class="s1">)</span><span class="s2">;</span>
+<a name="l48"><span class="ln">48   </span></a>  <span class="s0">if </span><span class="s1">(</span><span class="s2">index !== </span><span class="s4">undefined</span><span class="s1">) </span><span class="s0">return </span><span class="s2">index;</span>
+<a name="l49"><span class="ln">49   </span></a>
+<a name="l50"><span class="ln">50   </span></a>  <span class="s0">const </span><span class="s2">{ array, _indexes: indexes } = </span><span class="s6">cast</span><span class="s1">(</span><span class="s2">setarr</span><span class="s1">)</span><span class="s2">;</span>
+<a name="l51"><span class="ln">51   </span></a>
+<a name="l52"><span class="ln">52   </span></a>  <span class="s0">const </span><span class="s2">length = array.</span><span class="s6">push</span><span class="s1">(</span><span class="s2">key</span><span class="s1">)</span><span class="s2">;</span>
+<a name="l53"><span class="ln">53   </span></a>  <span class="s0">return </span><span class="s1">(</span><span class="s2">indexes</span><span class="s1">[</span><span class="s2">key</span><span class="s1">] </span><span class="s2">= length - </span><span class="s7">1</span><span class="s1">)</span><span class="s2">;</span>
+<a name="l54"><span class="ln">54   </span></a><span class="s2">}</span>
+<a name="l55"><span class="ln">55   </span></a>
+<a name="l56"><span class="ln">56   </span></a><span class="s2">/**</span>
+<a name="l57"><span class="ln">57   </span></a> <span class="s3">* Pops the last added item out of the SetArray. 
+<a name="l58"><span class="ln">58   </span></a> </span><span class="s2">*/</span>
+<a name="l59"><span class="ln">59   </span></a><span class="s0">export function </span><span class="s6">pop</span><span class="s2">&lt;T </span><span class="s0">extends </span><span class="s2">Key&gt;(setarr: SetArray&lt;T&gt;): void {</span>
+<a name="l60"><span class="ln">60   </span></a>  <span class="s0">const </span><span class="s2">{ array, _indexes: indexes } = </span><span class="s6">cast</span><span class="s1">(</span><span class="s2">setarr</span><span class="s1">)</span><span class="s2">;</span>
+<a name="l61"><span class="ln">61   </span></a>  <span class="s0">if </span><span class="s1">(</span><span class="s2">array.</span><span class="s1">length </span><span class="s2">=== </span><span class="s7">0</span><span class="s1">) </span><span class="s0">return</span><span class="s2">;</span>
+<a name="l62"><span class="ln">62   </span></a>
+<a name="l63"><span class="ln">63   </span></a>  <span class="s0">const </span><span class="s2">last = array.</span><span class="s6">pop</span><span class="s1">()</span><span class="s2">!;</span>
+<a name="l64"><span class="ln">64   </span></a>  <span class="s2">indexes</span><span class="s1">[</span><span class="s2">last</span><span class="s1">] </span><span class="s2">= </span><span class="s4">undefined</span><span class="s2">;</span>
+<a name="l65"><span class="ln">65   </span></a><span class="s2">}</span>
+<a name="l66"><span class="ln">66   </span></a>
+<a name="l67"><span class="ln">67   </span></a><span class="s2">/**</span>
+<a name="l68"><span class="ln">68   </span></a> <span class="s3">* Removes the key, if it exists in the set. 
+<a name="l69"><span class="ln">69   </span></a> </span><span class="s2">*/</span>
+<a name="l70"><span class="ln">70   </span></a><span class="s0">export function </span><span class="s6">remove</span><span class="s2">&lt;T </span><span class="s0">extends </span><span class="s2">Key&gt;(setarr: SetArray&lt;T&gt;, key: T): void {</span>
+<a name="l71"><span class="ln">71   </span></a>  <span class="s0">const </span><span class="s2">index = </span><span class="s6">get</span><span class="s1">(</span><span class="s2">setarr, key</span><span class="s1">)</span><span class="s2">;</span>
+<a name="l72"><span class="ln">72   </span></a>  <span class="s0">if </span><span class="s1">(</span><span class="s2">index === </span><span class="s4">undefined</span><span class="s1">) </span><span class="s0">return</span><span class="s2">;</span>
+<a name="l73"><span class="ln">73   </span></a>
+<a name="l74"><span class="ln">74   </span></a>  <span class="s0">const </span><span class="s2">{ array, _indexes: indexes } = </span><span class="s6">cast</span><span class="s1">(</span><span class="s2">setarr</span><span class="s1">)</span><span class="s2">;</span>
+<a name="l75"><span class="ln">75   </span></a>  <span class="s0">for </span><span class="s1">(</span><span class="s0">let </span><span class="s2">i = index + </span><span class="s7">1</span><span class="s2">; i &lt; array.</span><span class="s1">length</span><span class="s2">; i++</span><span class="s1">) </span><span class="s2">{</span>
+<a name="l76"><span class="ln">76   </span></a>    <span class="s0">const </span><span class="s2">k = array</span><span class="s1">[</span><span class="s2">i</span><span class="s1">]</span><span class="s2">;</span>
+<a name="l77"><span class="ln">77   </span></a>    <span class="s2">array</span><span class="s1">[</span><span class="s2">i - </span><span class="s7">1</span><span class="s1">] </span><span class="s2">= k;</span>
+<a name="l78"><span class="ln">78   </span></a>    <span class="s2">indexes</span><span class="s1">[</span><span class="s2">k</span><span class="s1">]</span><span class="s2">!--;</span>
+<a name="l79"><span class="ln">79   </span></a>  <span class="s2">}</span>
+<a name="l80"><span class="ln">80   </span></a>  <span class="s2">indexes</span><span class="s1">[</span><span class="s2">key</span><span class="s1">] </span><span class="s2">= </span><span class="s4">undefined</span><span class="s2">;</span>
+<a name="l81"><span class="ln">81   </span></a>  <span class="s2">array.</span><span class="s6">pop</span><span class="s1">()</span><span class="s2">;</span>
+<a name="l82"><span class="ln">82   </span></a><span class="s2">}</span>
+<a name="l83"><span class="ln">83   </span></a></pre>
+</body>
+</html>

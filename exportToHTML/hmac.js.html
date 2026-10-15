@@ -1,0 +1,168 @@
+<html>
+<head>
+<title>hmac.js</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #7a7e85;}
+.s1 { color: #bcbec4;}
+.s2 { color: #cf8e6d;}
+.s3 { color: #6aab73;}
+.s4 { color: #2aacb8;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+hmac.js</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">/** 
+<a name="l2"><span class="ln">2    </span></a> * Hash-based Message Authentication Code implementation. Requires a message 
+<a name="l3"><span class="ln">3    </span></a> * digest object that can be obtained, for example, from forge.md.sha1 or 
+<a name="l4"><span class="ln">4    </span></a> * forge.md.md5. 
+<a name="l5"><span class="ln">5    </span></a> * 
+<a name="l6"><span class="ln">6    </span></a> * @author Dave Longley 
+<a name="l7"><span class="ln">7    </span></a> * 
+<a name="l8"><span class="ln">8    </span></a> * Copyright (c) 2010-2012 Digital Bazaar, Inc. All rights reserved. 
+<a name="l9"><span class="ln">9    </span></a> */</span>
+<a name="l10"><span class="ln">10   </span></a><span class="s2">var </span><span class="s1">forge = require(</span><span class="s3">'./forge'</span><span class="s1">);</span>
+<a name="l11"><span class="ln">11   </span></a><span class="s1">require(</span><span class="s3">'./md'</span><span class="s1">);</span>
+<a name="l12"><span class="ln">12   </span></a><span class="s1">require(</span><span class="s3">'./util'</span><span class="s1">);</span>
+<a name="l13"><span class="ln">13   </span></a>
+<a name="l14"><span class="ln">14   </span></a><span class="s0">/* HMAC API */</span>
+<a name="l15"><span class="ln">15   </span></a><span class="s2">var </span><span class="s1">hmac = module.exports = forge.hmac = forge.hmac || {};</span>
+<a name="l16"><span class="ln">16   </span></a>
+<a name="l17"><span class="ln">17   </span></a><span class="s0">/** 
+<a name="l18"><span class="ln">18   </span></a> * Creates an HMAC object that uses the given message digest object. 
+<a name="l19"><span class="ln">19   </span></a> * 
+<a name="l20"><span class="ln">20   </span></a> * @return an HMAC object. 
+<a name="l21"><span class="ln">21   </span></a> */</span>
+<a name="l22"><span class="ln">22   </span></a><span class="s1">hmac.create = </span><span class="s2">function</span><span class="s1">() {</span>
+<a name="l23"><span class="ln">23   </span></a>  <span class="s0">// the hmac key to use</span>
+<a name="l24"><span class="ln">24   </span></a>  <span class="s2">var </span><span class="s1">_key = </span><span class="s2">null</span><span class="s1">;</span>
+<a name="l25"><span class="ln">25   </span></a>
+<a name="l26"><span class="ln">26   </span></a>  <span class="s0">// the message digest to use</span>
+<a name="l27"><span class="ln">27   </span></a>  <span class="s2">var </span><span class="s1">_md = </span><span class="s2">null</span><span class="s1">;</span>
+<a name="l28"><span class="ln">28   </span></a>
+<a name="l29"><span class="ln">29   </span></a>  <span class="s0">// the inner padding</span>
+<a name="l30"><span class="ln">30   </span></a>  <span class="s2">var </span><span class="s1">_ipadding = </span><span class="s2">null</span><span class="s1">;</span>
+<a name="l31"><span class="ln">31   </span></a>
+<a name="l32"><span class="ln">32   </span></a>  <span class="s0">// the outer padding</span>
+<a name="l33"><span class="ln">33   </span></a>  <span class="s2">var </span><span class="s1">_opadding = </span><span class="s2">null</span><span class="s1">;</span>
+<a name="l34"><span class="ln">34   </span></a>
+<a name="l35"><span class="ln">35   </span></a>  <span class="s0">// hmac context</span>
+<a name="l36"><span class="ln">36   </span></a>  <span class="s2">var </span><span class="s1">ctx = {};</span>
+<a name="l37"><span class="ln">37   </span></a>
+<a name="l38"><span class="ln">38   </span></a>  <span class="s0">/** 
+<a name="l39"><span class="ln">39   </span></a>   * Starts or restarts the HMAC with the given key and message digest. 
+<a name="l40"><span class="ln">40   </span></a>   * 
+<a name="l41"><span class="ln">41   </span></a>   * @param md the message digest to use, null to reuse the previous one, 
+<a name="l42"><span class="ln">42   </span></a>   *           a string to use builtin 'sha1', 'md5', 'sha256'. 
+<a name="l43"><span class="ln">43   </span></a>   * @param key the key to use as a string, array of bytes, byte buffer, 
+<a name="l44"><span class="ln">44   </span></a>   *           or null to reuse the previous key. 
+<a name="l45"><span class="ln">45   </span></a>   */</span>
+<a name="l46"><span class="ln">46   </span></a>  <span class="s1">ctx.start = </span><span class="s2">function</span><span class="s1">(md, key) {</span>
+<a name="l47"><span class="ln">47   </span></a>    <span class="s2">if</span><span class="s1">(md !== </span><span class="s2">null</span><span class="s1">) {</span>
+<a name="l48"><span class="ln">48   </span></a>      <span class="s2">if</span><span class="s1">(</span><span class="s2">typeof </span><span class="s1">md === </span><span class="s3">'string'</span><span class="s1">) {</span>
+<a name="l49"><span class="ln">49   </span></a>        <span class="s0">// create builtin message digest</span>
+<a name="l50"><span class="ln">50   </span></a>        <span class="s1">md = md.toLowerCase();</span>
+<a name="l51"><span class="ln">51   </span></a>        <span class="s2">if</span><span class="s1">(md </span><span class="s2">in </span><span class="s1">forge.md.algorithms) {</span>
+<a name="l52"><span class="ln">52   </span></a>          <span class="s1">_md = forge.md.algorithms[md].create();</span>
+<a name="l53"><span class="ln">53   </span></a>        <span class="s1">} </span><span class="s2">else </span><span class="s1">{</span>
+<a name="l54"><span class="ln">54   </span></a>          <span class="s2">throw new </span><span class="s1">Error(</span><span class="s3">'Unknown hash algorithm &quot;' </span><span class="s1">+ md + </span><span class="s3">'&quot;'</span><span class="s1">);</span>
+<a name="l55"><span class="ln">55   </span></a>        <span class="s1">}</span>
+<a name="l56"><span class="ln">56   </span></a>      <span class="s1">} </span><span class="s2">else </span><span class="s1">{</span>
+<a name="l57"><span class="ln">57   </span></a>        <span class="s0">// store message digest</span>
+<a name="l58"><span class="ln">58   </span></a>        <span class="s1">_md = md;</span>
+<a name="l59"><span class="ln">59   </span></a>      <span class="s1">}</span>
+<a name="l60"><span class="ln">60   </span></a>    <span class="s1">}</span>
+<a name="l61"><span class="ln">61   </span></a>
+<a name="l62"><span class="ln">62   </span></a>    <span class="s2">if</span><span class="s1">(key === </span><span class="s2">null</span><span class="s1">) {</span>
+<a name="l63"><span class="ln">63   </span></a>      <span class="s0">// reuse previous key</span>
+<a name="l64"><span class="ln">64   </span></a>      <span class="s1">key = _key;</span>
+<a name="l65"><span class="ln">65   </span></a>    <span class="s1">} </span><span class="s2">else </span><span class="s1">{</span>
+<a name="l66"><span class="ln">66   </span></a>      <span class="s2">if</span><span class="s1">(</span><span class="s2">typeof </span><span class="s1">key === </span><span class="s3">'string'</span><span class="s1">) {</span>
+<a name="l67"><span class="ln">67   </span></a>        <span class="s0">// convert string into byte buffer</span>
+<a name="l68"><span class="ln">68   </span></a>        <span class="s1">key = forge.util.createBuffer(key);</span>
+<a name="l69"><span class="ln">69   </span></a>      <span class="s1">} </span><span class="s2">else if</span><span class="s1">(forge.util.isArray(key)) {</span>
+<a name="l70"><span class="ln">70   </span></a>        <span class="s0">// convert byte array into byte buffer</span>
+<a name="l71"><span class="ln">71   </span></a>        <span class="s2">var </span><span class="s1">tmp = key;</span>
+<a name="l72"><span class="ln">72   </span></a>        <span class="s1">key = forge.util.createBuffer();</span>
+<a name="l73"><span class="ln">73   </span></a>        <span class="s2">for</span><span class="s1">(</span><span class="s2">var </span><span class="s1">i = </span><span class="s4">0</span><span class="s1">; i &lt; tmp.length; ++i) {</span>
+<a name="l74"><span class="ln">74   </span></a>          <span class="s1">key.putByte(tmp[i]);</span>
+<a name="l75"><span class="ln">75   </span></a>        <span class="s1">}</span>
+<a name="l76"><span class="ln">76   </span></a>      <span class="s1">}</span>
+<a name="l77"><span class="ln">77   </span></a>
+<a name="l78"><span class="ln">78   </span></a>      <span class="s0">// if key is longer than blocksize, hash it</span>
+<a name="l79"><span class="ln">79   </span></a>      <span class="s2">var </span><span class="s1">keylen = key.length();</span>
+<a name="l80"><span class="ln">80   </span></a>      <span class="s2">if</span><span class="s1">(keylen &gt; _md.blockLength) {</span>
+<a name="l81"><span class="ln">81   </span></a>        <span class="s1">_md.start();</span>
+<a name="l82"><span class="ln">82   </span></a>        <span class="s1">_md.update(key.bytes());</span>
+<a name="l83"><span class="ln">83   </span></a>        <span class="s1">key = _md.digest();</span>
+<a name="l84"><span class="ln">84   </span></a>      <span class="s1">}</span>
+<a name="l85"><span class="ln">85   </span></a>
+<a name="l86"><span class="ln">86   </span></a>      <span class="s0">// mix key into inner and outer padding</span>
+<a name="l87"><span class="ln">87   </span></a>      <span class="s0">// ipadding = [0x36 * blocksize] ^ key</span>
+<a name="l88"><span class="ln">88   </span></a>      <span class="s0">// opadding = [0x5C * blocksize] ^ key</span>
+<a name="l89"><span class="ln">89   </span></a>      <span class="s1">_ipadding = forge.util.createBuffer();</span>
+<a name="l90"><span class="ln">90   </span></a>      <span class="s1">_opadding = forge.util.createBuffer();</span>
+<a name="l91"><span class="ln">91   </span></a>      <span class="s1">keylen = key.length();</span>
+<a name="l92"><span class="ln">92   </span></a>      <span class="s2">for</span><span class="s1">(</span><span class="s2">var </span><span class="s1">i = </span><span class="s4">0</span><span class="s1">; i &lt; keylen; ++i) {</span>
+<a name="l93"><span class="ln">93   </span></a>        <span class="s2">var </span><span class="s1">tmp = key.at(i);</span>
+<a name="l94"><span class="ln">94   </span></a>        <span class="s1">_ipadding.putByte(</span><span class="s4">0</span><span class="s1">x36 ^ tmp);</span>
+<a name="l95"><span class="ln">95   </span></a>        <span class="s1">_opadding.putByte(</span><span class="s4">0</span><span class="s1">x5C ^ tmp);</span>
+<a name="l96"><span class="ln">96   </span></a>      <span class="s1">}</span>
+<a name="l97"><span class="ln">97   </span></a>
+<a name="l98"><span class="ln">98   </span></a>      <span class="s0">// if key is shorter than blocksize, add additional padding</span>
+<a name="l99"><span class="ln">99   </span></a>      <span class="s2">if</span><span class="s1">(keylen &lt; _md.blockLength) {</span>
+<a name="l100"><span class="ln">100  </span></a>        <span class="s2">var </span><span class="s1">tmp = _md.blockLength - keylen;</span>
+<a name="l101"><span class="ln">101  </span></a>        <span class="s2">for</span><span class="s1">(</span><span class="s2">var </span><span class="s1">i = </span><span class="s4">0</span><span class="s1">; i &lt; tmp; ++i) {</span>
+<a name="l102"><span class="ln">102  </span></a>          <span class="s1">_ipadding.putByte(</span><span class="s4">0</span><span class="s1">x36);</span>
+<a name="l103"><span class="ln">103  </span></a>          <span class="s1">_opadding.putByte(</span><span class="s4">0</span><span class="s1">x5C);</span>
+<a name="l104"><span class="ln">104  </span></a>        <span class="s1">}</span>
+<a name="l105"><span class="ln">105  </span></a>      <span class="s1">}</span>
+<a name="l106"><span class="ln">106  </span></a>      <span class="s1">_key = key;</span>
+<a name="l107"><span class="ln">107  </span></a>      <span class="s1">_ipadding = _ipadding.bytes();</span>
+<a name="l108"><span class="ln">108  </span></a>      <span class="s1">_opadding = _opadding.bytes();</span>
+<a name="l109"><span class="ln">109  </span></a>    <span class="s1">}</span>
+<a name="l110"><span class="ln">110  </span></a>
+<a name="l111"><span class="ln">111  </span></a>    <span class="s0">// digest is done like so: hash(opadding | hash(ipadding | message))</span>
+<a name="l112"><span class="ln">112  </span></a>
+<a name="l113"><span class="ln">113  </span></a>    <span class="s0">// prepare to do inner hash</span>
+<a name="l114"><span class="ln">114  </span></a>    <span class="s0">// hash(ipadding | message)</span>
+<a name="l115"><span class="ln">115  </span></a>    <span class="s1">_md.start();</span>
+<a name="l116"><span class="ln">116  </span></a>    <span class="s1">_md.update(_ipadding);</span>
+<a name="l117"><span class="ln">117  </span></a>  <span class="s1">};</span>
+<a name="l118"><span class="ln">118  </span></a>
+<a name="l119"><span class="ln">119  </span></a>  <span class="s0">/** 
+<a name="l120"><span class="ln">120  </span></a>   * Updates the HMAC with the given message bytes. 
+<a name="l121"><span class="ln">121  </span></a>   * 
+<a name="l122"><span class="ln">122  </span></a>   * @param bytes the bytes to update with. 
+<a name="l123"><span class="ln">123  </span></a>   */</span>
+<a name="l124"><span class="ln">124  </span></a>  <span class="s1">ctx.update = </span><span class="s2">function</span><span class="s1">(bytes) {</span>
+<a name="l125"><span class="ln">125  </span></a>    <span class="s1">_md.update(bytes);</span>
+<a name="l126"><span class="ln">126  </span></a>  <span class="s1">};</span>
+<a name="l127"><span class="ln">127  </span></a>
+<a name="l128"><span class="ln">128  </span></a>  <span class="s0">/** 
+<a name="l129"><span class="ln">129  </span></a>   * Produces the Message Authentication Code (MAC). 
+<a name="l130"><span class="ln">130  </span></a>   * 
+<a name="l131"><span class="ln">131  </span></a>   * @return a byte buffer containing the digest value. 
+<a name="l132"><span class="ln">132  </span></a>   */</span>
+<a name="l133"><span class="ln">133  </span></a>  <span class="s1">ctx.getMac = </span><span class="s2">function</span><span class="s1">() {</span>
+<a name="l134"><span class="ln">134  </span></a>    <span class="s0">// digest is done like so: hash(opadding | hash(ipadding | message))</span>
+<a name="l135"><span class="ln">135  </span></a>    <span class="s0">// here we do the outer hashing</span>
+<a name="l136"><span class="ln">136  </span></a>    <span class="s2">var </span><span class="s1">inner = _md.digest().bytes();</span>
+<a name="l137"><span class="ln">137  </span></a>    <span class="s1">_md.start();</span>
+<a name="l138"><span class="ln">138  </span></a>    <span class="s1">_md.update(_opadding);</span>
+<a name="l139"><span class="ln">139  </span></a>    <span class="s1">_md.update(inner);</span>
+<a name="l140"><span class="ln">140  </span></a>    <span class="s2">return </span><span class="s1">_md.digest();</span>
+<a name="l141"><span class="ln">141  </span></a>  <span class="s1">};</span>
+<a name="l142"><span class="ln">142  </span></a>  <span class="s0">// alias for getMac</span>
+<a name="l143"><span class="ln">143  </span></a>  <span class="s1">ctx.digest = ctx.getMac;</span>
+<a name="l144"><span class="ln">144  </span></a>
+<a name="l145"><span class="ln">145  </span></a>  <span class="s2">return </span><span class="s1">ctx;</span>
+<a name="l146"><span class="ln">146  </span></a><span class="s1">};</span>
+<a name="l147"><span class="ln">147  </span></a></pre>
+</body>
+</html>

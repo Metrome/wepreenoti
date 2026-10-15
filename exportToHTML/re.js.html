@@ -1,0 +1,245 @@
+<html>
+<head>
+<title>re.js</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #6aab73;}
+.s1 { color: #bcbec4;}
+.s2 { color: #7a7e85;}
+.s3 { color: #2aacb8;}
+.s4 { color: #cf8e6d;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+re.js</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">'use strict'</span>
+<a name="l2"><span class="ln">2    </span></a>
+<a name="l3"><span class="ln">3    </span></a><span class="s1">const {</span>
+<a name="l4"><span class="ln">4    </span></a>  <span class="s1">MAX_SAFE_COMPONENT_LENGTH,</span>
+<a name="l5"><span class="ln">5    </span></a>  <span class="s1">MAX_SAFE_BUILD_LENGTH,</span>
+<a name="l6"><span class="ln">6    </span></a>  <span class="s1">MAX_LENGTH,</span>
+<a name="l7"><span class="ln">7    </span></a><span class="s1">} = require(</span><span class="s0">'./constants'</span><span class="s1">)</span>
+<a name="l8"><span class="ln">8    </span></a><span class="s1">const debug = require(</span><span class="s0">'./debug'</span><span class="s1">)</span>
+<a name="l9"><span class="ln">9    </span></a><span class="s1">exports = module.exports = {}</span>
+<a name="l10"><span class="ln">10   </span></a>
+<a name="l11"><span class="ln">11   </span></a><span class="s2">// The actual regexps go on exports.re</span>
+<a name="l12"><span class="ln">12   </span></a><span class="s1">const re = exports.re = []</span>
+<a name="l13"><span class="ln">13   </span></a><span class="s1">const safeRe = exports.safeRe = []</span>
+<a name="l14"><span class="ln">14   </span></a><span class="s1">const src = exports.src = []</span>
+<a name="l15"><span class="ln">15   </span></a><span class="s1">const safeSrc = exports.safeSrc = []</span>
+<a name="l16"><span class="ln">16   </span></a><span class="s1">const t = exports.t = {}</span>
+<a name="l17"><span class="ln">17   </span></a><span class="s1">let R = </span><span class="s3">0</span>
+<a name="l18"><span class="ln">18   </span></a>
+<a name="l19"><span class="ln">19   </span></a><span class="s1">const LETTERDASHNUMBER = </span><span class="s0">'[a-zA-Z0-9-]'</span>
+<a name="l20"><span class="ln">20   </span></a>
+<a name="l21"><span class="ln">21   </span></a><span class="s2">// Replace some greedy regex tokens to prevent regex dos issues. These regex are</span>
+<a name="l22"><span class="ln">22   </span></a><span class="s2">// used internally via the safeRe object since all inputs in this library get</span>
+<a name="l23"><span class="ln">23   </span></a><span class="s2">// normalized first to trim and collapse all extra whitespace. The original</span>
+<a name="l24"><span class="ln">24   </span></a><span class="s2">// regexes are exported for userland consumption and lower level usage. A</span>
+<a name="l25"><span class="ln">25   </span></a><span class="s2">// future breaking change could export the safer regex only with a note that</span>
+<a name="l26"><span class="ln">26   </span></a><span class="s2">// all input should have extra whitespace removed.</span>
+<a name="l27"><span class="ln">27   </span></a><span class="s1">const safeRegexReplacements = [</span>
+<a name="l28"><span class="ln">28   </span></a>  <span class="s1">[</span><span class="s0">'</span><span class="s4">\\</span><span class="s0">s'</span><span class="s1">, </span><span class="s3">1</span><span class="s1">],</span>
+<a name="l29"><span class="ln">29   </span></a>  <span class="s1">[</span><span class="s0">'</span><span class="s4">\\</span><span class="s0">d'</span><span class="s1">, MAX_LENGTH],</span>
+<a name="l30"><span class="ln">30   </span></a>  <span class="s1">[LETTERDASHNUMBER, MAX_SAFE_BUILD_LENGTH],</span>
+<a name="l31"><span class="ln">31   </span></a><span class="s1">]</span>
+<a name="l32"><span class="ln">32   </span></a>
+<a name="l33"><span class="ln">33   </span></a><span class="s1">const makeSafeRegex = (value) =&gt; {</span>
+<a name="l34"><span class="ln">34   </span></a>  <span class="s4">for </span><span class="s1">(const [token, max] of safeRegexReplacements) {</span>
+<a name="l35"><span class="ln">35   </span></a>    <span class="s1">value = value</span>
+<a name="l36"><span class="ln">36   </span></a>      <span class="s1">.split(`${token}*`).join(`${token}{</span><span class="s3">0</span><span class="s1">,${max}}`)</span>
+<a name="l37"><span class="ln">37   </span></a>      <span class="s1">.split(`${token}+`).join(`${token}{</span><span class="s3">1</span><span class="s1">,${max}}`)</span>
+<a name="l38"><span class="ln">38   </span></a>  <span class="s1">}</span>
+<a name="l39"><span class="ln">39   </span></a>  <span class="s4">return </span><span class="s1">value</span>
+<a name="l40"><span class="ln">40   </span></a><span class="s1">}</span>
+<a name="l41"><span class="ln">41   </span></a>
+<a name="l42"><span class="ln">42   </span></a><span class="s1">const createToken = (name, value, isGlobal) =&gt; {</span>
+<a name="l43"><span class="ln">43   </span></a>  <span class="s1">const safe = makeSafeRegex(value)</span>
+<a name="l44"><span class="ln">44   </span></a>  <span class="s1">const index = R++</span>
+<a name="l45"><span class="ln">45   </span></a>  <span class="s1">debug(name, index, value)</span>
+<a name="l46"><span class="ln">46   </span></a>  <span class="s1">t[name] = index</span>
+<a name="l47"><span class="ln">47   </span></a>  <span class="s1">src[index] = value</span>
+<a name="l48"><span class="ln">48   </span></a>  <span class="s1">safeSrc[index] = safe</span>
+<a name="l49"><span class="ln">49   </span></a>  <span class="s1">re[index] = </span><span class="s4">new </span><span class="s1">RegExp(value, isGlobal ? </span><span class="s0">'g' </span><span class="s1">: undefined)</span>
+<a name="l50"><span class="ln">50   </span></a>  <span class="s1">safeRe[index] = </span><span class="s4">new </span><span class="s1">RegExp(safe, isGlobal ? </span><span class="s0">'g' </span><span class="s1">: undefined)</span>
+<a name="l51"><span class="ln">51   </span></a><span class="s1">}</span>
+<a name="l52"><span class="ln">52   </span></a>
+<a name="l53"><span class="ln">53   </span></a><span class="s2">// The following Regular Expressions can be used for tokenizing,</span>
+<a name="l54"><span class="ln">54   </span></a><span class="s2">// validating, and parsing SemVer version strings.</span>
+<a name="l55"><span class="ln">55   </span></a>
+<a name="l56"><span class="ln">56   </span></a><span class="s2">// ## Numeric Identifier</span>
+<a name="l57"><span class="ln">57   </span></a><span class="s2">// A single `0`, or a non-zero digit followed by zero or more digits.</span>
+<a name="l58"><span class="ln">58   </span></a>
+<a name="l59"><span class="ln">59   </span></a><span class="s1">createToken(</span><span class="s0">'NUMERICIDENTIFIER'</span><span class="s1">, </span><span class="s0">'0|[1-9]</span><span class="s4">\\</span><span class="s0">d*'</span><span class="s1">)</span>
+<a name="l60"><span class="ln">60   </span></a><span class="s1">createToken(</span><span class="s0">'NUMERICIDENTIFIERLOOSE'</span><span class="s1">, </span><span class="s0">'</span><span class="s4">\\</span><span class="s0">d+'</span><span class="s1">)</span>
+<a name="l61"><span class="ln">61   </span></a>
+<a name="l62"><span class="ln">62   </span></a><span class="s2">// ## Non-numeric Identifier</span>
+<a name="l63"><span class="ln">63   </span></a><span class="s2">// Zero or more digits, followed by a letter or hyphen, and then zero or</span>
+<a name="l64"><span class="ln">64   </span></a><span class="s2">// more letters, digits, or hyphens.</span>
+<a name="l65"><span class="ln">65   </span></a>
+<a name="l66"><span class="ln">66   </span></a><span class="s1">createToken(</span><span class="s0">'NONNUMERICIDENTIFIER'</span><span class="s1">, `\\d*[a-zA-Z-]${LETTERDASHNUMBER}*`)</span>
+<a name="l67"><span class="ln">67   </span></a>
+<a name="l68"><span class="ln">68   </span></a><span class="s2">// ## Main Version</span>
+<a name="l69"><span class="ln">69   </span></a><span class="s2">// Three dot-separated numeric identifiers.</span>
+<a name="l70"><span class="ln">70   </span></a>
+<a name="l71"><span class="ln">71   </span></a><span class="s1">createToken(</span><span class="s0">'MAINVERSION'</span><span class="s1">, `(${src[t.NUMERICIDENTIFIER]})\\.` +</span>
+<a name="l72"><span class="ln">72   </span></a>                   <span class="s1">`(${src[t.NUMERICIDENTIFIER]})\\.` +</span>
+<a name="l73"><span class="ln">73   </span></a>                   <span class="s1">`(${src[t.NUMERICIDENTIFIER]})`)</span>
+<a name="l74"><span class="ln">74   </span></a>
+<a name="l75"><span class="ln">75   </span></a><span class="s1">createToken(</span><span class="s0">'MAINVERSIONLOOSE'</span><span class="s1">, `(${src[t.NUMERICIDENTIFIERLOOSE]})\\.` +</span>
+<a name="l76"><span class="ln">76   </span></a>                        <span class="s1">`(${src[t.NUMERICIDENTIFIERLOOSE]})\\.` +</span>
+<a name="l77"><span class="ln">77   </span></a>                        <span class="s1">`(${src[t.NUMERICIDENTIFIERLOOSE]})`)</span>
+<a name="l78"><span class="ln">78   </span></a>
+<a name="l79"><span class="ln">79   </span></a><span class="s2">// ## Pre-release Version Identifier</span>
+<a name="l80"><span class="ln">80   </span></a><span class="s2">// A numeric identifier, or a non-numeric identifier.</span>
+<a name="l81"><span class="ln">81   </span></a><span class="s2">// Non-numberic identifiers include numberic identifiers but can be longer.</span>
+<a name="l82"><span class="ln">82   </span></a><span class="s2">// Therefore non-numberic identifiers must go first.</span>
+<a name="l83"><span class="ln">83   </span></a>
+<a name="l84"><span class="ln">84   </span></a><span class="s1">createToken(</span><span class="s0">'PRERELEASEIDENTIFIER'</span><span class="s1">, `(?:${src[t.NONNUMERICIDENTIFIER]</span>
+<a name="l85"><span class="ln">85   </span></a><span class="s1">}|${src[t.NUMERICIDENTIFIER]})`)</span>
+<a name="l86"><span class="ln">86   </span></a>
+<a name="l87"><span class="ln">87   </span></a><span class="s1">createToken(</span><span class="s0">'PRERELEASEIDENTIFIERLOOSE'</span><span class="s1">, `(?:${src[t.NONNUMERICIDENTIFIER]</span>
+<a name="l88"><span class="ln">88   </span></a><span class="s1">}|${src[t.NUMERICIDENTIFIERLOOSE]})`)</span>
+<a name="l89"><span class="ln">89   </span></a>
+<a name="l90"><span class="ln">90   </span></a><span class="s2">// ## Pre-release Version</span>
+<a name="l91"><span class="ln">91   </span></a><span class="s2">// Hyphen, followed by one or more dot-separated pre-release version</span>
+<a name="l92"><span class="ln">92   </span></a><span class="s2">// identifiers.</span>
+<a name="l93"><span class="ln">93   </span></a>
+<a name="l94"><span class="ln">94   </span></a><span class="s1">createToken(</span><span class="s0">'PRERELEASE'</span><span class="s1">, `(?:-(${src[t.PRERELEASEIDENTIFIER]</span>
+<a name="l95"><span class="ln">95   </span></a><span class="s1">}(?:\\.${src[t.PRERELEASEIDENTIFIER]})*))`)</span>
+<a name="l96"><span class="ln">96   </span></a>
+<a name="l97"><span class="ln">97   </span></a><span class="s1">createToken(</span><span class="s0">'PRERELEASELOOSE'</span><span class="s1">, `(?:-?(${src[t.PRERELEASEIDENTIFIERLOOSE]</span>
+<a name="l98"><span class="ln">98   </span></a><span class="s1">}(?:\\.${src[t.PRERELEASEIDENTIFIERLOOSE]})*))`)</span>
+<a name="l99"><span class="ln">99   </span></a>
+<a name="l100"><span class="ln">100  </span></a><span class="s2">// ## Build Metadata Identifier</span>
+<a name="l101"><span class="ln">101  </span></a><span class="s2">// Any combination of digits, letters, or hyphens.</span>
+<a name="l102"><span class="ln">102  </span></a>
+<a name="l103"><span class="ln">103  </span></a><span class="s1">createToken(</span><span class="s0">'BUILDIDENTIFIER'</span><span class="s1">, `${LETTERDASHNUMBER}+`)</span>
+<a name="l104"><span class="ln">104  </span></a>
+<a name="l105"><span class="ln">105  </span></a><span class="s2">// ## Build Metadata</span>
+<a name="l106"><span class="ln">106  </span></a><span class="s2">// Plus sign, followed by one or more period-separated build metadata</span>
+<a name="l107"><span class="ln">107  </span></a><span class="s2">// identifiers.</span>
+<a name="l108"><span class="ln">108  </span></a>
+<a name="l109"><span class="ln">109  </span></a><span class="s1">createToken(</span><span class="s0">'BUILD'</span><span class="s1">, `(?:\\+(${src[t.BUILDIDENTIFIER]</span>
+<a name="l110"><span class="ln">110  </span></a><span class="s1">}(?:\\.${src[t.BUILDIDENTIFIER]})*))`)</span>
+<a name="l111"><span class="ln">111  </span></a>
+<a name="l112"><span class="ln">112  </span></a><span class="s2">// ## Full Version String</span>
+<a name="l113"><span class="ln">113  </span></a><span class="s2">// A main version, followed optionally by a pre-release version and</span>
+<a name="l114"><span class="ln">114  </span></a><span class="s2">// build metadata.</span>
+<a name="l115"><span class="ln">115  </span></a>
+<a name="l116"><span class="ln">116  </span></a><span class="s2">// Note that the only major, minor, patch, and pre-release sections of</span>
+<a name="l117"><span class="ln">117  </span></a><span class="s2">// the version string are capturing groups.  The build metadata is not a</span>
+<a name="l118"><span class="ln">118  </span></a><span class="s2">// capturing group, because it should not ever be used in version</span>
+<a name="l119"><span class="ln">119  </span></a><span class="s2">// comparison.</span>
+<a name="l120"><span class="ln">120  </span></a>
+<a name="l121"><span class="ln">121  </span></a><span class="s1">createToken(</span><span class="s0">'FULLPLAIN'</span><span class="s1">, `v?${src[t.MAINVERSION]</span>
+<a name="l122"><span class="ln">122  </span></a><span class="s1">}${src[t.PRERELEASE]}?${</span>
+<a name="l123"><span class="ln">123  </span></a>  <span class="s1">src[t.BUILD]}?`)</span>
+<a name="l124"><span class="ln">124  </span></a>
+<a name="l125"><span class="ln">125  </span></a><span class="s1">createToken(</span><span class="s0">'FULL'</span><span class="s1">, `^${src[t.FULLPLAIN]}$`)</span>
+<a name="l126"><span class="ln">126  </span></a>
+<a name="l127"><span class="ln">127  </span></a><span class="s2">// like full, but allows v1.2.3 and =1.2.3, which people do sometimes.</span>
+<a name="l128"><span class="ln">128  </span></a><span class="s2">// also, 1.0.0alpha1 (prerelease without the hyphen) which is pretty</span>
+<a name="l129"><span class="ln">129  </span></a><span class="s2">// common in the npm registry.</span>
+<a name="l130"><span class="ln">130  </span></a><span class="s1">createToken(</span><span class="s0">'LOOSEPLAIN'</span><span class="s1">, `[v=\\s]*${src[t.MAINVERSIONLOOSE]</span>
+<a name="l131"><span class="ln">131  </span></a><span class="s1">}${src[t.PRERELEASELOOSE]}?${</span>
+<a name="l132"><span class="ln">132  </span></a>  <span class="s1">src[t.BUILD]}?`)</span>
+<a name="l133"><span class="ln">133  </span></a>
+<a name="l134"><span class="ln">134  </span></a><span class="s1">createToken(</span><span class="s0">'LOOSE'</span><span class="s1">, `^${src[t.LOOSEPLAIN]}$`)</span>
+<a name="l135"><span class="ln">135  </span></a>
+<a name="l136"><span class="ln">136  </span></a><span class="s1">createToken(</span><span class="s0">'GTLT'</span><span class="s1">, </span><span class="s0">'((?:&lt;|&gt;)?=?)'</span><span class="s1">)</span>
+<a name="l137"><span class="ln">137  </span></a>
+<a name="l138"><span class="ln">138  </span></a><span class="s2">// Something like &quot;2.*&quot; or &quot;1.2.x&quot;.</span>
+<a name="l139"><span class="ln">139  </span></a><span class="s2">// Note that &quot;x.x&quot; is a valid xRange identifer, meaning &quot;any version&quot;</span>
+<a name="l140"><span class="ln">140  </span></a><span class="s2">// Only the first item is strictly required.</span>
+<a name="l141"><span class="ln">141  </span></a><span class="s1">createToken(</span><span class="s0">'XRANGEIDENTIFIERLOOSE'</span><span class="s1">, `${src[t.NUMERICIDENTIFIERLOOSE]}|x|X|\\*`)</span>
+<a name="l142"><span class="ln">142  </span></a><span class="s1">createToken(</span><span class="s0">'XRANGEIDENTIFIER'</span><span class="s1">, `${src[t.NUMERICIDENTIFIER]}|x|X|\\*`)</span>
+<a name="l143"><span class="ln">143  </span></a>
+<a name="l144"><span class="ln">144  </span></a><span class="s1">createToken(</span><span class="s0">'XRANGEPLAIN'</span><span class="s1">, `[v=\\s]*(${src[t.XRANGEIDENTIFIER]})` +</span>
+<a name="l145"><span class="ln">145  </span></a>                   <span class="s1">`(?:\\.(${src[t.XRANGEIDENTIFIER]})` +</span>
+<a name="l146"><span class="ln">146  </span></a>                   <span class="s1">`(?:\\.(${src[t.XRANGEIDENTIFIER]})` +</span>
+<a name="l147"><span class="ln">147  </span></a>                   <span class="s1">`(?:${src[t.PRERELEASE]})?${</span>
+<a name="l148"><span class="ln">148  </span></a>                     <span class="s1">src[t.BUILD]}?` +</span>
+<a name="l149"><span class="ln">149  </span></a>                   <span class="s1">`)?)?`)</span>
+<a name="l150"><span class="ln">150  </span></a>
+<a name="l151"><span class="ln">151  </span></a><span class="s1">createToken(</span><span class="s0">'XRANGEPLAINLOOSE'</span><span class="s1">, `[v=\\s]*(${src[t.XRANGEIDENTIFIERLOOSE]})` +</span>
+<a name="l152"><span class="ln">152  </span></a>                        <span class="s1">`(?:\\.(${src[t.XRANGEIDENTIFIERLOOSE]})` +</span>
+<a name="l153"><span class="ln">153  </span></a>                        <span class="s1">`(?:\\.(${src[t.XRANGEIDENTIFIERLOOSE]})` +</span>
+<a name="l154"><span class="ln">154  </span></a>                        <span class="s1">`(?:${src[t.PRERELEASELOOSE]})?${</span>
+<a name="l155"><span class="ln">155  </span></a>                          <span class="s1">src[t.BUILD]}?` +</span>
+<a name="l156"><span class="ln">156  </span></a>                        <span class="s1">`)?)?`)</span>
+<a name="l157"><span class="ln">157  </span></a>
+<a name="l158"><span class="ln">158  </span></a><span class="s1">createToken(</span><span class="s0">'XRANGE'</span><span class="s1">, `^${src[t.GTLT]}\\s*${src[t.XRANGEPLAIN]}$`)</span>
+<a name="l159"><span class="ln">159  </span></a><span class="s1">createToken(</span><span class="s0">'XRANGELOOSE'</span><span class="s1">, `^${src[t.GTLT]}\\s*${src[t.XRANGEPLAINLOOSE]}$`)</span>
+<a name="l160"><span class="ln">160  </span></a>
+<a name="l161"><span class="ln">161  </span></a><span class="s2">// Coercion.</span>
+<a name="l162"><span class="ln">162  </span></a><span class="s2">// Extract anything that could conceivably be a part of a valid semver</span>
+<a name="l163"><span class="ln">163  </span></a><span class="s1">createToken(</span><span class="s0">'COERCEPLAIN'</span><span class="s1">, `${</span><span class="s0">'(^|[^</span><span class="s4">\\</span><span class="s0">d])' </span><span class="s1">+</span>
+<a name="l164"><span class="ln">164  </span></a>              <span class="s0">'(</span><span class="s4">\\</span><span class="s0">d{1,'</span><span class="s1">}${MAX_SAFE_COMPONENT_LENGTH}})` +</span>
+<a name="l165"><span class="ln">165  </span></a>              <span class="s1">`(?:\\.(\\d{</span><span class="s3">1</span><span class="s1">,${MAX_SAFE_COMPONENT_LENGTH}}))?` +</span>
+<a name="l166"><span class="ln">166  </span></a>              <span class="s1">`(?:\\.(\\d{</span><span class="s3">1</span><span class="s1">,${MAX_SAFE_COMPONENT_LENGTH}}))?`)</span>
+<a name="l167"><span class="ln">167  </span></a><span class="s1">createToken(</span><span class="s0">'COERCE'</span><span class="s1">, `${src[t.COERCEPLAIN]}(?:$|[^\\d])`)</span>
+<a name="l168"><span class="ln">168  </span></a><span class="s1">createToken(</span><span class="s0">'COERCEFULL'</span><span class="s1">, src[t.COERCEPLAIN] +</span>
+<a name="l169"><span class="ln">169  </span></a>              <span class="s1">`(?:${src[t.PRERELEASE]})?` +</span>
+<a name="l170"><span class="ln">170  </span></a>              <span class="s1">`(?:${src[t.BUILD]})?` +</span>
+<a name="l171"><span class="ln">171  </span></a>              <span class="s1">`(?:$|[^\\d])`)</span>
+<a name="l172"><span class="ln">172  </span></a><span class="s1">createToken(</span><span class="s0">'COERCERTL'</span><span class="s1">, src[t.COERCE], </span><span class="s4">true</span><span class="s1">)</span>
+<a name="l173"><span class="ln">173  </span></a><span class="s1">createToken(</span><span class="s0">'COERCERTLFULL'</span><span class="s1">, src[t.COERCEFULL], </span><span class="s4">true</span><span class="s1">)</span>
+<a name="l174"><span class="ln">174  </span></a>
+<a name="l175"><span class="ln">175  </span></a><span class="s2">// Tilde ranges.</span>
+<a name="l176"><span class="ln">176  </span></a><span class="s2">// Meaning is &quot;reasonably at or greater than&quot;</span>
+<a name="l177"><span class="ln">177  </span></a><span class="s1">createToken(</span><span class="s0">'LONETILDE'</span><span class="s1">, </span><span class="s0">'(?:~&gt;?)'</span><span class="s1">)</span>
+<a name="l178"><span class="ln">178  </span></a>
+<a name="l179"><span class="ln">179  </span></a><span class="s1">createToken(</span><span class="s0">'TILDETRIM'</span><span class="s1">, `(\\s*)${src[t.LONETILDE]}\\s+`, </span><span class="s4">true</span><span class="s1">)</span>
+<a name="l180"><span class="ln">180  </span></a><span class="s1">exports.tildeTrimReplace = </span><span class="s0">'$1~'</span>
+<a name="l181"><span class="ln">181  </span></a>
+<a name="l182"><span class="ln">182  </span></a><span class="s1">createToken(</span><span class="s0">'TILDE'</span><span class="s1">, `^${src[t.LONETILDE]}${src[t.XRANGEPLAIN]}$`)</span>
+<a name="l183"><span class="ln">183  </span></a><span class="s1">createToken(</span><span class="s0">'TILDELOOSE'</span><span class="s1">, `^${src[t.LONETILDE]}${src[t.XRANGEPLAINLOOSE]}$`)</span>
+<a name="l184"><span class="ln">184  </span></a>
+<a name="l185"><span class="ln">185  </span></a><span class="s2">// Caret ranges.</span>
+<a name="l186"><span class="ln">186  </span></a><span class="s2">// Meaning is &quot;at least and backwards compatible with&quot;</span>
+<a name="l187"><span class="ln">187  </span></a><span class="s1">createToken(</span><span class="s0">'LONECARET'</span><span class="s1">, </span><span class="s0">'(?:</span><span class="s4">\\</span><span class="s0">^)'</span><span class="s1">)</span>
+<a name="l188"><span class="ln">188  </span></a>
+<a name="l189"><span class="ln">189  </span></a><span class="s1">createToken(</span><span class="s0">'CARETTRIM'</span><span class="s1">, `(\\s*)${src[t.LONECARET]}\\s+`, </span><span class="s4">true</span><span class="s1">)</span>
+<a name="l190"><span class="ln">190  </span></a><span class="s1">exports.caretTrimReplace = </span><span class="s0">'$1^'</span>
+<a name="l191"><span class="ln">191  </span></a>
+<a name="l192"><span class="ln">192  </span></a><span class="s1">createToken(</span><span class="s0">'CARET'</span><span class="s1">, `^${src[t.LONECARET]}${src[t.XRANGEPLAIN]}$`)</span>
+<a name="l193"><span class="ln">193  </span></a><span class="s1">createToken(</span><span class="s0">'CARETLOOSE'</span><span class="s1">, `^${src[t.LONECARET]}${src[t.XRANGEPLAINLOOSE]}$`)</span>
+<a name="l194"><span class="ln">194  </span></a>
+<a name="l195"><span class="ln">195  </span></a><span class="s2">// A simple gt/lt/eq thing, or just &quot;&quot; to indicate &quot;any version&quot;</span>
+<a name="l196"><span class="ln">196  </span></a><span class="s1">createToken(</span><span class="s0">'COMPARATORLOOSE'</span><span class="s1">, `^${src[t.GTLT]}\\s*(${src[t.LOOSEPLAIN]})$|^$`)</span>
+<a name="l197"><span class="ln">197  </span></a><span class="s1">createToken(</span><span class="s0">'COMPARATOR'</span><span class="s1">, `^${src[t.GTLT]}\\s*(${src[t.FULLPLAIN]})$|^$`)</span>
+<a name="l198"><span class="ln">198  </span></a>
+<a name="l199"><span class="ln">199  </span></a><span class="s2">// An expression to strip any whitespace between the gtlt and the thing</span>
+<a name="l200"><span class="ln">200  </span></a><span class="s2">// it modifies, so that `&gt; 1.2.3` ==&gt; `&gt;1.2.3`</span>
+<a name="l201"><span class="ln">201  </span></a><span class="s1">createToken(</span><span class="s0">'COMPARATORTRIM'</span><span class="s1">, `(\\s*)${src[t.GTLT]</span>
+<a name="l202"><span class="ln">202  </span></a><span class="s1">}\\s*(${src[t.LOOSEPLAIN]}|${src[t.XRANGEPLAIN]})`, </span><span class="s4">true</span><span class="s1">)</span>
+<a name="l203"><span class="ln">203  </span></a><span class="s1">exports.comparatorTrimReplace = </span><span class="s0">'$1$2$3'</span>
+<a name="l204"><span class="ln">204  </span></a>
+<a name="l205"><span class="ln">205  </span></a><span class="s2">// Something like `1.2.3 - 1.2.4`</span>
+<a name="l206"><span class="ln">206  </span></a><span class="s2">// Note that these all use the loose form, because they'll be</span>
+<a name="l207"><span class="ln">207  </span></a><span class="s2">// checked against either the strict or loose comparator form</span>
+<a name="l208"><span class="ln">208  </span></a><span class="s2">// later.</span>
+<a name="l209"><span class="ln">209  </span></a><span class="s1">createToken(</span><span class="s0">'HYPHENRANGE'</span><span class="s1">, `^\\s*(${src[t.XRANGEPLAIN]})` +</span>
+<a name="l210"><span class="ln">210  </span></a>                   <span class="s1">`\\s+-\\s+` +</span>
+<a name="l211"><span class="ln">211  </span></a>                   <span class="s1">`(${src[t.XRANGEPLAIN]})` +</span>
+<a name="l212"><span class="ln">212  </span></a>                   <span class="s1">`\\s*$`)</span>
+<a name="l213"><span class="ln">213  </span></a>
+<a name="l214"><span class="ln">214  </span></a><span class="s1">createToken(</span><span class="s0">'HYPHENRANGELOOSE'</span><span class="s1">, `^\\s*(${src[t.XRANGEPLAINLOOSE]})` +</span>
+<a name="l215"><span class="ln">215  </span></a>                        <span class="s1">`\\s+-\\s+` +</span>
+<a name="l216"><span class="ln">216  </span></a>                        <span class="s1">`(${src[t.XRANGEPLAINLOOSE]})` +</span>
+<a name="l217"><span class="ln">217  </span></a>                        <span class="s1">`\\s*$`)</span>
+<a name="l218"><span class="ln">218  </span></a>
+<a name="l219"><span class="ln">219  </span></a><span class="s2">// Star ranges basically just allow anything at all.</span>
+<a name="l220"><span class="ln">220  </span></a><span class="s1">createToken(</span><span class="s0">'STAR'</span><span class="s1">, </span><span class="s0">'(&lt;|&gt;)?=?</span><span class="s4">\\</span><span class="s0">s*</span><span class="s4">\\</span><span class="s0">*'</span><span class="s1">)</span>
+<a name="l221"><span class="ln">221  </span></a><span class="s2">// &gt;=0.0.0 is like a star</span>
+<a name="l222"><span class="ln">222  </span></a><span class="s1">createToken(</span><span class="s0">'GTE0'</span><span class="s1">, </span><span class="s0">'^</span><span class="s4">\\</span><span class="s0">s*&gt;=</span><span class="s4">\\</span><span class="s0">s*0</span><span class="s4">\\</span><span class="s0">.0</span><span class="s4">\\</span><span class="s0">.0</span><span class="s4">\\</span><span class="s0">s*$'</span><span class="s1">)</span>
+<a name="l223"><span class="ln">223  </span></a><span class="s1">createToken(</span><span class="s0">'GTE0PRE'</span><span class="s1">, </span><span class="s0">'^</span><span class="s4">\\</span><span class="s0">s*&gt;=</span><span class="s4">\\</span><span class="s0">s*0</span><span class="s4">\\</span><span class="s0">.0</span><span class="s4">\\</span><span class="s0">.0-0</span><span class="s4">\\</span><span class="s0">s*$'</span><span class="s1">)</span>
+<a name="l224"><span class="ln">224  </span></a></pre>
+</body>
+</html>

@@ -1,0 +1,124 @@
+<html>
+<head>
+<title>load-balancer.d.ts</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #cf8e6d;}
+.s1 { color: #bcbec4;}
+.s2 { color: #bcbec4;}
+.s3 { color: #6aab73;}
+.s4 { color: #7a7e85;}
+.s5 { color: #56a8f5;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+load-balancer.d.ts</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">import </span><span class="s2">{ ChannelOptions } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">./channel-options</span><span class="s2">';</span>
+<a name="l2"><span class="ln">2    </span></a><span class="s0">import </span><span class="s2">{ Endpoint, SubchannelAddress } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">./subchannel-address</span><span class="s2">';</span>
+<a name="l3"><span class="ln">3    </span></a><span class="s0">import </span><span class="s2">{ ConnectivityState } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">./connectivity-state</span><span class="s2">';</span>
+<a name="l4"><span class="ln">4    </span></a><span class="s0">import </span><span class="s2">{ Picker } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">./picker</span><span class="s2">';</span>
+<a name="l5"><span class="ln">5    </span></a><span class="s0">import type </span><span class="s2">{ ChannelRef, SubchannelRef } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">./channelz</span><span class="s2">';</span>
+<a name="l6"><span class="ln">6    </span></a><span class="s0">import </span><span class="s2">{ SubchannelInterface } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">./subchannel-interface</span><span class="s2">';</span>
+<a name="l7"><span class="ln">7    </span></a><span class="s0">import </span><span class="s2">{ LoadBalancingConfig } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">./service-config</span><span class="s2">';</span>
+<a name="l8"><span class="ln">8    </span></a><span class="s0">import </span><span class="s2">{ StatusOr } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">./call-interface</span><span class="s2">';</span>
+<a name="l9"><span class="ln">9    </span></a><span class="s2">/**</span>
+<a name="l10"><span class="ln">10   </span></a> <span class="s4">* A collection of functions associated with a channel that a load balancer 
+<a name="l11"><span class="ln">11   </span></a> * can call as necessary. 
+<a name="l12"><span class="ln">12   </span></a> </span><span class="s2">*/</span>
+<a name="l13"><span class="ln">13   </span></a><span class="s0">export interface </span><span class="s2">ChannelControlHelper {</span>
+<a name="l14"><span class="ln">14   </span></a>    <span class="s2">/**</span>
+<a name="l15"><span class="ln">15   </span></a>     <span class="s4">* Returns a subchannel connected to the specified address. 
+<a name="l16"><span class="ln">16   </span></a>     * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">subchannelAddress </span><span class="s4">The address to connect to 
+<a name="l17"><span class="ln">17   </span></a>     * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">subchannelArgs </span><span class="s4">Channel arguments to use to construct the subchannel 
+<a name="l18"><span class="ln">18   </span></a>     </span><span class="s2">*/</span>
+<a name="l19"><span class="ln">19   </span></a>    <span class="s5">createSubchannel</span><span class="s2">(subchannelAddress: SubchannelAddress, subchannelArgs: ChannelOptions): SubchannelInterface;</span>
+<a name="l20"><span class="ln">20   </span></a>    <span class="s2">/**</span>
+<a name="l21"><span class="ln">21   </span></a>     <span class="s4">* Passes a new subchannel picker up to the channel. This is called if either 
+<a name="l22"><span class="ln">22   </span></a>     * the connectivity state changes or if a different picker is needed for any 
+<a name="l23"><span class="ln">23   </span></a>     * other reason. 
+<a name="l24"><span class="ln">24   </span></a>     * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">connectivityState </span><span class="s4">New connectivity state 
+<a name="l25"><span class="ln">25   </span></a>     * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">picker </span><span class="s4">New picker 
+<a name="l26"><span class="ln">26   </span></a>     </span><span class="s2">*/</span>
+<a name="l27"><span class="ln">27   </span></a>    <span class="s5">updateState</span><span class="s2">(connectivityState: ConnectivityState, picker: Picker, errorMessage: string | null): void;</span>
+<a name="l28"><span class="ln">28   </span></a>    <span class="s2">/**</span>
+<a name="l29"><span class="ln">29   </span></a>     <span class="s4">* Request new data from the resolver. 
+<a name="l30"><span class="ln">30   </span></a>     </span><span class="s2">*/</span>
+<a name="l31"><span class="ln">31   </span></a>    <span class="s5">requestReresolution</span><span class="s2">(): void;</span>
+<a name="l32"><span class="ln">32   </span></a>    <span class="s5">addChannelzChild</span><span class="s2">(child: ChannelRef | SubchannelRef): void;</span>
+<a name="l33"><span class="ln">33   </span></a>    <span class="s5">removeChannelzChild</span><span class="s2">(child: ChannelRef | SubchannelRef): void;</span>
+<a name="l34"><span class="ln">34   </span></a><span class="s2">}</span>
+<a name="l35"><span class="ln">35   </span></a><span class="s2">/**</span>
+<a name="l36"><span class="ln">36   </span></a> <span class="s4">* Create a child ChannelControlHelper that overrides some methods of the 
+<a name="l37"><span class="ln">37   </span></a> * parent while letting others pass through to the parent unmodified. This 
+<a name="l38"><span class="ln">38   </span></a> * allows other code to create these children without needing to know about 
+<a name="l39"><span class="ln">39   </span></a> * all of the methods to be passed through. 
+<a name="l40"><span class="ln">40   </span></a> * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">parent</span>
+<a name="l41"><span class="ln">41   </span></a> <span class="s4">* </span><span class="s2">@</span><span class="s0">param </span><span class="s2">overrides</span>
+<a name="l42"><span class="ln">42   </span></a> <span class="s2">*/</span>
+<a name="l43"><span class="ln">43   </span></a><span class="s0">export declare function </span><span class="s5">createChildChannelControlHelper</span><span class="s2">(parent: ChannelControlHelper, overrides: Partial&lt;ChannelControlHelper&gt;): ChannelControlHelper;</span>
+<a name="l44"><span class="ln">44   </span></a><span class="s2">/**</span>
+<a name="l45"><span class="ln">45   </span></a> <span class="s4">* Tracks one or more connected subchannels and determines which subchannel 
+<a name="l46"><span class="ln">46   </span></a> * each request should use. 
+<a name="l47"><span class="ln">47   </span></a> </span><span class="s2">*/</span>
+<a name="l48"><span class="ln">48   </span></a><span class="s0">export interface </span><span class="s2">LoadBalancer {</span>
+<a name="l49"><span class="ln">49   </span></a>    <span class="s2">/**</span>
+<a name="l50"><span class="ln">50   </span></a>     <span class="s4">* Gives the load balancer a new list of addresses to start connecting to. 
+<a name="l51"><span class="ln">51   </span></a>     * The load balancer will start establishing connections with the new list, 
+<a name="l52"><span class="ln">52   </span></a>     * but will continue using any existing connections until the new connections 
+<a name="l53"><span class="ln">53   </span></a>     * are established 
+<a name="l54"><span class="ln">54   </span></a>     * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">endpointList </span><span class="s4">The new list of addresses to connect to 
+<a name="l55"><span class="ln">55   </span></a>     * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">lbConfig </span><span class="s4">The load balancing config object from the service config, 
+<a name="l56"><span class="ln">56   </span></a>     *     if one was provided 
+<a name="l57"><span class="ln">57   </span></a>     * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">channelOptions </span><span class="s4">Channel options from the channel, plus resolver 
+<a name="l58"><span class="ln">58   </span></a>     *     attributes 
+<a name="l59"><span class="ln">59   </span></a>     * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">resolutionNote </span><span class="s4">A not from the resolver to include in errors 
+<a name="l60"><span class="ln">60   </span></a>     </span><span class="s2">*/</span>
+<a name="l61"><span class="ln">61   </span></a>    <span class="s5">updateAddressList</span><span class="s2">(endpointList: StatusOr&lt;Endpoint</span><span class="s1">[]</span><span class="s2">&gt;, lbConfig: TypedLoadBalancingConfig, channelOptions: ChannelOptions, resolutionNote: string): boolean;</span>
+<a name="l62"><span class="ln">62   </span></a>    <span class="s2">/**</span>
+<a name="l63"><span class="ln">63   </span></a>     <span class="s4">* If the load balancer is currently in the IDLE state, start connecting. 
+<a name="l64"><span class="ln">64   </span></a>     </span><span class="s2">*/</span>
+<a name="l65"><span class="ln">65   </span></a>    <span class="s5">exitIdle</span><span class="s2">(): void;</span>
+<a name="l66"><span class="ln">66   </span></a>    <span class="s2">/**</span>
+<a name="l67"><span class="ln">67   </span></a>     <span class="s4">* If the load balancer is currently in the CONNECTING or TRANSIENT_FAILURE 
+<a name="l68"><span class="ln">68   </span></a>     * state, reset the current connection backoff timeout to its base value and 
+<a name="l69"><span class="ln">69   </span></a>     * transition to CONNECTING if in TRANSIENT_FAILURE. 
+<a name="l70"><span class="ln">70   </span></a>     </span><span class="s2">*/</span>
+<a name="l71"><span class="ln">71   </span></a>    <span class="s5">resetBackoff</span><span class="s2">(): void;</span>
+<a name="l72"><span class="ln">72   </span></a>    <span class="s2">/**</span>
+<a name="l73"><span class="ln">73   </span></a>     <span class="s4">* The load balancer unrefs all of its subchannels and stops calling methods 
+<a name="l74"><span class="ln">74   </span></a>     * of its channel control helper. 
+<a name="l75"><span class="ln">75   </span></a>     </span><span class="s2">*/</span>
+<a name="l76"><span class="ln">76   </span></a>    <span class="s5">destroy</span><span class="s2">(): void;</span>
+<a name="l77"><span class="ln">77   </span></a>    <span class="s2">/**</span>
+<a name="l78"><span class="ln">78   </span></a>     <span class="s4">* Get the type name for this load balancer type. Must be constant across an 
+<a name="l79"><span class="ln">79   </span></a>     * entire load balancer implementation class and must match the name that the 
+<a name="l80"><span class="ln">80   </span></a>     * balancer implementation class was registered with. 
+<a name="l81"><span class="ln">81   </span></a>     </span><span class="s2">*/</span>
+<a name="l82"><span class="ln">82   </span></a>    <span class="s5">getTypeName</span><span class="s2">(): string;</span>
+<a name="l83"><span class="ln">83   </span></a><span class="s2">}</span>
+<a name="l84"><span class="ln">84   </span></a><span class="s0">export interface </span><span class="s2">LoadBalancerConstructor {</span>
+<a name="l85"><span class="ln">85   </span></a>    <span class="s2">new (channelControlHelper: ChannelControlHelper): LoadBalancer;</span>
+<a name="l86"><span class="ln">86   </span></a><span class="s2">}</span>
+<a name="l87"><span class="ln">87   </span></a><span class="s0">export interface </span><span class="s2">TypedLoadBalancingConfig {</span>
+<a name="l88"><span class="ln">88   </span></a>    <span class="s5">getLoadBalancerName</span><span class="s2">(): string;</span>
+<a name="l89"><span class="ln">89   </span></a>    <span class="s5">toJsonObject</span><span class="s2">(): object;</span>
+<a name="l90"><span class="ln">90   </span></a><span class="s2">}</span>
+<a name="l91"><span class="ln">91   </span></a><span class="s0">export interface </span><span class="s2">TypedLoadBalancingConfigConstructor {</span>
+<a name="l92"><span class="ln">92   </span></a>    <span class="s2">new (...args: any): TypedLoadBalancingConfig;</span>
+<a name="l93"><span class="ln">93   </span></a>    <span class="s5">createFromJson</span><span class="s2">(obj: any): TypedLoadBalancingConfig;</span>
+<a name="l94"><span class="ln">94   </span></a><span class="s2">}</span>
+<a name="l95"><span class="ln">95   </span></a><span class="s0">export declare function </span><span class="s5">registerLoadBalancerType</span><span class="s2">(typeName: string, loadBalancerType: LoadBalancerConstructor, loadBalancingConfigType: TypedLoadBalancingConfigConstructor): void;</span>
+<a name="l96"><span class="ln">96   </span></a><span class="s0">export declare function </span><span class="s5">registerDefaultLoadBalancerType</span><span class="s2">(typeName: string): void;</span>
+<a name="l97"><span class="ln">97   </span></a><span class="s0">export declare function </span><span class="s5">createLoadBalancer</span><span class="s2">(config: TypedLoadBalancingConfig, channelControlHelper: ChannelControlHelper): LoadBalancer | null;</span>
+<a name="l98"><span class="ln">98   </span></a><span class="s0">export declare function </span><span class="s5">isLoadBalancerNameRegistered</span><span class="s2">(typeName: string): boolean;</span>
+<a name="l99"><span class="ln">99   </span></a><span class="s0">export declare function </span><span class="s5">parseLoadBalancingConfig</span><span class="s2">(rawConfig: LoadBalancingConfig): TypedLoadBalancingConfig;</span>
+<a name="l100"><span class="ln">100  </span></a><span class="s0">export declare function </span><span class="s5">getDefaultConfig</span><span class="s2">(): TypedLoadBalancingConfig;</span>
+<a name="l101"><span class="ln">101  </span></a><span class="s0">export declare function </span><span class="s5">selectLbConfigFromList</span><span class="s2">(configs: LoadBalancingConfig</span><span class="s1">[]</span><span class="s2">, fallbackTodefault?: boolean): TypedLoadBalancingConfig | null;</span>
+<a name="l102"><span class="ln">102  </span></a></pre>
+</body>
+</html>

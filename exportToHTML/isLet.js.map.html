@@ -1,0 +1,21 @@
+<html>
+<head>
+<title>isLet.js.map</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4;}
+.s1 { color: #2aacb8; font-style: italic;}
+.s2 { color: #6aab73;}
+.s3 { color: #cf8e6d; font-style: italic;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+isLet.js.map</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">{&quot;version&quot;:</span><span class="s1">3</span><span class="s0">,&quot;names&quot;:[&quot;</span><span class="s2">_index</span><span class="s0">&quot;,&quot;</span><span class="s2">require</span><span class="s0">&quot;,&quot;</span><span class="s2">BLOCK_SCOPED_SYMBOL</span><span class="s0">&quot;,&quot;</span><span class="s2">Symbol</span><span class="s0">&quot;,&quot;</span><span class="s2">for</span><span class="s0">&quot;,&quot;</span><span class="s2">isLet</span><span class="s0">&quot;,&quot;</span><span class="s2">node</span><span class="s0">&quot;,&quot;</span><span class="s2">isVariableDeclaration</span><span class="s0">&quot;,&quot;</span><span class="s2">kind</span><span class="s0">&quot;],&quot;sources&quot;:[&quot;</span><span class="s2">../../src/validators/isLet.ts</span><span class="s0">&quot;],&quot;sourcesContent&quot;:[&quot;</span><span class="s2">import { isVariableDeclaration } from </span><span class="s3">\&quot;</span><span class="s2">./generated/index.ts</span><span class="s3">\&quot;</span><span class="s2">;</span><span class="s3">\n</span><span class="s2">import type * as t from </span><span class="s3">\&quot;</span><span class="s2">../index.ts</span><span class="s3">\&quot;</span><span class="s2">;</span><span class="s3">\n\n</span><span class="s2">if (!process.env.BABEL_8_BREAKING) {</span><span class="s3">\n  </span><span class="s2">// eslint-disable-next-line no-var</span><span class="s3">\n  </span><span class="s2">var BLOCK_SCOPED_SYMBOL = Symbol.for(</span><span class="s3">\&quot;</span><span class="s2">var used to be block scoped</span><span class="s3">\&quot;</span><span class="s2">);</span><span class="s3">\n</span><span class="s2">}</span><span class="s3">\n\n</span><span class="s2">/**</span><span class="s3">\n </span><span class="s2">* Check if the input `node` is a `let` variable declaration.</span><span class="s3">\n </span><span class="s2">*/</span><span class="s3">\n</span><span class="s2">export default function isLet(node: t.Node): boolean {</span><span class="s3">\n  </span><span class="s2">if (process.env.BABEL_8_BREAKING) {</span><span class="s3">\n    </span><span class="s2">return isVariableDeclaration(node) &amp;&amp; node.kind !== </span><span class="s3">\&quot;</span><span class="s2">var</span><span class="s3">\&quot;</span><span class="s2">;</span><span class="s3">\n  </span><span class="s2">} else {</span><span class="s3">\n    </span><span class="s2">return (</span><span class="s3">\n      </span><span class="s2">isVariableDeclaration(node) &amp;&amp;</span><span class="s3">\n      </span><span class="s2">(node.kind !== </span><span class="s3">\&quot;</span><span class="s2">var</span><span class="s3">\&quot; </span><span class="s2">||</span><span class="s3">\n        </span><span class="s2">// @ts-expect-error Fixme: document private properties</span><span class="s3">\n        </span><span class="s2">node[BLOCK_SCOPED_SYMBOL])</span><span class="s3">\n    </span><span class="s2">);</span><span class="s3">\n  </span><span class="s2">}</span><span class="s3">\n</span><span class="s2">}</span><span class="s3">\n</span><span class="s0">&quot;],&quot;mappings&quot;:&quot;</span><span class="s2">;;;;;;AAAA,IAAAA,MAAA,GAAAC,OAAA;AAGmC;EAEjC,IAAIC,mBAAmB,GAAGC,MAAM,CAACC,GAAG,CAAC,6BAA6B,CAAC;AACrE;AAKe,SAASC,KAAKA,CAACC,IAAY,EAAW;EAG5C;IACL,OACE,IAAAC,4BAAqB,EAACD,IAAI,CAAC,KAC1BA,IAAI,CAACE,IAAI,KAAK,KAAK,IAElBF,IAAI,CAACJ,mBAAmB,CAAC,CAAC;EAEhC;AACF</span><span class="s0">&quot;,&quot;ignoreList&quot;:[]}</span></pre>
+</body>
+</html>

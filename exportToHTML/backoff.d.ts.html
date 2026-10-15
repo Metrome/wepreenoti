@@ -1,0 +1,200 @@
+<html>
+<head>
+<title>backoff.d.ts</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4;}
+.s1 { color: #7a7e85;}
+.s2 { color: #bcbec4;}
+.s3 { color: #cf8e6d;}
+.s4 { color: #2aacb8; font-style: italic;}
+.s5 { color: #56a8f5;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+backoff.d.ts</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">/*</span><span class="s1">! 
+<a name="l2"><span class="ln">2    </span></a> * Copyright 2017 Google Inc. All Rights Reserved. 
+<a name="l3"><span class="ln">3    </span></a> * 
+<a name="l4"><span class="ln">4    </span></a> * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;); 
+<a name="l5"><span class="ln">5    </span></a> * you may not use this file except in compliance with the License. 
+<a name="l6"><span class="ln">6    </span></a> * You may obtain a copy of the License at 
+<a name="l7"><span class="ln">7    </span></a> * 
+<a name="l8"><span class="ln">8    </span></a> *      http://www.apache.org/licenses/LICENSE-2.0 
+<a name="l9"><span class="ln">9    </span></a> * 
+<a name="l10"><span class="ln">10   </span></a> * Unless required by applicable law or agreed to in writing, software 
+<a name="l11"><span class="ln">11   </span></a> * distributed under the License is distributed on an &quot;AS IS&quot; BASIS, 
+<a name="l12"><span class="ln">12   </span></a> * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. 
+<a name="l13"><span class="ln">13   </span></a> * See the License for the specific language governing permissions and 
+<a name="l14"><span class="ln">14   </span></a> * limitations under the License. 
+<a name="l15"><span class="ln">15   </span></a> </span><span class="s0">*/</span>
+<a name="l16"><span class="ln">16   </span></a><span class="s0">/*</span><span class="s1">! 
+<a name="l17"><span class="ln">17   </span></a> * The default initial backoff time in milliseconds after an error. 
+<a name="l18"><span class="ln">18   </span></a> * Set to 1s according to https://cloud.google.com/apis/design/errors. 
+<a name="l19"><span class="ln">19   </span></a> </span><span class="s0">*/</span>
+<a name="l20"><span class="ln">20   </span></a><span class="s3">export declare const </span><span class="s0">DEFAULT_BACKOFF_INITIAL_DELAY_MS = </span><span class="s4">1000</span><span class="s0">;</span>
+<a name="l21"><span class="ln">21   </span></a><span class="s0">/*</span><span class="s1">! 
+<a name="l22"><span class="ln">22   </span></a> * The default maximum backoff time in milliseconds. 
+<a name="l23"><span class="ln">23   </span></a> </span><span class="s0">*/</span>
+<a name="l24"><span class="ln">24   </span></a><span class="s3">export declare const </span><span class="s0">DEFAULT_BACKOFF_MAX_DELAY_MS: number;</span>
+<a name="l25"><span class="ln">25   </span></a><span class="s0">/*</span><span class="s1">! 
+<a name="l26"><span class="ln">26   </span></a> * The default factor to increase the backup by after each failed attempt. 
+<a name="l27"><span class="ln">27   </span></a> </span><span class="s0">*/</span>
+<a name="l28"><span class="ln">28   </span></a><span class="s3">export declare const </span><span class="s0">DEFAULT_BACKOFF_FACTOR = </span><span class="s4">1.5</span><span class="s0">;</span>
+<a name="l29"><span class="ln">29   </span></a><span class="s0">/*</span><span class="s1">! 
+<a name="l30"><span class="ln">30   </span></a> * The maximum number of retries that will be attempted by backoff 
+<a name="l31"><span class="ln">31   </span></a> * before stopping all retry attempts. 
+<a name="l32"><span class="ln">32   </span></a> </span><span class="s0">*/</span>
+<a name="l33"><span class="ln">33   </span></a><span class="s3">export declare const </span><span class="s0">MAX_RETRY_ATTEMPTS = </span><span class="s4">10</span><span class="s0">;</span>
+<a name="l34"><span class="ln">34   </span></a><span class="s0">/*</span><span class="s1">! 
+<a name="l35"><span class="ln">35   </span></a> * The timeout handler used by `ExponentialBackoff` and `BulkWriter`. 
+<a name="l36"><span class="ln">36   </span></a> </span><span class="s0">*/</span>
+<a name="l37"><span class="ln">37   </span></a><span class="s3">export declare let </span><span class="s5">delayExecution</span><span class="s0">: (</span><span class="s5">f</span><span class="s0">: () </span><span class="s3">=&gt; </span><span class="s0">void, ms: number) </span><span class="s3">=&gt; </span><span class="s0">NodeJS.Timeout;</span>
+<a name="l38"><span class="ln">38   </span></a><span class="s0">/**</span>
+<a name="l39"><span class="ln">39   </span></a> <span class="s1">* Allows overriding of the timeout handler used by the exponential backoff 
+<a name="l40"><span class="ln">40   </span></a> * implementation. If not invoked, we default to `setTimeout()`. 
+<a name="l41"><span class="ln">41   </span></a> * 
+<a name="l42"><span class="ln">42   </span></a> * Used only in testing. 
+<a name="l43"><span class="ln">43   </span></a> * 
+<a name="l44"><span class="ln">44   </span></a> * </span><span class="s0">@</span><span class="s3">private</span>
+<a name="l45"><span class="ln">45   </span></a> <span class="s1">* </span><span class="s0">@</span><span class="s3">internal</span>
+<a name="l46"><span class="ln">46   </span></a> <span class="s1">* </span><span class="s0">@</span><span class="s3">param </span><span class="s0">{function} handler </span><span class="s1">A handler than matches the API of `setTimeout()`. 
+<a name="l47"><span class="ln">47   </span></a> </span><span class="s0">*/</span>
+<a name="l48"><span class="ln">48   </span></a><span class="s3">export declare function </span><span class="s5">setTimeoutHandler</span><span class="s0">(</span><span class="s5">handler</span><span class="s0">: (</span><span class="s5">f</span><span class="s0">: () </span><span class="s3">=&gt; </span><span class="s0">void, ms: number) </span><span class="s3">=&gt; </span><span class="s0">void): void;</span>
+<a name="l49"><span class="ln">49   </span></a><span class="s0">/**</span>
+<a name="l50"><span class="ln">50   </span></a> <span class="s1">* Configuration object to adjust the delays of the exponential backoff 
+<a name="l51"><span class="ln">51   </span></a> * algorithm. 
+<a name="l52"><span class="ln">52   </span></a> * 
+<a name="l53"><span class="ln">53   </span></a> * </span><span class="s0">@</span><span class="s3">private</span>
+<a name="l54"><span class="ln">54   </span></a> <span class="s1">* </span><span class="s0">@</span><span class="s3">internal</span>
+<a name="l55"><span class="ln">55   </span></a> <span class="s0">*/</span>
+<a name="l56"><span class="ln">56   </span></a><span class="s3">export interface </span><span class="s0">ExponentialBackoffSetting {</span>
+<a name="l57"><span class="ln">57   </span></a>    <span class="s0">/** </span><span class="s1">Optional override for the initial retry delay. </span><span class="s0">*/</span>
+<a name="l58"><span class="ln">58   </span></a>    <span class="s0">initialDelayMs?: number;</span>
+<a name="l59"><span class="ln">59   </span></a>    <span class="s0">/** </span><span class="s1">Optional override for the exponential backoff factor. </span><span class="s0">*/</span>
+<a name="l60"><span class="ln">60   </span></a>    <span class="s0">backoffFactor?: number;</span>
+<a name="l61"><span class="ln">61   </span></a>    <span class="s0">/** </span><span class="s1">Optional override for the maximum retry delay. </span><span class="s0">*/</span>
+<a name="l62"><span class="ln">62   </span></a>    <span class="s0">maxDelayMs?: number;</span>
+<a name="l63"><span class="ln">63   </span></a>    <span class="s0">/**</span>
+<a name="l64"><span class="ln">64   </span></a>     <span class="s1">* Optional override to control the itter factor by which to randomize 
+<a name="l65"><span class="ln">65   </span></a>     * attempts (0 means no randomization, 1.0 means +/-50% randomization). It is 
+<a name="l66"><span class="ln">66   </span></a>     * suggested not to exceed this range. 
+<a name="l67"><span class="ln">67   </span></a>     </span><span class="s0">*/</span>
+<a name="l68"><span class="ln">68   </span></a>    <span class="s0">jitterFactor?: number;</span>
+<a name="l69"><span class="ln">69   </span></a><span class="s0">}</span>
+<a name="l70"><span class="ln">70   </span></a><span class="s0">/**</span>
+<a name="l71"><span class="ln">71   </span></a> <span class="s1">* A helper for running delayed tasks following an exponential backoff curve 
+<a name="l72"><span class="ln">72   </span></a> * between attempts. 
+<a name="l73"><span class="ln">73   </span></a> * 
+<a name="l74"><span class="ln">74   </span></a> * Each delay is made up of a &quot;base&quot; delay which follows the exponential 
+<a name="l75"><span class="ln">75   </span></a> * backoff curve, and a &quot;jitter&quot; (+/- 50% by default)  that is calculated and 
+<a name="l76"><span class="ln">76   </span></a> * added to the base delay. This prevents clients from accidentally 
+<a name="l77"><span class="ln">77   </span></a> * synchronizing their delays causing spikes of load to the backend. 
+<a name="l78"><span class="ln">78   </span></a> * 
+<a name="l79"><span class="ln">79   </span></a> * </span><span class="s0">@</span><span class="s3">private</span>
+<a name="l80"><span class="ln">80   </span></a> <span class="s1">* </span><span class="s0">@</span><span class="s3">internal</span>
+<a name="l81"><span class="ln">81   </span></a> <span class="s0">*/</span>
+<a name="l82"><span class="ln">82   </span></a><span class="s3">export declare class </span><span class="s0">ExponentialBackoff {</span>
+<a name="l83"><span class="ln">83   </span></a>    <span class="s0">/**</span>
+<a name="l84"><span class="ln">84   </span></a>     <span class="s1">* The initial delay (used as the base delay on the first retry attempt). 
+<a name="l85"><span class="ln">85   </span></a>     * Note that jitter will still be applied, so the actual delay could be as 
+<a name="l86"><span class="ln">86   </span></a>     * little as 0.5*initialDelayMs (based on a jitter factor of 1.0). 
+<a name="l87"><span class="ln">87   </span></a>     * 
+<a name="l88"><span class="ln">88   </span></a>     * </span><span class="s0">@</span><span class="s3">private</span>
+<a name="l89"><span class="ln">89   </span></a>     <span class="s1">* </span><span class="s0">@</span><span class="s3">internal</span>
+<a name="l90"><span class="ln">90   </span></a>     <span class="s0">*/</span>
+<a name="l91"><span class="ln">91   </span></a>    <span class="s3">private readonly </span><span class="s0">initialDelayMs;</span>
+<a name="l92"><span class="ln">92   </span></a>    <span class="s0">/**</span>
+<a name="l93"><span class="ln">93   </span></a>     <span class="s1">* The multiplier to use to determine the extended base delay after each 
+<a name="l94"><span class="ln">94   </span></a>     * attempt. 
+<a name="l95"><span class="ln">95   </span></a>     * 
+<a name="l96"><span class="ln">96   </span></a>     * </span><span class="s0">@</span><span class="s3">private</span>
+<a name="l97"><span class="ln">97   </span></a>     <span class="s1">* </span><span class="s0">@</span><span class="s3">internal</span>
+<a name="l98"><span class="ln">98   </span></a>     <span class="s0">*/</span>
+<a name="l99"><span class="ln">99   </span></a>    <span class="s3">private readonly </span><span class="s0">backoffFactor;</span>
+<a name="l100"><span class="ln">100  </span></a>    <span class="s0">/**</span>
+<a name="l101"><span class="ln">101  </span></a>     <span class="s1">* The maximum base delay after which no further backoff is performed. 
+<a name="l102"><span class="ln">102  </span></a>     * Note that jitter will still be applied, so the actual delay could be as 
+<a name="l103"><span class="ln">103  </span></a>     * much as 1.5*maxDelayMs (based on a jitter factor of 1.0). 
+<a name="l104"><span class="ln">104  </span></a>     * 
+<a name="l105"><span class="ln">105  </span></a>     * </span><span class="s0">@</span><span class="s3">private</span>
+<a name="l106"><span class="ln">106  </span></a>     <span class="s1">* </span><span class="s0">@</span><span class="s3">internal</span>
+<a name="l107"><span class="ln">107  </span></a>     <span class="s0">*/</span>
+<a name="l108"><span class="ln">108  </span></a>    <span class="s3">private readonly </span><span class="s0">maxDelayMs;</span>
+<a name="l109"><span class="ln">109  </span></a>    <span class="s0">/**</span>
+<a name="l110"><span class="ln">110  </span></a>     <span class="s1">* The jitter factor that controls the random distribution of the backoff 
+<a name="l111"><span class="ln">111  </span></a>     * points. 
+<a name="l112"><span class="ln">112  </span></a>     * 
+<a name="l113"><span class="ln">113  </span></a>     * </span><span class="s0">@</span><span class="s3">private</span>
+<a name="l114"><span class="ln">114  </span></a>     <span class="s1">* </span><span class="s0">@</span><span class="s3">internal</span>
+<a name="l115"><span class="ln">115  </span></a>     <span class="s0">*/</span>
+<a name="l116"><span class="ln">116  </span></a>    <span class="s3">private readonly </span><span class="s0">jitterFactor;</span>
+<a name="l117"><span class="ln">117  </span></a>    <span class="s0">/**</span>
+<a name="l118"><span class="ln">118  </span></a>     <span class="s1">* The number of retries that has been attempted. 
+<a name="l119"><span class="ln">119  </span></a>     * 
+<a name="l120"><span class="ln">120  </span></a>     * </span><span class="s0">@</span><span class="s3">private</span>
+<a name="l121"><span class="ln">121  </span></a>     <span class="s1">* </span><span class="s0">@</span><span class="s3">internal</span>
+<a name="l122"><span class="ln">122  </span></a>     <span class="s0">*/</span>
+<a name="l123"><span class="ln">123  </span></a>    <span class="s3">private </span><span class="s0">_retryCount;</span>
+<a name="l124"><span class="ln">124  </span></a>    <span class="s0">/**</span>
+<a name="l125"><span class="ln">125  </span></a>     <span class="s1">* The backoff delay of the current attempt. 
+<a name="l126"><span class="ln">126  </span></a>     * 
+<a name="l127"><span class="ln">127  </span></a>     * </span><span class="s0">@</span><span class="s3">private</span>
+<a name="l128"><span class="ln">128  </span></a>     <span class="s1">* </span><span class="s0">@</span><span class="s3">internal</span>
+<a name="l129"><span class="ln">129  </span></a>     <span class="s0">*/</span>
+<a name="l130"><span class="ln">130  </span></a>    <span class="s3">private </span><span class="s0">currentBaseMs;</span>
+<a name="l131"><span class="ln">131  </span></a>    <span class="s0">/**</span>
+<a name="l132"><span class="ln">132  </span></a>     <span class="s1">* Whether we are currently waiting for backoff to complete. 
+<a name="l133"><span class="ln">133  </span></a>     * 
+<a name="l134"><span class="ln">134  </span></a>     * </span><span class="s0">@</span><span class="s3">private</span>
+<a name="l135"><span class="ln">135  </span></a>     <span class="s1">* </span><span class="s0">@</span><span class="s3">internal</span>
+<a name="l136"><span class="ln">136  </span></a>     <span class="s0">*/</span>
+<a name="l137"><span class="ln">137  </span></a>    <span class="s3">private </span><span class="s0">awaitingBackoffCompletion;</span>
+<a name="l138"><span class="ln">138  </span></a>    <span class="s3">constructor</span><span class="s0">(options?: ExponentialBackoffSetting);</span>
+<a name="l139"><span class="ln">139  </span></a>    <span class="s0">/**</span>
+<a name="l140"><span class="ln">140  </span></a>     <span class="s1">* Resets the backoff delay and retry count. 
+<a name="l141"><span class="ln">141  </span></a>     * 
+<a name="l142"><span class="ln">142  </span></a>     * The very next backoffAndWait() will have no delay. If it is called again 
+<a name="l143"><span class="ln">143  </span></a>     * (i.e. due to an error), initialDelayMs (plus jitter) will be used, and 
+<a name="l144"><span class="ln">144  </span></a>     * subsequent ones will increase according to the backoffFactor. 
+<a name="l145"><span class="ln">145  </span></a>     * 
+<a name="l146"><span class="ln">146  </span></a>     * </span><span class="s0">@</span><span class="s3">private</span>
+<a name="l147"><span class="ln">147  </span></a>     <span class="s1">* </span><span class="s0">@</span><span class="s3">internal</span>
+<a name="l148"><span class="ln">148  </span></a>     <span class="s0">*/</span>
+<a name="l149"><span class="ln">149  </span></a>    <span class="s5">reset</span><span class="s0">(): void;</span>
+<a name="l150"><span class="ln">150  </span></a>    <span class="s0">/**</span>
+<a name="l151"><span class="ln">151  </span></a>     <span class="s1">* Resets the backoff delay to the maximum delay (e.g. for use after a 
+<a name="l152"><span class="ln">152  </span></a>     * RESOURCE_EXHAUSTED error). 
+<a name="l153"><span class="ln">153  </span></a>     * 
+<a name="l154"><span class="ln">154  </span></a>     * </span><span class="s0">@</span><span class="s3">private</span>
+<a name="l155"><span class="ln">155  </span></a>     <span class="s1">* </span><span class="s0">@</span><span class="s3">internal</span>
+<a name="l156"><span class="ln">156  </span></a>     <span class="s0">*/</span>
+<a name="l157"><span class="ln">157  </span></a>    <span class="s5">resetToMax</span><span class="s0">(): void;</span>
+<a name="l158"><span class="ln">158  </span></a>    <span class="s0">/**</span>
+<a name="l159"><span class="ln">159  </span></a>     <span class="s1">* Returns a promise that resolves after currentDelayMs, and increases the 
+<a name="l160"><span class="ln">160  </span></a>     * delay for any subsequent attempts. 
+<a name="l161"><span class="ln">161  </span></a>     * 
+<a name="l162"><span class="ln">162  </span></a>     * </span><span class="s0">@</span><span class="s3">return </span><span class="s1">A Promise that resolves when the current delay elapsed. 
+<a name="l163"><span class="ln">163  </span></a>     * </span><span class="s0">@</span><span class="s3">private</span>
+<a name="l164"><span class="ln">164  </span></a>     <span class="s1">* </span><span class="s0">@</span><span class="s3">internal</span>
+<a name="l165"><span class="ln">165  </span></a>     <span class="s0">*/</span>
+<a name="l166"><span class="ln">166  </span></a>    <span class="s5">backoffAndWait</span><span class="s0">(): Promise&lt;void&gt;;</span>
+<a name="l167"><span class="ln">167  </span></a>    <span class="s3">get </span><span class="s5">retryCount</span><span class="s0">(): number;</span>
+<a name="l168"><span class="ln">168  </span></a>    <span class="s0">/**</span>
+<a name="l169"><span class="ln">169  </span></a>     <span class="s1">* Returns a randomized &quot;jitter&quot; delay based on the current base and jitter 
+<a name="l170"><span class="ln">170  </span></a>     * factor. 
+<a name="l171"><span class="ln">171  </span></a>     * 
+<a name="l172"><span class="ln">172  </span></a>     * </span><span class="s0">@</span><span class="s3">returns </span><span class="s0">{number} </span><span class="s1">The jitter to apply based on the current delay. 
+<a name="l173"><span class="ln">173  </span></a>     * </span><span class="s0">@</span><span class="s3">private</span>
+<a name="l174"><span class="ln">174  </span></a>     <span class="s1">* </span><span class="s0">@</span><span class="s3">internal</span>
+<a name="l175"><span class="ln">175  </span></a>     <span class="s0">*/</span>
+<a name="l176"><span class="ln">176  </span></a>    <span class="s3">private </span><span class="s0">jitterDelayMs;</span>
+<a name="l177"><span class="ln">177  </span></a><span class="s0">}</span>
+<a name="l178"><span class="ln">178  </span></a></pre>
+</body>
+</html>

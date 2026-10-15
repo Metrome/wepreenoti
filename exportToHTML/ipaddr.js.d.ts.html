@@ -1,0 +1,91 @@
+<html>
+<head>
+<title>ipaddr.js.d.ts</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #cf8e6d;}
+.s1 { color: #bcbec4;}
+.s2 { color: #bcbec4;}
+.s3 { color: #6aab73;}
+.s4 { color: #7a7e85;}
+.s5 { color: #56a8f5;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+ipaddr.js.d.ts</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">declare module </span><span class="s2">&quot;</span><span class="s3">ipaddr.js</span><span class="s2">&quot; {</span>
+<a name="l2"><span class="ln">2    </span></a>    <span class="s0">type </span><span class="s2">IPv4Range = '</span><span class="s3">unicast</span><span class="s2">' | '</span><span class="s3">unspecified</span><span class="s2">' | '</span><span class="s3">broadcast</span><span class="s2">' | '</span><span class="s3">multicast</span><span class="s2">' | '</span><span class="s3">linkLocal</span><span class="s2">' | '</span><span class="s3">loopback</span><span class="s2">' | '</span><span class="s3">carrierGradeNat</span><span class="s2">' | '</span><span class="s3">private</span><span class="s2">' | '</span><span class="s3">reserved</span><span class="s2">';</span>
+<a name="l3"><span class="ln">3    </span></a>    <span class="s0">type </span><span class="s2">IPv6Range = '</span><span class="s3">unicast</span><span class="s2">' | '</span><span class="s3">unspecified</span><span class="s2">' | '</span><span class="s3">linkLocal</span><span class="s2">' | '</span><span class="s3">multicast</span><span class="s2">' | '</span><span class="s3">loopback</span><span class="s2">' | '</span><span class="s3">uniqueLocal</span><span class="s2">' | '</span><span class="s3">ipv4Mapped</span><span class="s2">' | '</span><span class="s3">rfc6145</span><span class="s2">' | '</span><span class="s3">rfc6052</span><span class="s2">' | '</span><span class="s3">6to4</span><span class="s2">' | '</span><span class="s3">teredo</span><span class="s2">' | '</span><span class="s3">reserved</span><span class="s2">';</span>
+<a name="l4"><span class="ln">4    </span></a>
+<a name="l5"><span class="ln">5    </span></a>    <span class="s0">interface </span><span class="s2">RangeList&lt;T&gt; {</span>
+<a name="l6"><span class="ln">6    </span></a>        <span class="s1">[</span><span class="s2">name: string</span><span class="s1">]</span><span class="s2">: </span><span class="s1">[</span><span class="s2">T, number</span><span class="s1">] </span><span class="s2">| </span><span class="s1">[</span><span class="s2">T, number</span><span class="s1">][]</span><span class="s2">;</span>
+<a name="l7"><span class="ln">7    </span></a>    <span class="s2">}</span>
+<a name="l8"><span class="ln">8    </span></a>
+<a name="l9"><span class="ln">9    </span></a>    <span class="s2">// </span><span class="s4">Common methods/properties for IPv4 and IPv6 classes.</span>
+<a name="l10"><span class="ln">10   </span></a>    <span class="s0">class </span><span class="s2">IP {</span>
+<a name="l11"><span class="ln">11   </span></a>        <span class="s5">prefixLengthFromSubnetMask</span><span class="s2">(): number | null;</span>
+<a name="l12"><span class="ln">12   </span></a>        <span class="s5">toByteArray</span><span class="s2">(): number</span><span class="s1">[]</span><span class="s2">;</span>
+<a name="l13"><span class="ln">13   </span></a>        <span class="s5">toNormalizedString</span><span class="s2">(): string;</span>
+<a name="l14"><span class="ln">14   </span></a>        <span class="s5">toString</span><span class="s2">(): string;</span>
+<a name="l15"><span class="ln">15   </span></a>    <span class="s2">}</span>
+<a name="l16"><span class="ln">16   </span></a>
+<a name="l17"><span class="ln">17   </span></a>    <span class="s0">namespace </span><span class="s2">Address {</span>
+<a name="l18"><span class="ln">18   </span></a>        <span class="s0">export function </span><span class="s5">isValid</span><span class="s2">(addr: string): boolean;</span>
+<a name="l19"><span class="ln">19   </span></a>        <span class="s0">export function </span><span class="s5">fromByteArray</span><span class="s2">(bytes: number</span><span class="s1">[]</span><span class="s2">): IPv4 | IPv6;</span>
+<a name="l20"><span class="ln">20   </span></a>        <span class="s0">export function </span><span class="s5">parse</span><span class="s2">(addr: string): IPv4 | IPv6;</span>
+<a name="l21"><span class="ln">21   </span></a>        <span class="s0">export function </span><span class="s5">parseCIDR</span><span class="s2">(mask: string): </span><span class="s1">[</span><span class="s2">IPv4 | IPv6, number</span><span class="s1">]</span><span class="s2">;</span>
+<a name="l22"><span class="ln">22   </span></a>        <span class="s0">export function </span><span class="s5">process</span><span class="s2">(addr: string): IPv4 | IPv6;</span>
+<a name="l23"><span class="ln">23   </span></a>        <span class="s0">export function </span><span class="s5">subnetMatch</span><span class="s2">(addr: IPv4, rangeList: RangeList&lt;IPv4&gt;, defaultName?: string): string;</span>
+<a name="l24"><span class="ln">24   </span></a>        <span class="s0">export function </span><span class="s5">subnetMatch</span><span class="s2">(addr: IPv6, rangeList: RangeList&lt;IPv6&gt;, defaultName?: string): string;</span>
+<a name="l25"><span class="ln">25   </span></a>
+<a name="l26"><span class="ln">26   </span></a>        <span class="s0">export class </span><span class="s2">IPv4 </span><span class="s0">extends </span><span class="s2">IP {</span>
+<a name="l27"><span class="ln">27   </span></a>            <span class="s0">static </span><span class="s5">broadcastAddressFromCIDR</span><span class="s2">(addr: string): IPv4;</span>
+<a name="l28"><span class="ln">28   </span></a>            <span class="s0">static </span><span class="s5">isIPv4</span><span class="s2">(addr: string): boolean;</span>
+<a name="l29"><span class="ln">29   </span></a>            <span class="s0">static </span><span class="s5">isValidFourPartDecimal</span><span class="s2">(addr: string): boolean;</span>
+<a name="l30"><span class="ln">30   </span></a>            <span class="s0">static </span><span class="s5">isValid</span><span class="s2">(addr: string): boolean;</span>
+<a name="l31"><span class="ln">31   </span></a>            <span class="s0">static </span><span class="s5">networkAddressFromCIDR</span><span class="s2">(addr: string): IPv4;</span>
+<a name="l32"><span class="ln">32   </span></a>            <span class="s0">static </span><span class="s5">parse</span><span class="s2">(addr: string): IPv4;</span>
+<a name="l33"><span class="ln">33   </span></a>            <span class="s0">static </span><span class="s5">parseCIDR</span><span class="s2">(addr: string): </span><span class="s1">[</span><span class="s2">IPv4, number</span><span class="s1">]</span><span class="s2">;</span>
+<a name="l34"><span class="ln">34   </span></a>            <span class="s0">static </span><span class="s5">subnetMaskFromPrefixLength</span><span class="s2">(prefix: number): IPv4;</span>
+<a name="l35"><span class="ln">35   </span></a>            <span class="s0">constructor</span><span class="s2">(octets: number</span><span class="s1">[]</span><span class="s2">);</span>
+<a name="l36"><span class="ln">36   </span></a>            <span class="s2">octets: number</span><span class="s1">[]</span>
+<a name="l37"><span class="ln">37   </span></a>
+<a name="l38"><span class="ln">38   </span></a>            <span class="s5">kind</span><span class="s2">(): '</span><span class="s3">ipv4</span><span class="s2">';</span>
+<a name="l39"><span class="ln">39   </span></a>            <span class="s5">match</span><span class="s2">(addr: IPv4, bits: number): boolean;</span>
+<a name="l40"><span class="ln">40   </span></a>            <span class="s5">match</span><span class="s2">(mask: </span><span class="s1">[</span><span class="s2">IPv4, number</span><span class="s1">]</span><span class="s2">): boolean;</span>
+<a name="l41"><span class="ln">41   </span></a>            <span class="s5">range</span><span class="s2">(): IPv4Range;</span>
+<a name="l42"><span class="ln">42   </span></a>            <span class="s5">subnetMatch</span><span class="s2">(rangeList: RangeList&lt;IPv4&gt;, defaultName?: string): string;</span>
+<a name="l43"><span class="ln">43   </span></a>            <span class="s5">toIPv4MappedAddress</span><span class="s2">(): IPv6;</span>
+<a name="l44"><span class="ln">44   </span></a>        <span class="s2">}</span>
+<a name="l45"><span class="ln">45   </span></a>
+<a name="l46"><span class="ln">46   </span></a>        <span class="s0">export class </span><span class="s2">IPv6 </span><span class="s0">extends </span><span class="s2">IP {</span>
+<a name="l47"><span class="ln">47   </span></a>            <span class="s0">static </span><span class="s5">broadcastAddressFromCIDR</span><span class="s2">(addr: string): IPv6;</span>
+<a name="l48"><span class="ln">48   </span></a>            <span class="s0">static </span><span class="s5">isIPv6</span><span class="s2">(addr: string): boolean;</span>
+<a name="l49"><span class="ln">49   </span></a>            <span class="s0">static </span><span class="s5">isValid</span><span class="s2">(addr: string): boolean;</span>
+<a name="l50"><span class="ln">50   </span></a>            <span class="s0">static </span><span class="s5">parse</span><span class="s2">(addr: string): IPv6;</span>
+<a name="l51"><span class="ln">51   </span></a>            <span class="s0">static </span><span class="s5">parseCIDR</span><span class="s2">(addr: string): </span><span class="s1">[</span><span class="s2">IPv6, number</span><span class="s1">]</span><span class="s2">;</span>
+<a name="l52"><span class="ln">52   </span></a>            <span class="s0">static </span><span class="s5">subnetMaskFromPrefixLength</span><span class="s2">(prefix: number): IPv6;</span>
+<a name="l53"><span class="ln">53   </span></a>            <span class="s0">constructor</span><span class="s2">(parts: number</span><span class="s1">[]</span><span class="s2">);</span>
+<a name="l54"><span class="ln">54   </span></a>            <span class="s2">parts: number</span><span class="s1">[]</span>
+<a name="l55"><span class="ln">55   </span></a>            <span class="s2">zoneId?: string</span>
+<a name="l56"><span class="ln">56   </span></a>
+<a name="l57"><span class="ln">57   </span></a>            <span class="s5">isIPv4MappedAddress</span><span class="s2">(): boolean;</span>
+<a name="l58"><span class="ln">58   </span></a>            <span class="s5">kind</span><span class="s2">(): '</span><span class="s3">ipv6</span><span class="s2">';</span>
+<a name="l59"><span class="ln">59   </span></a>            <span class="s5">match</span><span class="s2">(addr: IPv6, bits: number): boolean;</span>
+<a name="l60"><span class="ln">60   </span></a>            <span class="s5">match</span><span class="s2">(mask: </span><span class="s1">[</span><span class="s2">IPv6, number</span><span class="s1">]</span><span class="s2">): boolean;</span>
+<a name="l61"><span class="ln">61   </span></a>            <span class="s5">range</span><span class="s2">(): IPv6Range;</span>
+<a name="l62"><span class="ln">62   </span></a>            <span class="s5">subnetMatch</span><span class="s2">(rangeList: RangeList&lt;IPv6&gt;, defaultName?: string): string;</span>
+<a name="l63"><span class="ln">63   </span></a>            <span class="s5">toIPv4Address</span><span class="s2">(): IPv4;</span>
+<a name="l64"><span class="ln">64   </span></a>        <span class="s2">}</span>
+<a name="l65"><span class="ln">65   </span></a>    <span class="s2">}</span>
+<a name="l66"><span class="ln">66   </span></a>
+<a name="l67"><span class="ln">67   </span></a>    <span class="s0">export </span><span class="s2">= Address;</span>
+<a name="l68"><span class="ln">68   </span></a><span class="s2">}</span>
+<a name="l69"><span class="ln">69   </span></a></pre>
+</body>
+</html>

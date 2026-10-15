@@ -1,0 +1,81 @@
+<html>
+<head>
+<title>entry.d.ts</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #cf8e6d;}
+.s1 { color: #bcbec4;}
+.s2 { color: #bcbec4;}
+.s3 { color: #7a7e85;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+entry.d.ts</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">type </span><span class="s2">MapKey&lt;BaseType&gt; = BaseType </span><span class="s0">extends </span><span class="s2">Map&lt;infer KeyType, unknown&gt; ? KeyType : never;</span>
+<a name="l2"><span class="ln">2    </span></a><span class="s0">type </span><span class="s2">MapValue&lt;BaseType&gt; = BaseType </span><span class="s0">extends </span><span class="s2">Map&lt;unknown, infer ValueType&gt; ? ValueType : never;</span>
+<a name="l3"><span class="ln">3    </span></a>
+<a name="l4"><span class="ln">4    </span></a><span class="s0">export type </span><span class="s2">ArrayEntry&lt;BaseType </span><span class="s0">extends readonly </span><span class="s2">unknown</span><span class="s1">[]</span><span class="s2">&gt; = </span><span class="s1">[</span><span class="s2">number, BaseType</span><span class="s1">[</span><span class="s2">number</span><span class="s1">]]</span><span class="s2">;</span>
+<a name="l5"><span class="ln">5    </span></a><span class="s0">export type </span><span class="s2">MapEntry&lt;BaseType&gt; = </span><span class="s1">[</span><span class="s2">MapKey&lt;BaseType&gt;, MapValue&lt;BaseType&gt;</span><span class="s1">]</span><span class="s2">;</span>
+<a name="l6"><span class="ln">6    </span></a><span class="s0">export type </span><span class="s2">ObjectEntry&lt;BaseType&gt; = </span><span class="s1">[</span><span class="s2">keyof BaseType, BaseType</span><span class="s1">[</span><span class="s2">keyof BaseType</span><span class="s1">]]</span><span class="s2">;</span>
+<a name="l7"><span class="ln">7    </span></a><span class="s0">export type </span><span class="s2">SetEntry&lt;BaseType&gt; = BaseType </span><span class="s0">extends </span><span class="s2">Set&lt;infer ItemType&gt; ? </span><span class="s1">[</span><span class="s2">ItemType, ItemType</span><span class="s1">] </span><span class="s2">: never;</span>
+<a name="l8"><span class="ln">8    </span></a>
+<a name="l9"><span class="ln">9    </span></a><span class="s2">/**</span>
+<a name="l10"><span class="ln">10   </span></a><span class="s3">Many collections have an `entries` method which returns an array of a given object's own enumerable string-keyed property [key, value] pairs. The `Entry` type will return the type of that collection's entry. 
+<a name="l11"><span class="ln">11   </span></a></span>
+<a name="l12"><span class="ln">12   </span></a><span class="s3">For example the </span><span class="s2">{@</span><span class="s0">link </span><span class="s2">https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Object/entries|`Object`}</span><span class="s3">, </span><span class="s2">{@</span><span class="s0">link </span><span class="s2">https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Map/entries|`Map`}</span><span class="s3">, </span><span class="s2">{@</span><span class="s0">link </span><span class="s2">https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/entries|`Array`}</span><span class="s3">, and </span><span class="s2">{@</span><span class="s0">link </span><span class="s2">https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Set/entries|`Set`} </span><span class="s3">collections all have this method. Note that `WeakMap` and `WeakSet` do not have this method since their entries are not enumerable. 
+<a name="l13"><span class="ln">13   </span></a></span>
+<a name="l14"><span class="ln">14   </span></a><span class="s2">@</span><span class="s0">see </span><span class="s2">`Entries` </span><span class="s3">if you want to just access the type of the array of entries (which is the return of the `.entries()` method). 
+<a name="l15"><span class="ln">15   </span></a></span>
+<a name="l16"><span class="ln">16   </span></a><span class="s2">@</span><span class="s0">example</span>
+<a name="l17"><span class="ln">17   </span></a><span class="s1">``` 
+<a name="l18"><span class="ln">18   </span></a>import {Entry} from 'type-fest'; 
+<a name="l19"><span class="ln">19   </span></a></span>
+<a name="l20"><span class="ln">20   </span></a><span class="s1">interface Example { 
+<a name="l21"><span class="ln">21   </span></a>	someKey: number; 
+<a name="l22"><span class="ln">22   </span></a>} 
+<a name="l23"><span class="ln">23   </span></a></span>
+<a name="l24"><span class="ln">24   </span></a><span class="s1">const manipulatesEntry = (example: Entry&lt;Example&gt;) =&gt; [ 
+<a name="l25"><span class="ln">25   </span></a>	// Does some arbitrary processing on the key (with type information available) 
+<a name="l26"><span class="ln">26   </span></a>	example[0].toUpperCase(), 
+<a name="l27"><span class="ln">27   </span></a></span>
+<a name="l28"><span class="ln">28   </span></a>	<span class="s1">// Does some arbitrary processing on the value (with type information available) 
+<a name="l29"><span class="ln">29   </span></a>	example[1].toFixed(), 
+<a name="l30"><span class="ln">30   </span></a>]; 
+<a name="l31"><span class="ln">31   </span></a></span>
+<a name="l32"><span class="ln">32   </span></a><span class="s1">const example: Example = {someKey: 1}; 
+<a name="l33"><span class="ln">33   </span></a>const entry = Object.entries(example)[0] as Entry&lt;Example&gt;; 
+<a name="l34"><span class="ln">34   </span></a>const output = manipulatesEntry(entry); 
+<a name="l35"><span class="ln">35   </span></a></span>
+<a name="l36"><span class="ln">36   </span></a><span class="s1">// Objects 
+<a name="l37"><span class="ln">37   </span></a>const objectExample = {a: 1}; 
+<a name="l38"><span class="ln">38   </span></a>const objectEntry: Entry&lt;typeof objectExample&gt; = ['a', 1]; 
+<a name="l39"><span class="ln">39   </span></a></span>
+<a name="l40"><span class="ln">40   </span></a><span class="s1">// Arrays 
+<a name="l41"><span class="ln">41   </span></a>const arrayExample = ['a', 1]; 
+<a name="l42"><span class="ln">42   </span></a>const arrayEntryString: Entry&lt;typeof arrayExample&gt; = [0, 'a']; 
+<a name="l43"><span class="ln">43   </span></a>const arrayEntryNumber: Entry&lt;typeof arrayExample&gt; = [1, 1]; 
+<a name="l44"><span class="ln">44   </span></a></span>
+<a name="l45"><span class="ln">45   </span></a><span class="s1">// Maps 
+<a name="l46"><span class="ln">46   </span></a>const mapExample = new Map([['a', 1]]); 
+<a name="l47"><span class="ln">47   </span></a>const mapEntry: Entry&lt;typeof mapExample&gt; = ['a', 1]; 
+<a name="l48"><span class="ln">48   </span></a></span>
+<a name="l49"><span class="ln">49   </span></a><span class="s1">// Sets 
+<a name="l50"><span class="ln">50   </span></a>const setExample = new Set(['a', 1]); 
+<a name="l51"><span class="ln">51   </span></a>const setEntryString: Entry&lt;typeof setExample&gt; = ['a', 'a']; 
+<a name="l52"><span class="ln">52   </span></a>const setEntryNumber: Entry&lt;typeof setExample&gt; = [1, 1]; 
+<a name="l53"><span class="ln">53   </span></a>``` 
+<a name="l54"><span class="ln">54   </span></a></span><span class="s2">*/</span>
+<a name="l55"><span class="ln">55   </span></a><span class="s0">export type </span><span class="s2">Entry&lt;BaseType&gt; =</span>
+<a name="l56"><span class="ln">56   </span></a>	<span class="s2">BaseType </span><span class="s0">extends </span><span class="s2">Map&lt;unknown, unknown&gt; ? MapEntry&lt;BaseType&gt;</span>
+<a name="l57"><span class="ln">57   </span></a>		<span class="s2">: BaseType </span><span class="s0">extends </span><span class="s2">Set&lt;unknown&gt; ? SetEntry&lt;BaseType&gt;</span>
+<a name="l58"><span class="ln">58   </span></a>		<span class="s2">: BaseType </span><span class="s0">extends </span><span class="s2">unknown</span><span class="s1">[] </span><span class="s2">? ArrayEntry&lt;BaseType&gt;</span>
+<a name="l59"><span class="ln">59   </span></a>		<span class="s2">: BaseType </span><span class="s0">extends </span><span class="s2">object ? ObjectEntry&lt;BaseType&gt;</span>
+<a name="l60"><span class="ln">60   </span></a>		<span class="s2">: never;</span>
+<a name="l61"><span class="ln">61   </span></a></pre>
+</body>
+</html>

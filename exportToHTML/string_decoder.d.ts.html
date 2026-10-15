@@ -1,0 +1,91 @@
+<html>
+<head>
+<title>string_decoder.d.ts</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4;}
+.s1 { color: #7a7e85;}
+.s2 { color: #cf8e6d;}
+.s3 { color: #bcbec4;}
+.s4 { color: #6aab73;}
+.s5 { color: #56a8f5;}
+.s6 { color: #c77dbb; font-style: italic;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+string_decoder.d.ts</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">/**</span>
+<a name="l2"><span class="ln">2    </span></a> <span class="s1">* The `node:string_decoder` module provides an API for decoding `Buffer` objects 
+<a name="l3"><span class="ln">3    </span></a> * into strings in a manner that preserves encoded multi-byte UTF-8 and UTF-16 
+<a name="l4"><span class="ln">4    </span></a> * characters. It can be accessed using: 
+<a name="l5"><span class="ln">5    </span></a> * 
+<a name="l6"><span class="ln">6    </span></a> * ```js 
+<a name="l7"><span class="ln">7    </span></a> * import { StringDecoder } from 'node:string_decoder'; 
+<a name="l8"><span class="ln">8    </span></a> * ``` 
+<a name="l9"><span class="ln">9    </span></a> * 
+<a name="l10"><span class="ln">10   </span></a> * The following example shows the basic use of the `StringDecoder` class. 
+<a name="l11"><span class="ln">11   </span></a> * 
+<a name="l12"><span class="ln">12   </span></a> * ```js 
+<a name="l13"><span class="ln">13   </span></a> * import { StringDecoder } from 'node:string_decoder'; 
+<a name="l14"><span class="ln">14   </span></a> * const decoder = new StringDecoder('utf8'); 
+<a name="l15"><span class="ln">15   </span></a> * 
+<a name="l16"><span class="ln">16   </span></a> * const cent = Buffer.from([0xC2, 0xA2]); 
+<a name="l17"><span class="ln">17   </span></a> * console.log(decoder.write(cent)); // Prints: ¢ 
+<a name="l18"><span class="ln">18   </span></a> * 
+<a name="l19"><span class="ln">19   </span></a> * const euro = Buffer.from([0xE2, 0x82, 0xAC]); 
+<a name="l20"><span class="ln">20   </span></a> * console.log(decoder.write(euro)); // Prints: € 
+<a name="l21"><span class="ln">21   </span></a> * ``` 
+<a name="l22"><span class="ln">22   </span></a> * 
+<a name="l23"><span class="ln">23   </span></a> * When a `Buffer` instance is written to the `StringDecoder` instance, an 
+<a name="l24"><span class="ln">24   </span></a> * internal buffer is used to ensure that the decoded string does not contain 
+<a name="l25"><span class="ln">25   </span></a> * any incomplete multibyte characters. These are held in the buffer until the 
+<a name="l26"><span class="ln">26   </span></a> * next call to `stringDecoder.write()` or until `stringDecoder.end()` is called. 
+<a name="l27"><span class="ln">27   </span></a> * 
+<a name="l28"><span class="ln">28   </span></a> * In the following example, the three UTF-8 encoded bytes of the European Euro 
+<a name="l29"><span class="ln">29   </span></a> * symbol (`€`) are written over three separate operations: 
+<a name="l30"><span class="ln">30   </span></a> * 
+<a name="l31"><span class="ln">31   </span></a> * ```js 
+<a name="l32"><span class="ln">32   </span></a> * import { StringDecoder } from 'node:string_decoder'; 
+<a name="l33"><span class="ln">33   </span></a> * const decoder = new StringDecoder('utf8'); 
+<a name="l34"><span class="ln">34   </span></a> * 
+<a name="l35"><span class="ln">35   </span></a> * decoder.write(Buffer.from([0xE2])); 
+<a name="l36"><span class="ln">36   </span></a> * decoder.write(Buffer.from([0x82])); 
+<a name="l37"><span class="ln">37   </span></a> * console.log(decoder.end(Buffer.from([0xAC]))); // Prints: € 
+<a name="l38"><span class="ln">38   </span></a> * ``` 
+<a name="l39"><span class="ln">39   </span></a> * </span><span class="s0">@</span><span class="s2">see </span><span class="s0">[source](https:</span><span class="s1">//github.com/nodejs/node/blob/v22.x/lib/string_decoder.js) 
+<a name="l40"><span class="ln">40   </span></a> </span><span class="s0">*/</span>
+<a name="l41"><span class="ln">41   </span></a><span class="s2">declare module </span><span class="s0">&quot;</span><span class="s4">string_decoder</span><span class="s0">&quot; {</span>
+<a name="l42"><span class="ln">42   </span></a>    <span class="s2">class </span><span class="s0">StringDecoder {</span>
+<a name="l43"><span class="ln">43   </span></a>        <span class="s2">constructor</span><span class="s0">(encoding?: BufferEncoding);</span>
+<a name="l44"><span class="ln">44   </span></a>        <span class="s0">/**</span>
+<a name="l45"><span class="ln">45   </span></a>         <span class="s1">* Returns a decoded string, ensuring that any incomplete multibyte characters at 
+<a name="l46"><span class="ln">46   </span></a>         * the end of the `Buffer`, or `TypedArray`, or `DataView` are omitted from the 
+<a name="l47"><span class="ln">47   </span></a>         * returned string and stored in an internal buffer for the next call to `stringDecoder.write()` or `stringDecoder.end()`. 
+<a name="l48"><span class="ln">48   </span></a>         * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v0.1.99 
+<a name="l49"><span class="ln">49   </span></a>         * </span><span class="s0">@</span><span class="s2">param </span><span class="s0">buffer </span><span class="s1">The bytes to decode. 
+<a name="l50"><span class="ln">50   </span></a>         </span><span class="s0">*/</span>
+<a name="l51"><span class="ln">51   </span></a>        <span class="s5">write</span><span class="s0">(buffer: string | NodeJS.ArrayBufferView): string;</span>
+<a name="l52"><span class="ln">52   </span></a>        <span class="s0">/**</span>
+<a name="l53"><span class="ln">53   </span></a>         <span class="s1">* Returns any remaining input stored in the internal buffer as a string. Bytes 
+<a name="l54"><span class="ln">54   </span></a>         * representing incomplete UTF-8 and UTF-16 characters will be replaced with 
+<a name="l55"><span class="ln">55   </span></a>         * substitution characters appropriate for the character encoding. 
+<a name="l56"><span class="ln">56   </span></a>         * 
+<a name="l57"><span class="ln">57   </span></a>         * If the `buffer` argument is provided, one final call to `stringDecoder.write()` is performed before returning the remaining input. 
+<a name="l58"><span class="ln">58   </span></a>         * After `end()` is called, the `stringDecoder` object can be reused for new input. 
+<a name="l59"><span class="ln">59   </span></a>         * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v0.9.3 
+<a name="l60"><span class="ln">60   </span></a>         * </span><span class="s0">@</span><span class="s2">param </span><span class="s0">buffer </span><span class="s1">The bytes to decode. 
+<a name="l61"><span class="ln">61   </span></a>         </span><span class="s0">*/</span>
+<a name="l62"><span class="ln">62   </span></a>        <span class="s5">end</span><span class="s0">(buffer?: string | NodeJS.ArrayBufferView): string;</span>
+<a name="l63"><span class="ln">63   </span></a>    <span class="s0">}</span>
+<a name="l64"><span class="ln">64   </span></a><span class="s0">}</span>
+<a name="l65"><span class="ln">65   </span></a><span class="s2">declare module </span><span class="s0">&quot;</span><span class="s4">node:string_decoder</span><span class="s0">&quot; {</span>
+<a name="l66"><span class="ln">66   </span></a>    <span class="s2">export </span><span class="s6">* </span><span class="s2">from </span><span class="s0">&quot;</span><span class="s4">string_decoder</span><span class="s0">&quot;;</span>
+<a name="l67"><span class="ln">67   </span></a><span class="s0">}</span>
+<a name="l68"><span class="ln">68   </span></a></pre>
+</body>
+</html>

@@ -1,0 +1,235 @@
+<html>
+<head>
+<title>agora_spatial_audio.dart</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4;}
+.s1 { color: #6aab73;}
+.s2 { color: #bcbec4;}
+.s3 { color: #5f826b; font-style: italic;}
+.s4 { color: #cf8e6d;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+agora_spatial_audio.dart</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">import </span><span class="s1">'/src/_serializable.dart'</span><span class="s2">;</span>
+<a name="l2"><span class="ln">2    </span></a><span class="s0">import </span><span class="s1">'/src/binding_forward_export.dart'</span><span class="s2">;</span>
+<a name="l3"><span class="ln">3    </span></a><span class="s0">part </span><span class="s1">'agora_spatial_audio.g.dart'</span><span class="s2">;</span>
+<a name="l4"><span class="ln">4    </span></a>
+<a name="l5"><span class="ln">5    </span></a><span class="s3">/// Spatial position information of the remote user or media player.</span>
+<a name="l6"><span class="ln">6    </span></a><span class="s0">@JsonSerializable</span><span class="s2">(</span><span class="s0">explicitToJson</span><span class="s2">: </span><span class="s4">true</span><span class="s2">, </span><span class="s0">includeIfNull</span><span class="s2">: </span><span class="s4">false</span><span class="s2">)</span>
+<a name="l7"><span class="ln">7    </span></a><span class="s4">class </span><span class="s0">RemoteVoicePositionInfo implements AgoraSerializable </span><span class="s2">{</span>
+<a name="l8"><span class="ln">8    </span></a>  <span class="s3">/// @nodoc</span>
+<a name="l9"><span class="ln">9    </span></a>  <span class="s4">const </span><span class="s0">RemoteVoicePositionInfo</span><span class="s2">({</span><span class="s4">this</span><span class="s2">.</span><span class="s0">position</span><span class="s2">, </span><span class="s4">this</span><span class="s2">.</span><span class="s0">forward</span><span class="s2">});</span>
+<a name="l10"><span class="ln">10   </span></a>
+<a name="l11"><span class="ln">11   </span></a>  <span class="s3">/// Coordinates in the world coordinate system. This parameter is an array of length 3, where the three values represent the coordinates in the front, right, and up directions respectively.</span>
+<a name="l12"><span class="ln">12   </span></a>  <span class="s0">@JsonKey</span><span class="s2">(</span><span class="s0">name</span><span class="s2">: </span><span class="s1">'position'</span><span class="s2">)</span>
+<a name="l13"><span class="ln">13   </span></a>  <span class="s4">final </span><span class="s0">List</span><span class="s2">&lt;</span><span class="s0">double</span><span class="s2">&gt;? </span><span class="s0">position</span><span class="s2">;</span>
+<a name="l14"><span class="ln">14   </span></a>
+<a name="l15"><span class="ln">15   </span></a>  <span class="s3">/// @nodoc</span>
+<a name="l16"><span class="ln">16   </span></a>  <span class="s0">@JsonKey</span><span class="s2">(</span><span class="s0">name</span><span class="s2">: </span><span class="s1">'forward'</span><span class="s2">)</span>
+<a name="l17"><span class="ln">17   </span></a>  <span class="s4">final </span><span class="s0">List</span><span class="s2">&lt;</span><span class="s0">double</span><span class="s2">&gt;? </span><span class="s0">forward</span><span class="s2">;</span>
+<a name="l18"><span class="ln">18   </span></a>
+<a name="l19"><span class="ln">19   </span></a>  <span class="s3">/// @nodoc</span>
+<a name="l20"><span class="ln">20   </span></a>  <span class="s0">factory RemoteVoicePositionInfo</span><span class="s2">.</span><span class="s0">fromJson</span><span class="s2">(</span><span class="s0">Map</span><span class="s2">&lt;</span><span class="s0">String</span><span class="s2">, </span><span class="s0">dynamic</span><span class="s2">&gt; </span><span class="s0">json</span><span class="s2">) =&gt;</span>
+<a name="l21"><span class="ln">21   </span></a>      <span class="s0">_$RemoteVoicePositionInfoFromJson</span><span class="s2">(</span><span class="s0">json</span><span class="s2">);</span>
+<a name="l22"><span class="ln">22   </span></a>
+<a name="l23"><span class="ln">23   </span></a>  <span class="s0">@override</span>
+<a name="l24"><span class="ln">24   </span></a>  <span class="s0">Map</span><span class="s2">&lt;</span><span class="s0">String</span><span class="s2">, </span><span class="s0">dynamic</span><span class="s2">&gt; </span><span class="s0">toJson</span><span class="s2">() =&gt; </span><span class="s0">_$RemoteVoicePositionInfoToJson</span><span class="s2">(</span><span class="s4">this</span><span class="s2">);</span>
+<a name="l25"><span class="ln">25   </span></a><span class="s2">}</span>
+<a name="l26"><span class="ln">26   </span></a>
+<a name="l27"><span class="ln">27   </span></a><span class="s3">/// Sound insulation zone settings.</span>
+<a name="l28"><span class="ln">28   </span></a><span class="s0">@JsonSerializable</span><span class="s2">(</span><span class="s0">explicitToJson</span><span class="s2">: </span><span class="s4">true</span><span class="s2">, </span><span class="s0">includeIfNull</span><span class="s2">: </span><span class="s4">false</span><span class="s2">)</span>
+<a name="l29"><span class="ln">29   </span></a><span class="s4">class </span><span class="s0">SpatialAudioZone implements AgoraSerializable </span><span class="s2">{</span>
+<a name="l30"><span class="ln">30   </span></a>  <span class="s3">/// @nodoc</span>
+<a name="l31"><span class="ln">31   </span></a>  <span class="s4">const </span><span class="s0">SpatialAudioZone</span><span class="s2">(</span>
+<a name="l32"><span class="ln">32   </span></a>      <span class="s2">{</span><span class="s4">this</span><span class="s2">.</span><span class="s0">zoneSetId</span><span class="s2">,</span>
+<a name="l33"><span class="ln">33   </span></a>      <span class="s4">this</span><span class="s2">.</span><span class="s0">position</span><span class="s2">,</span>
+<a name="l34"><span class="ln">34   </span></a>      <span class="s4">this</span><span class="s2">.</span><span class="s0">forward</span><span class="s2">,</span>
+<a name="l35"><span class="ln">35   </span></a>      <span class="s4">this</span><span class="s2">.</span><span class="s0">right</span><span class="s2">,</span>
+<a name="l36"><span class="ln">36   </span></a>      <span class="s4">this</span><span class="s2">.</span><span class="s0">up</span><span class="s2">,</span>
+<a name="l37"><span class="ln">37   </span></a>      <span class="s4">this</span><span class="s2">.</span><span class="s0">forwardLength</span><span class="s2">,</span>
+<a name="l38"><span class="ln">38   </span></a>      <span class="s4">this</span><span class="s2">.</span><span class="s0">rightLength</span><span class="s2">,</span>
+<a name="l39"><span class="ln">39   </span></a>      <span class="s4">this</span><span class="s2">.</span><span class="s0">upLength</span><span class="s2">,</span>
+<a name="l40"><span class="ln">40   </span></a>      <span class="s4">this</span><span class="s2">.</span><span class="s0">audioAttenuation</span><span class="s2">});</span>
+<a name="l41"><span class="ln">41   </span></a>
+<a name="l42"><span class="ln">42   </span></a>  <span class="s3">/// ID of the sound insulation zone.</span>
+<a name="l43"><span class="ln">43   </span></a>  <span class="s0">@JsonKey</span><span class="s2">(</span><span class="s0">name</span><span class="s2">: </span><span class="s1">'zoneSetId'</span><span class="s2">)</span>
+<a name="l44"><span class="ln">44   </span></a>  <span class="s4">final </span><span class="s0">int</span><span class="s2">? </span><span class="s0">zoneSetId</span><span class="s2">;</span>
+<a name="l45"><span class="ln">45   </span></a>
+<a name="l46"><span class="ln">46   </span></a>  <span class="s3">/// The spatial center point of the sound insulation zone. This parameter is an array of length 3, representing the coordinates in the forward, right, and up directions.</span>
+<a name="l47"><span class="ln">47   </span></a>  <span class="s0">@JsonKey</span><span class="s2">(</span><span class="s0">name</span><span class="s2">: </span><span class="s1">'position'</span><span class="s2">)</span>
+<a name="l48"><span class="ln">48   </span></a>  <span class="s4">final </span><span class="s0">List</span><span class="s2">&lt;</span><span class="s0">double</span><span class="s2">&gt;? </span><span class="s0">position</span><span class="s2">;</span>
+<a name="l49"><span class="ln">49   </span></a>
+<a name="l50"><span class="ln">50   </span></a>  <span class="s3">/// Unit vector in the forward direction starting from position. This parameter is an array of length 3, representing the coordinates in the forward, right, and up directions.</span>
+<a name="l51"><span class="ln">51   </span></a>  <span class="s0">@JsonKey</span><span class="s2">(</span><span class="s0">name</span><span class="s2">: </span><span class="s1">'forward'</span><span class="s2">)</span>
+<a name="l52"><span class="ln">52   </span></a>  <span class="s4">final </span><span class="s0">List</span><span class="s2">&lt;</span><span class="s0">double</span><span class="s2">&gt;? </span><span class="s0">forward</span><span class="s2">;</span>
+<a name="l53"><span class="ln">53   </span></a>
+<a name="l54"><span class="ln">54   </span></a>  <span class="s3">/// Unit vector in the right direction starting from position. This parameter is an array of length 3, representing the coordinates in the forward, right, and up directions.</span>
+<a name="l55"><span class="ln">55   </span></a>  <span class="s0">@JsonKey</span><span class="s2">(</span><span class="s0">name</span><span class="s2">: </span><span class="s1">'right'</span><span class="s2">)</span>
+<a name="l56"><span class="ln">56   </span></a>  <span class="s4">final </span><span class="s0">List</span><span class="s2">&lt;</span><span class="s0">double</span><span class="s2">&gt;? </span><span class="s0">right</span><span class="s2">;</span>
+<a name="l57"><span class="ln">57   </span></a>
+<a name="l58"><span class="ln">58   </span></a>  <span class="s3">/// Unit vector in the upward direction starting from position. This parameter is an array of length 3, representing the coordinates in the forward, right, and up directions.</span>
+<a name="l59"><span class="ln">59   </span></a>  <span class="s0">@JsonKey</span><span class="s2">(</span><span class="s0">name</span><span class="s2">: </span><span class="s1">'up'</span><span class="s2">)</span>
+<a name="l60"><span class="ln">60   </span></a>  <span class="s4">final </span><span class="s0">List</span><span class="s2">&lt;</span><span class="s0">double</span><span class="s2">&gt;? </span><span class="s0">up</span><span class="s2">;</span>
+<a name="l61"><span class="ln">61   </span></a>
+<a name="l62"><span class="ln">62   </span></a>  <span class="s3">/// Assuming the sound insulation zone is a cube, this represents the length in the forward direction, in game engine units.</span>
+<a name="l63"><span class="ln">63   </span></a>  <span class="s0">@JsonKey</span><span class="s2">(</span><span class="s0">name</span><span class="s2">: </span><span class="s1">'forwardLength'</span><span class="s2">)</span>
+<a name="l64"><span class="ln">64   </span></a>  <span class="s4">final </span><span class="s0">double</span><span class="s2">? </span><span class="s0">forwardLength</span><span class="s2">;</span>
+<a name="l65"><span class="ln">65   </span></a>
+<a name="l66"><span class="ln">66   </span></a>  <span class="s3">/// Assuming the sound insulation zone is a cube, this represents the length in the right direction, in game engine units.</span>
+<a name="l67"><span class="ln">67   </span></a>  <span class="s0">@JsonKey</span><span class="s2">(</span><span class="s0">name</span><span class="s2">: </span><span class="s1">'rightLength'</span><span class="s2">)</span>
+<a name="l68"><span class="ln">68   </span></a>  <span class="s4">final </span><span class="s0">double</span><span class="s2">? </span><span class="s0">rightLength</span><span class="s2">;</span>
+<a name="l69"><span class="ln">69   </span></a>
+<a name="l70"><span class="ln">70   </span></a>  <span class="s3">/// Assuming the sound insulation zone is a cube, this represents the length in the upward direction, in game engine units.</span>
+<a name="l71"><span class="ln">71   </span></a>  <span class="s0">@JsonKey</span><span class="s2">(</span><span class="s0">name</span><span class="s2">: </span><span class="s1">'upLength'</span><span class="s2">)</span>
+<a name="l72"><span class="ln">72   </span></a>  <span class="s4">final </span><span class="s0">double</span><span class="s2">? </span><span class="s0">upLength</span><span class="s2">;</span>
+<a name="l73"><span class="ln">73   </span></a>
+<a name="l74"><span class="ln">74   </span></a>  <span class="s3">/// Sound attenuation coefficient when users inside and outside the sound insulation zone communicate. Value range: [0,1]:</span>
+<a name="l75"><span class="ln">75   </span></a>  <span class="s3">///  0: Broadcast mode. Volume and timbre do not attenuate with distance.</span>
+<a name="l76"><span class="ln">76   </span></a>  <span class="s3">///  (0,0.5): Weak attenuation. Slight attenuation of volume and timbre during transmission. Sound travels farther than in real environments.</span>
+<a name="l77"><span class="ln">77   </span></a>  <span class="s3">///  0.5: Simulates real-world volume attenuation. Equivalent to not setting the audioAttenuation parameter.</span>
+<a name="l78"><span class="ln">78   </span></a>  <span class="s3">///  (0.5,1]: Strong attenuation (default is 1). Rapid attenuation of volume and timbre during transmission.</span>
+<a name="l79"><span class="ln">79   </span></a>  <span class="s0">@JsonKey</span><span class="s2">(</span><span class="s0">name</span><span class="s2">: </span><span class="s1">'audioAttenuation'</span><span class="s2">)</span>
+<a name="l80"><span class="ln">80   </span></a>  <span class="s4">final </span><span class="s0">double</span><span class="s2">? </span><span class="s0">audioAttenuation</span><span class="s2">;</span>
+<a name="l81"><span class="ln">81   </span></a>
+<a name="l82"><span class="ln">82   </span></a>  <span class="s3">/// @nodoc</span>
+<a name="l83"><span class="ln">83   </span></a>  <span class="s0">factory SpatialAudioZone</span><span class="s2">.</span><span class="s0">fromJson</span><span class="s2">(</span><span class="s0">Map</span><span class="s2">&lt;</span><span class="s0">String</span><span class="s2">, </span><span class="s0">dynamic</span><span class="s2">&gt; </span><span class="s0">json</span><span class="s2">) =&gt;</span>
+<a name="l84"><span class="ln">84   </span></a>      <span class="s0">_$SpatialAudioZoneFromJson</span><span class="s2">(</span><span class="s0">json</span><span class="s2">);</span>
+<a name="l85"><span class="ln">85   </span></a>
+<a name="l86"><span class="ln">86   </span></a>  <span class="s0">@override</span>
+<a name="l87"><span class="ln">87   </span></a>  <span class="s0">Map</span><span class="s2">&lt;</span><span class="s0">String</span><span class="s2">, </span><span class="s0">dynamic</span><span class="s2">&gt; </span><span class="s0">toJson</span><span class="s2">() =&gt; </span><span class="s0">_$SpatialAudioZoneToJson</span><span class="s2">(</span><span class="s4">this</span><span class="s2">);</span>
+<a name="l88"><span class="ln">88   </span></a><span class="s2">}</span>
+<a name="l89"><span class="ln">89   </span></a>
+<a name="l90"><span class="ln">90   </span></a><span class="s3">/// This class calculates user coordinates through the SDK to implement spatial audio.</span>
+<a name="l91"><span class="ln">91   </span></a><span class="s3">///</span>
+<a name="l92"><span class="ln">92   </span></a><span class="s3">/// This class inherits from BaseSpatialAudioEngine. Before calling other APIs under this class, you need to call the initialize method to initialize it.</span>
+<a name="l93"><span class="ln">93   </span></a><span class="s0">abstract </span><span class="s4">class </span><span class="s0">LocalSpatialAudioEngine </span><span class="s2">{</span>
+<a name="l94"><span class="ln">94   </span></a>  <span class="s3">/// @nodoc</span>
+<a name="l95"><span class="ln">95   </span></a>  <span class="s0">Future</span><span class="s2">&lt;</span><span class="s4">void</span><span class="s2">&gt; </span><span class="s0">release</span><span class="s2">();</span>
+<a name="l96"><span class="ln">96   </span></a>
+<a name="l97"><span class="ln">97   </span></a>  <span class="s3">/// Initializes the LocalSpatialAudioEngine.</span>
+<a name="l98"><span class="ln">98   </span></a>  <span class="s3">///</span>
+<a name="l99"><span class="ln">99   </span></a>  <span class="s3">/// You must call this method to initialize the LocalSpatialAudioEngine before calling other methods of the LocalSpatialAudioEngine class.</span>
+<a name="l100"><span class="ln">100  </span></a>  <span class="s3">///  The SDK supports only one LocalSpatialAudioEngine instance per app.</span>
+<a name="l101"><span class="ln">101  </span></a>  <span class="s3">///</span>
+<a name="l102"><span class="ln">102  </span></a>  <span class="s3">/// Returns</span>
+<a name="l103"><span class="ln">103  </span></a>  <span class="s3">/// When the method call succeeds, there is no return value; when it fails, the AgoraRtcException exception is thrown. You need to catch the exception and handle it accordingly. See [Error Codes](https://docs.agora.io/en/video-calling/troubleshooting/error-codes) for details and resolution suggestions.</span>
+<a name="l104"><span class="ln">104  </span></a>  <span class="s0">Future</span><span class="s2">&lt;</span><span class="s4">void</span><span class="s2">&gt; </span><span class="s0">initialize</span><span class="s2">();</span>
+<a name="l105"><span class="ln">105  </span></a>
+<a name="l106"><span class="ln">106  </span></a>  <span class="s3">/// Updates the spatial position information of a remote user.</span>
+<a name="l107"><span class="ln">107  </span></a>  <span class="s3">///</span>
+<a name="l108"><span class="ln">108  </span></a>  <span class="s3">/// After successfully calling this method, the SDK calculates spatial audio parameters based on the relative position of the local and remote users. You must call this method after joinChannel.</span>
+<a name="l109"><span class="ln">109  </span></a>  <span class="s3">///</span>
+<a name="l110"><span class="ln">110  </span></a>  <span class="s3">/// * [uid] The user ID. It must be the same as the user ID used when the user joins the channel.</span>
+<a name="l111"><span class="ln">111  </span></a>  <span class="s3">/// * [posInfo] The spatial position information of the remote user. See RemoteVoicePositionInfo.</span>
+<a name="l112"><span class="ln">112  </span></a>  <span class="s3">///</span>
+<a name="l113"><span class="ln">113  </span></a>  <span class="s3">/// Returns</span>
+<a name="l114"><span class="ln">114  </span></a>  <span class="s3">/// When the method call succeeds, there is no return value; when it fails, the AgoraRtcException exception is thrown. You need to catch the exception and handle it accordingly. See [Error Codes](https://docs.agora.io/en/video-calling/troubleshooting/error-codes) for details and resolution suggestions.</span>
+<a name="l115"><span class="ln">115  </span></a>  <span class="s0">Future</span><span class="s2">&lt;</span><span class="s4">void</span><span class="s2">&gt; </span><span class="s0">updateRemotePosition</span><span class="s2">(</span>
+<a name="l116"><span class="ln">116  </span></a>      <span class="s2">{</span><span class="s0">required int uid</span><span class="s2">, </span><span class="s0">required RemoteVoicePositionInfo posInfo</span><span class="s2">});</span>
+<a name="l117"><span class="ln">117  </span></a>
+<a name="l118"><span class="ln">118  </span></a>  <span class="s3">/// @nodoc</span>
+<a name="l119"><span class="ln">119  </span></a>  <span class="s0">Future</span><span class="s2">&lt;</span><span class="s4">void</span><span class="s2">&gt; </span><span class="s0">updateRemotePositionEx</span><span class="s2">(</span>
+<a name="l120"><span class="ln">120  </span></a>      <span class="s2">{</span><span class="s0">required int uid</span><span class="s2">,</span>
+<a name="l121"><span class="ln">121  </span></a>      <span class="s0">required RemoteVoicePositionInfo posInfo</span><span class="s2">,</span>
+<a name="l122"><span class="ln">122  </span></a>      <span class="s0">required RtcConnection connection</span><span class="s2">});</span>
+<a name="l123"><span class="ln">123  </span></a>
+<a name="l124"><span class="ln">124  </span></a>  <span class="s3">/// Deletes the spatial position information of the specified remote user.</span>
+<a name="l125"><span class="ln">125  </span></a>  <span class="s3">///</span>
+<a name="l126"><span class="ln">126  </span></a>  <span class="s3">/// After this method is successfully called, the local user will no longer hear the specified remote user.</span>
+<a name="l127"><span class="ln">127  </span></a>  <span class="s3">/// After leaving the channel, to avoid wasting computing resources, you need to call this method to delete the spatial position information of the specified remote user. Otherwise, the user's spatial position information will continue to be stored. When the number of remote users exceeds the number of audio streams set in setMaxAudioRecvCount, the SDK will automatically unsubscribe from the audio streams of the farthest users based on relative distance.</span>
+<a name="l128"><span class="ln">128  </span></a>  <span class="s3">///</span>
+<a name="l129"><span class="ln">129  </span></a>  <span class="s3">/// * [uid] User ID. Must match the user ID used when joining the channel.</span>
+<a name="l130"><span class="ln">130  </span></a>  <span class="s3">///</span>
+<a name="l131"><span class="ln">131  </span></a>  <span class="s3">/// Returns</span>
+<a name="l132"><span class="ln">132  </span></a>  <span class="s3">/// When the method call succeeds, there is no return value; when fails, the AgoraRtcException exception is thrown. You need to catch the exception and handle it accordingly. See [Error Codes](https://docs.agora.io/en/video-calling/troubleshooting/error-codes) for details and resolution suggestions.</span>
+<a name="l133"><span class="ln">133  </span></a>  <span class="s0">Future</span><span class="s2">&lt;</span><span class="s4">void</span><span class="s2">&gt; </span><span class="s0">removeRemotePosition</span><span class="s2">(</span><span class="s0">int uid</span><span class="s2">);</span>
+<a name="l134"><span class="ln">134  </span></a>
+<a name="l135"><span class="ln">135  </span></a>  <span class="s3">/// @nodoc</span>
+<a name="l136"><span class="ln">136  </span></a>  <span class="s0">Future</span><span class="s2">&lt;</span><span class="s4">void</span><span class="s2">&gt; </span><span class="s0">removeRemotePositionEx</span><span class="s2">(</span>
+<a name="l137"><span class="ln">137  </span></a>      <span class="s2">{</span><span class="s0">required int uid</span><span class="s2">, </span><span class="s0">required RtcConnection connection</span><span class="s2">});</span>
+<a name="l138"><span class="ln">138  </span></a>
+<a name="l139"><span class="ln">139  </span></a>  <span class="s3">/// @nodoc</span>
+<a name="l140"><span class="ln">140  </span></a>  <span class="s0">Future</span><span class="s2">&lt;</span><span class="s4">void</span><span class="s2">&gt; </span><span class="s0">clearRemotePositionsEx</span><span class="s2">(</span><span class="s0">RtcConnection connection</span><span class="s2">);</span>
+<a name="l141"><span class="ln">141  </span></a>
+<a name="l142"><span class="ln">142  </span></a>  <span class="s3">/// @nodoc</span>
+<a name="l143"><span class="ln">143  </span></a>  <span class="s0">Future</span><span class="s2">&lt;</span><span class="s4">void</span><span class="s2">&gt; </span><span class="s0">updateSelfPositionEx</span><span class="s2">(</span>
+<a name="l144"><span class="ln">144  </span></a>      <span class="s2">{</span><span class="s0">required List</span><span class="s2">&lt;</span><span class="s0">double</span><span class="s2">&gt; </span><span class="s0">position</span><span class="s2">,</span>
+<a name="l145"><span class="ln">145  </span></a>      <span class="s0">required List</span><span class="s2">&lt;</span><span class="s0">double</span><span class="s2">&gt; </span><span class="s0">axisForward</span><span class="s2">,</span>
+<a name="l146"><span class="ln">146  </span></a>      <span class="s0">required List</span><span class="s2">&lt;</span><span class="s0">double</span><span class="s2">&gt; </span><span class="s0">axisRight</span><span class="s2">,</span>
+<a name="l147"><span class="ln">147  </span></a>      <span class="s0">required List</span><span class="s2">&lt;</span><span class="s0">double</span><span class="s2">&gt; </span><span class="s0">axisUp</span><span class="s2">,</span>
+<a name="l148"><span class="ln">148  </span></a>      <span class="s0">required RtcConnection connection</span><span class="s2">});</span>
+<a name="l149"><span class="ln">149  </span></a>
+<a name="l150"><span class="ln">150  </span></a>  <span class="s3">/// @nodoc</span>
+<a name="l151"><span class="ln">151  </span></a>  <span class="s0">Future</span><span class="s2">&lt;</span><span class="s4">void</span><span class="s2">&gt; </span><span class="s0">setMaxAudioRecvCount</span><span class="s2">(</span><span class="s0">int maxCount</span><span class="s2">);</span>
+<a name="l152"><span class="ln">152  </span></a>
+<a name="l153"><span class="ln">153  </span></a>  <span class="s3">/// @nodoc</span>
+<a name="l154"><span class="ln">154  </span></a>  <span class="s0">Future</span><span class="s2">&lt;</span><span class="s4">void</span><span class="s2">&gt; </span><span class="s0">setAudioRecvRange</span><span class="s2">(</span><span class="s0">double range</span><span class="s2">);</span>
+<a name="l155"><span class="ln">155  </span></a>
+<a name="l156"><span class="ln">156  </span></a>  <span class="s3">/// @nodoc</span>
+<a name="l157"><span class="ln">157  </span></a>  <span class="s0">Future</span><span class="s2">&lt;</span><span class="s4">void</span><span class="s2">&gt; </span><span class="s0">setDistanceUnit</span><span class="s2">(</span><span class="s0">double unit</span><span class="s2">);</span>
+<a name="l158"><span class="ln">158  </span></a>
+<a name="l159"><span class="ln">159  </span></a>  <span class="s3">/// @nodoc</span>
+<a name="l160"><span class="ln">160  </span></a>  <span class="s0">Future</span><span class="s2">&lt;</span><span class="s4">void</span><span class="s2">&gt; </span><span class="s0">updateSelfPosition</span><span class="s2">(</span>
+<a name="l161"><span class="ln">161  </span></a>      <span class="s2">{</span><span class="s0">required List</span><span class="s2">&lt;</span><span class="s0">double</span><span class="s2">&gt; </span><span class="s0">position</span><span class="s2">,</span>
+<a name="l162"><span class="ln">162  </span></a>      <span class="s0">required List</span><span class="s2">&lt;</span><span class="s0">double</span><span class="s2">&gt; </span><span class="s0">axisForward</span><span class="s2">,</span>
+<a name="l163"><span class="ln">163  </span></a>      <span class="s0">required List</span><span class="s2">&lt;</span><span class="s0">double</span><span class="s2">&gt; </span><span class="s0">axisRight</span><span class="s2">,</span>
+<a name="l164"><span class="ln">164  </span></a>      <span class="s0">required List</span><span class="s2">&lt;</span><span class="s0">double</span><span class="s2">&gt; </span><span class="s0">axisUp</span><span class="s2">});</span>
+<a name="l165"><span class="ln">165  </span></a>
+<a name="l166"><span class="ln">166  </span></a>  <span class="s3">/// @nodoc</span>
+<a name="l167"><span class="ln">167  </span></a>  <span class="s0">Future</span><span class="s2">&lt;</span><span class="s4">void</span><span class="s2">&gt; </span><span class="s0">updatePlayerPositionInfo</span><span class="s2">(</span>
+<a name="l168"><span class="ln">168  </span></a>      <span class="s2">{</span><span class="s0">required int playerId</span><span class="s2">, </span><span class="s0">required RemoteVoicePositionInfo positionInfo</span><span class="s2">});</span>
+<a name="l169"><span class="ln">169  </span></a>
+<a name="l170"><span class="ln">170  </span></a>  <span class="s3">/// @nodoc</span>
+<a name="l171"><span class="ln">171  </span></a>  <span class="s0">Future</span><span class="s2">&lt;</span><span class="s4">void</span><span class="s2">&gt; </span><span class="s0">setParameters</span><span class="s2">(</span><span class="s0">String params</span><span class="s2">);</span>
+<a name="l172"><span class="ln">172  </span></a>
+<a name="l173"><span class="ln">173  </span></a>  <span class="s3">/// @nodoc</span>
+<a name="l174"><span class="ln">174  </span></a>  <span class="s0">Future</span><span class="s2">&lt;</span><span class="s4">void</span><span class="s2">&gt; </span><span class="s0">muteLocalAudioStream</span><span class="s2">(</span><span class="s0">bool mute</span><span class="s2">);</span>
+<a name="l175"><span class="ln">175  </span></a>
+<a name="l176"><span class="ln">176  </span></a>  <span class="s3">/// @nodoc</span>
+<a name="l177"><span class="ln">177  </span></a>  <span class="s0">Future</span><span class="s2">&lt;</span><span class="s4">void</span><span class="s2">&gt; </span><span class="s0">muteAllRemoteAudioStreams</span><span class="s2">(</span><span class="s0">bool mute</span><span class="s2">);</span>
+<a name="l178"><span class="ln">178  </span></a>
+<a name="l179"><span class="ln">179  </span></a>  <span class="s3">/// @nodoc</span>
+<a name="l180"><span class="ln">180  </span></a>  <span class="s0">Future</span><span class="s2">&lt;</span><span class="s4">void</span><span class="s2">&gt; </span><span class="s0">muteRemoteAudioStream</span><span class="s2">({</span><span class="s0">required int uid</span><span class="s2">, </span><span class="s0">required bool mute</span><span class="s2">});</span>
+<a name="l181"><span class="ln">181  </span></a>
+<a name="l182"><span class="ln">182  </span></a>  <span class="s3">/// Sets the sound attenuation effect for a specified user.</span>
+<a name="l183"><span class="ln">183  </span></a>  <span class="s3">///</span>
+<a name="l184"><span class="ln">184  </span></a>  <span class="s3">/// * [uid] User ID. Must match the user ID used when joining the channel.</span>
+<a name="l185"><span class="ln">185  </span></a>  <span class="s3">/// * [attenuation] The sound attenuation coefficient for the specified user, ranging from [0,1].</span>
+<a name="l186"><span class="ln">186  </span></a>  <span class="s3">/// * [forceSet] Whether to forcibly apply the sound attenuation effect for the user: true : Forces the use of attenuation to set the user's sound attenuation effect. In this case, the audioAttenuation value set in SpatialAudioZone has no effect on this user. false : Does not forcibly apply attenuation to the user. Behavior depends on the following:</span>
+<a name="l187"><span class="ln">187  </span></a>  <span class="s3">///  If the audio source and listener are in and out of the sound insulation zone respectively, the attenuation effect is determined by audioAttenuation in SpatialAudioZone.</span>
+<a name="l188"><span class="ln">188  </span></a>  <span class="s3">///  If the audio source and listener are both inside or both outside the same sound insulation zone, the attenuation effect is determined by the attenuation parameter in this method.</span>
+<a name="l189"><span class="ln">189  </span></a>  <span class="s3">///</span>
+<a name="l190"><span class="ln">190  </span></a>  <span class="s3">/// Returns</span>
+<a name="l191"><span class="ln">191  </span></a>  <span class="s3">/// When the method call succeeds, there is no return value; when it fails, the AgoraRtcException exception is thrown. You need to catch the exception and handle it accordingly. See [Error Codes](https://docs.agora.io/en/video-calling/troubleshooting/error-codes) for details and resolution suggestions.</span>
+<a name="l192"><span class="ln">192  </span></a>  <span class="s0">Future</span><span class="s2">&lt;</span><span class="s4">void</span><span class="s2">&gt; </span><span class="s0">setRemoteAudioAttenuation</span><span class="s2">(</span>
+<a name="l193"><span class="ln">193  </span></a>      <span class="s2">{</span><span class="s0">required int uid</span><span class="s2">, </span><span class="s0">required double attenuation</span><span class="s2">, </span><span class="s0">required bool forceSet</span><span class="s2">});</span>
+<a name="l194"><span class="ln">194  </span></a>
+<a name="l195"><span class="ln">195  </span></a>  <span class="s3">/// @nodoc</span>
+<a name="l196"><span class="ln">196  </span></a>  <span class="s0">Future</span><span class="s2">&lt;</span><span class="s4">void</span><span class="s2">&gt; </span><span class="s0">setZones</span><span class="s2">(</span>
+<a name="l197"><span class="ln">197  </span></a>      <span class="s2">{</span><span class="s0">required List</span><span class="s2">&lt;</span><span class="s0">SpatialAudioZone</span><span class="s2">&gt; </span><span class="s0">zones</span><span class="s2">, </span><span class="s0">required int zoneCount</span><span class="s2">});</span>
+<a name="l198"><span class="ln">198  </span></a>
+<a name="l199"><span class="ln">199  </span></a>  <span class="s3">/// @nodoc</span>
+<a name="l200"><span class="ln">200  </span></a>  <span class="s0">Future</span><span class="s2">&lt;</span><span class="s4">void</span><span class="s2">&gt; </span><span class="s0">setPlayerAttenuation</span><span class="s2">(</span>
+<a name="l201"><span class="ln">201  </span></a>      <span class="s2">{</span><span class="s0">required int playerId</span><span class="s2">,</span>
+<a name="l202"><span class="ln">202  </span></a>      <span class="s0">required double attenuation</span><span class="s2">,</span>
+<a name="l203"><span class="ln">203  </span></a>      <span class="s0">required bool forceSet</span><span class="s2">});</span>
+<a name="l204"><span class="ln">204  </span></a>
+<a name="l205"><span class="ln">205  </span></a>  <span class="s3">/// Deletes the spatial position information of all remote users.</span>
+<a name="l206"><span class="ln">206  </span></a>  <span class="s3">///</span>
+<a name="l207"><span class="ln">207  </span></a>  <span class="s3">/// After this method is successfully called, the local user will no longer hear any remote users.</span>
+<a name="l208"><span class="ln">208  </span></a>  <span class="s3">/// After leaving the channel, you can also call this method to delete all remote users' spatial position information to avoid wasting computing resources.</span>
+<a name="l209"><span class="ln">209  </span></a>  <span class="s3">///</span>
+<a name="l210"><span class="ln">210  </span></a>  <span class="s3">/// Returns</span>
+<a name="l211"><span class="ln">211  </span></a>  <span class="s3">/// When the method call succeeds, there is no return value; when fails, the AgoraRtcException exception is thrown. You need to catch the exception and handle it accordingly. See [Error Codes](https://docs.agora.io/en/video-calling/troubleshooting/error-codes) for details and resolution suggestions.</span>
+<a name="l212"><span class="ln">212  </span></a>  <span class="s0">Future</span><span class="s2">&lt;</span><span class="s4">void</span><span class="s2">&gt; </span><span class="s0">clearRemotePositions</span><span class="s2">();</span>
+<a name="l213"><span class="ln">213  </span></a><span class="s2">}</span>
+<a name="l214"><span class="ln">214  </span></a></pre>
+</body>
+</html>

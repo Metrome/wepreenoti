@@ -1,0 +1,530 @@
+<html>
+<head>
+<title>os.d.ts</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4;}
+.s1 { color: #7a7e85;}
+.s2 { color: #cf8e6d;}
+.s3 { color: #bcbec4;}
+.s4 { color: #6aab73;}
+.s5 { color: #56a8f5;}
+.s6 { color: #c77dbb; font-style: italic;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+os.d.ts</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">/**</span>
+<a name="l2"><span class="ln">2    </span></a> <span class="s1">* The `node:os` module provides operating system-related utility methods and 
+<a name="l3"><span class="ln">3    </span></a> * properties. It can be accessed using: 
+<a name="l4"><span class="ln">4    </span></a> * 
+<a name="l5"><span class="ln">5    </span></a> * ```js 
+<a name="l6"><span class="ln">6    </span></a> * import os from 'node:os'; 
+<a name="l7"><span class="ln">7    </span></a> * ``` 
+<a name="l8"><span class="ln">8    </span></a> * </span><span class="s0">@</span><span class="s2">see </span><span class="s0">[source](https:</span><span class="s1">//github.com/nodejs/node/blob/v22.x/lib/os.js) 
+<a name="l9"><span class="ln">9    </span></a> </span><span class="s0">*/</span>
+<a name="l10"><span class="ln">10   </span></a><span class="s2">declare module </span><span class="s0">&quot;</span><span class="s4">os</span><span class="s0">&quot; {</span>
+<a name="l11"><span class="ln">11   </span></a>    <span class="s2">import </span><span class="s0">{ NonSharedBuffer } </span><span class="s2">from </span><span class="s0">&quot;</span><span class="s4">buffer</span><span class="s0">&quot;;</span>
+<a name="l12"><span class="ln">12   </span></a>    <span class="s2">interface </span><span class="s0">CpuInfo {</span>
+<a name="l13"><span class="ln">13   </span></a>        <span class="s0">model: string;</span>
+<a name="l14"><span class="ln">14   </span></a>        <span class="s0">speed: number;</span>
+<a name="l15"><span class="ln">15   </span></a>        <span class="s0">times: {</span>
+<a name="l16"><span class="ln">16   </span></a>            <span class="s0">/** </span><span class="s1">The number of milliseconds the CPU has spent in user mode. </span><span class="s0">*/</span>
+<a name="l17"><span class="ln">17   </span></a>            <span class="s0">user: number;</span>
+<a name="l18"><span class="ln">18   </span></a>            <span class="s0">/** </span><span class="s1">The number of milliseconds the CPU has spent in nice mode. </span><span class="s0">*/</span>
+<a name="l19"><span class="ln">19   </span></a>            <span class="s0">nice: number;</span>
+<a name="l20"><span class="ln">20   </span></a>            <span class="s0">/** </span><span class="s1">The number of milliseconds the CPU has spent in sys mode. </span><span class="s0">*/</span>
+<a name="l21"><span class="ln">21   </span></a>            <span class="s0">sys: number;</span>
+<a name="l22"><span class="ln">22   </span></a>            <span class="s0">/** </span><span class="s1">The number of milliseconds the CPU has spent in idle mode. </span><span class="s0">*/</span>
+<a name="l23"><span class="ln">23   </span></a>            <span class="s0">idle: number;</span>
+<a name="l24"><span class="ln">24   </span></a>            <span class="s0">/** </span><span class="s1">The number of milliseconds the CPU has spent in irq mode. </span><span class="s0">*/</span>
+<a name="l25"><span class="ln">25   </span></a>            <span class="s0">irq: number;</span>
+<a name="l26"><span class="ln">26   </span></a>        <span class="s0">};</span>
+<a name="l27"><span class="ln">27   </span></a>    <span class="s0">}</span>
+<a name="l28"><span class="ln">28   </span></a>    <span class="s2">interface </span><span class="s0">NetworkInterfaceBase {</span>
+<a name="l29"><span class="ln">29   </span></a>        <span class="s0">address: string;</span>
+<a name="l30"><span class="ln">30   </span></a>        <span class="s0">netmask: string;</span>
+<a name="l31"><span class="ln">31   </span></a>        <span class="s0">mac: string;</span>
+<a name="l32"><span class="ln">32   </span></a>        <span class="s0">internal: boolean;</span>
+<a name="l33"><span class="ln">33   </span></a>        <span class="s0">cidr: string | null;</span>
+<a name="l34"><span class="ln">34   </span></a>        <span class="s0">scopeid?: number;</span>
+<a name="l35"><span class="ln">35   </span></a>    <span class="s0">}</span>
+<a name="l36"><span class="ln">36   </span></a>    <span class="s2">interface </span><span class="s0">NetworkInterfaceInfoIPv4 </span><span class="s2">extends </span><span class="s0">NetworkInterfaceBase {</span>
+<a name="l37"><span class="ln">37   </span></a>        <span class="s0">family: &quot;</span><span class="s4">IPv4</span><span class="s0">&quot;;</span>
+<a name="l38"><span class="ln">38   </span></a>    <span class="s0">}</span>
+<a name="l39"><span class="ln">39   </span></a>    <span class="s2">interface </span><span class="s0">NetworkInterfaceInfoIPv6 </span><span class="s2">extends </span><span class="s0">NetworkInterfaceBase {</span>
+<a name="l40"><span class="ln">40   </span></a>        <span class="s0">family: &quot;</span><span class="s4">IPv6</span><span class="s0">&quot;;</span>
+<a name="l41"><span class="ln">41   </span></a>        <span class="s0">scopeid: number;</span>
+<a name="l42"><span class="ln">42   </span></a>    <span class="s0">}</span>
+<a name="l43"><span class="ln">43   </span></a>    <span class="s2">interface </span><span class="s0">UserInfo&lt;T&gt; {</span>
+<a name="l44"><span class="ln">44   </span></a>        <span class="s0">username: T;</span>
+<a name="l45"><span class="ln">45   </span></a>        <span class="s0">uid: number;</span>
+<a name="l46"><span class="ln">46   </span></a>        <span class="s0">gid: number;</span>
+<a name="l47"><span class="ln">47   </span></a>        <span class="s0">shell: T | null;</span>
+<a name="l48"><span class="ln">48   </span></a>        <span class="s0">homedir: T;</span>
+<a name="l49"><span class="ln">49   </span></a>    <span class="s0">}</span>
+<a name="l50"><span class="ln">50   </span></a>    <span class="s2">type </span><span class="s0">NetworkInterfaceInfo = NetworkInterfaceInfoIPv4 | NetworkInterfaceInfoIPv6;</span>
+<a name="l51"><span class="ln">51   </span></a>    <span class="s0">/**</span>
+<a name="l52"><span class="ln">52   </span></a>     <span class="s1">* Returns the host name of the operating system as a string. 
+<a name="l53"><span class="ln">53   </span></a>     * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v0.3.3 
+<a name="l54"><span class="ln">54   </span></a>     </span><span class="s0">*/</span>
+<a name="l55"><span class="ln">55   </span></a>    <span class="s2">function </span><span class="s5">hostname</span><span class="s0">(): string;</span>
+<a name="l56"><span class="ln">56   </span></a>    <span class="s0">/**</span>
+<a name="l57"><span class="ln">57   </span></a>     <span class="s1">* Returns an array containing the 1, 5, and 15 minute load averages. 
+<a name="l58"><span class="ln">58   </span></a>     * 
+<a name="l59"><span class="ln">59   </span></a>     * The load average is a measure of system activity calculated by the operating 
+<a name="l60"><span class="ln">60   </span></a>     * system and expressed as a fractional number. 
+<a name="l61"><span class="ln">61   </span></a>     * 
+<a name="l62"><span class="ln">62   </span></a>     * The load average is a Unix-specific concept. On Windows, the return value is 
+<a name="l63"><span class="ln">63   </span></a>     * always `[0, 0, 0]`. 
+<a name="l64"><span class="ln">64   </span></a>     * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v0.3.3 
+<a name="l65"><span class="ln">65   </span></a>     </span><span class="s0">*/</span>
+<a name="l66"><span class="ln">66   </span></a>    <span class="s2">function </span><span class="s5">loadavg</span><span class="s0">(): number</span><span class="s3">[]</span><span class="s0">;</span>
+<a name="l67"><span class="ln">67   </span></a>    <span class="s0">/**</span>
+<a name="l68"><span class="ln">68   </span></a>     <span class="s1">* Returns the system uptime in number of seconds. 
+<a name="l69"><span class="ln">69   </span></a>     * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v0.3.3 
+<a name="l70"><span class="ln">70   </span></a>     </span><span class="s0">*/</span>
+<a name="l71"><span class="ln">71   </span></a>    <span class="s2">function </span><span class="s5">uptime</span><span class="s0">(): number;</span>
+<a name="l72"><span class="ln">72   </span></a>    <span class="s0">/**</span>
+<a name="l73"><span class="ln">73   </span></a>     <span class="s1">* Returns the amount of free system memory in bytes as an integer. 
+<a name="l74"><span class="ln">74   </span></a>     * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v0.3.3 
+<a name="l75"><span class="ln">75   </span></a>     </span><span class="s0">*/</span>
+<a name="l76"><span class="ln">76   </span></a>    <span class="s2">function </span><span class="s5">freemem</span><span class="s0">(): number;</span>
+<a name="l77"><span class="ln">77   </span></a>    <span class="s0">/**</span>
+<a name="l78"><span class="ln">78   </span></a>     <span class="s1">* Returns the total amount of system memory in bytes as an integer. 
+<a name="l79"><span class="ln">79   </span></a>     * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v0.3.3 
+<a name="l80"><span class="ln">80   </span></a>     </span><span class="s0">*/</span>
+<a name="l81"><span class="ln">81   </span></a>    <span class="s2">function </span><span class="s5">totalmem</span><span class="s0">(): number;</span>
+<a name="l82"><span class="ln">82   </span></a>    <span class="s0">/**</span>
+<a name="l83"><span class="ln">83   </span></a>     <span class="s1">* Returns an array of objects containing information about each logical CPU core. 
+<a name="l84"><span class="ln">84   </span></a>     * The array will be empty if no CPU information is available, such as if the `/proc` file system is unavailable. 
+<a name="l85"><span class="ln">85   </span></a>     * 
+<a name="l86"><span class="ln">86   </span></a>     * The properties included on each object include: 
+<a name="l87"><span class="ln">87   </span></a>     * 
+<a name="l88"><span class="ln">88   </span></a>     * ```js 
+<a name="l89"><span class="ln">89   </span></a>     * [ 
+<a name="l90"><span class="ln">90   </span></a>     *   { 
+<a name="l91"><span class="ln">91   </span></a>     *     model: 'Intel(R) Core(TM) i7 CPU         860  @ 2.80GHz', 
+<a name="l92"><span class="ln">92   </span></a>     *     speed: 2926, 
+<a name="l93"><span class="ln">93   </span></a>     *     times: { 
+<a name="l94"><span class="ln">94   </span></a>     *       user: 252020, 
+<a name="l95"><span class="ln">95   </span></a>     *       nice: 0, 
+<a name="l96"><span class="ln">96   </span></a>     *       sys: 30340, 
+<a name="l97"><span class="ln">97   </span></a>     *       idle: 1070356870, 
+<a name="l98"><span class="ln">98   </span></a>     *       irq: 0, 
+<a name="l99"><span class="ln">99   </span></a>     *     }, 
+<a name="l100"><span class="ln">100  </span></a>     *   }, 
+<a name="l101"><span class="ln">101  </span></a>     *   { 
+<a name="l102"><span class="ln">102  </span></a>     *     model: 'Intel(R) Core(TM) i7 CPU         860  @ 2.80GHz', 
+<a name="l103"><span class="ln">103  </span></a>     *     speed: 2926, 
+<a name="l104"><span class="ln">104  </span></a>     *     times: { 
+<a name="l105"><span class="ln">105  </span></a>     *       user: 306960, 
+<a name="l106"><span class="ln">106  </span></a>     *       nice: 0, 
+<a name="l107"><span class="ln">107  </span></a>     *       sys: 26980, 
+<a name="l108"><span class="ln">108  </span></a>     *       idle: 1071569080, 
+<a name="l109"><span class="ln">109  </span></a>     *       irq: 0, 
+<a name="l110"><span class="ln">110  </span></a>     *     }, 
+<a name="l111"><span class="ln">111  </span></a>     *   }, 
+<a name="l112"><span class="ln">112  </span></a>     *   { 
+<a name="l113"><span class="ln">113  </span></a>     *     model: 'Intel(R) Core(TM) i7 CPU         860  @ 2.80GHz', 
+<a name="l114"><span class="ln">114  </span></a>     *     speed: 2926, 
+<a name="l115"><span class="ln">115  </span></a>     *     times: { 
+<a name="l116"><span class="ln">116  </span></a>     *       user: 248450, 
+<a name="l117"><span class="ln">117  </span></a>     *       nice: 0, 
+<a name="l118"><span class="ln">118  </span></a>     *       sys: 21750, 
+<a name="l119"><span class="ln">119  </span></a>     *       idle: 1070919370, 
+<a name="l120"><span class="ln">120  </span></a>     *       irq: 0, 
+<a name="l121"><span class="ln">121  </span></a>     *     }, 
+<a name="l122"><span class="ln">122  </span></a>     *   }, 
+<a name="l123"><span class="ln">123  </span></a>     *   { 
+<a name="l124"><span class="ln">124  </span></a>     *     model: 'Intel(R) Core(TM) i7 CPU         860  @ 2.80GHz', 
+<a name="l125"><span class="ln">125  </span></a>     *     speed: 2926, 
+<a name="l126"><span class="ln">126  </span></a>     *     times: { 
+<a name="l127"><span class="ln">127  </span></a>     *       user: 256880, 
+<a name="l128"><span class="ln">128  </span></a>     *       nice: 0, 
+<a name="l129"><span class="ln">129  </span></a>     *       sys: 19430, 
+<a name="l130"><span class="ln">130  </span></a>     *       idle: 1070905480, 
+<a name="l131"><span class="ln">131  </span></a>     *       irq: 20, 
+<a name="l132"><span class="ln">132  </span></a>     *     }, 
+<a name="l133"><span class="ln">133  </span></a>     *   }, 
+<a name="l134"><span class="ln">134  </span></a>     * ] 
+<a name="l135"><span class="ln">135  </span></a>     * ``` 
+<a name="l136"><span class="ln">136  </span></a>     * 
+<a name="l137"><span class="ln">137  </span></a>     * `nice` values are POSIX-only. On Windows, the `nice` values of all processors 
+<a name="l138"><span class="ln">138  </span></a>     * are always 0. 
+<a name="l139"><span class="ln">139  </span></a>     * 
+<a name="l140"><span class="ln">140  </span></a>     * `os.cpus().length` should not be used to calculate the amount of parallelism 
+<a name="l141"><span class="ln">141  </span></a>     * available to an application. Use </span><span class="s0">{@</span><span class="s2">link </span><span class="s0">availableParallelism} </span><span class="s1">for this purpose. 
+<a name="l142"><span class="ln">142  </span></a>     * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v0.3.3 
+<a name="l143"><span class="ln">143  </span></a>     </span><span class="s0">*/</span>
+<a name="l144"><span class="ln">144  </span></a>    <span class="s2">function </span><span class="s5">cpus</span><span class="s0">(): CpuInfo</span><span class="s3">[]</span><span class="s0">;</span>
+<a name="l145"><span class="ln">145  </span></a>    <span class="s0">/**</span>
+<a name="l146"><span class="ln">146  </span></a>     <span class="s1">* Returns an estimate of the default amount of parallelism a program should use. 
+<a name="l147"><span class="ln">147  </span></a>     * Always returns a value greater than zero. 
+<a name="l148"><span class="ln">148  </span></a>     * 
+<a name="l149"><span class="ln">149  </span></a>     * This function is a small wrapper about libuv's [`uv_available_parallelism()`](https://docs.libuv.org/en/v1.x/misc.html#c.uv_available_parallelism). 
+<a name="l150"><span class="ln">150  </span></a>     * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v19.4.0, v18.14.0 
+<a name="l151"><span class="ln">151  </span></a>     </span><span class="s0">*/</span>
+<a name="l152"><span class="ln">152  </span></a>    <span class="s2">function </span><span class="s5">availableParallelism</span><span class="s0">(): number;</span>
+<a name="l153"><span class="ln">153  </span></a>    <span class="s0">/**</span>
+<a name="l154"><span class="ln">154  </span></a>     <span class="s1">* Returns the operating system name as returned by [`uname(3)`](https://linux.die.net/man/3/uname). For example, it 
+<a name="l155"><span class="ln">155  </span></a>     * returns `'Linux'` on Linux, `'Darwin'` on macOS, and `'Windows_NT'` on Windows. 
+<a name="l156"><span class="ln">156  </span></a>     * 
+<a name="l157"><span class="ln">157  </span></a>     * See [https://en.wikipedia.org/wiki/Uname#Examples](https://en.wikipedia.org/wiki/Uname#Examples) for additional information 
+<a name="l158"><span class="ln">158  </span></a>     * about the output of running [`uname(3)`](https://linux.die.net/man/3/uname) on various operating systems. 
+<a name="l159"><span class="ln">159  </span></a>     * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v0.3.3 
+<a name="l160"><span class="ln">160  </span></a>     </span><span class="s0">*/</span>
+<a name="l161"><span class="ln">161  </span></a>    <span class="s2">function </span><span class="s5">type</span><span class="s0">(): string;</span>
+<a name="l162"><span class="ln">162  </span></a>    <span class="s0">/**</span>
+<a name="l163"><span class="ln">163  </span></a>     <span class="s1">* Returns the operating system as a string. 
+<a name="l164"><span class="ln">164  </span></a>     * 
+<a name="l165"><span class="ln">165  </span></a>     * On POSIX systems, the operating system release is determined by calling [`uname(3)`](https://linux.die.net/man/3/uname). On Windows, `GetVersionExW()` is used. See 
+<a name="l166"><span class="ln">166  </span></a>     * [https://en.wikipedia.org/wiki/Uname#Examples](https://en.wikipedia.org/wiki/Uname#Examples) for more information. 
+<a name="l167"><span class="ln">167  </span></a>     * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v0.3.3 
+<a name="l168"><span class="ln">168  </span></a>     </span><span class="s0">*/</span>
+<a name="l169"><span class="ln">169  </span></a>    <span class="s2">function </span><span class="s5">release</span><span class="s0">(): string;</span>
+<a name="l170"><span class="ln">170  </span></a>    <span class="s0">/**</span>
+<a name="l171"><span class="ln">171  </span></a>     <span class="s1">* Returns an object containing network interfaces that have been assigned a 
+<a name="l172"><span class="ln">172  </span></a>     * network address. 
+<a name="l173"><span class="ln">173  </span></a>     * 
+<a name="l174"><span class="ln">174  </span></a>     * Each key on the returned object identifies a network interface. The associated 
+<a name="l175"><span class="ln">175  </span></a>     * value is an array of objects that each describe an assigned network address. 
+<a name="l176"><span class="ln">176  </span></a>     * 
+<a name="l177"><span class="ln">177  </span></a>     * The properties available on the assigned network address object include: 
+<a name="l178"><span class="ln">178  </span></a>     * 
+<a name="l179"><span class="ln">179  </span></a>     * ```js 
+<a name="l180"><span class="ln">180  </span></a>     * { 
+<a name="l181"><span class="ln">181  </span></a>     *   lo: [ 
+<a name="l182"><span class="ln">182  </span></a>     *     { 
+<a name="l183"><span class="ln">183  </span></a>     *       address: '127.0.0.1', 
+<a name="l184"><span class="ln">184  </span></a>     *       netmask: '255.0.0.0', 
+<a name="l185"><span class="ln">185  </span></a>     *       family: 'IPv4', 
+<a name="l186"><span class="ln">186  </span></a>     *       mac: '00:00:00:00:00:00', 
+<a name="l187"><span class="ln">187  </span></a>     *       internal: true, 
+<a name="l188"><span class="ln">188  </span></a>     *       cidr: '127.0.0.1/8' 
+<a name="l189"><span class="ln">189  </span></a>     *     }, 
+<a name="l190"><span class="ln">190  </span></a>     *     { 
+<a name="l191"><span class="ln">191  </span></a>     *       address: '::1', 
+<a name="l192"><span class="ln">192  </span></a>     *       netmask: 'ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff', 
+<a name="l193"><span class="ln">193  </span></a>     *       family: 'IPv6', 
+<a name="l194"><span class="ln">194  </span></a>     *       mac: '00:00:00:00:00:00', 
+<a name="l195"><span class="ln">195  </span></a>     *       scopeid: 0, 
+<a name="l196"><span class="ln">196  </span></a>     *       internal: true, 
+<a name="l197"><span class="ln">197  </span></a>     *       cidr: '::1/128' 
+<a name="l198"><span class="ln">198  </span></a>     *     } 
+<a name="l199"><span class="ln">199  </span></a>     *   ], 
+<a name="l200"><span class="ln">200  </span></a>     *   eth0: [ 
+<a name="l201"><span class="ln">201  </span></a>     *     { 
+<a name="l202"><span class="ln">202  </span></a>     *       address: '192.168.1.108', 
+<a name="l203"><span class="ln">203  </span></a>     *       netmask: '255.255.255.0', 
+<a name="l204"><span class="ln">204  </span></a>     *       family: 'IPv4', 
+<a name="l205"><span class="ln">205  </span></a>     *       mac: '01:02:03:0a:0b:0c', 
+<a name="l206"><span class="ln">206  </span></a>     *       internal: false, 
+<a name="l207"><span class="ln">207  </span></a>     *       cidr: '192.168.1.108/24' 
+<a name="l208"><span class="ln">208  </span></a>     *     }, 
+<a name="l209"><span class="ln">209  </span></a>     *     { 
+<a name="l210"><span class="ln">210  </span></a>     *       address: 'fe80::a00:27ff:fe4e:66a1', 
+<a name="l211"><span class="ln">211  </span></a>     *       netmask: 'ffff:ffff:ffff:ffff::', 
+<a name="l212"><span class="ln">212  </span></a>     *       family: 'IPv6', 
+<a name="l213"><span class="ln">213  </span></a>     *       mac: '01:02:03:0a:0b:0c', 
+<a name="l214"><span class="ln">214  </span></a>     *       scopeid: 1, 
+<a name="l215"><span class="ln">215  </span></a>     *       internal: false, 
+<a name="l216"><span class="ln">216  </span></a>     *       cidr: 'fe80::a00:27ff:fe4e:66a1/64' 
+<a name="l217"><span class="ln">217  </span></a>     *     } 
+<a name="l218"><span class="ln">218  </span></a>     *   ] 
+<a name="l219"><span class="ln">219  </span></a>     * } 
+<a name="l220"><span class="ln">220  </span></a>     * ``` 
+<a name="l221"><span class="ln">221  </span></a>     * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v0.6.0 
+<a name="l222"><span class="ln">222  </span></a>     </span><span class="s0">*/</span>
+<a name="l223"><span class="ln">223  </span></a>    <span class="s2">function </span><span class="s5">networkInterfaces</span><span class="s0">(): NodeJS.Dict&lt;NetworkInterfaceInfo</span><span class="s3">[]</span><span class="s0">&gt;;</span>
+<a name="l224"><span class="ln">224  </span></a>    <span class="s0">/**</span>
+<a name="l225"><span class="ln">225  </span></a>     <span class="s1">* Returns the string path of the current user's home directory. 
+<a name="l226"><span class="ln">226  </span></a>     * 
+<a name="l227"><span class="ln">227  </span></a>     * On POSIX, it uses the `$HOME` environment variable if defined. Otherwise it 
+<a name="l228"><span class="ln">228  </span></a>     * uses the [effective UID](https://en.wikipedia.org/wiki/User_identifier#Effective_user_ID) to look up the user's home directory. 
+<a name="l229"><span class="ln">229  </span></a>     * 
+<a name="l230"><span class="ln">230  </span></a>     * On Windows, it uses the `USERPROFILE` environment variable if defined. 
+<a name="l231"><span class="ln">231  </span></a>     * Otherwise it uses the path to the profile directory of the current user. 
+<a name="l232"><span class="ln">232  </span></a>     * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v2.3.0 
+<a name="l233"><span class="ln">233  </span></a>     </span><span class="s0">*/</span>
+<a name="l234"><span class="ln">234  </span></a>    <span class="s2">function </span><span class="s5">homedir</span><span class="s0">(): string;</span>
+<a name="l235"><span class="ln">235  </span></a>    <span class="s2">interface </span><span class="s0">UserInfoOptions {</span>
+<a name="l236"><span class="ln">236  </span></a>        <span class="s0">encoding?: BufferEncoding | &quot;</span><span class="s4">buffer</span><span class="s0">&quot; | undefined;</span>
+<a name="l237"><span class="ln">237  </span></a>    <span class="s0">}</span>
+<a name="l238"><span class="ln">238  </span></a>    <span class="s2">interface </span><span class="s0">UserInfoOptionsWithBufferEncoding </span><span class="s2">extends </span><span class="s0">UserInfoOptions {</span>
+<a name="l239"><span class="ln">239  </span></a>        <span class="s0">encoding: &quot;</span><span class="s4">buffer</span><span class="s0">&quot;;</span>
+<a name="l240"><span class="ln">240  </span></a>    <span class="s0">}</span>
+<a name="l241"><span class="ln">241  </span></a>    <span class="s2">interface </span><span class="s0">UserInfoOptionsWithStringEncoding </span><span class="s2">extends </span><span class="s0">UserInfoOptions {</span>
+<a name="l242"><span class="ln">242  </span></a>        <span class="s0">encoding?: BufferEncoding | undefined;</span>
+<a name="l243"><span class="ln">243  </span></a>    <span class="s0">}</span>
+<a name="l244"><span class="ln">244  </span></a>    <span class="s0">/**</span>
+<a name="l245"><span class="ln">245  </span></a>     <span class="s1">* Returns information about the currently effective user. On POSIX platforms, 
+<a name="l246"><span class="ln">246  </span></a>     * this is typically a subset of the password file. The returned object includes 
+<a name="l247"><span class="ln">247  </span></a>     * the `username`, `uid`, `gid`, `shell`, and `homedir`. On Windows, the `uid` and `gid` fields are `-1`, and `shell` is `null`. 
+<a name="l248"><span class="ln">248  </span></a>     * 
+<a name="l249"><span class="ln">249  </span></a>     * The value of `homedir` returned by `os.userInfo()` is provided by the operating 
+<a name="l250"><span class="ln">250  </span></a>     * system. This differs from the result of `os.homedir()`, which queries 
+<a name="l251"><span class="ln">251  </span></a>     * environment variables for the home directory before falling back to the 
+<a name="l252"><span class="ln">252  </span></a>     * operating system response. 
+<a name="l253"><span class="ln">253  </span></a>     * 
+<a name="l254"><span class="ln">254  </span></a>     * Throws a [`SystemError`](https://nodejs.org/docs/latest-v22.x/api/errors.html#class-systemerror) if a user has no `username` or `homedir`. 
+<a name="l255"><span class="ln">255  </span></a>     * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v6.0.0 
+<a name="l256"><span class="ln">256  </span></a>     </span><span class="s0">*/</span>
+<a name="l257"><span class="ln">257  </span></a>    <span class="s2">function </span><span class="s5">userInfo</span><span class="s0">(options?: UserInfoOptionsWithStringEncoding): UserInfo&lt;string&gt;;</span>
+<a name="l258"><span class="ln">258  </span></a>    <span class="s2">function </span><span class="s5">userInfo</span><span class="s0">(options: UserInfoOptionsWithBufferEncoding): UserInfo&lt;NonSharedBuffer&gt;;</span>
+<a name="l259"><span class="ln">259  </span></a>    <span class="s2">function </span><span class="s5">userInfo</span><span class="s0">(options: UserInfoOptions): UserInfo&lt;string | Buffer&gt;;</span>
+<a name="l260"><span class="ln">260  </span></a>    <span class="s2">type </span><span class="s0">SignalConstants = {</span>
+<a name="l261"><span class="ln">261  </span></a>        <span class="s3">[</span><span class="s0">key in NodeJS.Signals</span><span class="s3">]</span><span class="s0">: number;</span>
+<a name="l262"><span class="ln">262  </span></a>    <span class="s0">};</span>
+<a name="l263"><span class="ln">263  </span></a>    <span class="s2">namespace </span><span class="s0">constants {</span>
+<a name="l264"><span class="ln">264  </span></a>        <span class="s2">const </span><span class="s0">UV_UDP_REUSEADDR: number;</span>
+<a name="l265"><span class="ln">265  </span></a>        <span class="s2">namespace </span><span class="s0">signals {}</span>
+<a name="l266"><span class="ln">266  </span></a>        <span class="s2">const </span><span class="s0">signals: SignalConstants;</span>
+<a name="l267"><span class="ln">267  </span></a>        <span class="s2">namespace </span><span class="s0">errno {</span>
+<a name="l268"><span class="ln">268  </span></a>            <span class="s2">const </span><span class="s0">E2BIG: number;</span>
+<a name="l269"><span class="ln">269  </span></a>            <span class="s2">const </span><span class="s0">EACCES: number;</span>
+<a name="l270"><span class="ln">270  </span></a>            <span class="s2">const </span><span class="s0">EADDRINUSE: number;</span>
+<a name="l271"><span class="ln">271  </span></a>            <span class="s2">const </span><span class="s0">EADDRNOTAVAIL: number;</span>
+<a name="l272"><span class="ln">272  </span></a>            <span class="s2">const </span><span class="s0">EAFNOSUPPORT: number;</span>
+<a name="l273"><span class="ln">273  </span></a>            <span class="s2">const </span><span class="s0">EAGAIN: number;</span>
+<a name="l274"><span class="ln">274  </span></a>            <span class="s2">const </span><span class="s0">EALREADY: number;</span>
+<a name="l275"><span class="ln">275  </span></a>            <span class="s2">const </span><span class="s0">EBADF: number;</span>
+<a name="l276"><span class="ln">276  </span></a>            <span class="s2">const </span><span class="s0">EBADMSG: number;</span>
+<a name="l277"><span class="ln">277  </span></a>            <span class="s2">const </span><span class="s0">EBUSY: number;</span>
+<a name="l278"><span class="ln">278  </span></a>            <span class="s2">const </span><span class="s0">ECANCELED: number;</span>
+<a name="l279"><span class="ln">279  </span></a>            <span class="s2">const </span><span class="s0">ECHILD: number;</span>
+<a name="l280"><span class="ln">280  </span></a>            <span class="s2">const </span><span class="s0">ECONNABORTED: number;</span>
+<a name="l281"><span class="ln">281  </span></a>            <span class="s2">const </span><span class="s0">ECONNREFUSED: number;</span>
+<a name="l282"><span class="ln">282  </span></a>            <span class="s2">const </span><span class="s0">ECONNRESET: number;</span>
+<a name="l283"><span class="ln">283  </span></a>            <span class="s2">const </span><span class="s0">EDEADLK: number;</span>
+<a name="l284"><span class="ln">284  </span></a>            <span class="s2">const </span><span class="s0">EDESTADDRREQ: number;</span>
+<a name="l285"><span class="ln">285  </span></a>            <span class="s2">const </span><span class="s0">EDOM: number;</span>
+<a name="l286"><span class="ln">286  </span></a>            <span class="s2">const </span><span class="s0">EDQUOT: number;</span>
+<a name="l287"><span class="ln">287  </span></a>            <span class="s2">const </span><span class="s0">EEXIST: number;</span>
+<a name="l288"><span class="ln">288  </span></a>            <span class="s2">const </span><span class="s0">EFAULT: number;</span>
+<a name="l289"><span class="ln">289  </span></a>            <span class="s2">const </span><span class="s0">EFBIG: number;</span>
+<a name="l290"><span class="ln">290  </span></a>            <span class="s2">const </span><span class="s0">EHOSTUNREACH: number;</span>
+<a name="l291"><span class="ln">291  </span></a>            <span class="s2">const </span><span class="s0">EIDRM: number;</span>
+<a name="l292"><span class="ln">292  </span></a>            <span class="s2">const </span><span class="s0">EILSEQ: number;</span>
+<a name="l293"><span class="ln">293  </span></a>            <span class="s2">const </span><span class="s0">EINPROGRESS: number;</span>
+<a name="l294"><span class="ln">294  </span></a>            <span class="s2">const </span><span class="s0">EINTR: number;</span>
+<a name="l295"><span class="ln">295  </span></a>            <span class="s2">const </span><span class="s0">EINVAL: number;</span>
+<a name="l296"><span class="ln">296  </span></a>            <span class="s2">const </span><span class="s0">EIO: number;</span>
+<a name="l297"><span class="ln">297  </span></a>            <span class="s2">const </span><span class="s0">EISCONN: number;</span>
+<a name="l298"><span class="ln">298  </span></a>            <span class="s2">const </span><span class="s0">EISDIR: number;</span>
+<a name="l299"><span class="ln">299  </span></a>            <span class="s2">const </span><span class="s0">ELOOP: number;</span>
+<a name="l300"><span class="ln">300  </span></a>            <span class="s2">const </span><span class="s0">EMFILE: number;</span>
+<a name="l301"><span class="ln">301  </span></a>            <span class="s2">const </span><span class="s0">EMLINK: number;</span>
+<a name="l302"><span class="ln">302  </span></a>            <span class="s2">const </span><span class="s0">EMSGSIZE: number;</span>
+<a name="l303"><span class="ln">303  </span></a>            <span class="s2">const </span><span class="s0">EMULTIHOP: number;</span>
+<a name="l304"><span class="ln">304  </span></a>            <span class="s2">const </span><span class="s0">ENAMETOOLONG: number;</span>
+<a name="l305"><span class="ln">305  </span></a>            <span class="s2">const </span><span class="s0">ENETDOWN: number;</span>
+<a name="l306"><span class="ln">306  </span></a>            <span class="s2">const </span><span class="s0">ENETRESET: number;</span>
+<a name="l307"><span class="ln">307  </span></a>            <span class="s2">const </span><span class="s0">ENETUNREACH: number;</span>
+<a name="l308"><span class="ln">308  </span></a>            <span class="s2">const </span><span class="s0">ENFILE: number;</span>
+<a name="l309"><span class="ln">309  </span></a>            <span class="s2">const </span><span class="s0">ENOBUFS: number;</span>
+<a name="l310"><span class="ln">310  </span></a>            <span class="s2">const </span><span class="s0">ENODATA: number;</span>
+<a name="l311"><span class="ln">311  </span></a>            <span class="s2">const </span><span class="s0">ENODEV: number;</span>
+<a name="l312"><span class="ln">312  </span></a>            <span class="s2">const </span><span class="s0">ENOENT: number;</span>
+<a name="l313"><span class="ln">313  </span></a>            <span class="s2">const </span><span class="s0">ENOEXEC: number;</span>
+<a name="l314"><span class="ln">314  </span></a>            <span class="s2">const </span><span class="s0">ENOLCK: number;</span>
+<a name="l315"><span class="ln">315  </span></a>            <span class="s2">const </span><span class="s0">ENOLINK: number;</span>
+<a name="l316"><span class="ln">316  </span></a>            <span class="s2">const </span><span class="s0">ENOMEM: number;</span>
+<a name="l317"><span class="ln">317  </span></a>            <span class="s2">const </span><span class="s0">ENOMSG: number;</span>
+<a name="l318"><span class="ln">318  </span></a>            <span class="s2">const </span><span class="s0">ENOPROTOOPT: number;</span>
+<a name="l319"><span class="ln">319  </span></a>            <span class="s2">const </span><span class="s0">ENOSPC: number;</span>
+<a name="l320"><span class="ln">320  </span></a>            <span class="s2">const </span><span class="s0">ENOSR: number;</span>
+<a name="l321"><span class="ln">321  </span></a>            <span class="s2">const </span><span class="s0">ENOSTR: number;</span>
+<a name="l322"><span class="ln">322  </span></a>            <span class="s2">const </span><span class="s0">ENOSYS: number;</span>
+<a name="l323"><span class="ln">323  </span></a>            <span class="s2">const </span><span class="s0">ENOTCONN: number;</span>
+<a name="l324"><span class="ln">324  </span></a>            <span class="s2">const </span><span class="s0">ENOTDIR: number;</span>
+<a name="l325"><span class="ln">325  </span></a>            <span class="s2">const </span><span class="s0">ENOTEMPTY: number;</span>
+<a name="l326"><span class="ln">326  </span></a>            <span class="s2">const </span><span class="s0">ENOTSOCK: number;</span>
+<a name="l327"><span class="ln">327  </span></a>            <span class="s2">const </span><span class="s0">ENOTSUP: number;</span>
+<a name="l328"><span class="ln">328  </span></a>            <span class="s2">const </span><span class="s0">ENOTTY: number;</span>
+<a name="l329"><span class="ln">329  </span></a>            <span class="s2">const </span><span class="s0">ENXIO: number;</span>
+<a name="l330"><span class="ln">330  </span></a>            <span class="s2">const </span><span class="s0">EOPNOTSUPP: number;</span>
+<a name="l331"><span class="ln">331  </span></a>            <span class="s2">const </span><span class="s0">EOVERFLOW: number;</span>
+<a name="l332"><span class="ln">332  </span></a>            <span class="s2">const </span><span class="s0">EPERM: number;</span>
+<a name="l333"><span class="ln">333  </span></a>            <span class="s2">const </span><span class="s0">EPIPE: number;</span>
+<a name="l334"><span class="ln">334  </span></a>            <span class="s2">const </span><span class="s0">EPROTO: number;</span>
+<a name="l335"><span class="ln">335  </span></a>            <span class="s2">const </span><span class="s0">EPROTONOSUPPORT: number;</span>
+<a name="l336"><span class="ln">336  </span></a>            <span class="s2">const </span><span class="s0">EPROTOTYPE: number;</span>
+<a name="l337"><span class="ln">337  </span></a>            <span class="s2">const </span><span class="s0">ERANGE: number;</span>
+<a name="l338"><span class="ln">338  </span></a>            <span class="s2">const </span><span class="s0">EROFS: number;</span>
+<a name="l339"><span class="ln">339  </span></a>            <span class="s2">const </span><span class="s0">ESPIPE: number;</span>
+<a name="l340"><span class="ln">340  </span></a>            <span class="s2">const </span><span class="s0">ESRCH: number;</span>
+<a name="l341"><span class="ln">341  </span></a>            <span class="s2">const </span><span class="s0">ESTALE: number;</span>
+<a name="l342"><span class="ln">342  </span></a>            <span class="s2">const </span><span class="s0">ETIME: number;</span>
+<a name="l343"><span class="ln">343  </span></a>            <span class="s2">const </span><span class="s0">ETIMEDOUT: number;</span>
+<a name="l344"><span class="ln">344  </span></a>            <span class="s2">const </span><span class="s0">ETXTBSY: number;</span>
+<a name="l345"><span class="ln">345  </span></a>            <span class="s2">const </span><span class="s0">EWOULDBLOCK: number;</span>
+<a name="l346"><span class="ln">346  </span></a>            <span class="s2">const </span><span class="s0">EXDEV: number;</span>
+<a name="l347"><span class="ln">347  </span></a>            <span class="s2">const </span><span class="s0">WSAEINTR: number;</span>
+<a name="l348"><span class="ln">348  </span></a>            <span class="s2">const </span><span class="s0">WSAEBADF: number;</span>
+<a name="l349"><span class="ln">349  </span></a>            <span class="s2">const </span><span class="s0">WSAEACCES: number;</span>
+<a name="l350"><span class="ln">350  </span></a>            <span class="s2">const </span><span class="s0">WSAEFAULT: number;</span>
+<a name="l351"><span class="ln">351  </span></a>            <span class="s2">const </span><span class="s0">WSAEINVAL: number;</span>
+<a name="l352"><span class="ln">352  </span></a>            <span class="s2">const </span><span class="s0">WSAEMFILE: number;</span>
+<a name="l353"><span class="ln">353  </span></a>            <span class="s2">const </span><span class="s0">WSAEWOULDBLOCK: number;</span>
+<a name="l354"><span class="ln">354  </span></a>            <span class="s2">const </span><span class="s0">WSAEINPROGRESS: number;</span>
+<a name="l355"><span class="ln">355  </span></a>            <span class="s2">const </span><span class="s0">WSAEALREADY: number;</span>
+<a name="l356"><span class="ln">356  </span></a>            <span class="s2">const </span><span class="s0">WSAENOTSOCK: number;</span>
+<a name="l357"><span class="ln">357  </span></a>            <span class="s2">const </span><span class="s0">WSAEDESTADDRREQ: number;</span>
+<a name="l358"><span class="ln">358  </span></a>            <span class="s2">const </span><span class="s0">WSAEMSGSIZE: number;</span>
+<a name="l359"><span class="ln">359  </span></a>            <span class="s2">const </span><span class="s0">WSAEPROTOTYPE: number;</span>
+<a name="l360"><span class="ln">360  </span></a>            <span class="s2">const </span><span class="s0">WSAENOPROTOOPT: number;</span>
+<a name="l361"><span class="ln">361  </span></a>            <span class="s2">const </span><span class="s0">WSAEPROTONOSUPPORT: number;</span>
+<a name="l362"><span class="ln">362  </span></a>            <span class="s2">const </span><span class="s0">WSAESOCKTNOSUPPORT: number;</span>
+<a name="l363"><span class="ln">363  </span></a>            <span class="s2">const </span><span class="s0">WSAEOPNOTSUPP: number;</span>
+<a name="l364"><span class="ln">364  </span></a>            <span class="s2">const </span><span class="s0">WSAEPFNOSUPPORT: number;</span>
+<a name="l365"><span class="ln">365  </span></a>            <span class="s2">const </span><span class="s0">WSAEAFNOSUPPORT: number;</span>
+<a name="l366"><span class="ln">366  </span></a>            <span class="s2">const </span><span class="s0">WSAEADDRINUSE: number;</span>
+<a name="l367"><span class="ln">367  </span></a>            <span class="s2">const </span><span class="s0">WSAEADDRNOTAVAIL: number;</span>
+<a name="l368"><span class="ln">368  </span></a>            <span class="s2">const </span><span class="s0">WSAENETDOWN: number;</span>
+<a name="l369"><span class="ln">369  </span></a>            <span class="s2">const </span><span class="s0">WSAENETUNREACH: number;</span>
+<a name="l370"><span class="ln">370  </span></a>            <span class="s2">const </span><span class="s0">WSAENETRESET: number;</span>
+<a name="l371"><span class="ln">371  </span></a>            <span class="s2">const </span><span class="s0">WSAECONNABORTED: number;</span>
+<a name="l372"><span class="ln">372  </span></a>            <span class="s2">const </span><span class="s0">WSAECONNRESET: number;</span>
+<a name="l373"><span class="ln">373  </span></a>            <span class="s2">const </span><span class="s0">WSAENOBUFS: number;</span>
+<a name="l374"><span class="ln">374  </span></a>            <span class="s2">const </span><span class="s0">WSAEISCONN: number;</span>
+<a name="l375"><span class="ln">375  </span></a>            <span class="s2">const </span><span class="s0">WSAENOTCONN: number;</span>
+<a name="l376"><span class="ln">376  </span></a>            <span class="s2">const </span><span class="s0">WSAESHUTDOWN: number;</span>
+<a name="l377"><span class="ln">377  </span></a>            <span class="s2">const </span><span class="s0">WSAETOOMANYREFS: number;</span>
+<a name="l378"><span class="ln">378  </span></a>            <span class="s2">const </span><span class="s0">WSAETIMEDOUT: number;</span>
+<a name="l379"><span class="ln">379  </span></a>            <span class="s2">const </span><span class="s0">WSAECONNREFUSED: number;</span>
+<a name="l380"><span class="ln">380  </span></a>            <span class="s2">const </span><span class="s0">WSAELOOP: number;</span>
+<a name="l381"><span class="ln">381  </span></a>            <span class="s2">const </span><span class="s0">WSAENAMETOOLONG: number;</span>
+<a name="l382"><span class="ln">382  </span></a>            <span class="s2">const </span><span class="s0">WSAEHOSTDOWN: number;</span>
+<a name="l383"><span class="ln">383  </span></a>            <span class="s2">const </span><span class="s0">WSAEHOSTUNREACH: number;</span>
+<a name="l384"><span class="ln">384  </span></a>            <span class="s2">const </span><span class="s0">WSAENOTEMPTY: number;</span>
+<a name="l385"><span class="ln">385  </span></a>            <span class="s2">const </span><span class="s0">WSAEPROCLIM: number;</span>
+<a name="l386"><span class="ln">386  </span></a>            <span class="s2">const </span><span class="s0">WSAEUSERS: number;</span>
+<a name="l387"><span class="ln">387  </span></a>            <span class="s2">const </span><span class="s0">WSAEDQUOT: number;</span>
+<a name="l388"><span class="ln">388  </span></a>            <span class="s2">const </span><span class="s0">WSAESTALE: number;</span>
+<a name="l389"><span class="ln">389  </span></a>            <span class="s2">const </span><span class="s0">WSAEREMOTE: number;</span>
+<a name="l390"><span class="ln">390  </span></a>            <span class="s2">const </span><span class="s0">WSASYSNOTREADY: number;</span>
+<a name="l391"><span class="ln">391  </span></a>            <span class="s2">const </span><span class="s0">WSAVERNOTSUPPORTED: number;</span>
+<a name="l392"><span class="ln">392  </span></a>            <span class="s2">const </span><span class="s0">WSANOTINITIALISED: number;</span>
+<a name="l393"><span class="ln">393  </span></a>            <span class="s2">const </span><span class="s0">WSAEDISCON: number;</span>
+<a name="l394"><span class="ln">394  </span></a>            <span class="s2">const </span><span class="s0">WSAENOMORE: number;</span>
+<a name="l395"><span class="ln">395  </span></a>            <span class="s2">const </span><span class="s0">WSAECANCELLED: number;</span>
+<a name="l396"><span class="ln">396  </span></a>            <span class="s2">const </span><span class="s0">WSAEINVALIDPROCTABLE: number;</span>
+<a name="l397"><span class="ln">397  </span></a>            <span class="s2">const </span><span class="s0">WSAEINVALIDPROVIDER: number;</span>
+<a name="l398"><span class="ln">398  </span></a>            <span class="s2">const </span><span class="s0">WSAEPROVIDERFAILEDINIT: number;</span>
+<a name="l399"><span class="ln">399  </span></a>            <span class="s2">const </span><span class="s0">WSASYSCALLFAILURE: number;</span>
+<a name="l400"><span class="ln">400  </span></a>            <span class="s2">const </span><span class="s0">WSASERVICE_NOT_FOUND: number;</span>
+<a name="l401"><span class="ln">401  </span></a>            <span class="s2">const </span><span class="s0">WSATYPE_NOT_FOUND: number;</span>
+<a name="l402"><span class="ln">402  </span></a>            <span class="s2">const </span><span class="s0">WSA_E_NO_MORE: number;</span>
+<a name="l403"><span class="ln">403  </span></a>            <span class="s2">const </span><span class="s0">WSA_E_CANCELLED: number;</span>
+<a name="l404"><span class="ln">404  </span></a>            <span class="s2">const </span><span class="s0">WSAEREFUSED: number;</span>
+<a name="l405"><span class="ln">405  </span></a>        <span class="s0">}</span>
+<a name="l406"><span class="ln">406  </span></a>        <span class="s2">namespace </span><span class="s0">dlopen {</span>
+<a name="l407"><span class="ln">407  </span></a>            <span class="s2">const </span><span class="s0">RTLD_LAZY: number;</span>
+<a name="l408"><span class="ln">408  </span></a>            <span class="s2">const </span><span class="s0">RTLD_NOW: number;</span>
+<a name="l409"><span class="ln">409  </span></a>            <span class="s2">const </span><span class="s0">RTLD_GLOBAL: number;</span>
+<a name="l410"><span class="ln">410  </span></a>            <span class="s2">const </span><span class="s0">RTLD_LOCAL: number;</span>
+<a name="l411"><span class="ln">411  </span></a>            <span class="s2">const </span><span class="s0">RTLD_DEEPBIND: number;</span>
+<a name="l412"><span class="ln">412  </span></a>        <span class="s0">}</span>
+<a name="l413"><span class="ln">413  </span></a>        <span class="s2">namespace </span><span class="s0">priority {</span>
+<a name="l414"><span class="ln">414  </span></a>            <span class="s2">const </span><span class="s0">PRIORITY_LOW: number;</span>
+<a name="l415"><span class="ln">415  </span></a>            <span class="s2">const </span><span class="s0">PRIORITY_BELOW_NORMAL: number;</span>
+<a name="l416"><span class="ln">416  </span></a>            <span class="s2">const </span><span class="s0">PRIORITY_NORMAL: number;</span>
+<a name="l417"><span class="ln">417  </span></a>            <span class="s2">const </span><span class="s0">PRIORITY_ABOVE_NORMAL: number;</span>
+<a name="l418"><span class="ln">418  </span></a>            <span class="s2">const </span><span class="s0">PRIORITY_HIGH: number;</span>
+<a name="l419"><span class="ln">419  </span></a>            <span class="s2">const </span><span class="s0">PRIORITY_HIGHEST: number;</span>
+<a name="l420"><span class="ln">420  </span></a>        <span class="s0">}</span>
+<a name="l421"><span class="ln">421  </span></a>    <span class="s0">}</span>
+<a name="l422"><span class="ln">422  </span></a>    <span class="s2">const </span><span class="s0">devNull: string;</span>
+<a name="l423"><span class="ln">423  </span></a>    <span class="s0">/**</span>
+<a name="l424"><span class="ln">424  </span></a>     <span class="s1">* The operating system-specific end-of-line marker. 
+<a name="l425"><span class="ln">425  </span></a>     * * `\n` on POSIX 
+<a name="l426"><span class="ln">426  </span></a>     * * `\r\n` on Windows 
+<a name="l427"><span class="ln">427  </span></a>     </span><span class="s0">*/</span>
+<a name="l428"><span class="ln">428  </span></a>    <span class="s2">const </span><span class="s0">EOL: string;</span>
+<a name="l429"><span class="ln">429  </span></a>    <span class="s0">/**</span>
+<a name="l430"><span class="ln">430  </span></a>     <span class="s1">* Returns the operating system CPU architecture for which the Node.js binary was 
+<a name="l431"><span class="ln">431  </span></a>     * compiled. Possible values are `'arm'`, `'arm64'`, `'ia32'`, `'loong64'`, `'mips'`, `'mipsel'`, `'ppc'`, `'ppc64'`, `'riscv64'`, `'s390'`, `'s390x'`, 
+<a name="l432"><span class="ln">432  </span></a>     * and `'x64'`. 
+<a name="l433"><span class="ln">433  </span></a>     * 
+<a name="l434"><span class="ln">434  </span></a>     * The return value is equivalent to [process.arch](https://nodejs.org/docs/latest-v22.x/api/process.html#processarch). 
+<a name="l435"><span class="ln">435  </span></a>     * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v0.5.0 
+<a name="l436"><span class="ln">436  </span></a>     </span><span class="s0">*/</span>
+<a name="l437"><span class="ln">437  </span></a>    <span class="s2">function </span><span class="s5">arch</span><span class="s0">(): string;</span>
+<a name="l438"><span class="ln">438  </span></a>    <span class="s0">/**</span>
+<a name="l439"><span class="ln">439  </span></a>     <span class="s1">* Returns a string identifying the kernel version. 
+<a name="l440"><span class="ln">440  </span></a>     * 
+<a name="l441"><span class="ln">441  </span></a>     * On POSIX systems, the operating system release is determined by calling [`uname(3)`](https://linux.die.net/man/3/uname). On Windows, `RtlGetVersion()` is used, and if it is not 
+<a name="l442"><span class="ln">442  </span></a>     * available, `GetVersionExW()` will be used. See [https://en.wikipedia.org/wiki/Uname#Examples](https://en.wikipedia.org/wiki/Uname#Examples) for more information. 
+<a name="l443"><span class="ln">443  </span></a>     * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v13.11.0, v12.17.0 
+<a name="l444"><span class="ln">444  </span></a>     </span><span class="s0">*/</span>
+<a name="l445"><span class="ln">445  </span></a>    <span class="s2">function </span><span class="s5">version</span><span class="s0">(): string;</span>
+<a name="l446"><span class="ln">446  </span></a>    <span class="s0">/**</span>
+<a name="l447"><span class="ln">447  </span></a>     <span class="s1">* Returns a string identifying the operating system platform for which 
+<a name="l448"><span class="ln">448  </span></a>     * the Node.js binary was compiled. The value is set at compile time. 
+<a name="l449"><span class="ln">449  </span></a>     * Possible values are `'aix'`, `'darwin'`, `'freebsd'`, `'linux'`, `'openbsd'`, `'sunos'`, and `'win32'`. 
+<a name="l450"><span class="ln">450  </span></a>     * 
+<a name="l451"><span class="ln">451  </span></a>     * The return value is equivalent to `process.platform`. 
+<a name="l452"><span class="ln">452  </span></a>     * 
+<a name="l453"><span class="ln">453  </span></a>     * The value `'android'` may also be returned if Node.js is built on the Android 
+<a name="l454"><span class="ln">454  </span></a>     * operating system. [Android support is experimental](https://github.com/nodejs/node/blob/HEAD/BUILDING.md#androidandroid-based-devices-eg-firefox-os). 
+<a name="l455"><span class="ln">455  </span></a>     * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v0.5.0 
+<a name="l456"><span class="ln">456  </span></a>     </span><span class="s0">*/</span>
+<a name="l457"><span class="ln">457  </span></a>    <span class="s2">function </span><span class="s5">platform</span><span class="s0">(): NodeJS.Platform;</span>
+<a name="l458"><span class="ln">458  </span></a>    <span class="s0">/**</span>
+<a name="l459"><span class="ln">459  </span></a>     <span class="s1">* Returns the machine type as a string, such as `arm`, `arm64`, `aarch64`, `mips`, `mips64`, `ppc64`, `ppc64le`, `s390`, `s390x`, `i386`, `i686`, `x86_64`. 
+<a name="l460"><span class="ln">460  </span></a>     * 
+<a name="l461"><span class="ln">461  </span></a>     * On POSIX systems, the machine type is determined by calling [`uname(3)`](https://linux.die.net/man/3/uname). On Windows, `RtlGetVersion()` is used, and if it is not 
+<a name="l462"><span class="ln">462  </span></a>     * available, `GetVersionExW()` will be used. See [https://en.wikipedia.org/wiki/Uname#Examples](https://en.wikipedia.org/wiki/Uname#Examples) for more information. 
+<a name="l463"><span class="ln">463  </span></a>     * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v18.9.0, v16.18.0 
+<a name="l464"><span class="ln">464  </span></a>     </span><span class="s0">*/</span>
+<a name="l465"><span class="ln">465  </span></a>    <span class="s2">function </span><span class="s5">machine</span><span class="s0">(): string;</span>
+<a name="l466"><span class="ln">466  </span></a>    <span class="s0">/**</span>
+<a name="l467"><span class="ln">467  </span></a>     <span class="s1">* Returns the operating system's default directory for temporary files as a 
+<a name="l468"><span class="ln">468  </span></a>     * string. 
+<a name="l469"><span class="ln">469  </span></a>     * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v0.9.9 
+<a name="l470"><span class="ln">470  </span></a>     </span><span class="s0">*/</span>
+<a name="l471"><span class="ln">471  </span></a>    <span class="s2">function </span><span class="s5">tmpdir</span><span class="s0">(): string;</span>
+<a name="l472"><span class="ln">472  </span></a>    <span class="s0">/**</span>
+<a name="l473"><span class="ln">473  </span></a>     <span class="s1">* Returns a string identifying the endianness of the CPU for which the Node.js 
+<a name="l474"><span class="ln">474  </span></a>     * binary was compiled. 
+<a name="l475"><span class="ln">475  </span></a>     * 
+<a name="l476"><span class="ln">476  </span></a>     * Possible values are `'BE'` for big endian and `'LE'` for little endian. 
+<a name="l477"><span class="ln">477  </span></a>     * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v0.9.4 
+<a name="l478"><span class="ln">478  </span></a>     </span><span class="s0">*/</span>
+<a name="l479"><span class="ln">479  </span></a>    <span class="s2">function </span><span class="s5">endianness</span><span class="s0">(): &quot;</span><span class="s4">BE</span><span class="s0">&quot; | &quot;</span><span class="s4">LE</span><span class="s0">&quot;;</span>
+<a name="l480"><span class="ln">480  </span></a>    <span class="s0">/**</span>
+<a name="l481"><span class="ln">481  </span></a>     <span class="s1">* Returns the scheduling priority for the process specified by `pid`. If `pid` is 
+<a name="l482"><span class="ln">482  </span></a>     * not provided or is `0`, the priority of the current process is returned. 
+<a name="l483"><span class="ln">483  </span></a>     * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v10.10.0 
+<a name="l484"><span class="ln">484  </span></a>     * </span><span class="s0">@</span><span class="s2">param </span><span class="s1">[pid=0] The process ID to retrieve scheduling priority for. 
+<a name="l485"><span class="ln">485  </span></a>     </span><span class="s0">*/</span>
+<a name="l486"><span class="ln">486  </span></a>    <span class="s2">function </span><span class="s5">getPriority</span><span class="s0">(pid?: number): number;</span>
+<a name="l487"><span class="ln">487  </span></a>    <span class="s0">/**</span>
+<a name="l488"><span class="ln">488  </span></a>     <span class="s1">* Attempts to set the scheduling priority for the process specified by `pid`. If `pid` is not provided or is `0`, the process ID of the current process is used. 
+<a name="l489"><span class="ln">489  </span></a>     * 
+<a name="l490"><span class="ln">490  </span></a>     * The `priority` input must be an integer between `-20` (high priority) and `19` (low priority). Due to differences between Unix priority levels and Windows 
+<a name="l491"><span class="ln">491  </span></a>     * priority classes, `priority` is mapped to one of six priority constants in `os.constants.priority`. When retrieving a process priority level, this range 
+<a name="l492"><span class="ln">492  </span></a>     * mapping may cause the return value to be slightly different on Windows. To avoid 
+<a name="l493"><span class="ln">493  </span></a>     * confusion, set `priority` to one of the priority constants. 
+<a name="l494"><span class="ln">494  </span></a>     * 
+<a name="l495"><span class="ln">495  </span></a>     * On Windows, setting priority to `PRIORITY_HIGHEST` requires elevated user 
+<a name="l496"><span class="ln">496  </span></a>     * privileges. Otherwise the set priority will be silently reduced to `PRIORITY_HIGH`. 
+<a name="l497"><span class="ln">497  </span></a>     * </span><span class="s0">@</span><span class="s2">since </span><span class="s1">v10.10.0 
+<a name="l498"><span class="ln">498  </span></a>     * </span><span class="s0">@</span><span class="s2">param </span><span class="s1">[pid=0] The process ID to set scheduling priority for. 
+<a name="l499"><span class="ln">499  </span></a>     * </span><span class="s0">@</span><span class="s2">param </span><span class="s0">priority </span><span class="s1">The scheduling priority to assign to the process. 
+<a name="l500"><span class="ln">500  </span></a>     </span><span class="s0">*/</span>
+<a name="l501"><span class="ln">501  </span></a>    <span class="s2">function </span><span class="s5">setPriority</span><span class="s0">(priority: number): void;</span>
+<a name="l502"><span class="ln">502  </span></a>    <span class="s2">function </span><span class="s5">setPriority</span><span class="s0">(pid: number, priority: number): void;</span>
+<a name="l503"><span class="ln">503  </span></a><span class="s0">}</span>
+<a name="l504"><span class="ln">504  </span></a><span class="s2">declare module </span><span class="s0">&quot;</span><span class="s4">node:os</span><span class="s0">&quot; {</span>
+<a name="l505"><span class="ln">505  </span></a>    <span class="s2">export </span><span class="s6">* </span><span class="s2">from </span><span class="s0">&quot;</span><span class="s4">os</span><span class="s0">&quot;;</span>
+<a name="l506"><span class="ln">506  </span></a><span class="s0">}</span>
+<a name="l507"><span class="ln">507  </span></a></pre>
+</body>
+</html>

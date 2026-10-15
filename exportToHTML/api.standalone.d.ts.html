@@ -1,0 +1,53 @@
+<html>
+<head>
+<title>api.standalone.d.ts</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4;}
+.s1 { color: #7a7e85;}
+.s2 { color: #cf8e6d;}
+.s3 { color: #bcbec4;}
+.s4 { color: #6aab73;}
+.s5 { color: #c77dbb; font-style: italic;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+api.standalone.d.ts</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">/**</span>
+<a name="l2"><span class="ln">2    </span></a> <span class="s1">* </span><span class="s0">@</span><span class="s2">license</span>
+<a name="l3"><span class="ln">3    </span></a> <span class="s1">* Copyright 2021 Google LLC 
+<a name="l4"><span class="ln">4    </span></a> * 
+<a name="l5"><span class="ln">5    </span></a> * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;); 
+<a name="l6"><span class="ln">6    </span></a> * you may not use this file except in compliance with the License. 
+<a name="l7"><span class="ln">7    </span></a> * You may obtain a copy of the License at 
+<a name="l8"><span class="ln">8    </span></a> * 
+<a name="l9"><span class="ln">9    </span></a> *   http://www.apache.org/licenses/LICENSE-2.0 
+<a name="l10"><span class="ln">10   </span></a> * 
+<a name="l11"><span class="ln">11   </span></a> * Unless required by applicable law or agreed to in writing, software 
+<a name="l12"><span class="ln">12   </span></a> * distributed under the License is distributed on an &quot;AS IS&quot; BASIS, 
+<a name="l13"><span class="ln">13   </span></a> * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. 
+<a name="l14"><span class="ln">14   </span></a> * See the License for the specific language governing permissions and 
+<a name="l15"><span class="ln">15   </span></a> * limitations under the License. 
+<a name="l16"><span class="ln">16   </span></a> </span><span class="s0">*/</span>
+<a name="l17"><span class="ln">17   </span></a><span class="s2">export </span><span class="s0">{ Database, EmulatorMockTokenOptions, enableLogging, goOffline, goOnline, forceWebSockets, forceLongPolling, connectDatabaseEmulator } </span><span class="s2">from </span><span class="s0">'</span><span class="s4">./api/Database</span><span class="s0">';</span>
+<a name="l18"><span class="ln">18   </span></a><span class="s2">export </span><span class="s0">{ Query, DatabaseReference, ListenOptions, Unsubscribe, ThenableReference } </span><span class="s2">from </span><span class="s0">'</span><span class="s4">./api/Reference</span><span class="s0">';</span>
+<a name="l19"><span class="ln">19   </span></a><span class="s2">export </span><span class="s0">{ OnDisconnect } </span><span class="s2">from </span><span class="s0">'</span><span class="s4">./api/OnDisconnect</span><span class="s0">';</span>
+<a name="l20"><span class="ln">20   </span></a><span class="s2">export </span><span class="s0">{ DataSnapshot, EventType, IteratedDataSnapshot, QueryConstraint, QueryConstraintType, endAt, endBefore, equalTo, get, limitToFirst, limitToLast, off, onChildAdded, onChildChanged, onChildMoved, onChildRemoved, onDisconnect, onValue, orderByChild, orderByKey, orderByPriority, orderByValue, push, query, ref, refFromURL, remove, set, setPriority, setWithPriority, startAfter, startAt, update, child } </span><span class="s2">from </span><span class="s0">'</span><span class="s4">./api/Reference_impl</span><span class="s0">';</span>
+<a name="l21"><span class="ln">21   </span></a><span class="s2">export </span><span class="s0">{ increment, serverTimestamp } </span><span class="s2">from </span><span class="s0">'</span><span class="s4">./api/ServerValue</span><span class="s0">';</span>
+<a name="l22"><span class="ln">22   </span></a><span class="s2">export </span><span class="s0">{ runTransaction, TransactionOptions, TransactionResult } </span><span class="s2">from </span><span class="s0">'</span><span class="s4">./api/Transaction</span><span class="s0">';</span>
+<a name="l23"><span class="ln">23   </span></a><span class="s2">export </span><span class="s0">{ setSDKVersion </span><span class="s2">as </span><span class="s0">_setSDKVersion } </span><span class="s2">from </span><span class="s0">'</span><span class="s4">./core/version</span><span class="s0">';</span>
+<a name="l24"><span class="ln">24   </span></a><span class="s2">export </span><span class="s0">{ ReferenceImpl </span><span class="s2">as </span><span class="s0">_ReferenceImpl, QueryImpl </span><span class="s2">as </span><span class="s0">_QueryImpl } </span><span class="s2">from </span><span class="s0">'</span><span class="s4">./api/Reference_impl</span><span class="s0">';</span>
+<a name="l25"><span class="ln">25   </span></a><span class="s2">export </span><span class="s0">{ repoManagerDatabaseFromApp </span><span class="s2">as </span><span class="s0">_repoManagerDatabaseFromApp } </span><span class="s2">from </span><span class="s0">'</span><span class="s4">./api/Database</span><span class="s0">';</span>
+<a name="l26"><span class="ln">26   </span></a><span class="s2">export </span><span class="s0">{ validatePathString </span><span class="s2">as </span><span class="s0">_validatePathString, validateWritablePath </span><span class="s2">as </span><span class="s0">_validateWritablePath } </span><span class="s2">from </span><span class="s0">'</span><span class="s4">./core/util/validation</span><span class="s0">';</span>
+<a name="l27"><span class="ln">27   </span></a><span class="s2">export </span><span class="s0">{ UserCallback </span><span class="s2">as </span><span class="s0">_UserCallback } </span><span class="s2">from </span><span class="s0">'</span><span class="s4">./core/view/EventRegistration</span><span class="s0">';</span>
+<a name="l28"><span class="ln">28   </span></a><span class="s2">export </span><span class="s0">{ QueryParams </span><span class="s2">as </span><span class="s0">_QueryParams } </span><span class="s2">from </span><span class="s0">'</span><span class="s4">./core/view/QueryParams</span><span class="s0">';</span>
+<a name="l29"><span class="ln">29   </span></a><span class="s2">export </span><span class="s0">{ hijackHash </span><span class="s2">as </span><span class="s0">_TEST_ACCESS_hijackHash, forceRestClient </span><span class="s2">as </span><span class="s0">_TEST_ACCESS_forceRestClient } </span><span class="s2">from </span><span class="s0">'</span><span class="s4">./api/test_access</span><span class="s0">';</span>
+<a name="l30"><span class="ln">30   </span></a><span class="s2">export </span><span class="s5">* </span><span class="s2">from </span><span class="s0">'</span><span class="s4">./internal/index</span><span class="s0">';</span>
+<a name="l31"><span class="ln">31   </span></a></pre>
+</body>
+</html>

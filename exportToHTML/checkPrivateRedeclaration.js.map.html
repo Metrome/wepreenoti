@@ -1,0 +1,21 @@
+<html>
+<head>
+<title>checkPrivateRedeclaration.js.map</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4;}
+.s1 { color: #2aacb8; font-style: italic;}
+.s2 { color: #6aab73;}
+.s3 { color: #cf8e6d; font-style: italic;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+checkPrivateRedeclaration.js.map</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">{&quot;version&quot;:</span><span class="s1">3</span><span class="s0">,&quot;names&quot;:[&quot;</span><span class="s2">_checkPrivateRedeclaration</span><span class="s0">&quot;,&quot;</span><span class="s2">obj</span><span class="s0">&quot;,&quot;</span><span class="s2">privateCollection</span><span class="s0">&quot;,&quot;</span><span class="s2">has</span><span class="s0">&quot;,&quot;</span><span class="s2">TypeError</span><span class="s0">&quot;],&quot;sources&quot;:[&quot;</span><span class="s2">../../src/helpers/checkPrivateRedeclaration.ts</span><span class="s0">&quot;],&quot;sourcesContent&quot;:[&quot;</span><span class="s2">/* @minVersion 7.14.1 */</span><span class="s3">\n\n</span><span class="s2">export default function _checkPrivateRedeclaration(</span><span class="s3">\n  </span><span class="s2">obj: object,</span><span class="s3">\n  </span><span class="s2">privateCollection: WeakMap&lt;object, unknown&gt; | WeakSet&lt;object&gt;,</span><span class="s3">\n</span><span class="s2">) {</span><span class="s3">\n  </span><span class="s2">if (privateCollection.has(obj)) {</span><span class="s3">\n    </span><span class="s2">throw new TypeError(</span><span class="s3">\n      \&quot;</span><span class="s2">Cannot initialize the same private elements twice on an object</span><span class="s3">\&quot;</span><span class="s2">,</span><span class="s3">\n    </span><span class="s2">);</span><span class="s3">\n  </span><span class="s2">}</span><span class="s3">\n</span><span class="s2">}</span><span class="s3">\n</span><span class="s0">&quot;],&quot;mappings&quot;:&quot;</span><span class="s2">;;;;;;AAEe,SAASA,0BAA0BA,CAChDC,GAAW,EACXC,iBAA6D,EAC7D;EACA,IAAIA,iBAAiB,CAACC,GAAG,CAACF,GAAG,CAAC,EAAE;IAC9B,MAAM,IAAIG,SAAS,CACjB,gEACF,CAAC;EACH;AACF</span><span class="s0">&quot;,&quot;ignoreList&quot;:[]}</span></pre>
+</body>
+</html>

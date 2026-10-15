@@ -1,0 +1,936 @@
+<html>
+<head>
+<title>bulk-writer.js</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #6aab73;}
+.s1 { color: #bcbec4;}
+.s2 { color: #cf8e6d;}
+.s3 { color: #2aacb8;}
+.s4 { color: #7a7e85;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+bulk-writer.js</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">&quot;use strict&quot;</span><span class="s1">;</span>
+<a name="l2"><span class="ln">2    </span></a><span class="s1">Object.defineProperty(exports, </span><span class="s0">&quot;__esModule&quot;</span><span class="s1">, { value: </span><span class="s2">true </span><span class="s1">});</span>
+<a name="l3"><span class="ln">3    </span></a><span class="s1">exports.BulkWriter = exports.BulkWriterError = exports.DEFAULT_JITTER_FACTOR = exports.DEFAULT_MAXIMUM_OPS_PER_SECOND_LIMIT = exports.DEFAULT_INITIAL_OPS_PER_SECOND_LIMIT = exports.RETRY_MAX_BATCH_SIZE = </span><span class="s2">void </span><span class="s3">0</span><span class="s1">;</span>
+<a name="l4"><span class="ln">4    </span></a><span class="s1">const assert = require(</span><span class="s0">&quot;assert&quot;</span><span class="s1">);</span>
+<a name="l5"><span class="ln">5    </span></a><span class="s1">const backoff_1 = require(</span><span class="s0">&quot;./backoff&quot;</span><span class="s1">);</span>
+<a name="l6"><span class="ln">6    </span></a><span class="s1">const rate_limiter_1 = require(</span><span class="s0">&quot;./rate-limiter&quot;</span><span class="s1">);</span>
+<a name="l7"><span class="ln">7    </span></a><span class="s1">const timestamp_1 = require(</span><span class="s0">&quot;./timestamp&quot;</span><span class="s1">);</span>
+<a name="l8"><span class="ln">8    </span></a><span class="s1">const util_1 = require(</span><span class="s0">&quot;./util&quot;</span><span class="s1">);</span>
+<a name="l9"><span class="ln">9    </span></a><span class="s1">const write_batch_1 = require(</span><span class="s0">&quot;./write-batch&quot;</span><span class="s1">);</span>
+<a name="l10"><span class="ln">10   </span></a><span class="s1">const validate_1 = require(</span><span class="s0">&quot;./validate&quot;</span><span class="s1">);</span>
+<a name="l11"><span class="ln">11   </span></a><span class="s1">const logger_1 = require(</span><span class="s0">&quot;./logger&quot;</span><span class="s1">);</span>
+<a name="l12"><span class="ln">12   </span></a><span class="s1">const trace_util_1 = require(</span><span class="s0">&quot;./telemetry/trace-util&quot;</span><span class="s1">);</span>
+<a name="l13"><span class="ln">13   </span></a><span class="s4">/*! 
+<a name="l14"><span class="ln">14   </span></a> * The maximum number of writes that can be in a single batch. 
+<a name="l15"><span class="ln">15   </span></a> */</span>
+<a name="l16"><span class="ln">16   </span></a><span class="s1">const MAX_BATCH_SIZE = </span><span class="s3">20</span><span class="s1">;</span>
+<a name="l17"><span class="ln">17   </span></a><span class="s4">/*! 
+<a name="l18"><span class="ln">18   </span></a> * The maximum number of writes can be can in a single batch that is being retried. 
+<a name="l19"><span class="ln">19   </span></a> */</span>
+<a name="l20"><span class="ln">20   </span></a><span class="s1">exports.RETRY_MAX_BATCH_SIZE = </span><span class="s3">10</span><span class="s1">;</span>
+<a name="l21"><span class="ln">21   </span></a><span class="s4">/*! 
+<a name="l22"><span class="ln">22   </span></a> * The starting maximum number of operations per second as allowed by the 
+<a name="l23"><span class="ln">23   </span></a> * 500/50/5 rule. 
+<a name="l24"><span class="ln">24   </span></a> * 
+<a name="l25"><span class="ln">25   </span></a> * https://firebase.google.com/docs/firestore/best-practices#ramping_up_traffic. 
+<a name="l26"><span class="ln">26   </span></a> */</span>
+<a name="l27"><span class="ln">27   </span></a><span class="s1">exports.DEFAULT_INITIAL_OPS_PER_SECOND_LIMIT = </span><span class="s3">500</span><span class="s1">;</span>
+<a name="l28"><span class="ln">28   </span></a><span class="s4">/*! 
+<a name="l29"><span class="ln">29   </span></a> * The maximum number of operations per second as allowed by the 500/50/5 rule. 
+<a name="l30"><span class="ln">30   </span></a> * By default the rate limiter will not exceed this value. 
+<a name="l31"><span class="ln">31   </span></a> * 
+<a name="l32"><span class="ln">32   </span></a> * https://firebase.google.com/docs/firestore/best-practices#ramping_up_traffic. 
+<a name="l33"><span class="ln">33   </span></a> */</span>
+<a name="l34"><span class="ln">34   </span></a><span class="s1">exports.DEFAULT_MAXIMUM_OPS_PER_SECOND_LIMIT = </span><span class="s3">10000</span><span class="s1">;</span>
+<a name="l35"><span class="ln">35   </span></a><span class="s4">/*! 
+<a name="l36"><span class="ln">36   </span></a> * The default jitter to apply to the exponential backoff used in retries. For 
+<a name="l37"><span class="ln">37   </span></a> * example, a factor of 0.3 means a 30% jitter is applied. 
+<a name="l38"><span class="ln">38   </span></a> */</span>
+<a name="l39"><span class="ln">39   </span></a><span class="s1">exports.DEFAULT_JITTER_FACTOR = </span><span class="s3">0.3</span><span class="s1">;</span>
+<a name="l40"><span class="ln">40   </span></a><span class="s4">/*! 
+<a name="l41"><span class="ln">41   </span></a> * The rate by which to increase the capacity as specified by the 500/50/5 rule. 
+<a name="l42"><span class="ln">42   </span></a> */</span>
+<a name="l43"><span class="ln">43   </span></a><span class="s1">const RATE_LIMITER_MULTIPLIER = </span><span class="s3">1.5</span><span class="s1">;</span>
+<a name="l44"><span class="ln">44   </span></a><span class="s4">/*! 
+<a name="l45"><span class="ln">45   </span></a> * How often the operations per second capacity should increase in milliseconds 
+<a name="l46"><span class="ln">46   </span></a> * as specified by the 500/50/5 rule. 
+<a name="l47"><span class="ln">47   </span></a> */</span>
+<a name="l48"><span class="ln">48   </span></a><span class="s1">const RATE_LIMITER_MULTIPLIER_MILLIS = </span><span class="s3">5 </span><span class="s1">* </span><span class="s3">60 </span><span class="s1">* </span><span class="s3">1000</span><span class="s1">;</span>
+<a name="l49"><span class="ln">49   </span></a><span class="s4">/*! 
+<a name="l50"><span class="ln">50   </span></a> * The default maximum number of pending operations that can be enqueued onto a 
+<a name="l51"><span class="ln">51   </span></a> * BulkWriter instance. An operation is considered pending if BulkWriter has 
+<a name="l52"><span class="ln">52   </span></a> * sent it via RPC and is awaiting the result. BulkWriter buffers additional 
+<a name="l53"><span class="ln">53   </span></a> * writes after this many pending operations in order to avoiding going OOM. 
+<a name="l54"><span class="ln">54   </span></a> */</span>
+<a name="l55"><span class="ln">55   </span></a><span class="s1">const DEFAULT_MAXIMUM_PENDING_OPERATIONS_COUNT = </span><span class="s3">500</span><span class="s1">;</span>
+<a name="l56"><span class="ln">56   </span></a><span class="s4">/** 
+<a name="l57"><span class="ln">57   </span></a> * Represents a single write for BulkWriter, encapsulating operation dispatch 
+<a name="l58"><span class="ln">58   </span></a> * and error handling. 
+<a name="l59"><span class="ln">59   </span></a> * @private 
+<a name="l60"><span class="ln">60   </span></a> * @internal 
+<a name="l61"><span class="ln">61   </span></a> */</span>
+<a name="l62"><span class="ln">62   </span></a><span class="s1">class BulkWriterOperation {</span>
+<a name="l63"><span class="ln">63   </span></a>    <span class="s4">/** 
+<a name="l64"><span class="ln">64   </span></a>     * @param ref The document reference being written to. 
+<a name="l65"><span class="ln">65   </span></a>     * @param type The type of operation that created this write. 
+<a name="l66"><span class="ln">66   </span></a>     * @param sendFn A callback to invoke when the operation should be sent. 
+<a name="l67"><span class="ln">67   </span></a>     * @param errorFn The user provided global error callback. 
+<a name="l68"><span class="ln">68   </span></a>     * @param successFn The user provided global success callback. 
+<a name="l69"><span class="ln">69   </span></a>     */</span>
+<a name="l70"><span class="ln">70   </span></a>    <span class="s1">constructor(ref, type, sendFn, errorFn, successFn) {</span>
+<a name="l71"><span class="ln">71   </span></a>        <span class="s2">this</span><span class="s1">.ref = ref;</span>
+<a name="l72"><span class="ln">72   </span></a>        <span class="s2">this</span><span class="s1">.type = type;</span>
+<a name="l73"><span class="ln">73   </span></a>        <span class="s2">this</span><span class="s1">.sendFn = sendFn;</span>
+<a name="l74"><span class="ln">74   </span></a>        <span class="s2">this</span><span class="s1">.errorFn = errorFn;</span>
+<a name="l75"><span class="ln">75   </span></a>        <span class="s2">this</span><span class="s1">.successFn = successFn;</span>
+<a name="l76"><span class="ln">76   </span></a>        <span class="s2">this</span><span class="s1">.deferred = </span><span class="s2">new </span><span class="s1">util_1.Deferred();</span>
+<a name="l77"><span class="ln">77   </span></a>        <span class="s2">this</span><span class="s1">.failedAttempts = </span><span class="s3">0</span><span class="s1">;</span>
+<a name="l78"><span class="ln">78   </span></a>        <span class="s2">this</span><span class="s1">._backoffDuration = </span><span class="s3">0</span><span class="s1">;</span>
+<a name="l79"><span class="ln">79   </span></a>        <span class="s4">/** Whether flush() was called when this was the last enqueued operation. */</span>
+<a name="l80"><span class="ln">80   </span></a>        <span class="s2">this</span><span class="s1">._flushed = </span><span class="s2">false</span><span class="s1">;</span>
+<a name="l81"><span class="ln">81   </span></a>    <span class="s1">}</span>
+<a name="l82"><span class="ln">82   </span></a>    <span class="s1">get promise() {</span>
+<a name="l83"><span class="ln">83   </span></a>        <span class="s2">return this</span><span class="s1">.deferred.promise;</span>
+<a name="l84"><span class="ln">84   </span></a>    <span class="s1">}</span>
+<a name="l85"><span class="ln">85   </span></a>    <span class="s1">get backoffDuration() {</span>
+<a name="l86"><span class="ln">86   </span></a>        <span class="s2">return this</span><span class="s1">._backoffDuration;</span>
+<a name="l87"><span class="ln">87   </span></a>    <span class="s1">}</span>
+<a name="l88"><span class="ln">88   </span></a>    <span class="s1">markFlushed() {</span>
+<a name="l89"><span class="ln">89   </span></a>        <span class="s2">this</span><span class="s1">._flushed = </span><span class="s2">true</span><span class="s1">;</span>
+<a name="l90"><span class="ln">90   </span></a>    <span class="s1">}</span>
+<a name="l91"><span class="ln">91   </span></a>    <span class="s1">get flushed() {</span>
+<a name="l92"><span class="ln">92   </span></a>        <span class="s2">return this</span><span class="s1">._flushed;</span>
+<a name="l93"><span class="ln">93   </span></a>    <span class="s1">}</span>
+<a name="l94"><span class="ln">94   </span></a>    <span class="s1">onError(error) {</span>
+<a name="l95"><span class="ln">95   </span></a>        <span class="s1">++</span><span class="s2">this</span><span class="s1">.failedAttempts;</span>
+<a name="l96"><span class="ln">96   </span></a>        <span class="s2">try </span><span class="s1">{</span>
+<a name="l97"><span class="ln">97   </span></a>            <span class="s1">const bulkWriterError = </span><span class="s2">new </span><span class="s1">BulkWriterError(error.code, error.message, </span><span class="s2">this</span><span class="s1">.ref, </span><span class="s2">this</span><span class="s1">.type, </span><span class="s2">this</span><span class="s1">.failedAttempts);</span>
+<a name="l98"><span class="ln">98   </span></a>            <span class="s1">const shouldRetry = </span><span class="s2">this</span><span class="s1">.errorFn(bulkWriterError);</span>
+<a name="l99"><span class="ln">99   </span></a>            <span class="s1">(</span><span class="s3">0</span><span class="s1">, logger_1.logger)(</span><span class="s0">'BulkWriter.errorFn'</span><span class="s1">, </span><span class="s2">null</span><span class="s1">, </span><span class="s0">'Ran error callback on error code:'</span><span class="s1">, error.code, </span><span class="s0">', shouldRetry:'</span><span class="s1">, shouldRetry, </span><span class="s0">' for document:'</span><span class="s1">, </span><span class="s2">this</span><span class="s1">.ref.path);</span>
+<a name="l100"><span class="ln">100  </span></a>            <span class="s2">if </span><span class="s1">(shouldRetry) {</span>
+<a name="l101"><span class="ln">101  </span></a>                <span class="s2">this</span><span class="s1">.lastStatus = error.code;</span>
+<a name="l102"><span class="ln">102  </span></a>                <span class="s2">this</span><span class="s1">.updateBackoffDuration();</span>
+<a name="l103"><span class="ln">103  </span></a>                <span class="s2">this</span><span class="s1">.sendFn(</span><span class="s2">this</span><span class="s1">);</span>
+<a name="l104"><span class="ln">104  </span></a>            <span class="s1">}</span>
+<a name="l105"><span class="ln">105  </span></a>            <span class="s2">else </span><span class="s1">{</span>
+<a name="l106"><span class="ln">106  </span></a>                <span class="s2">this</span><span class="s1">.deferred.reject(bulkWriterError);</span>
+<a name="l107"><span class="ln">107  </span></a>            <span class="s1">}</span>
+<a name="l108"><span class="ln">108  </span></a>        <span class="s1">}</span>
+<a name="l109"><span class="ln">109  </span></a>        <span class="s2">catch </span><span class="s1">(userCallbackError) {</span>
+<a name="l110"><span class="ln">110  </span></a>            <span class="s2">this</span><span class="s1">.deferred.reject(userCallbackError);</span>
+<a name="l111"><span class="ln">111  </span></a>        <span class="s1">}</span>
+<a name="l112"><span class="ln">112  </span></a>    <span class="s1">}</span>
+<a name="l113"><span class="ln">113  </span></a>    <span class="s1">updateBackoffDuration() {</span>
+<a name="l114"><span class="ln">114  </span></a>        <span class="s2">if </span><span class="s1">(</span><span class="s2">this</span><span class="s1">.lastStatus === </span><span class="s3">8 </span><span class="s4">/* StatusCode.RESOURCE_EXHAUSTED */</span><span class="s1">) {</span>
+<a name="l115"><span class="ln">115  </span></a>            <span class="s2">this</span><span class="s1">._backoffDuration = backoff_1.DEFAULT_BACKOFF_MAX_DELAY_MS;</span>
+<a name="l116"><span class="ln">116  </span></a>        <span class="s1">}</span>
+<a name="l117"><span class="ln">117  </span></a>        <span class="s2">else if </span><span class="s1">(</span><span class="s2">this</span><span class="s1">._backoffDuration === </span><span class="s3">0</span><span class="s1">) {</span>
+<a name="l118"><span class="ln">118  </span></a>            <span class="s2">this</span><span class="s1">._backoffDuration = backoff_1.DEFAULT_BACKOFF_INITIAL_DELAY_MS;</span>
+<a name="l119"><span class="ln">119  </span></a>        <span class="s1">}</span>
+<a name="l120"><span class="ln">120  </span></a>        <span class="s2">else </span><span class="s1">{</span>
+<a name="l121"><span class="ln">121  </span></a>            <span class="s2">this</span><span class="s1">._backoffDuration *= backoff_1.DEFAULT_BACKOFF_FACTOR;</span>
+<a name="l122"><span class="ln">122  </span></a>        <span class="s1">}</span>
+<a name="l123"><span class="ln">123  </span></a>    <span class="s1">}</span>
+<a name="l124"><span class="ln">124  </span></a>    <span class="s1">onSuccess(result) {</span>
+<a name="l125"><span class="ln">125  </span></a>        <span class="s2">try </span><span class="s1">{</span>
+<a name="l126"><span class="ln">126  </span></a>            <span class="s2">this</span><span class="s1">.successFn(</span><span class="s2">this</span><span class="s1">.ref, result);</span>
+<a name="l127"><span class="ln">127  </span></a>            <span class="s2">this</span><span class="s1">.deferred.resolve(result);</span>
+<a name="l128"><span class="ln">128  </span></a>        <span class="s1">}</span>
+<a name="l129"><span class="ln">129  </span></a>        <span class="s2">catch </span><span class="s1">(userCallbackError) {</span>
+<a name="l130"><span class="ln">130  </span></a>            <span class="s2">this</span><span class="s1">.deferred.reject(userCallbackError);</span>
+<a name="l131"><span class="ln">131  </span></a>        <span class="s1">}</span>
+<a name="l132"><span class="ln">132  </span></a>    <span class="s1">}</span>
+<a name="l133"><span class="ln">133  </span></a><span class="s1">}</span>
+<a name="l134"><span class="ln">134  </span></a><span class="s4">/** 
+<a name="l135"><span class="ln">135  </span></a> * Used to represent a batch on the BatchQueue. 
+<a name="l136"><span class="ln">136  </span></a> * 
+<a name="l137"><span class="ln">137  </span></a> * @private 
+<a name="l138"><span class="ln">138  </span></a> * @internal 
+<a name="l139"><span class="ln">139  </span></a> */</span>
+<a name="l140"><span class="ln">140  </span></a><span class="s1">class BulkCommitBatch extends write_batch_1.WriteBatch {</span>
+<a name="l141"><span class="ln">141  </span></a>    <span class="s1">constructor(firestore, maxBatchSize) {</span>
+<a name="l142"><span class="ln">142  </span></a>        <span class="s1">super(firestore);</span>
+<a name="l143"><span class="ln">143  </span></a>        <span class="s4">// The set of document reference paths present in the WriteBatch.</span>
+<a name="l144"><span class="ln">144  </span></a>        <span class="s2">this</span><span class="s1">.docPaths = </span><span class="s2">new </span><span class="s1">Set();</span>
+<a name="l145"><span class="ln">145  </span></a>        <span class="s4">// An array of pending write operations. Only contains writes that have not</span>
+<a name="l146"><span class="ln">146  </span></a>        <span class="s4">// been resolved.</span>
+<a name="l147"><span class="ln">147  </span></a>        <span class="s2">this</span><span class="s1">.pendingOps = [];</span>
+<a name="l148"><span class="ln">148  </span></a>        <span class="s2">this</span><span class="s1">._maxBatchSize = maxBatchSize;</span>
+<a name="l149"><span class="ln">149  </span></a>    <span class="s1">}</span>
+<a name="l150"><span class="ln">150  </span></a>    <span class="s1">get maxBatchSize() {</span>
+<a name="l151"><span class="ln">151  </span></a>        <span class="s2">return this</span><span class="s1">._maxBatchSize;</span>
+<a name="l152"><span class="ln">152  </span></a>    <span class="s1">}</span>
+<a name="l153"><span class="ln">153  </span></a>    <span class="s1">setMaxBatchSize(size) {</span>
+<a name="l154"><span class="ln">154  </span></a>        <span class="s1">assert(</span><span class="s2">this</span><span class="s1">.pendingOps.length &lt;= size, </span><span class="s0">'New batch size cannot be less than the number of enqueued writes'</span><span class="s1">);</span>
+<a name="l155"><span class="ln">155  </span></a>        <span class="s2">this</span><span class="s1">._maxBatchSize = size;</span>
+<a name="l156"><span class="ln">156  </span></a>    <span class="s1">}</span>
+<a name="l157"><span class="ln">157  </span></a>    <span class="s1">has(documentRef) {</span>
+<a name="l158"><span class="ln">158  </span></a>        <span class="s2">return this</span><span class="s1">.docPaths.has(documentRef.path);</span>
+<a name="l159"><span class="ln">159  </span></a>    <span class="s1">}</span>
+<a name="l160"><span class="ln">160  </span></a>    <span class="s1">async bulkCommit(options = {}) {</span>
+<a name="l161"><span class="ln">161  </span></a>        <span class="s2">return this</span><span class="s1">._firestore._traceUtil.startActiveSpan(trace_util_1.SPAN_NAME_BULK_WRITER_COMMIT, async () =&gt; {</span>
+<a name="l162"><span class="ln">162  </span></a>            <span class="s2">var </span><span class="s1">_a;</span>
+<a name="l163"><span class="ln">163  </span></a>            <span class="s1">const tag = (_a = options === </span><span class="s2">null </span><span class="s1">|| options === </span><span class="s2">void </span><span class="s3">0 </span><span class="s1">? </span><span class="s2">void </span><span class="s3">0 </span><span class="s1">: options.requestTag) !== </span><span class="s2">null </span><span class="s1">&amp;&amp; _a !== </span><span class="s2">void </span><span class="s3">0 </span><span class="s1">? _a : (</span><span class="s3">0</span><span class="s1">, util_1.requestTag)();</span>
+<a name="l164"><span class="ln">164  </span></a>            <span class="s4">// Capture the error stack to preserve stack tracing across async calls.</span>
+<a name="l165"><span class="ln">165  </span></a>            <span class="s1">const stack = Error().stack;</span>
+<a name="l166"><span class="ln">166  </span></a>            <span class="s1">let response;</span>
+<a name="l167"><span class="ln">167  </span></a>            <span class="s2">try </span><span class="s1">{</span>
+<a name="l168"><span class="ln">168  </span></a>                <span class="s1">(</span><span class="s3">0</span><span class="s1">, logger_1.logger)(</span><span class="s0">'BulkCommitBatch.bulkCommit'</span><span class="s1">, tag, `Sending next batch </span><span class="s2">with </span><span class="s1">${</span><span class="s2">this</span><span class="s1">._opCount} writes`);</span>
+<a name="l169"><span class="ln">169  </span></a>                <span class="s1">const retryCodes = (</span><span class="s3">0</span><span class="s1">, util_1.getRetryCodes)(</span><span class="s0">'batchWrite'</span><span class="s1">);</span>
+<a name="l170"><span class="ln">170  </span></a>                <span class="s1">response = await </span><span class="s2">this</span><span class="s1">._commit({ retryCodes, methodName: </span><span class="s0">'batchWrite'</span><span class="s1">, requestTag: tag });</span>
+<a name="l171"><span class="ln">171  </span></a>            <span class="s1">}</span>
+<a name="l172"><span class="ln">172  </span></a>            <span class="s2">catch </span><span class="s1">(err) {</span>
+<a name="l173"><span class="ln">173  </span></a>                <span class="s4">// Map the failure to each individual write's result.</span>
+<a name="l174"><span class="ln">174  </span></a>                <span class="s1">const ops = Array.from({ length: </span><span class="s2">this</span><span class="s1">.pendingOps.length });</span>
+<a name="l175"><span class="ln">175  </span></a>                <span class="s1">response = {</span>
+<a name="l176"><span class="ln">176  </span></a>                    <span class="s1">writeResults: ops.map(() =&gt; {</span>
+<a name="l177"><span class="ln">177  </span></a>                        <span class="s2">return </span><span class="s1">{};</span>
+<a name="l178"><span class="ln">178  </span></a>                    <span class="s1">}),</span>
+<a name="l179"><span class="ln">179  </span></a>                    <span class="s1">status: ops.map(() =&gt; err),</span>
+<a name="l180"><span class="ln">180  </span></a>                <span class="s1">};</span>
+<a name="l181"><span class="ln">181  </span></a>            <span class="s1">}</span>
+<a name="l182"><span class="ln">182  </span></a>            <span class="s2">for </span><span class="s1">(let i = </span><span class="s3">0</span><span class="s1">; i &lt; (response.writeResults || []).length; ++i) {</span>
+<a name="l183"><span class="ln">183  </span></a>                <span class="s4">// Since delete operations currently do not have write times, use a</span>
+<a name="l184"><span class="ln">184  </span></a>                <span class="s4">// sentinel Timestamp value.</span>
+<a name="l185"><span class="ln">185  </span></a>                <span class="s4">// TODO(b/158502664): Use actual delete timestamp.</span>
+<a name="l186"><span class="ln">186  </span></a>                <span class="s1">const DELETE_TIMESTAMP_SENTINEL = timestamp_1.Timestamp.fromMillis(</span><span class="s3">0</span><span class="s1">);</span>
+<a name="l187"><span class="ln">187  </span></a>                <span class="s1">const status = (response.status || [])[i];</span>
+<a name="l188"><span class="ln">188  </span></a>                <span class="s2">if </span><span class="s1">(status.code === </span><span class="s3">0 </span><span class="s4">/* StatusCode.OK */</span><span class="s1">) {</span>
+<a name="l189"><span class="ln">189  </span></a>                    <span class="s1">const updateTime = timestamp_1.Timestamp.fromProto(response.writeResults[i].updateTime || DELETE_TIMESTAMP_SENTINEL);</span>
+<a name="l190"><span class="ln">190  </span></a>                    <span class="s2">this</span><span class="s1">.pendingOps[i].onSuccess(</span><span class="s2">new </span><span class="s1">write_batch_1.WriteResult(updateTime));</span>
+<a name="l191"><span class="ln">191  </span></a>                <span class="s1">}</span>
+<a name="l192"><span class="ln">192  </span></a>                <span class="s2">else </span><span class="s1">{</span>
+<a name="l193"><span class="ln">193  </span></a>                    <span class="s1">const error = </span><span class="s2">new </span><span class="s1">(require(</span><span class="s0">'google-gax/build/src/fallback'</span><span class="s1">).GoogleError)(status.message || undefined);</span>
+<a name="l194"><span class="ln">194  </span></a>                    <span class="s1">error.code = status.code;</span>
+<a name="l195"><span class="ln">195  </span></a>                    <span class="s2">this</span><span class="s1">.pendingOps[i].onError((</span><span class="s3">0</span><span class="s1">, util_1.wrapError)(error, stack));</span>
+<a name="l196"><span class="ln">196  </span></a>                <span class="s1">}</span>
+<a name="l197"><span class="ln">197  </span></a>            <span class="s1">}</span>
+<a name="l198"><span class="ln">198  </span></a>        <span class="s1">}, {</span>
+<a name="l199"><span class="ln">199  </span></a>            <span class="s1">[trace_util_1.ATTRIBUTE_KEY_DOC_COUNT]: </span><span class="s2">this</span><span class="s1">._opCount,</span>
+<a name="l200"><span class="ln">200  </span></a>        <span class="s1">});</span>
+<a name="l201"><span class="ln">201  </span></a>    <span class="s1">}</span>
+<a name="l202"><span class="ln">202  </span></a>    <span class="s4">/** 
+<a name="l203"><span class="ln">203  </span></a>     * Helper to update data structures associated with the operation and returns 
+<a name="l204"><span class="ln">204  </span></a>     * the result. 
+<a name="l205"><span class="ln">205  </span></a>     */</span>
+<a name="l206"><span class="ln">206  </span></a>    <span class="s1">processLastOperation(op) {</span>
+<a name="l207"><span class="ln">207  </span></a>        <span class="s1">assert(!</span><span class="s2">this</span><span class="s1">.docPaths.has(op.ref.path), </span><span class="s0">'Batch should not contain writes to the same document'</span><span class="s1">);</span>
+<a name="l208"><span class="ln">208  </span></a>        <span class="s2">this</span><span class="s1">.docPaths.add(op.ref.path);</span>
+<a name="l209"><span class="ln">209  </span></a>        <span class="s2">this</span><span class="s1">.pendingOps.push(op);</span>
+<a name="l210"><span class="ln">210  </span></a>    <span class="s1">}</span>
+<a name="l211"><span class="ln">211  </span></a><span class="s1">}</span>
+<a name="l212"><span class="ln">212  </span></a><span class="s4">/** 
+<a name="l213"><span class="ln">213  </span></a> * Used to represent a buffered BulkWriterOperation. 
+<a name="l214"><span class="ln">214  </span></a> * 
+<a name="l215"><span class="ln">215  </span></a> * @private 
+<a name="l216"><span class="ln">216  </span></a> * @internal 
+<a name="l217"><span class="ln">217  </span></a> */</span>
+<a name="l218"><span class="ln">218  </span></a><span class="s1">class BufferedOperation {</span>
+<a name="l219"><span class="ln">219  </span></a>    <span class="s1">constructor(operation, sendFn) {</span>
+<a name="l220"><span class="ln">220  </span></a>        <span class="s2">this</span><span class="s1">.operation = operation;</span>
+<a name="l221"><span class="ln">221  </span></a>        <span class="s2">this</span><span class="s1">.sendFn = sendFn;</span>
+<a name="l222"><span class="ln">222  </span></a>    <span class="s1">}</span>
+<a name="l223"><span class="ln">223  </span></a><span class="s1">}</span>
+<a name="l224"><span class="ln">224  </span></a><span class="s4">/** 
+<a name="l225"><span class="ln">225  </span></a> * The error thrown when a BulkWriter operation fails. 
+<a name="l226"><span class="ln">226  </span></a> * 
+<a name="l227"><span class="ln">227  </span></a> * @class BulkWriterError 
+<a name="l228"><span class="ln">228  </span></a> */</span>
+<a name="l229"><span class="ln">229  </span></a><span class="s1">class BulkWriterError extends Error {</span>
+<a name="l230"><span class="ln">230  </span></a>    <span class="s4">/** 
+<a name="l231"><span class="ln">231  </span></a>     * @private 
+<a name="l232"><span class="ln">232  </span></a>     * @internal 
+<a name="l233"><span class="ln">233  </span></a>     */</span>
+<a name="l234"><span class="ln">234  </span></a>    <span class="s1">constructor(</span>
+<a name="l235"><span class="ln">235  </span></a>    <span class="s4">/** The status code of the error. */</span>
+<a name="l236"><span class="ln">236  </span></a>    <span class="s1">code, </span>
+<a name="l237"><span class="ln">237  </span></a>    <span class="s4">/** The error message of the error. */</span>
+<a name="l238"><span class="ln">238  </span></a>    <span class="s1">message, </span>
+<a name="l239"><span class="ln">239  </span></a>    <span class="s4">/** The document reference the operation was performed on. */</span>
+<a name="l240"><span class="ln">240  </span></a>    <span class="s4">// eslint-disable-next-line @typescript-eslint/no-explicit-any</span>
+<a name="l241"><span class="ln">241  </span></a>    <span class="s1">documentRef, </span>
+<a name="l242"><span class="ln">242  </span></a>    <span class="s4">/** The type of operation performed. */</span>
+<a name="l243"><span class="ln">243  </span></a>    <span class="s1">operationType, </span>
+<a name="l244"><span class="ln">244  </span></a>    <span class="s4">/** How many times this operation has been attempted unsuccessfully. */</span>
+<a name="l245"><span class="ln">245  </span></a>    <span class="s1">failedAttempts) {</span>
+<a name="l246"><span class="ln">246  </span></a>        <span class="s1">super(message);</span>
+<a name="l247"><span class="ln">247  </span></a>        <span class="s2">this</span><span class="s1">.code = code;</span>
+<a name="l248"><span class="ln">248  </span></a>        <span class="s2">this</span><span class="s1">.message = message;</span>
+<a name="l249"><span class="ln">249  </span></a>        <span class="s2">this</span><span class="s1">.documentRef = documentRef;</span>
+<a name="l250"><span class="ln">250  </span></a>        <span class="s2">this</span><span class="s1">.operationType = operationType;</span>
+<a name="l251"><span class="ln">251  </span></a>        <span class="s2">this</span><span class="s1">.failedAttempts = failedAttempts;</span>
+<a name="l252"><span class="ln">252  </span></a>    <span class="s1">}</span>
+<a name="l253"><span class="ln">253  </span></a><span class="s1">}</span>
+<a name="l254"><span class="ln">254  </span></a><span class="s1">exports.BulkWriterError = BulkWriterError;</span>
+<a name="l255"><span class="ln">255  </span></a><span class="s4">/** 
+<a name="l256"><span class="ln">256  </span></a> * A Firestore BulkWriter that can be used to perform a large number of writes 
+<a name="l257"><span class="ln">257  </span></a> * in parallel. 
+<a name="l258"><span class="ln">258  </span></a> * 
+<a name="l259"><span class="ln">259  </span></a> * @class BulkWriter 
+<a name="l260"><span class="ln">260  </span></a> */</span>
+<a name="l261"><span class="ln">261  </span></a><span class="s1">class BulkWriter {</span>
+<a name="l262"><span class="ln">262  </span></a>    <span class="s4">// Visible for testing.</span>
+<a name="l263"><span class="ln">263  </span></a>    <span class="s4">/** 
+<a name="l264"><span class="ln">264  </span></a>     * @private 
+<a name="l265"><span class="ln">265  </span></a>     * @internal 
+<a name="l266"><span class="ln">266  </span></a>     */</span>
+<a name="l267"><span class="ln">267  </span></a>    <span class="s1">_getBufferedOperationsCount() {</span>
+<a name="l268"><span class="ln">268  </span></a>        <span class="s2">return this</span><span class="s1">._bufferedOperations.length;</span>
+<a name="l269"><span class="ln">269  </span></a>    <span class="s1">}</span>
+<a name="l270"><span class="ln">270  </span></a>    <span class="s4">// Visible for testing.</span>
+<a name="l271"><span class="ln">271  </span></a>    <span class="s4">/** 
+<a name="l272"><span class="ln">272  </span></a>     * @private 
+<a name="l273"><span class="ln">273  </span></a>     * @internal 
+<a name="l274"><span class="ln">274  </span></a>     */</span>
+<a name="l275"><span class="ln">275  </span></a>    <span class="s1">_setMaxBatchSize(size) {</span>
+<a name="l276"><span class="ln">276  </span></a>        <span class="s1">assert(</span><span class="s2">this</span><span class="s1">._bulkCommitBatch.pendingOps.length === </span><span class="s3">0</span><span class="s1">, </span><span class="s0">'BulkCommitBatch should be empty'</span><span class="s1">);</span>
+<a name="l277"><span class="ln">277  </span></a>        <span class="s2">this</span><span class="s1">._maxBatchSize = size;</span>
+<a name="l278"><span class="ln">278  </span></a>        <span class="s2">this</span><span class="s1">._bulkCommitBatch = </span><span class="s2">new </span><span class="s1">BulkCommitBatch(</span><span class="s2">this</span><span class="s1">.firestore, size);</span>
+<a name="l279"><span class="ln">279  </span></a>    <span class="s1">}</span>
+<a name="l280"><span class="ln">280  </span></a>    <span class="s4">// Visible for testing.</span>
+<a name="l281"><span class="ln">281  </span></a>    <span class="s4">/** 
+<a name="l282"><span class="ln">282  </span></a>     * @private 
+<a name="l283"><span class="ln">283  </span></a>     * @internal 
+<a name="l284"><span class="ln">284  </span></a>     */</span>
+<a name="l285"><span class="ln">285  </span></a>    <span class="s1">_setMaxPendingOpCount(newMax) {</span>
+<a name="l286"><span class="ln">286  </span></a>        <span class="s2">this</span><span class="s1">._maxPendingOpCount = newMax;</span>
+<a name="l287"><span class="ln">287  </span></a>    <span class="s1">}</span>
+<a name="l288"><span class="ln">288  </span></a>    <span class="s4">/** @private */</span>
+<a name="l289"><span class="ln">289  </span></a>    <span class="s1">constructor(firestore, options) {</span>
+<a name="l290"><span class="ln">290  </span></a>        <span class="s2">var </span><span class="s1">_a, _b;</span>
+<a name="l291"><span class="ln">291  </span></a>        <span class="s2">this</span><span class="s1">.firestore = firestore;</span>
+<a name="l292"><span class="ln">292  </span></a>        <span class="s4">/** 
+<a name="l293"><span class="ln">293  </span></a>         * The maximum number of writes that can be in a single batch. 
+<a name="l294"><span class="ln">294  </span></a>         * Visible for testing. 
+<a name="l295"><span class="ln">295  </span></a>         * @private 
+<a name="l296"><span class="ln">296  </span></a>         * @internal 
+<a name="l297"><span class="ln">297  </span></a>         */</span>
+<a name="l298"><span class="ln">298  </span></a>        <span class="s2">this</span><span class="s1">._maxBatchSize = MAX_BATCH_SIZE;</span>
+<a name="l299"><span class="ln">299  </span></a>        <span class="s4">/** 
+<a name="l300"><span class="ln">300  </span></a>         * The batch that is currently used to schedule operations. Once this batch 
+<a name="l301"><span class="ln">301  </span></a>         * reaches maximum capacity, a new batch is created. 
+<a name="l302"><span class="ln">302  </span></a>         * @private 
+<a name="l303"><span class="ln">303  </span></a>         * @internal 
+<a name="l304"><span class="ln">304  </span></a>         */</span>
+<a name="l305"><span class="ln">305  </span></a>        <span class="s2">this</span><span class="s1">._bulkCommitBatch = </span><span class="s2">new </span><span class="s1">BulkCommitBatch(</span><span class="s2">this</span><span class="s1">.firestore, </span><span class="s2">this</span><span class="s1">._maxBatchSize);</span>
+<a name="l306"><span class="ln">306  </span></a>        <span class="s4">/** 
+<a name="l307"><span class="ln">307  </span></a>         * A pointer to the tail of all active BulkWriter operations. This pointer 
+<a name="l308"><span class="ln">308  </span></a>         * is advanced every time a new write is enqueued. 
+<a name="l309"><span class="ln">309  </span></a>         * @private 
+<a name="l310"><span class="ln">310  </span></a>         * @internal 
+<a name="l311"><span class="ln">311  </span></a>         */</span>
+<a name="l312"><span class="ln">312  </span></a>        <span class="s2">this</span><span class="s1">._lastOp = Promise.resolve();</span>
+<a name="l313"><span class="ln">313  </span></a>        <span class="s4">/** 
+<a name="l314"><span class="ln">314  </span></a>         * The number of pending operations enqueued on this BulkWriter instance. 
+<a name="l315"><span class="ln">315  </span></a>         * An operation is considered pending if BulkWriter has sent it via RPC and 
+<a name="l316"><span class="ln">316  </span></a>         * is awaiting the result. 
+<a name="l317"><span class="ln">317  </span></a>         * @private 
+<a name="l318"><span class="ln">318  </span></a>         * @internal 
+<a name="l319"><span class="ln">319  </span></a>         */</span>
+<a name="l320"><span class="ln">320  </span></a>        <span class="s2">this</span><span class="s1">._pendingOpsCount = </span><span class="s3">0</span><span class="s1">;</span>
+<a name="l321"><span class="ln">321  </span></a>        <span class="s4">/** 
+<a name="l322"><span class="ln">322  </span></a>         * An array containing buffered BulkWriter operations after the maximum number 
+<a name="l323"><span class="ln">323  </span></a>         * of pending operations has been enqueued. 
+<a name="l324"><span class="ln">324  </span></a>         * @private 
+<a name="l325"><span class="ln">325  </span></a>         * @internal 
+<a name="l326"><span class="ln">326  </span></a>         */</span>
+<a name="l327"><span class="ln">327  </span></a>        <span class="s2">this</span><span class="s1">._bufferedOperations = [];</span>
+<a name="l328"><span class="ln">328  </span></a>        <span class="s4">/** 
+<a name="l329"><span class="ln">329  </span></a>         * Whether a custom error handler has been set. BulkWriter only swallows 
+<a name="l330"><span class="ln">330  </span></a>         * errors if an error handler is set. Otherwise, an UnhandledPromiseRejection 
+<a name="l331"><span class="ln">331  </span></a>         * is thrown by Node if an operation promise is rejected without being 
+<a name="l332"><span class="ln">332  </span></a>         * handled. 
+<a name="l333"><span class="ln">333  </span></a>         * @private 
+<a name="l334"><span class="ln">334  </span></a>         * @internal 
+<a name="l335"><span class="ln">335  </span></a>         */</span>
+<a name="l336"><span class="ln">336  </span></a>        <span class="s2">this</span><span class="s1">._errorHandlerSet = </span><span class="s2">false</span><span class="s1">;</span>
+<a name="l337"><span class="ln">337  </span></a>        <span class="s4">/** 
+<a name="l338"><span class="ln">338  </span></a>         * The maximum number of pending operations that can be enqueued onto this 
+<a name="l339"><span class="ln">339  </span></a>         * BulkWriter instance. Once the this number of writes have been enqueued, 
+<a name="l340"><span class="ln">340  </span></a>         * subsequent writes are buffered. 
+<a name="l341"><span class="ln">341  </span></a>         * @private 
+<a name="l342"><span class="ln">342  </span></a>         * @internal 
+<a name="l343"><span class="ln">343  </span></a>         */</span>
+<a name="l344"><span class="ln">344  </span></a>        <span class="s2">this</span><span class="s1">._maxPendingOpCount = DEFAULT_MAXIMUM_PENDING_OPERATIONS_COUNT;</span>
+<a name="l345"><span class="ln">345  </span></a>        <span class="s4">/** 
+<a name="l346"><span class="ln">346  </span></a>         * The user-provided callback to be run every time a BulkWriter operation 
+<a name="l347"><span class="ln">347  </span></a>         * successfully completes. 
+<a name="l348"><span class="ln">348  </span></a>         * @private 
+<a name="l349"><span class="ln">349  </span></a>         * @internal 
+<a name="l350"><span class="ln">350  </span></a>         */</span>
+<a name="l351"><span class="ln">351  </span></a>        <span class="s2">this</span><span class="s1">._successFn = () =&gt; { };</span>
+<a name="l352"><span class="ln">352  </span></a>        <span class="s4">/** 
+<a name="l353"><span class="ln">353  </span></a>         * The user-provided callback to be run every time a BulkWriter operation 
+<a name="l354"><span class="ln">354  </span></a>         * fails. 
+<a name="l355"><span class="ln">355  </span></a>         * @private 
+<a name="l356"><span class="ln">356  </span></a>         * @internal 
+<a name="l357"><span class="ln">357  </span></a>         */</span>
+<a name="l358"><span class="ln">358  </span></a>        <span class="s2">this</span><span class="s1">._errorFn = error =&gt; {</span>
+<a name="l359"><span class="ln">359  </span></a>            <span class="s1">const isRetryableDeleteError = error.operationType === </span><span class="s0">'delete' </span><span class="s1">&amp;&amp;</span>
+<a name="l360"><span class="ln">360  </span></a>                <span class="s1">error.code === </span><span class="s3">13 </span><span class="s4">/* StatusCode.INTERNAL */</span><span class="s1">;</span>
+<a name="l361"><span class="ln">361  </span></a>            <span class="s1">const retryCodes = (</span><span class="s3">0</span><span class="s1">, util_1.getRetryCodes)(</span><span class="s0">'batchWrite'</span><span class="s1">);</span>
+<a name="l362"><span class="ln">362  </span></a>            <span class="s2">return </span><span class="s1">((retryCodes.includes(error.code) || isRetryableDeleteError) &amp;&amp;</span>
+<a name="l363"><span class="ln">363  </span></a>                <span class="s1">error.failedAttempts &lt; backoff_1.MAX_RETRY_ATTEMPTS);</span>
+<a name="l364"><span class="ln">364  </span></a>        <span class="s1">};</span>
+<a name="l365"><span class="ln">365  </span></a>        <span class="s2">this</span><span class="s1">.firestore._incrementBulkWritersCount();</span>
+<a name="l366"><span class="ln">366  </span></a>        <span class="s1">validateBulkWriterOptions(options);</span>
+<a name="l367"><span class="ln">367  </span></a>        <span class="s2">if </span><span class="s1">((options === </span><span class="s2">null </span><span class="s1">|| options === </span><span class="s2">void </span><span class="s3">0 </span><span class="s1">? </span><span class="s2">void </span><span class="s3">0 </span><span class="s1">: options.throttling) === </span><span class="s2">false</span><span class="s1">) {</span>
+<a name="l368"><span class="ln">368  </span></a>            <span class="s2">this</span><span class="s1">._rateLimiter = </span><span class="s2">new </span><span class="s1">rate_limiter_1.RateLimiter(Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY);</span>
+<a name="l369"><span class="ln">369  </span></a>        <span class="s1">}</span>
+<a name="l370"><span class="ln">370  </span></a>        <span class="s2">else </span><span class="s1">{</span>
+<a name="l371"><span class="ln">371  </span></a>            <span class="s1">let startingRate = exports.DEFAULT_INITIAL_OPS_PER_SECOND_LIMIT;</span>
+<a name="l372"><span class="ln">372  </span></a>            <span class="s1">let maxRate = exports.DEFAULT_MAXIMUM_OPS_PER_SECOND_LIMIT;</span>
+<a name="l373"><span class="ln">373  </span></a>            <span class="s2">if </span><span class="s1">(</span><span class="s2">typeof </span><span class="s1">(options === </span><span class="s2">null </span><span class="s1">|| options === </span><span class="s2">void </span><span class="s3">0 </span><span class="s1">? </span><span class="s2">void </span><span class="s3">0 </span><span class="s1">: options.throttling) !== </span><span class="s0">'boolean'</span><span class="s1">) {</span>
+<a name="l374"><span class="ln">374  </span></a>                <span class="s2">if </span><span class="s1">(((_a = options === </span><span class="s2">null </span><span class="s1">|| options === </span><span class="s2">void </span><span class="s3">0 </span><span class="s1">? </span><span class="s2">void </span><span class="s3">0 </span><span class="s1">: options.throttling) === </span><span class="s2">null </span><span class="s1">|| _a === </span><span class="s2">void </span><span class="s3">0 </span><span class="s1">? </span><span class="s2">void </span><span class="s3">0 </span><span class="s1">: _a.maxOpsPerSecond) !== undefined) {</span>
+<a name="l375"><span class="ln">375  </span></a>                    <span class="s1">maxRate = options.throttling.maxOpsPerSecond;</span>
+<a name="l376"><span class="ln">376  </span></a>                <span class="s1">}</span>
+<a name="l377"><span class="ln">377  </span></a>                <span class="s2">if </span><span class="s1">(((_b = options === </span><span class="s2">null </span><span class="s1">|| options === </span><span class="s2">void </span><span class="s3">0 </span><span class="s1">? </span><span class="s2">void </span><span class="s3">0 </span><span class="s1">: options.throttling) === </span><span class="s2">null </span><span class="s1">|| _b === </span><span class="s2">void </span><span class="s3">0 </span><span class="s1">? </span><span class="s2">void </span><span class="s3">0 </span><span class="s1">: _b.initialOpsPerSecond) !== undefined) {</span>
+<a name="l378"><span class="ln">378  </span></a>                    <span class="s1">startingRate = options.throttling.initialOpsPerSecond;</span>
+<a name="l379"><span class="ln">379  </span></a>                <span class="s1">}</span>
+<a name="l380"><span class="ln">380  </span></a>                <span class="s4">// The initial validation step ensures that the maxOpsPerSecond is</span>
+<a name="l381"><span class="ln">381  </span></a>                <span class="s4">// greater than initialOpsPerSecond. If this inequality is true, that</span>
+<a name="l382"><span class="ln">382  </span></a>                <span class="s4">// means initialOpsPerSecond was not set and maxOpsPerSecond is less</span>
+<a name="l383"><span class="ln">383  </span></a>                <span class="s4">// than the default starting rate.</span>
+<a name="l384"><span class="ln">384  </span></a>                <span class="s2">if </span><span class="s1">(maxRate &lt; startingRate) {</span>
+<a name="l385"><span class="ln">385  </span></a>                    <span class="s1">startingRate = maxRate;</span>
+<a name="l386"><span class="ln">386  </span></a>                <span class="s1">}</span>
+<a name="l387"><span class="ln">387  </span></a>                <span class="s4">// Ensure that the batch size is not larger than the number of allowed</span>
+<a name="l388"><span class="ln">388  </span></a>                <span class="s4">// operations per second.</span>
+<a name="l389"><span class="ln">389  </span></a>                <span class="s2">if </span><span class="s1">(startingRate &lt; </span><span class="s2">this</span><span class="s1">._maxBatchSize) {</span>
+<a name="l390"><span class="ln">390  </span></a>                    <span class="s2">this</span><span class="s1">._maxBatchSize = startingRate;</span>
+<a name="l391"><span class="ln">391  </span></a>                <span class="s1">}</span>
+<a name="l392"><span class="ln">392  </span></a>            <span class="s1">}</span>
+<a name="l393"><span class="ln">393  </span></a>            <span class="s2">this</span><span class="s1">._rateLimiter = </span><span class="s2">new </span><span class="s1">rate_limiter_1.RateLimiter(startingRate, RATE_LIMITER_MULTIPLIER, RATE_LIMITER_MULTIPLIER_MILLIS, maxRate);</span>
+<a name="l394"><span class="ln">394  </span></a>        <span class="s1">}</span>
+<a name="l395"><span class="ln">395  </span></a>    <span class="s1">}</span>
+<a name="l396"><span class="ln">396  </span></a>    <span class="s4">/** 
+<a name="l397"><span class="ln">397  </span></a>     * Create a document with the provided data. This single operation will fail 
+<a name="l398"><span class="ln">398  </span></a>     * if a document exists at its location. 
+<a name="l399"><span class="ln">399  </span></a>     * 
+<a name="l400"><span class="ln">400  </span></a>     * @param {DocumentReference} documentRef A reference to the document to be 
+<a name="l401"><span class="ln">401  </span></a>     * created. 
+<a name="l402"><span class="ln">402  </span></a>     * @param {T} data The object to serialize as the document. 
+<a name="l403"><span class="ln">403  </span></a>     * @throws {Error} If the provided input is not a valid Firestore document. 
+<a name="l404"><span class="ln">404  </span></a>     * @returns {Promise&lt;WriteResult&gt;} A promise that resolves with the result of 
+<a name="l405"><span class="ln">405  </span></a>     * the write. If the write fails, the promise is rejected with a 
+<a name="l406"><span class="ln">406  </span></a>     * [BulkWriterError]{@link BulkWriterError}. 
+<a name="l407"><span class="ln">407  </span></a>     * 
+<a name="l408"><span class="ln">408  </span></a>     * @example 
+<a name="l409"><span class="ln">409  </span></a>     * ``` 
+<a name="l410"><span class="ln">410  </span></a>     * let bulkWriter = firestore.bulkWriter(); 
+<a name="l411"><span class="ln">411  </span></a>     * let documentRef = firestore.collection('col').doc(); 
+<a name="l412"><span class="ln">412  </span></a>     * 
+<a name="l413"><span class="ln">413  </span></a>     * bulkWriter 
+<a name="l414"><span class="ln">414  </span></a>     *  .create(documentRef, {foo: 'bar'}) 
+<a name="l415"><span class="ln">415  </span></a>     *  .then(result =&gt; { 
+<a name="l416"><span class="ln">416  </span></a>     *    console.log('Successfully executed write at: ', result); 
+<a name="l417"><span class="ln">417  </span></a>     *  }) 
+<a name="l418"><span class="ln">418  </span></a>     *  .catch(err =&gt; { 
+<a name="l419"><span class="ln">419  </span></a>     *    console.log('Write failed with: ', err); 
+<a name="l420"><span class="ln">420  </span></a>     *  }); 
+<a name="l421"><span class="ln">421  </span></a>     * }); 
+<a name="l422"><span class="ln">422  </span></a>     * ``` 
+<a name="l423"><span class="ln">423  </span></a>     */</span>
+<a name="l424"><span class="ln">424  </span></a>    <span class="s1">create(documentRef, data) {</span>
+<a name="l425"><span class="ln">425  </span></a>        <span class="s2">this</span><span class="s1">._verifyNotClosed();</span>
+<a name="l426"><span class="ln">426  </span></a>        <span class="s2">return this</span><span class="s1">._enqueue(documentRef, </span><span class="s0">'create'</span><span class="s1">, bulkCommitBatch =&gt; bulkCommitBatch.create(documentRef, data));</span>
+<a name="l427"><span class="ln">427  </span></a>    <span class="s1">}</span>
+<a name="l428"><span class="ln">428  </span></a>    <span class="s4">/** 
+<a name="l429"><span class="ln">429  </span></a>     * Delete a document from the database. 
+<a name="l430"><span class="ln">430  </span></a>     * 
+<a name="l431"><span class="ln">431  </span></a>     * @param {DocumentReference} documentRef A reference to the document to be 
+<a name="l432"><span class="ln">432  </span></a>     * deleted. 
+<a name="l433"><span class="ln">433  </span></a>     * @param {Precondition=} precondition A precondition to enforce for this 
+<a name="l434"><span class="ln">434  </span></a>     * delete. 
+<a name="l435"><span class="ln">435  </span></a>     * @param {Timestamp=} precondition.lastUpdateTime If set, enforces that the 
+<a name="l436"><span class="ln">436  </span></a>     * document was last updated at lastUpdateTime. Fails the batch if the 
+<a name="l437"><span class="ln">437  </span></a>     * document doesn't exist or was last updated at a different time. 
+<a name="l438"><span class="ln">438  </span></a>     * @returns {Promise&lt;WriteResult&gt;} A promise that resolves with the result of 
+<a name="l439"><span class="ln">439  </span></a>     * the delete. If the delete fails, the promise is rejected with a 
+<a name="l440"><span class="ln">440  </span></a>     * [BulkWriterError]{@link BulkWriterError}. 
+<a name="l441"><span class="ln">441  </span></a>     * 
+<a name="l442"><span class="ln">442  </span></a>     * @example 
+<a name="l443"><span class="ln">443  </span></a>     * ``` 
+<a name="l444"><span class="ln">444  </span></a>     * let bulkWriter = firestore.bulkWriter(); 
+<a name="l445"><span class="ln">445  </span></a>     * let documentRef = firestore.doc('col/doc'); 
+<a name="l446"><span class="ln">446  </span></a>     * 
+<a name="l447"><span class="ln">447  </span></a>     * bulkWriter 
+<a name="l448"><span class="ln">448  </span></a>     *  .delete(documentRef) 
+<a name="l449"><span class="ln">449  </span></a>     *  .then(result =&gt; { 
+<a name="l450"><span class="ln">450  </span></a>     *    console.log('Successfully deleted document'); 
+<a name="l451"><span class="ln">451  </span></a>     *  }) 
+<a name="l452"><span class="ln">452  </span></a>     *  .catch(err =&gt; { 
+<a name="l453"><span class="ln">453  </span></a>     *    console.log('Delete failed with: ', err); 
+<a name="l454"><span class="ln">454  </span></a>     *  }); 
+<a name="l455"><span class="ln">455  </span></a>     * }); 
+<a name="l456"><span class="ln">456  </span></a>     * ``` 
+<a name="l457"><span class="ln">457  </span></a>     */</span>
+<a name="l458"><span class="ln">458  </span></a>    <span class="s2">delete</span><span class="s1">(documentRef, precondition) {</span>
+<a name="l459"><span class="ln">459  </span></a>        <span class="s2">this</span><span class="s1">._verifyNotClosed();</span>
+<a name="l460"><span class="ln">460  </span></a>        <span class="s2">return this</span><span class="s1">._enqueue(documentRef, </span><span class="s0">'delete'</span><span class="s1">, bulkCommitBatch =&gt; bulkCommitBatch.</span><span class="s2">delete</span><span class="s1">(documentRef, precondition));</span>
+<a name="l461"><span class="ln">461  </span></a>    <span class="s1">}</span>
+<a name="l462"><span class="ln">462  </span></a>    <span class="s4">/** 
+<a name="l463"><span class="ln">463  </span></a>     * Write to the document referred to by the provided 
+<a name="l464"><span class="ln">464  </span></a>     * [DocumentReference]{@link DocumentReference}. If the document does not 
+<a name="l465"><span class="ln">465  </span></a>     * exist yet, it will be created. If you pass [SetOptions]{@link SetOptions}., 
+<a name="l466"><span class="ln">466  </span></a>     * the provided data can be merged into the existing document. 
+<a name="l467"><span class="ln">467  </span></a>     * 
+<a name="l468"><span class="ln">468  </span></a>     * @param {DocumentReference} documentRef A reference to the document to be 
+<a name="l469"><span class="ln">469  </span></a>     * set. 
+<a name="l470"><span class="ln">470  </span></a>     * @param {T} data The object to serialize as the document. 
+<a name="l471"><span class="ln">471  </span></a>     * @param {SetOptions=} options An object to configure the set behavior. 
+<a name="l472"><span class="ln">472  </span></a>     * @throws {Error} If the provided input is not a valid Firestore document. 
+<a name="l473"><span class="ln">473  </span></a>     * @param {boolean=} options.merge - If true, set() merges the values 
+<a name="l474"><span class="ln">474  </span></a>     * specified in its data argument. Fields omitted from this set() call remain 
+<a name="l475"><span class="ln">475  </span></a>     * untouched. If your input sets any field to an empty map, all nested fields 
+<a name="l476"><span class="ln">476  </span></a>     * are overwritten. 
+<a name="l477"><span class="ln">477  </span></a>     * @param {Array.&lt;string|FieldPath&gt;=} options.mergeFields - If provided, set() 
+<a name="l478"><span class="ln">478  </span></a>     * only replaces the specified field paths. Any field path that is not 
+<a name="l479"><span class="ln">479  </span></a>     * specified is ignored and remains untouched. If your input sets any field to 
+<a name="l480"><span class="ln">480  </span></a>     * an empty map, all nested fields are overwritten. 
+<a name="l481"><span class="ln">481  </span></a>     * @returns {Promise&lt;WriteResult&gt;} A promise that resolves with the result of 
+<a name="l482"><span class="ln">482  </span></a>     * the write. If the write fails, the promise is rejected with a 
+<a name="l483"><span class="ln">483  </span></a>     * [BulkWriterError]{@link BulkWriterError}. 
+<a name="l484"><span class="ln">484  </span></a>     * 
+<a name="l485"><span class="ln">485  </span></a>     * 
+<a name="l486"><span class="ln">486  </span></a>     * @example 
+<a name="l487"><span class="ln">487  </span></a>     * ``` 
+<a name="l488"><span class="ln">488  </span></a>     * let bulkWriter = firestore.bulkWriter(); 
+<a name="l489"><span class="ln">489  </span></a>     * let documentRef = firestore.collection('col').doc(); 
+<a name="l490"><span class="ln">490  </span></a>     * 
+<a name="l491"><span class="ln">491  </span></a>     * bulkWriter 
+<a name="l492"><span class="ln">492  </span></a>     *  .set(documentRef, {foo: 'bar'}) 
+<a name="l493"><span class="ln">493  </span></a>     *  .then(result =&gt; { 
+<a name="l494"><span class="ln">494  </span></a>     *    console.log('Successfully executed write at: ', result); 
+<a name="l495"><span class="ln">495  </span></a>     *  }) 
+<a name="l496"><span class="ln">496  </span></a>     *  .catch(err =&gt; { 
+<a name="l497"><span class="ln">497  </span></a>     *    console.log('Write failed with: ', err); 
+<a name="l498"><span class="ln">498  </span></a>     *  }); 
+<a name="l499"><span class="ln">499  </span></a>     * }); 
+<a name="l500"><span class="ln">500  </span></a>     * ``` 
+<a name="l501"><span class="ln">501  </span></a>     */</span>
+<a name="l502"><span class="ln">502  </span></a>    <span class="s1">set(documentRef, data, options) {</span>
+<a name="l503"><span class="ln">503  </span></a>        <span class="s2">this</span><span class="s1">._verifyNotClosed();</span>
+<a name="l504"><span class="ln">504  </span></a>        <span class="s2">return this</span><span class="s1">._enqueue(documentRef, </span><span class="s0">'set'</span><span class="s1">, bulkCommitBatch =&gt; {</span>
+<a name="l505"><span class="ln">505  </span></a>            <span class="s2">if </span><span class="s1">(options) {</span>
+<a name="l506"><span class="ln">506  </span></a>                <span class="s2">return </span><span class="s1">bulkCommitBatch.set(documentRef, data, options);</span>
+<a name="l507"><span class="ln">507  </span></a>            <span class="s1">}</span>
+<a name="l508"><span class="ln">508  </span></a>            <span class="s2">else </span><span class="s1">{</span>
+<a name="l509"><span class="ln">509  </span></a>                <span class="s2">return </span><span class="s1">bulkCommitBatch.set(documentRef, data);</span>
+<a name="l510"><span class="ln">510  </span></a>            <span class="s1">}</span>
+<a name="l511"><span class="ln">511  </span></a>        <span class="s1">});</span>
+<a name="l512"><span class="ln">512  </span></a>    <span class="s1">}</span>
+<a name="l513"><span class="ln">513  </span></a>    <span class="s4">/** 
+<a name="l514"><span class="ln">514  </span></a>     * Update fields of the document referred to by the provided 
+<a name="l515"><span class="ln">515  </span></a>     * [DocumentReference]{@link DocumentReference}. If the document doesn't yet 
+<a name="l516"><span class="ln">516  </span></a>     * exist, the update fails and the entire batch will be rejected. 
+<a name="l517"><span class="ln">517  </span></a>     * 
+<a name="l518"><span class="ln">518  </span></a>     * The update() method accepts either an object with field paths encoded as 
+<a name="l519"><span class="ln">519  </span></a>     * keys and field values encoded as values, or a variable number of arguments 
+<a name="l520"><span class="ln">520  </span></a>     * that alternate between field paths and field values. Nested fields can be 
+<a name="l521"><span class="ln">521  </span></a>     * updated by providing dot-separated field path strings or by providing 
+<a name="l522"><span class="ln">522  </span></a>     * FieldPath objects. 
+<a name="l523"><span class="ln">523  </span></a>     * 
+<a name="l524"><span class="ln">524  </span></a>     * 
+<a name="l525"><span class="ln">525  </span></a>     * A Precondition restricting this update can be specified as the last 
+<a name="l526"><span class="ln">526  </span></a>     * argument. 
+<a name="l527"><span class="ln">527  </span></a>     * 
+<a name="l528"><span class="ln">528  </span></a>     * @param {DocumentReference} documentRef A reference to the document to be 
+<a name="l529"><span class="ln">529  </span></a>     * updated. 
+<a name="l530"><span class="ln">530  </span></a>     * @param {UpdateData|string|FieldPath} dataOrField An object containing the 
+<a name="l531"><span class="ln">531  </span></a>     * fields and values with which to update the document or the path of the 
+<a name="l532"><span class="ln">532  </span></a>     * first field to update. 
+<a name="l533"><span class="ln">533  </span></a>     * @param {...(Precondition|*|string|FieldPath)} preconditionOrValues - An 
+<a name="l534"><span class="ln">534  </span></a>     * alternating list of field paths and values to update or a Precondition to 
+<a name="l535"><span class="ln">535  </span></a>     * restrict this update 
+<a name="l536"><span class="ln">536  </span></a>     * @throws {Error} If the provided input is not valid Firestore data. 
+<a name="l537"><span class="ln">537  </span></a>     * @returns {Promise&lt;WriteResult&gt;} A promise that resolves with the result of 
+<a name="l538"><span class="ln">538  </span></a>     * the write. If the write fails, the promise is rejected with a 
+<a name="l539"><span class="ln">539  </span></a>     * [BulkWriterError]{@link BulkWriterError}. 
+<a name="l540"><span class="ln">540  </span></a>     * 
+<a name="l541"><span class="ln">541  </span></a>     * @example 
+<a name="l542"><span class="ln">542  </span></a>     * ``` 
+<a name="l543"><span class="ln">543  </span></a>     * let bulkWriter = firestore.bulkWriter(); 
+<a name="l544"><span class="ln">544  </span></a>     * let documentRef = firestore.doc('col/doc'); 
+<a name="l545"><span class="ln">545  </span></a>     * 
+<a name="l546"><span class="ln">546  </span></a>     * bulkWriter 
+<a name="l547"><span class="ln">547  </span></a>     *  .update(documentRef, {foo: 'bar'}) 
+<a name="l548"><span class="ln">548  </span></a>     *  .then(result =&gt; { 
+<a name="l549"><span class="ln">549  </span></a>     *    console.log('Successfully executed write at: ', result); 
+<a name="l550"><span class="ln">550  </span></a>     *  }) 
+<a name="l551"><span class="ln">551  </span></a>     *  .catch(err =&gt; { 
+<a name="l552"><span class="ln">552  </span></a>     *    console.log('Write failed with: ', err); 
+<a name="l553"><span class="ln">553  </span></a>     *  }); 
+<a name="l554"><span class="ln">554  </span></a>     * }); 
+<a name="l555"><span class="ln">555  </span></a>     * ``` 
+<a name="l556"><span class="ln">556  </span></a>     */</span>
+<a name="l557"><span class="ln">557  </span></a>    <span class="s1">update(documentRef, dataOrField, ...preconditionOrValues) {</span>
+<a name="l558"><span class="ln">558  </span></a>        <span class="s2">this</span><span class="s1">._verifyNotClosed();</span>
+<a name="l559"><span class="ln">559  </span></a>        <span class="s2">return this</span><span class="s1">._enqueue(documentRef, </span><span class="s0">'update'</span><span class="s1">, bulkCommitBatch =&gt; bulkCommitBatch.update(documentRef, dataOrField, ...preconditionOrValues));</span>
+<a name="l560"><span class="ln">560  </span></a>    <span class="s1">}</span>
+<a name="l561"><span class="ln">561  </span></a>    <span class="s4">/** 
+<a name="l562"><span class="ln">562  </span></a>     * Callback function set by {@link BulkWriter#onWriteResult} that is run 
+<a name="l563"><span class="ln">563  </span></a>     * every time a {@link BulkWriter} operation successfully completes. 
+<a name="l564"><span class="ln">564  </span></a>     * 
+<a name="l565"><span class="ln">565  </span></a>     * @callback BulkWriter~successCallback 
+<a name="l566"><span class="ln">566  </span></a>     * @param {DocumentReference} documentRef The document reference the 
+<a name="l567"><span class="ln">567  </span></a>     * operation was performed on 
+<a name="l568"><span class="ln">568  </span></a>     * @param {WriteResult} result The server write time of the operation. 
+<a name="l569"><span class="ln">569  </span></a>     */</span>
+<a name="l570"><span class="ln">570  </span></a>    <span class="s4">/** 
+<a name="l571"><span class="ln">571  </span></a>     * Attaches a listener that is run every time a BulkWriter operation 
+<a name="l572"><span class="ln">572  </span></a>     * successfully completes. 
+<a name="l573"><span class="ln">573  </span></a>     * 
+<a name="l574"><span class="ln">574  </span></a>     * @param {BulkWriter~successCallback} successCallback A callback to be 
+<a name="l575"><span class="ln">575  </span></a>     * called every time a BulkWriter operation successfully completes. 
+<a name="l576"><span class="ln">576  </span></a>     * @example 
+<a name="l577"><span class="ln">577  </span></a>     * ``` 
+<a name="l578"><span class="ln">578  </span></a>     * let bulkWriter = firestore.bulkWriter(); 
+<a name="l579"><span class="ln">579  </span></a>     * 
+<a name="l580"><span class="ln">580  </span></a>     * bulkWriter 
+<a name="l581"><span class="ln">581  </span></a>     *   .onWriteResult((documentRef, result) =&gt; { 
+<a name="l582"><span class="ln">582  </span></a>     *     console.log( 
+<a name="l583"><span class="ln">583  </span></a>     *       'Successfully executed write on document: ', 
+<a name="l584"><span class="ln">584  </span></a>     *       documentRef, 
+<a name="l585"><span class="ln">585  </span></a>     *       ' at: ', 
+<a name="l586"><span class="ln">586  </span></a>     *       result 
+<a name="l587"><span class="ln">587  </span></a>     *     ); 
+<a name="l588"><span class="ln">588  </span></a>     *   }); 
+<a name="l589"><span class="ln">589  </span></a>     * ``` 
+<a name="l590"><span class="ln">590  </span></a>     */</span>
+<a name="l591"><span class="ln">591  </span></a>    <span class="s1">onWriteResult(successCallback) {</span>
+<a name="l592"><span class="ln">592  </span></a>        <span class="s2">this</span><span class="s1">._successFn = successCallback;</span>
+<a name="l593"><span class="ln">593  </span></a>    <span class="s1">}</span>
+<a name="l594"><span class="ln">594  </span></a>    <span class="s4">/** 
+<a name="l595"><span class="ln">595  </span></a>     * Callback function set by {@link BulkWriter#onWriteError} that is run when 
+<a name="l596"><span class="ln">596  </span></a>     * a write fails in order to determine whether {@link BulkWriter} should 
+<a name="l597"><span class="ln">597  </span></a>     * retry the operation. 
+<a name="l598"><span class="ln">598  </span></a>     * 
+<a name="l599"><span class="ln">599  </span></a>     * @callback BulkWriter~shouldRetryCallback 
+<a name="l600"><span class="ln">600  </span></a>     * @param {BulkWriterError} error The error object with information about the 
+<a name="l601"><span class="ln">601  </span></a>     * operation and error. 
+<a name="l602"><span class="ln">602  </span></a>     * @returns {boolean} Whether or not to retry the failed operation. Returning 
+<a name="l603"><span class="ln">603  </span></a>     * `true` retries the operation. Returning `false` will stop the retry loop. 
+<a name="l604"><span class="ln">604  </span></a>     */</span>
+<a name="l605"><span class="ln">605  </span></a>    <span class="s4">/** 
+<a name="l606"><span class="ln">606  </span></a>     * Attaches an error handler listener that is run every time a BulkWriter 
+<a name="l607"><span class="ln">607  </span></a>     * operation fails. 
+<a name="l608"><span class="ln">608  </span></a>     * 
+<a name="l609"><span class="ln">609  </span></a>     * BulkWriter has a default error handler that retries UNAVAILABLE and 
+<a name="l610"><span class="ln">610  </span></a>     * ABORTED errors up to a maximum of 10 failed attempts. When an error 
+<a name="l611"><span class="ln">611  </span></a>     * handler is specified, the default error handler will be overwritten. 
+<a name="l612"><span class="ln">612  </span></a>     * 
+<a name="l613"><span class="ln">613  </span></a>     * @param shouldRetryCallback {BulkWriter~shouldRetryCallback} A callback to 
+<a name="l614"><span class="ln">614  </span></a>     * be called every time a BulkWriter operation fails. Returning `true` will 
+<a name="l615"><span class="ln">615  </span></a>     * retry the operation. Returning `false` will stop the retry loop. 
+<a name="l616"><span class="ln">616  </span></a>     * @example 
+<a name="l617"><span class="ln">617  </span></a>     * ``` 
+<a name="l618"><span class="ln">618  </span></a>     * let bulkWriter = firestore.bulkWriter(); 
+<a name="l619"><span class="ln">619  </span></a>     * 
+<a name="l620"><span class="ln">620  </span></a>     * bulkWriter 
+<a name="l621"><span class="ln">621  </span></a>     *   .onWriteError((error) =&gt; { 
+<a name="l622"><span class="ln">622  </span></a>     *     if ( 
+<a name="l623"><span class="ln">623  </span></a>     *       error.code === GrpcStatus.UNAVAILABLE &amp;&amp; 
+<a name="l624"><span class="ln">624  </span></a>     *       error.failedAttempts &lt; MAX_RETRY_ATTEMPTS 
+<a name="l625"><span class="ln">625  </span></a>     *     ) { 
+<a name="l626"><span class="ln">626  </span></a>     *       return true; 
+<a name="l627"><span class="ln">627  </span></a>     *     } else { 
+<a name="l628"><span class="ln">628  </span></a>     *       console.log('Failed write at document: ', error.documentRef); 
+<a name="l629"><span class="ln">629  </span></a>     *       return false; 
+<a name="l630"><span class="ln">630  </span></a>     *     } 
+<a name="l631"><span class="ln">631  </span></a>     *   }); 
+<a name="l632"><span class="ln">632  </span></a>     * ``` 
+<a name="l633"><span class="ln">633  </span></a>     */</span>
+<a name="l634"><span class="ln">634  </span></a>    <span class="s1">onWriteError(shouldRetryCallback) {</span>
+<a name="l635"><span class="ln">635  </span></a>        <span class="s2">this</span><span class="s1">._errorHandlerSet = </span><span class="s2">true</span><span class="s1">;</span>
+<a name="l636"><span class="ln">636  </span></a>        <span class="s2">this</span><span class="s1">._errorFn = shouldRetryCallback;</span>
+<a name="l637"><span class="ln">637  </span></a>    <span class="s1">}</span>
+<a name="l638"><span class="ln">638  </span></a>    <span class="s4">/** 
+<a name="l639"><span class="ln">639  </span></a>     * Commits all writes that have been enqueued up to this point in parallel. 
+<a name="l640"><span class="ln">640  </span></a>     * 
+<a name="l641"><span class="ln">641  </span></a>     * Returns a Promise that resolves when all currently queued operations have 
+<a name="l642"><span class="ln">642  </span></a>     * been committed. The Promise will never be rejected since the results for 
+<a name="l643"><span class="ln">643  </span></a>     * each individual operation are conveyed via their individual Promises. 
+<a name="l644"><span class="ln">644  </span></a>     * 
+<a name="l645"><span class="ln">645  </span></a>     * The Promise resolves immediately if there are no pending writes. Otherwise, 
+<a name="l646"><span class="ln">646  </span></a>     * the Promise waits for all previously issued writes, but it does not wait 
+<a name="l647"><span class="ln">647  </span></a>     * for writes that were added after the method is called. If you want to wait 
+<a name="l648"><span class="ln">648  </span></a>     * for additional writes, call `flush()` again. 
+<a name="l649"><span class="ln">649  </span></a>     * 
+<a name="l650"><span class="ln">650  </span></a>     * @return {Promise&lt;void&gt;} A promise that resolves when all enqueued writes 
+<a name="l651"><span class="ln">651  </span></a>     * up to this point have been committed. 
+<a name="l652"><span class="ln">652  </span></a>     * 
+<a name="l653"><span class="ln">653  </span></a>     * @example 
+<a name="l654"><span class="ln">654  </span></a>     * ``` 
+<a name="l655"><span class="ln">655  </span></a>     * let bulkWriter = firestore.bulkWriter(); 
+<a name="l656"><span class="ln">656  </span></a>     * 
+<a name="l657"><span class="ln">657  </span></a>     * bulkWriter.create(documentRef, {foo: 'bar'}); 
+<a name="l658"><span class="ln">658  </span></a>     * bulkWriter.update(documentRef2, {foo: 'bar'}); 
+<a name="l659"><span class="ln">659  </span></a>     * bulkWriter.delete(documentRef3); 
+<a name="l660"><span class="ln">660  </span></a>     * await flush().then(() =&gt; { 
+<a name="l661"><span class="ln">661  </span></a>     *   console.log('Executed all writes'); 
+<a name="l662"><span class="ln">662  </span></a>     * }); 
+<a name="l663"><span class="ln">663  </span></a>     * ``` 
+<a name="l664"><span class="ln">664  </span></a>     */</span>
+<a name="l665"><span class="ln">665  </span></a>    <span class="s1">flush() {</span>
+<a name="l666"><span class="ln">666  </span></a>        <span class="s2">this</span><span class="s1">._verifyNotClosed();</span>
+<a name="l667"><span class="ln">667  </span></a>        <span class="s2">this</span><span class="s1">._scheduleCurrentBatch(</span><span class="s4">/* flush= */ </span><span class="s2">true</span><span class="s1">);</span>
+<a name="l668"><span class="ln">668  </span></a>        <span class="s4">// Mark the most recent operation as flushed to ensure that the batch</span>
+<a name="l669"><span class="ln">669  </span></a>        <span class="s4">// containing it will be sent once it's popped from the buffer.</span>
+<a name="l670"><span class="ln">670  </span></a>        <span class="s2">if </span><span class="s1">(</span><span class="s2">this</span><span class="s1">._bufferedOperations.length &gt; </span><span class="s3">0</span><span class="s1">) {</span>
+<a name="l671"><span class="ln">671  </span></a>            <span class="s2">this</span><span class="s1">._bufferedOperations[</span><span class="s2">this</span><span class="s1">._bufferedOperations.length - </span><span class="s3">1</span><span class="s1">].operation.markFlushed();</span>
+<a name="l672"><span class="ln">672  </span></a>        <span class="s1">}</span>
+<a name="l673"><span class="ln">673  </span></a>        <span class="s2">return this</span><span class="s1">._lastOp;</span>
+<a name="l674"><span class="ln">674  </span></a>    <span class="s1">}</span>
+<a name="l675"><span class="ln">675  </span></a>    <span class="s4">/** 
+<a name="l676"><span class="ln">676  </span></a>     * Commits all enqueued writes and marks the BulkWriter instance as closed. 
+<a name="l677"><span class="ln">677  </span></a>     * 
+<a name="l678"><span class="ln">678  </span></a>     * After calling `close()`, calling any method will throw an error. Any 
+<a name="l679"><span class="ln">679  </span></a>     * retries scheduled as part of an `onWriteError()` handler will be run 
+<a name="l680"><span class="ln">680  </span></a>     * before the `close()` promise resolves. 
+<a name="l681"><span class="ln">681  </span></a>     * 
+<a name="l682"><span class="ln">682  </span></a>     * Returns a Promise that resolves when there are no more pending writes. The 
+<a name="l683"><span class="ln">683  </span></a>     * Promise will never be rejected. Calling this method will send all requests. 
+<a name="l684"><span class="ln">684  </span></a>     * The promise resolves immediately if there are no pending writes. 
+<a name="l685"><span class="ln">685  </span></a>     * 
+<a name="l686"><span class="ln">686  </span></a>     * @return {Promise&lt;void&gt;} A promise that resolves when all enqueued writes 
+<a name="l687"><span class="ln">687  </span></a>     * up to this point have been committed. 
+<a name="l688"><span class="ln">688  </span></a>     * 
+<a name="l689"><span class="ln">689  </span></a>     * @example 
+<a name="l690"><span class="ln">690  </span></a>     * ``` 
+<a name="l691"><span class="ln">691  </span></a>     * let bulkWriter = firestore.bulkWriter(); 
+<a name="l692"><span class="ln">692  </span></a>     * 
+<a name="l693"><span class="ln">693  </span></a>     * bulkWriter.create(documentRef, {foo: 'bar'}); 
+<a name="l694"><span class="ln">694  </span></a>     * bulkWriter.update(documentRef2, {foo: 'bar'}); 
+<a name="l695"><span class="ln">695  </span></a>     * bulkWriter.delete(documentRef3); 
+<a name="l696"><span class="ln">696  </span></a>     * await close().then(() =&gt; { 
+<a name="l697"><span class="ln">697  </span></a>     *   console.log('Executed all writes'); 
+<a name="l698"><span class="ln">698  </span></a>     * }); 
+<a name="l699"><span class="ln">699  </span></a>     * ``` 
+<a name="l700"><span class="ln">700  </span></a>     */</span>
+<a name="l701"><span class="ln">701  </span></a>    <span class="s1">close() {</span>
+<a name="l702"><span class="ln">702  </span></a>        <span class="s2">if </span><span class="s1">(!</span><span class="s2">this</span><span class="s1">._closePromise) {</span>
+<a name="l703"><span class="ln">703  </span></a>            <span class="s2">this</span><span class="s1">._closePromise = </span><span class="s2">this</span><span class="s1">.flush();</span>
+<a name="l704"><span class="ln">704  </span></a>            <span class="s2">this</span><span class="s1">.firestore._decrementBulkWritersCount();</span>
+<a name="l705"><span class="ln">705  </span></a>        <span class="s1">}</span>
+<a name="l706"><span class="ln">706  </span></a>        <span class="s2">return this</span><span class="s1">._closePromise;</span>
+<a name="l707"><span class="ln">707  </span></a>    <span class="s1">}</span>
+<a name="l708"><span class="ln">708  </span></a>    <span class="s4">/** 
+<a name="l709"><span class="ln">709  </span></a>     * Throws an error if the BulkWriter instance has been closed. 
+<a name="l710"><span class="ln">710  </span></a>     * @private 
+<a name="l711"><span class="ln">711  </span></a>     * @internal 
+<a name="l712"><span class="ln">712  </span></a>     */</span>
+<a name="l713"><span class="ln">713  </span></a>    <span class="s1">_verifyNotClosed() {</span>
+<a name="l714"><span class="ln">714  </span></a>        <span class="s2">if </span><span class="s1">(</span><span class="s2">this</span><span class="s1">._closePromise) {</span>
+<a name="l715"><span class="ln">715  </span></a>            <span class="s2">throw new </span><span class="s1">Error(</span><span class="s0">'BulkWriter has already been closed.'</span><span class="s1">);</span>
+<a name="l716"><span class="ln">716  </span></a>        <span class="s1">}</span>
+<a name="l717"><span class="ln">717  </span></a>    <span class="s1">}</span>
+<a name="l718"><span class="ln">718  </span></a>    <span class="s4">/** 
+<a name="l719"><span class="ln">719  </span></a>     * Sends the current batch and resets `this._bulkCommitBatch`. 
+<a name="l720"><span class="ln">720  </span></a>     * 
+<a name="l721"><span class="ln">721  </span></a>     * @param flush If provided, keeps re-sending operations until no more 
+<a name="l722"><span class="ln">722  </span></a>     * operations are enqueued. This allows retries to resolve as part of a 
+<a name="l723"><span class="ln">723  </span></a>     * `flush()` or `close()` call. 
+<a name="l724"><span class="ln">724  </span></a>     * @private 
+<a name="l725"><span class="ln">725  </span></a>     * @internal 
+<a name="l726"><span class="ln">726  </span></a>     */</span>
+<a name="l727"><span class="ln">727  </span></a>    <span class="s1">_scheduleCurrentBatch(flush = </span><span class="s2">false</span><span class="s1">) {</span>
+<a name="l728"><span class="ln">728  </span></a>        <span class="s2">if </span><span class="s1">(</span><span class="s2">this</span><span class="s1">._bulkCommitBatch._opCount === </span><span class="s3">0</span><span class="s1">)</span>
+<a name="l729"><span class="ln">729  </span></a>            <span class="s2">return</span><span class="s1">;</span>
+<a name="l730"><span class="ln">730  </span></a>        <span class="s1">const pendingBatch = </span><span class="s2">this</span><span class="s1">._bulkCommitBatch;</span>
+<a name="l731"><span class="ln">731  </span></a>        <span class="s2">this</span><span class="s1">._bulkCommitBatch = </span><span class="s2">new </span><span class="s1">BulkCommitBatch(</span><span class="s2">this</span><span class="s1">.firestore, </span><span class="s2">this</span><span class="s1">._maxBatchSize);</span>
+<a name="l732"><span class="ln">732  </span></a>        <span class="s4">// Use the write with the longest backoff duration when determining backoff.</span>
+<a name="l733"><span class="ln">733  </span></a>        <span class="s1">const highestBackoffDuration = pendingBatch.pendingOps.reduce((prev, cur) =&gt; (prev.backoffDuration &gt; cur.backoffDuration ? prev : cur)).backoffDuration;</span>
+<a name="l734"><span class="ln">734  </span></a>        <span class="s1">const backoffMsWithJitter = BulkWriter._applyJitter(highestBackoffDuration);</span>
+<a name="l735"><span class="ln">735  </span></a>        <span class="s1">const delayedExecution = </span><span class="s2">new </span><span class="s1">util_1.Deferred();</span>
+<a name="l736"><span class="ln">736  </span></a>        <span class="s2">if </span><span class="s1">(backoffMsWithJitter &gt; </span><span class="s3">0</span><span class="s1">) {</span>
+<a name="l737"><span class="ln">737  </span></a>            <span class="s1">(</span><span class="s3">0</span><span class="s1">, backoff_1.delayExecution)(() =&gt; delayedExecution.resolve(), backoffMsWithJitter);</span>
+<a name="l738"><span class="ln">738  </span></a>        <span class="s1">}</span>
+<a name="l739"><span class="ln">739  </span></a>        <span class="s2">else </span><span class="s1">{</span>
+<a name="l740"><span class="ln">740  </span></a>            <span class="s1">delayedExecution.resolve();</span>
+<a name="l741"><span class="ln">741  </span></a>        <span class="s1">}</span>
+<a name="l742"><span class="ln">742  </span></a>        <span class="s1">delayedExecution.promise.then(() =&gt; </span><span class="s2">this</span><span class="s1">._sendBatch(pendingBatch, flush));</span>
+<a name="l743"><span class="ln">743  </span></a>    <span class="s1">}</span>
+<a name="l744"><span class="ln">744  </span></a>    <span class="s4">/** 
+<a name="l745"><span class="ln">745  </span></a>     * Sends the provided batch once the rate limiter does not require any delay. 
+<a name="l746"><span class="ln">746  </span></a>     * @private 
+<a name="l747"><span class="ln">747  </span></a>     * @internal 
+<a name="l748"><span class="ln">748  </span></a>     */</span>
+<a name="l749"><span class="ln">749  </span></a>    <span class="s1">async _sendBatch(batch, flush = </span><span class="s2">false</span><span class="s1">) {</span>
+<a name="l750"><span class="ln">750  </span></a>        <span class="s1">const tag = (</span><span class="s3">0</span><span class="s1">, util_1.requestTag)();</span>
+<a name="l751"><span class="ln">751  </span></a>        <span class="s4">// Send the batch if it is does not require any delay, or schedule another</span>
+<a name="l752"><span class="ln">752  </span></a>        <span class="s4">// attempt after the appropriate timeout.</span>
+<a name="l753"><span class="ln">753  </span></a>        <span class="s1">const underRateLimit = </span><span class="s2">this</span><span class="s1">._rateLimiter.tryMakeRequest(batch._opCount);</span>
+<a name="l754"><span class="ln">754  </span></a>        <span class="s2">if </span><span class="s1">(underRateLimit) {</span>
+<a name="l755"><span class="ln">755  </span></a>            <span class="s1">await batch.bulkCommit({ requestTag: tag });</span>
+<a name="l756"><span class="ln">756  </span></a>            <span class="s2">if </span><span class="s1">(flush)</span>
+<a name="l757"><span class="ln">757  </span></a>                <span class="s2">this</span><span class="s1">._scheduleCurrentBatch(flush);</span>
+<a name="l758"><span class="ln">758  </span></a>        <span class="s1">}</span>
+<a name="l759"><span class="ln">759  </span></a>        <span class="s2">else </span><span class="s1">{</span>
+<a name="l760"><span class="ln">760  </span></a>            <span class="s1">const delayMs = </span><span class="s2">this</span><span class="s1">._rateLimiter.getNextRequestDelayMs(batch._opCount);</span>
+<a name="l761"><span class="ln">761  </span></a>            <span class="s1">(</span><span class="s3">0</span><span class="s1">, logger_1.logger)(</span><span class="s0">'BulkWriter._sendBatch'</span><span class="s1">, tag, `Backing off </span><span class="s2">for </span><span class="s1">${delayMs} seconds`);</span>
+<a name="l762"><span class="ln">762  </span></a>            <span class="s1">(</span><span class="s3">0</span><span class="s1">, backoff_1.delayExecution)(() =&gt; </span><span class="s2">this</span><span class="s1">._sendBatch(batch, flush), delayMs);</span>
+<a name="l763"><span class="ln">763  </span></a>        <span class="s1">}</span>
+<a name="l764"><span class="ln">764  </span></a>    <span class="s1">}</span>
+<a name="l765"><span class="ln">765  </span></a>    <span class="s4">/** 
+<a name="l766"><span class="ln">766  </span></a>     * Adds a 30% jitter to the provided backoff. 
+<a name="l767"><span class="ln">767  </span></a>     * 
+<a name="l768"><span class="ln">768  </span></a>     * @private 
+<a name="l769"><span class="ln">769  </span></a>     * @internal 
+<a name="l770"><span class="ln">770  </span></a>     */</span>
+<a name="l771"><span class="ln">771  </span></a>    <span class="s1">static _applyJitter(backoffMs) {</span>
+<a name="l772"><span class="ln">772  </span></a>        <span class="s2">if </span><span class="s1">(backoffMs === </span><span class="s3">0</span><span class="s1">)</span>
+<a name="l773"><span class="ln">773  </span></a>            <span class="s2">return </span><span class="s3">0</span><span class="s1">;</span>
+<a name="l774"><span class="ln">774  </span></a>        <span class="s4">// Random value in [-0.3, 0.3].</span>
+<a name="l775"><span class="ln">775  </span></a>        <span class="s1">const jitter = exports.DEFAULT_JITTER_FACTOR * (Math.random() * </span><span class="s3">2 </span><span class="s1">- </span><span class="s3">1</span><span class="s1">);</span>
+<a name="l776"><span class="ln">776  </span></a>        <span class="s2">return </span><span class="s1">Math.min(backoff_1.DEFAULT_BACKOFF_MAX_DELAY_MS, backoffMs + jitter * backoffMs);</span>
+<a name="l777"><span class="ln">777  </span></a>    <span class="s1">}</span>
+<a name="l778"><span class="ln">778  </span></a>    <span class="s4">/** 
+<a name="l779"><span class="ln">779  </span></a>     * Schedules and runs the provided operation on the next available batch. 
+<a name="l780"><span class="ln">780  </span></a>     * @private 
+<a name="l781"><span class="ln">781  </span></a>     * @internal 
+<a name="l782"><span class="ln">782  </span></a>     */</span>
+<a name="l783"><span class="ln">783  </span></a>    <span class="s1">_enqueue(ref, type, enqueueOnBatchCallback) {</span>
+<a name="l784"><span class="ln">784  </span></a>        <span class="s1">const bulkWriterOp = </span><span class="s2">new </span><span class="s1">BulkWriterOperation(ref, type, </span><span class="s2">this</span><span class="s1">._sendFn.bind(</span><span class="s2">this</span><span class="s1">, enqueueOnBatchCallback), </span><span class="s2">this</span><span class="s1">._errorFn.bind(</span><span class="s2">this</span><span class="s1">), </span><span class="s2">this</span><span class="s1">._successFn.bind(</span><span class="s2">this</span><span class="s1">));</span>
+<a name="l785"><span class="ln">785  </span></a>        <span class="s4">// Swallow the error if the developer has set an error listener. This</span>
+<a name="l786"><span class="ln">786  </span></a>        <span class="s4">// prevents UnhandledPromiseRejections from being thrown if a floating</span>
+<a name="l787"><span class="ln">787  </span></a>        <span class="s4">// BulkWriter operation promise fails when an error handler is specified.</span>
+<a name="l788"><span class="ln">788  </span></a>        <span class="s4">//</span>
+<a name="l789"><span class="ln">789  </span></a>        <span class="s4">// This is done here in order to chain the caught promise onto `lastOp`,</span>
+<a name="l790"><span class="ln">790  </span></a>        <span class="s4">// which ensures that flush() resolves after the operation promise.</span>
+<a name="l791"><span class="ln">791  </span></a>        <span class="s1">const userPromise = bulkWriterOp.promise.</span><span class="s2">catch</span><span class="s1">(err =&gt; {</span>
+<a name="l792"><span class="ln">792  </span></a>            <span class="s2">if </span><span class="s1">(!</span><span class="s2">this</span><span class="s1">._errorHandlerSet) {</span>
+<a name="l793"><span class="ln">793  </span></a>                <span class="s2">throw </span><span class="s1">err;</span>
+<a name="l794"><span class="ln">794  </span></a>            <span class="s1">}</span>
+<a name="l795"><span class="ln">795  </span></a>            <span class="s2">else </span><span class="s1">{</span>
+<a name="l796"><span class="ln">796  </span></a>                <span class="s2">return </span><span class="s1">bulkWriterOp.promise;</span>
+<a name="l797"><span class="ln">797  </span></a>            <span class="s1">}</span>
+<a name="l798"><span class="ln">798  </span></a>        <span class="s1">});</span>
+<a name="l799"><span class="ln">799  </span></a>        <span class="s4">// Advance the `_lastOp` pointer. This ensures that `_lastOp` only resolves</span>
+<a name="l800"><span class="ln">800  </span></a>        <span class="s4">// when both the previous and the current write resolve.</span>
+<a name="l801"><span class="ln">801  </span></a>        <span class="s2">this</span><span class="s1">._lastOp = </span><span class="s2">this</span><span class="s1">._lastOp.then(() =&gt; (</span><span class="s3">0</span><span class="s1">, util_1.silencePromise)(userPromise));</span>
+<a name="l802"><span class="ln">802  </span></a>        <span class="s4">// Schedule the operation if the BulkWriter has fewer than the maximum</span>
+<a name="l803"><span class="ln">803  </span></a>        <span class="s4">// number of allowed pending operations, or add the operation to the</span>
+<a name="l804"><span class="ln">804  </span></a>        <span class="s4">// buffer.</span>
+<a name="l805"><span class="ln">805  </span></a>        <span class="s2">if </span><span class="s1">(</span><span class="s2">this</span><span class="s1">._pendingOpsCount &lt; </span><span class="s2">this</span><span class="s1">._maxPendingOpCount) {</span>
+<a name="l806"><span class="ln">806  </span></a>            <span class="s2">this</span><span class="s1">._pendingOpsCount++;</span>
+<a name="l807"><span class="ln">807  </span></a>            <span class="s2">this</span><span class="s1">._sendFn(enqueueOnBatchCallback, bulkWriterOp);</span>
+<a name="l808"><span class="ln">808  </span></a>        <span class="s1">}</span>
+<a name="l809"><span class="ln">809  </span></a>        <span class="s2">else </span><span class="s1">{</span>
+<a name="l810"><span class="ln">810  </span></a>            <span class="s2">this</span><span class="s1">._bufferedOperations.push(</span><span class="s2">new </span><span class="s1">BufferedOperation(bulkWriterOp, () =&gt; {</span>
+<a name="l811"><span class="ln">811  </span></a>                <span class="s2">this</span><span class="s1">._pendingOpsCount++;</span>
+<a name="l812"><span class="ln">812  </span></a>                <span class="s2">this</span><span class="s1">._sendFn(enqueueOnBatchCallback, bulkWriterOp);</span>
+<a name="l813"><span class="ln">813  </span></a>            <span class="s1">}));</span>
+<a name="l814"><span class="ln">814  </span></a>        <span class="s1">}</span>
+<a name="l815"><span class="ln">815  </span></a>        <span class="s4">// Chain the BulkWriter operation promise with the buffer processing logic</span>
+<a name="l816"><span class="ln">816  </span></a>        <span class="s4">// in order to ensure that it runs and that subsequent operations are</span>
+<a name="l817"><span class="ln">817  </span></a>        <span class="s4">// enqueued before the next batch is scheduled in `_sendBatch()`.</span>
+<a name="l818"><span class="ln">818  </span></a>        <span class="s2">return </span><span class="s1">userPromise</span>
+<a name="l819"><span class="ln">819  </span></a>            <span class="s1">.then(res =&gt; {</span>
+<a name="l820"><span class="ln">820  </span></a>            <span class="s2">this</span><span class="s1">._pendingOpsCount--;</span>
+<a name="l821"><span class="ln">821  </span></a>            <span class="s2">this</span><span class="s1">._processBufferedOps();</span>
+<a name="l822"><span class="ln">822  </span></a>            <span class="s2">return </span><span class="s1">res;</span>
+<a name="l823"><span class="ln">823  </span></a>        <span class="s1">})</span>
+<a name="l824"><span class="ln">824  </span></a>            <span class="s1">.</span><span class="s2">catch</span><span class="s1">(err =&gt; {</span>
+<a name="l825"><span class="ln">825  </span></a>            <span class="s2">this</span><span class="s1">._pendingOpsCount--;</span>
+<a name="l826"><span class="ln">826  </span></a>            <span class="s2">this</span><span class="s1">._processBufferedOps();</span>
+<a name="l827"><span class="ln">827  </span></a>            <span class="s2">throw </span><span class="s1">err;</span>
+<a name="l828"><span class="ln">828  </span></a>        <span class="s1">});</span>
+<a name="l829"><span class="ln">829  </span></a>    <span class="s1">}</span>
+<a name="l830"><span class="ln">830  </span></a>    <span class="s4">/** 
+<a name="l831"><span class="ln">831  </span></a>     * Manages the pending operation counter and schedules the next BulkWriter 
+<a name="l832"><span class="ln">832  </span></a>     * operation if we're under the maximum limit. 
+<a name="l833"><span class="ln">833  </span></a>     * @private 
+<a name="l834"><span class="ln">834  </span></a>     * @internal 
+<a name="l835"><span class="ln">835  </span></a>     */</span>
+<a name="l836"><span class="ln">836  </span></a>    <span class="s1">_processBufferedOps() {</span>
+<a name="l837"><span class="ln">837  </span></a>        <span class="s2">if </span><span class="s1">(</span><span class="s2">this</span><span class="s1">._pendingOpsCount &lt; </span><span class="s2">this</span><span class="s1">._maxPendingOpCount &amp;&amp;</span>
+<a name="l838"><span class="ln">838  </span></a>            <span class="s2">this</span><span class="s1">._bufferedOperations.length &gt; </span><span class="s3">0</span><span class="s1">) {</span>
+<a name="l839"><span class="ln">839  </span></a>            <span class="s1">const nextOp = </span><span class="s2">this</span><span class="s1">._bufferedOperations.shift();</span>
+<a name="l840"><span class="ln">840  </span></a>            <span class="s1">nextOp.sendFn();</span>
+<a name="l841"><span class="ln">841  </span></a>        <span class="s1">}</span>
+<a name="l842"><span class="ln">842  </span></a>    <span class="s1">}</span>
+<a name="l843"><span class="ln">843  </span></a>    <span class="s4">/** 
+<a name="l844"><span class="ln">844  </span></a>     * Schedules the provided operations on current BulkCommitBatch. 
+<a name="l845"><span class="ln">845  </span></a>     * Sends the BulkCommitBatch if it reaches maximum capacity. 
+<a name="l846"><span class="ln">846  </span></a>     * 
+<a name="l847"><span class="ln">847  </span></a>     * @private 
+<a name="l848"><span class="ln">848  </span></a>     * @internal 
+<a name="l849"><span class="ln">849  </span></a>     */</span>
+<a name="l850"><span class="ln">850  </span></a>    <span class="s1">_sendFn(enqueueOnBatchCallback, op) {</span>
+<a name="l851"><span class="ln">851  </span></a>        <span class="s4">// A backoff duration greater than 0 implies that this batch is a retry.</span>
+<a name="l852"><span class="ln">852  </span></a>        <span class="s4">// Retried writes are sent with a batch size of 10 in order to guarantee</span>
+<a name="l853"><span class="ln">853  </span></a>        <span class="s4">// that the batch is under the 10MiB limit.</span>
+<a name="l854"><span class="ln">854  </span></a>        <span class="s2">if </span><span class="s1">(op.backoffDuration &gt; </span><span class="s3">0</span><span class="s1">) {</span>
+<a name="l855"><span class="ln">855  </span></a>            <span class="s2">if </span><span class="s1">(</span><span class="s2">this</span><span class="s1">._bulkCommitBatch.pendingOps.length &gt;= exports.RETRY_MAX_BATCH_SIZE) {</span>
+<a name="l856"><span class="ln">856  </span></a>                <span class="s2">this</span><span class="s1">._scheduleCurrentBatch(</span><span class="s4">/* flush= */ </span><span class="s2">false</span><span class="s1">);</span>
+<a name="l857"><span class="ln">857  </span></a>            <span class="s1">}</span>
+<a name="l858"><span class="ln">858  </span></a>            <span class="s2">this</span><span class="s1">._bulkCommitBatch.setMaxBatchSize(exports.RETRY_MAX_BATCH_SIZE);</span>
+<a name="l859"><span class="ln">859  </span></a>        <span class="s1">}</span>
+<a name="l860"><span class="ln">860  </span></a>        <span class="s2">if </span><span class="s1">(</span><span class="s2">this</span><span class="s1">._bulkCommitBatch.has(op.ref)) {</span>
+<a name="l861"><span class="ln">861  </span></a>            <span class="s4">// Create a new batch since the backend doesn't support batches with two</span>
+<a name="l862"><span class="ln">862  </span></a>            <span class="s4">// writes to the same document.</span>
+<a name="l863"><span class="ln">863  </span></a>            <span class="s2">this</span><span class="s1">._scheduleCurrentBatch();</span>
+<a name="l864"><span class="ln">864  </span></a>        <span class="s1">}</span>
+<a name="l865"><span class="ln">865  </span></a>        <span class="s1">enqueueOnBatchCallback(</span><span class="s2">this</span><span class="s1">._bulkCommitBatch);</span>
+<a name="l866"><span class="ln">866  </span></a>        <span class="s2">this</span><span class="s1">._bulkCommitBatch.processLastOperation(op);</span>
+<a name="l867"><span class="ln">867  </span></a>        <span class="s2">if </span><span class="s1">(</span><span class="s2">this</span><span class="s1">._bulkCommitBatch._opCount === </span><span class="s2">this</span><span class="s1">._bulkCommitBatch.maxBatchSize) {</span>
+<a name="l868"><span class="ln">868  </span></a>            <span class="s2">this</span><span class="s1">._scheduleCurrentBatch();</span>
+<a name="l869"><span class="ln">869  </span></a>        <span class="s1">}</span>
+<a name="l870"><span class="ln">870  </span></a>        <span class="s2">else if </span><span class="s1">(op.flushed) {</span>
+<a name="l871"><span class="ln">871  </span></a>            <span class="s4">// If flush() was called before this operation was enqueued into a batch,</span>
+<a name="l872"><span class="ln">872  </span></a>            <span class="s4">// we still need to schedule it.</span>
+<a name="l873"><span class="ln">873  </span></a>            <span class="s2">this</span><span class="s1">._scheduleCurrentBatch(</span><span class="s4">/* flush= */ </span><span class="s2">true</span><span class="s1">);</span>
+<a name="l874"><span class="ln">874  </span></a>        <span class="s1">}</span>
+<a name="l875"><span class="ln">875  </span></a>    <span class="s1">}</span>
+<a name="l876"><span class="ln">876  </span></a><span class="s1">}</span>
+<a name="l877"><span class="ln">877  </span></a><span class="s1">exports.BulkWriter = BulkWriter;</span>
+<a name="l878"><span class="ln">878  </span></a><span class="s4">/** 
+<a name="l879"><span class="ln">879  </span></a> * Validates the use of 'value' as BulkWriterOptions. 
+<a name="l880"><span class="ln">880  </span></a> * 
+<a name="l881"><span class="ln">881  </span></a> * @private 
+<a name="l882"><span class="ln">882  </span></a> * @internal 
+<a name="l883"><span class="ln">883  </span></a> * @param value The BulkWriterOptions object to validate. 
+<a name="l884"><span class="ln">884  </span></a> * @throws if the input is not a valid BulkWriterOptions object. 
+<a name="l885"><span class="ln">885  </span></a> */</span>
+<a name="l886"><span class="ln">886  </span></a><span class="s2">function </span><span class="s1">validateBulkWriterOptions(value) {</span>
+<a name="l887"><span class="ln">887  </span></a>    <span class="s2">if </span><span class="s1">((</span><span class="s3">0</span><span class="s1">, validate_1.validateOptional)(value, { optional: </span><span class="s2">true </span><span class="s1">})) {</span>
+<a name="l888"><span class="ln">888  </span></a>        <span class="s2">return</span><span class="s1">;</span>
+<a name="l889"><span class="ln">889  </span></a>    <span class="s1">}</span>
+<a name="l890"><span class="ln">890  </span></a>    <span class="s1">const argName = </span><span class="s0">'options'</span><span class="s1">;</span>
+<a name="l891"><span class="ln">891  </span></a>    <span class="s2">if </span><span class="s1">(!(</span><span class="s3">0</span><span class="s1">, util_1.isObject)(value)) {</span>
+<a name="l892"><span class="ln">892  </span></a>        <span class="s2">throw new </span><span class="s1">Error(`${(</span><span class="s3">0</span><span class="s1">, validate_1.invalidArgumentMessage)(argName, </span><span class="s0">'bulkWriter() options argument'</span><span class="s1">)} Input is not an object.`);</span>
+<a name="l893"><span class="ln">893  </span></a>    <span class="s1">}</span>
+<a name="l894"><span class="ln">894  </span></a>    <span class="s1">const options = value;</span>
+<a name="l895"><span class="ln">895  </span></a>    <span class="s2">if </span><span class="s1">(options.throttling === undefined ||</span>
+<a name="l896"><span class="ln">896  </span></a>        <span class="s2">typeof </span><span class="s1">options.throttling === </span><span class="s0">'boolean'</span><span class="s1">) {</span>
+<a name="l897"><span class="ln">897  </span></a>        <span class="s2">return</span><span class="s1">;</span>
+<a name="l898"><span class="ln">898  </span></a>    <span class="s1">}</span>
+<a name="l899"><span class="ln">899  </span></a>    <span class="s2">if </span><span class="s1">(options.throttling.initialOpsPerSecond !== undefined) {</span>
+<a name="l900"><span class="ln">900  </span></a>        <span class="s1">(</span><span class="s3">0</span><span class="s1">, validate_1.validateInteger)(</span><span class="s0">'initialOpsPerSecond'</span><span class="s1">, options.throttling.initialOpsPerSecond, {</span>
+<a name="l901"><span class="ln">901  </span></a>            <span class="s1">minValue: </span><span class="s3">1</span><span class="s1">,</span>
+<a name="l902"><span class="ln">902  </span></a>        <span class="s1">});</span>
+<a name="l903"><span class="ln">903  </span></a>    <span class="s1">}</span>
+<a name="l904"><span class="ln">904  </span></a>    <span class="s2">if </span><span class="s1">(options.throttling.maxOpsPerSecond !== undefined) {</span>
+<a name="l905"><span class="ln">905  </span></a>        <span class="s1">(</span><span class="s3">0</span><span class="s1">, validate_1.validateInteger)(</span><span class="s0">'maxOpsPerSecond'</span><span class="s1">, options.throttling.maxOpsPerSecond, {</span>
+<a name="l906"><span class="ln">906  </span></a>            <span class="s1">minValue: </span><span class="s3">1</span><span class="s1">,</span>
+<a name="l907"><span class="ln">907  </span></a>        <span class="s1">});</span>
+<a name="l908"><span class="ln">908  </span></a>        <span class="s2">if </span><span class="s1">(options.throttling.initialOpsPerSecond !== undefined &amp;&amp;</span>
+<a name="l909"><span class="ln">909  </span></a>            <span class="s1">options.throttling.initialOpsPerSecond &gt;</span>
+<a name="l910"><span class="ln">910  </span></a>                <span class="s1">options.throttling.maxOpsPerSecond) {</span>
+<a name="l911"><span class="ln">911  </span></a>            <span class="s2">throw new </span><span class="s1">Error(`${(</span><span class="s3">0</span><span class="s1">, validate_1.invalidArgumentMessage)(argName, </span><span class="s0">'bulkWriter() options argument'</span><span class="s1">)} </span><span class="s0">&quot;maxOpsPerSecond&quot; </span><span class="s1">cannot be less than </span><span class="s0">&quot;initialOpsPerSecond&quot;</span><span class="s1">.`);</span>
+<a name="l912"><span class="ln">912  </span></a>        <span class="s1">}</span>
+<a name="l913"><span class="ln">913  </span></a>    <span class="s1">}</span>
+<a name="l914"><span class="ln">914  </span></a><span class="s1">}</span>
+<a name="l915"><span class="ln">915  </span></a><span class="s4">//# sourceMappingURL=bulk-writer.js.map</span></pre>
+</body>
+</html>

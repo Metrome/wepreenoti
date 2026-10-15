@@ -1,0 +1,143 @@
+<html>
+<head>
+<title>awsclient.d.ts</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #cf8e6d;}
+.s1 { color: #bcbec4;}
+.s2 { color: #bcbec4;}
+.s3 { color: #6aab73;}
+.s4 { color: #7a7e85;}
+.s5 { color: #56a8f5;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+awsclient.d.ts</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">import </span><span class="s2">{ AwsSecurityCredentials } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">./awsrequestsigner</span><span class="s2">';</span>
+<a name="l2"><span class="ln">2    </span></a><span class="s0">import </span><span class="s2">{ BaseExternalAccountClient, BaseExternalAccountClientOptions, ExternalAccountSupplierContext } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">./baseexternalclient</span><span class="s2">';</span>
+<a name="l3"><span class="ln">3    </span></a><span class="s0">import </span><span class="s2">{ AuthClientOptions } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">./authclient</span><span class="s2">';</span>
+<a name="l4"><span class="ln">4    </span></a><span class="s0">import </span><span class="s2">{ SnakeToCamelObject } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">../util</span><span class="s2">';</span>
+<a name="l5"><span class="ln">5    </span></a><span class="s2">/**</span>
+<a name="l6"><span class="ln">6    </span></a> <span class="s4">* AWS credentials JSON interface. This is used for AWS workloads. 
+<a name="l7"><span class="ln">7    </span></a> </span><span class="s2">*/</span>
+<a name="l8"><span class="ln">8    </span></a><span class="s0">export interface </span><span class="s2">AwsClientOptions </span><span class="s0">extends </span><span class="s2">BaseExternalAccountClientOptions {</span>
+<a name="l9"><span class="ln">9    </span></a>    <span class="s2">/**</span>
+<a name="l10"><span class="ln">10   </span></a>     <span class="s4">* Object containing options to retrieve AWS security credentials. A valid credential 
+<a name="l11"><span class="ln">11   </span></a>     * source or a aws security credentials supplier should be specified. 
+<a name="l12"><span class="ln">12   </span></a>     </span><span class="s2">*/</span>
+<a name="l13"><span class="ln">13   </span></a>    <span class="s2">credential_source?: {</span>
+<a name="l14"><span class="ln">14   </span></a>        <span class="s2">/**</span>
+<a name="l15"><span class="ln">15   </span></a>         <span class="s4">* AWS environment ID. Currently only 'AWS1' is supported. 
+<a name="l16"><span class="ln">16   </span></a>         </span><span class="s2">*/</span>
+<a name="l17"><span class="ln">17   </span></a>        <span class="s2">environment_id: string;</span>
+<a name="l18"><span class="ln">18   </span></a>        <span class="s2">/**</span>
+<a name="l19"><span class="ln">19   </span></a>         <span class="s4">* The EC2 metadata URL to retrieve the current AWS region from. If this is 
+<a name="l20"><span class="ln">20   </span></a>         * not provided, the region should be present in the AWS_REGION or AWS_DEFAULT_REGION 
+<a name="l21"><span class="ln">21   </span></a>         * environment variables. 
+<a name="l22"><span class="ln">22   </span></a>         </span><span class="s2">*/</span>
+<a name="l23"><span class="ln">23   </span></a>        <span class="s2">region_url?: string;</span>
+<a name="l24"><span class="ln">24   </span></a>        <span class="s2">/**</span>
+<a name="l25"><span class="ln">25   </span></a>         <span class="s4">* The EC2 metadata URL to retrieve AWS security credentials. If this is not provided, 
+<a name="l26"><span class="ln">26   </span></a>         * the credentials should be present in the AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, 
+<a name="l27"><span class="ln">27   </span></a>         * and AWS_SESSION_TOKEN environment variables. 
+<a name="l28"><span class="ln">28   </span></a>         </span><span class="s2">*/</span>
+<a name="l29"><span class="ln">29   </span></a>        <span class="s2">url?: string;</span>
+<a name="l30"><span class="ln">30   </span></a>        <span class="s2">/**</span>
+<a name="l31"><span class="ln">31   </span></a>         <span class="s4">* The regional GetCallerIdentity action URL, used to determine the account 
+<a name="l32"><span class="ln">32   </span></a>         * ID and its roles. 
+<a name="l33"><span class="ln">33   </span></a>         </span><span class="s2">*/</span>
+<a name="l34"><span class="ln">34   </span></a>        <span class="s2">regional_cred_verification_url: string;</span>
+<a name="l35"><span class="ln">35   </span></a>        <span class="s2">/**</span>
+<a name="l36"><span class="ln">36   </span></a>         <span class="s4">*  The imdsv2 session token url is used to fetch session token from AWS 
+<a name="l37"><span class="ln">37   </span></a>         *  which is later sent through headers for metadata requests. If the 
+<a name="l38"><span class="ln">38   </span></a>         *  field is missing, then session token won't be fetched and sent with 
+<a name="l39"><span class="ln">39   </span></a>         *  the metadata requests. 
+<a name="l40"><span class="ln">40   </span></a>         *  The session token is required for IMDSv2 but optional for IMDSv1 
+<a name="l41"><span class="ln">41   </span></a>         </span><span class="s2">*/</span>
+<a name="l42"><span class="ln">42   </span></a>        <span class="s2">imdsv2_session_token_url?: string;</span>
+<a name="l43"><span class="ln">43   </span></a>    <span class="s2">};</span>
+<a name="l44"><span class="ln">44   </span></a>    <span class="s2">/**</span>
+<a name="l45"><span class="ln">45   </span></a>     <span class="s4">* The AWS security credentials supplier to call to retrieve the AWS region 
+<a name="l46"><span class="ln">46   </span></a>     * and AWS security credentials. Either this or a valid credential source 
+<a name="l47"><span class="ln">47   </span></a>     * must be specified. 
+<a name="l48"><span class="ln">48   </span></a>     </span><span class="s2">*/</span>
+<a name="l49"><span class="ln">49   </span></a>    <span class="s2">aws_security_credentials_supplier?: AwsSecurityCredentialsSupplier;</span>
+<a name="l50"><span class="ln">50   </span></a><span class="s2">}</span>
+<a name="l51"><span class="ln">51   </span></a><span class="s2">/**</span>
+<a name="l52"><span class="ln">52   </span></a> <span class="s4">* Supplier interface for AWS security credentials. This can be implemented to 
+<a name="l53"><span class="ln">53   </span></a> * return an AWS region and AWS security credentials. These credentials can 
+<a name="l54"><span class="ln">54   </span></a> * then be exchanged for a GCP token by an </span><span class="s2">{@</span><span class="s0">link </span><span class="s2">AwsClient}</span><span class="s4">. 
+<a name="l55"><span class="ln">55   </span></a> </span><span class="s2">*/</span>
+<a name="l56"><span class="ln">56   </span></a><span class="s0">export interface </span><span class="s2">AwsSecurityCredentialsSupplier {</span>
+<a name="l57"><span class="ln">57   </span></a>    <span class="s2">/**</span>
+<a name="l58"><span class="ln">58   </span></a>     <span class="s4">* Gets the active AWS region. 
+<a name="l59"><span class="ln">59   </span></a>     * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">context {@</span><span class="s0">link </span><span class="s2">ExternalAccountSupplierContext} </span><span class="s4">from the calling 
+<a name="l60"><span class="ln">60   </span></a>     *   </span><span class="s2">{@</span><span class="s0">link </span><span class="s2">AwsClient}</span><span class="s4">, contains the requested audience and subject token type 
+<a name="l61"><span class="ln">61   </span></a>     *   for the external account identity as well as the transport from the 
+<a name="l62"><span class="ln">62   </span></a>     *   calling client to use for requests. 
+<a name="l63"><span class="ln">63   </span></a>     * </span><span class="s2">@</span><span class="s0">return </span><span class="s4">A promise that resolves with the AWS region string. 
+<a name="l64"><span class="ln">64   </span></a>     </span><span class="s2">*/</span>
+<a name="l65"><span class="ln">65   </span></a>    <span class="s5">getAwsRegion</span><span class="s2">: (context: ExternalAccountSupplierContext) </span><span class="s0">=&gt; </span><span class="s2">Promise&lt;string&gt;;</span>
+<a name="l66"><span class="ln">66   </span></a>    <span class="s2">/**</span>
+<a name="l67"><span class="ln">67   </span></a>     <span class="s4">* Gets valid AWS security credentials for the requested external account 
+<a name="l68"><span class="ln">68   </span></a>     * identity. Note that these are not cached by the calling </span><span class="s2">{@</span><span class="s0">link </span><span class="s2">AwsClient}</span><span class="s4">, 
+<a name="l69"><span class="ln">69   </span></a>     * so caching should be including in the implementation. 
+<a name="l70"><span class="ln">70   </span></a>     * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">context {@</span><span class="s0">link </span><span class="s2">ExternalAccountSupplierContext} </span><span class="s4">from the calling 
+<a name="l71"><span class="ln">71   </span></a>     *   </span><span class="s2">{@</span><span class="s0">link </span><span class="s2">AwsClient}</span><span class="s4">, contains the requested audience and subject token type 
+<a name="l72"><span class="ln">72   </span></a>     *   for the external account identity as well as the transport from the 
+<a name="l73"><span class="ln">73   </span></a>     *   calling client to use for requests. 
+<a name="l74"><span class="ln">74   </span></a>     * </span><span class="s2">@</span><span class="s0">return </span><span class="s4">A promise that resolves with the requested </span><span class="s2">{@</span><span class="s0">link </span><span class="s2">AwsSecurityCredentials}</span><span class="s4">. 
+<a name="l75"><span class="ln">75   </span></a>     </span><span class="s2">*/</span>
+<a name="l76"><span class="ln">76   </span></a>    <span class="s5">getAwsSecurityCredentials</span><span class="s2">: (context: ExternalAccountSupplierContext) </span><span class="s0">=&gt; </span><span class="s2">Promise&lt;AwsSecurityCredentials&gt;;</span>
+<a name="l77"><span class="ln">77   </span></a><span class="s2">}</span>
+<a name="l78"><span class="ln">78   </span></a><span class="s2">/**</span>
+<a name="l79"><span class="ln">79   </span></a> <span class="s4">* AWS external account client. This is used for AWS workloads, where 
+<a name="l80"><span class="ln">80   </span></a> * AWS STS GetCallerIdentity serialized signed requests are exchanged for 
+<a name="l81"><span class="ln">81   </span></a> * GCP access token. 
+<a name="l82"><span class="ln">82   </span></a> </span><span class="s2">*/</span>
+<a name="l83"><span class="ln">83   </span></a><span class="s0">export declare class </span><span class="s2">AwsClient </span><span class="s0">extends </span><span class="s2">BaseExternalAccountClient {</span>
+<a name="l84"><span class="ln">84   </span></a>    <span class="s2">#private;</span>
+<a name="l85"><span class="ln">85   </span></a>    <span class="s0">private readonly </span><span class="s2">environmentId?;</span>
+<a name="l86"><span class="ln">86   </span></a>    <span class="s0">private readonly </span><span class="s2">awsSecurityCredentialsSupplier;</span>
+<a name="l87"><span class="ln">87   </span></a>    <span class="s0">private readonly </span><span class="s2">regionalCredVerificationUrl;</span>
+<a name="l88"><span class="ln">88   </span></a>    <span class="s0">private </span><span class="s2">awsRequestSigner;</span>
+<a name="l89"><span class="ln">89   </span></a>    <span class="s0">private </span><span class="s2">region;</span>
+<a name="l90"><span class="ln">90   </span></a>    <span class="s2">/**</span>
+<a name="l91"><span class="ln">91   </span></a>     <span class="s4">* </span><span class="s2">@</span><span class="s0">deprecated </span><span class="s4">AWS client no validates the EC2 metadata address. 
+<a name="l92"><span class="ln">92   </span></a>     *</span><span class="s2">*/</span>
+<a name="l93"><span class="ln">93   </span></a>    <span class="s0">static </span><span class="s2">AWS_EC2_METADATA_IPV4_ADDRESS: string;</span>
+<a name="l94"><span class="ln">94   </span></a>    <span class="s2">/**</span>
+<a name="l95"><span class="ln">95   </span></a>     <span class="s4">* </span><span class="s2">@</span><span class="s0">deprecated </span><span class="s4">AWS client no validates the EC2 metadata address. 
+<a name="l96"><span class="ln">96   </span></a>     *</span><span class="s2">*/</span>
+<a name="l97"><span class="ln">97   </span></a>    <span class="s0">static </span><span class="s2">AWS_EC2_METADATA_IPV6_ADDRESS: string;</span>
+<a name="l98"><span class="ln">98   </span></a>    <span class="s2">/**</span>
+<a name="l99"><span class="ln">99   </span></a>     <span class="s4">* Instantiates an AwsClient instance using the provided JSON 
+<a name="l100"><span class="ln">100  </span></a>     * object loaded from an external account credentials file. 
+<a name="l101"><span class="ln">101  </span></a>     * An error is thrown if the credential is not a valid AWS credential. 
+<a name="l102"><span class="ln">102  </span></a>     * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">options </span><span class="s4">The external account options object typically loaded 
+<a name="l103"><span class="ln">103  </span></a>     *   from the external account JSON credential file. 
+<a name="l104"><span class="ln">104  </span></a>     * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">additionalOptions </span><span class="s4">**DEPRECATED, all options are available in the 
+<a name="l105"><span class="ln">105  </span></a>     *   `options` parameter.** Optional additional behavior customization options. 
+<a name="l106"><span class="ln">106  </span></a>     *   These currently customize expiration threshold time and whether to retry 
+<a name="l107"><span class="ln">107  </span></a>     *   on 401/403 API request errors. 
+<a name="l108"><span class="ln">108  </span></a>     </span><span class="s2">*/</span>
+<a name="l109"><span class="ln">109  </span></a>    <span class="s0">constructor</span><span class="s2">(options: AwsClientOptions | SnakeToCamelObject&lt;AwsClientOptions&gt;, additionalOptions?: AuthClientOptions);</span>
+<a name="l110"><span class="ln">110  </span></a>    <span class="s0">private </span><span class="s2">validateEnvironmentId;</span>
+<a name="l111"><span class="ln">111  </span></a>    <span class="s2">/**</span>
+<a name="l112"><span class="ln">112  </span></a>     <span class="s4">* Triggered when an external subject token is needed to be exchanged for a 
+<a name="l113"><span class="ln">113  </span></a>     * GCP access token via GCP STS endpoint. This will call the 
+<a name="l114"><span class="ln">114  </span></a>     * </span><span class="s2">{@</span><span class="s0">link </span><span class="s2">AwsSecurityCredentialsSupplier} </span><span class="s4">to retrieve an AWS region and AWS 
+<a name="l115"><span class="ln">115  </span></a>     * Security Credentials, then use them to create a signed AWS STS request that 
+<a name="l116"><span class="ln">116  </span></a>     * can be exchanged for a GCP access token. 
+<a name="l117"><span class="ln">117  </span></a>     * </span><span class="s2">@</span><span class="s0">return </span><span class="s4">A promise that resolves with the external subject token. 
+<a name="l118"><span class="ln">118  </span></a>     </span><span class="s2">*/</span>
+<a name="l119"><span class="ln">119  </span></a>    <span class="s5">retrieveSubjectToken</span><span class="s2">(): Promise&lt;string&gt;;</span>
+<a name="l120"><span class="ln">120  </span></a><span class="s2">}</span>
+<a name="l121"><span class="ln">121  </span></a></pre>
+</body>
+</html>

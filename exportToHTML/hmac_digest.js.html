@@ -1,0 +1,33 @@
+<html>
+<head>
+<title>hmac_digest.js</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4;}
+.s1 { color: #6aab73;}
+.s2 { color: #cf8e6d;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+hmac_digest.js</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">import { JOSENotSupported } from </span><span class="s1">'../util/errors.js'</span><span class="s0">;</span>
+<a name="l2"><span class="ln">2    </span></a><span class="s0">export </span><span class="s2">default function </span><span class="s0">hmacDigest(alg) {</span>
+<a name="l3"><span class="ln">3    </span></a>    <span class="s2">switch </span><span class="s0">(alg) {</span>
+<a name="l4"><span class="ln">4    </span></a>        <span class="s2">case </span><span class="s1">'HS256'</span><span class="s0">:</span>
+<a name="l5"><span class="ln">5    </span></a>            <span class="s2">return </span><span class="s1">'sha256'</span><span class="s0">;</span>
+<a name="l6"><span class="ln">6    </span></a>        <span class="s2">case </span><span class="s1">'HS384'</span><span class="s0">:</span>
+<a name="l7"><span class="ln">7    </span></a>            <span class="s2">return </span><span class="s1">'sha384'</span><span class="s0">;</span>
+<a name="l8"><span class="ln">8    </span></a>        <span class="s2">case </span><span class="s1">'HS512'</span><span class="s0">:</span>
+<a name="l9"><span class="ln">9    </span></a>            <span class="s2">return </span><span class="s1">'sha512'</span><span class="s0">;</span>
+<a name="l10"><span class="ln">10   </span></a>        <span class="s2">default</span><span class="s0">:</span>
+<a name="l11"><span class="ln">11   </span></a>            <span class="s2">throw new </span><span class="s0">JOSENotSupported(`alg ${alg} is not supported either by JOSE or your javascript runtime`);</span>
+<a name="l12"><span class="ln">12   </span></a>    <span class="s0">}</span>
+<a name="l13"><span class="ln">13   </span></a><span class="s0">}</span>
+<a name="l14"><span class="ln">14   </span></a></pre>
+</body>
+</html>

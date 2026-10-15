@@ -1,0 +1,357 @@
+<html>
+<head>
+<title>document-reference.d.ts</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4;}
+.s1 { color: #7a7e85;}
+.s2 { color: #bcbec4;}
+.s3 { color: #cf8e6d;}
+.s4 { color: #c77dbb; font-style: italic;}
+.s5 { color: #6aab73;}
+.s6 { color: #bcbec4; font-style: italic;}
+.s7 { color: #56a8f5;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+document-reference.d.ts</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">/**</span>
+<a name="l2"><span class="ln">2    </span></a> <span class="s1">* Copyright 2024 Google LLC. All Rights Reserved. 
+<a name="l3"><span class="ln">3    </span></a> * 
+<a name="l4"><span class="ln">4    </span></a> * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;); 
+<a name="l5"><span class="ln">5    </span></a> * you may not use this file except in compliance with the License. 
+<a name="l6"><span class="ln">6    </span></a> * You may obtain a copy of the License at 
+<a name="l7"><span class="ln">7    </span></a> * 
+<a name="l8"><span class="ln">8    </span></a> *      http://www.apache.org/licenses/LICENSE-2.0 
+<a name="l9"><span class="ln">9    </span></a> * 
+<a name="l10"><span class="ln">10   </span></a> * Unless required by applicable law or agreed to in writing, software 
+<a name="l11"><span class="ln">11   </span></a> * distributed under the License is distributed on an &quot;AS IS&quot; BASIS, 
+<a name="l12"><span class="ln">12   </span></a> * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. 
+<a name="l13"><span class="ln">13   </span></a> * See the License for the specific language governing permissions and 
+<a name="l14"><span class="ln">14   </span></a> * limitations under the License. 
+<a name="l15"><span class="ln">15   </span></a> </span><span class="s0">*/</span>
+<a name="l16"><span class="ln">16   </span></a><span class="s3">import </span><span class="s4">* </span><span class="s3">as </span><span class="s0">protos </span><span class="s3">from </span><span class="s0">'</span><span class="s5">../../protos/firestore_v1_proto_api</span><span class="s0">';</span>
+<a name="l17"><span class="ln">17   </span></a><span class="s3">import </span><span class="s0">api = protos.google.firestore.v1;</span>
+<a name="l18"><span class="ln">18   </span></a><span class="s3">import </span><span class="s4">* </span><span class="s3">as </span><span class="s0">firestore </span><span class="s3">from </span><span class="s0">'</span><span class="s5">@google-cloud/firestore</span><span class="s0">';</span>
+<a name="l19"><span class="ln">19   </span></a><span class="s3">import </span><span class="s0">Firestore, { DocumentSnapshot, WriteResult } </span><span class="s3">from </span><span class="s0">'</span><span class="s5">../index</span><span class="s0">';</span>
+<a name="l20"><span class="ln">20   </span></a><span class="s3">import </span><span class="s0">{ ResourcePath } </span><span class="s3">from </span><span class="s0">'</span><span class="s5">../path</span><span class="s0">';</span>
+<a name="l21"><span class="ln">21   </span></a><span class="s3">import </span><span class="s0">{ Serializable } </span><span class="s3">from </span><span class="s0">'</span><span class="s5">../serializer</span><span class="s0">';</span>
+<a name="l22"><span class="ln">22   </span></a><span class="s3">import </span><span class="s0">{ CollectionReference } </span><span class="s3">from </span><span class="s0">'</span><span class="s5">./collection-reference</span><span class="s0">';</span>
+<a name="l23"><span class="ln">23   </span></a><span class="s0">/**</span>
+<a name="l24"><span class="ln">24   </span></a> <span class="s1">* A DocumentReference refers to a document location in a Firestore database 
+<a name="l25"><span class="ln">25   </span></a> * and can be used to write, read, or listen to the location. The document at 
+<a name="l26"><span class="ln">26   </span></a> * the referenced location may or may not exist. A DocumentReference can 
+<a name="l27"><span class="ln">27   </span></a> * also be used to create a 
+<a name="l28"><span class="ln">28   </span></a> * </span><span class="s6">[</span><span class="s4">CollectionReference</span><span class="s6">]</span><span class="s0">{@</span><span class="s3">link </span><span class="s0">CollectionReference} </span><span class="s1">to a 
+<a name="l29"><span class="ln">29   </span></a> * subcollection. 
+<a name="l30"><span class="ln">30   </span></a> * 
+<a name="l31"><span class="ln">31   </span></a> * </span><span class="s0">@</span><span class="s3">class </span><span class="s1">DocumentReference 
+<a name="l32"><span class="ln">32   </span></a> </span><span class="s0">*/</span>
+<a name="l33"><span class="ln">33   </span></a><span class="s3">export declare class </span><span class="s0">DocumentReference&lt;AppModelType = firestore.DocumentData, DbModelType </span><span class="s3">extends </span><span class="s0">firestore.DocumentData = firestore.DocumentData&gt; </span><span class="s3">implements </span><span class="s0">Serializable, firestore.DocumentReference&lt;AppModelType, DbModelType&gt; {</span>
+<a name="l34"><span class="ln">34   </span></a>    <span class="s3">private readonly </span><span class="s0">_firestore;</span>
+<a name="l35"><span class="ln">35   </span></a>    <span class="s0">/**</span>
+<a name="l36"><span class="ln">36   </span></a>     <span class="s1">* </span><span class="s0">@</span><span class="s3">private</span>
+<a name="l37"><span class="ln">37   </span></a>     <span class="s1">* </span><span class="s0">@</span><span class="s3">internal</span>
+<a name="l38"><span class="ln">38   </span></a>     <span class="s1">*</span><span class="s0">*/</span>
+<a name="l39"><span class="ln">39   </span></a>    <span class="s3">readonly </span><span class="s0">_path: ResourcePath;</span>
+<a name="l40"><span class="ln">40   </span></a>    <span class="s0">/**</span>
+<a name="l41"><span class="ln">41   </span></a>     <span class="s1">* </span><span class="s0">@</span><span class="s3">internal</span>
+<a name="l42"><span class="ln">42   </span></a>     <span class="s1">* </span><span class="s0">@</span><span class="s3">private</span>
+<a name="l43"><span class="ln">43   </span></a>     <span class="s1">*</span><span class="s0">*/</span>
+<a name="l44"><span class="ln">44   </span></a>    <span class="s3">readonly </span><span class="s0">_converter: firestore.FirestoreDataConverter&lt;AppModelType, DbModelType&gt;;</span>
+<a name="l45"><span class="ln">45   </span></a>    <span class="s0">/**</span>
+<a name="l46"><span class="ln">46   </span></a>     <span class="s1">* </span><span class="s0">@</span><span class="s3">private</span>
+<a name="l47"><span class="ln">47   </span></a>     <span class="s1">* </span><span class="s0">@</span><span class="s3">internal</span>
+<a name="l48"><span class="ln">48   </span></a>     <span class="s1">* </span><span class="s0">@</span><span class="s3">param </span><span class="s0">_firestore </span><span class="s1">The Firestore Database client. 
+<a name="l49"><span class="ln">49   </span></a>     * </span><span class="s0">@</span><span class="s3">param </span><span class="s0">_path </span><span class="s1">The Path of this reference. 
+<a name="l50"><span class="ln">50   </span></a>     * </span><span class="s0">@</span><span class="s3">param </span><span class="s0">_converter </span><span class="s1">The converter to use when serializing data. 
+<a name="l51"><span class="ln">51   </span></a>     </span><span class="s0">*/</span>
+<a name="l52"><span class="ln">52   </span></a>    <span class="s3">constructor</span><span class="s0">(_firestore: Firestore, </span>
+<a name="l53"><span class="ln">53   </span></a>    <span class="s0">/**</span>
+<a name="l54"><span class="ln">54   </span></a>     <span class="s1">* </span><span class="s0">@</span><span class="s3">private</span>
+<a name="l55"><span class="ln">55   </span></a>     <span class="s1">* </span><span class="s0">@</span><span class="s3">internal</span>
+<a name="l56"><span class="ln">56   </span></a>     <span class="s1">*</span><span class="s0">*/</span>
+<a name="l57"><span class="ln">57   </span></a>    <span class="s0">_path: ResourcePath, </span>
+<a name="l58"><span class="ln">58   </span></a>    <span class="s0">/**</span>
+<a name="l59"><span class="ln">59   </span></a>     <span class="s1">* </span><span class="s0">@</span><span class="s3">internal</span>
+<a name="l60"><span class="ln">60   </span></a>     <span class="s1">* </span><span class="s0">@</span><span class="s3">private</span>
+<a name="l61"><span class="ln">61   </span></a>     <span class="s1">*</span><span class="s0">*/</span>
+<a name="l62"><span class="ln">62   </span></a>    <span class="s0">_converter?: firestore.FirestoreDataConverter&lt;AppModelType, DbModelType&gt;);</span>
+<a name="l63"><span class="ln">63   </span></a>    <span class="s0">/**</span>
+<a name="l64"><span class="ln">64   </span></a>     <span class="s1">* The string representation of the DocumentReference's location. 
+<a name="l65"><span class="ln">65   </span></a>     * </span><span class="s0">@</span><span class="s3">private</span>
+<a name="l66"><span class="ln">66   </span></a>     <span class="s1">* </span><span class="s0">@</span><span class="s3">internal</span>
+<a name="l67"><span class="ln">67   </span></a>     <span class="s1">* </span><span class="s0">@</span><span class="s3">type </span><span class="s0">{string}</span>
+<a name="l68"><span class="ln">68   </span></a>     <span class="s1">* </span><span class="s0">@</span><span class="s3">name </span><span class="s0">DocumentReference#formattedName</span>
+<a name="l69"><span class="ln">69   </span></a>     <span class="s0">*/</span>
+<a name="l70"><span class="ln">70   </span></a>    <span class="s3">get </span><span class="s7">formattedName</span><span class="s0">(): string;</span>
+<a name="l71"><span class="ln">71   </span></a>    <span class="s0">/**</span>
+<a name="l72"><span class="ln">72   </span></a>     <span class="s1">* The </span><span class="s6">[</span><span class="s4">Firestore</span><span class="s6">]</span><span class="s0">{@</span><span class="s3">link </span><span class="s0">Firestore} </span><span class="s1">instance for the Firestore 
+<a name="l73"><span class="ln">73   </span></a>     * database (useful for performing transactions, etc.). 
+<a name="l74"><span class="ln">74   </span></a>     * 
+<a name="l75"><span class="ln">75   </span></a>     * </span><span class="s0">@</span><span class="s3">type </span><span class="s0">{Firestore}</span>
+<a name="l76"><span class="ln">76   </span></a>     <span class="s1">* </span><span class="s0">@</span><span class="s3">name </span><span class="s0">DocumentReference#firestore</span>
+<a name="l77"><span class="ln">77   </span></a>     <span class="s1">* </span><span class="s0">@</span><span class="s3">readonly</span>
+<a name="l78"><span class="ln">78   </span></a>     <span class="s1">* 
+<a name="l79"><span class="ln">79   </span></a>     * </span><span class="s0">@</span><span class="s3">example</span>
+<a name="l80"><span class="ln">80   </span></a>     <span class="s1">* </span><span class="s2">``` 
+<a name="l81"><span class="ln">81   </span></a>     </span><span class="s1">* </span><span class="s2">let collectionRef = firestore.collection('col'); 
+<a name="l82"><span class="ln">82   </span></a>     </span><span class="s1">* 
+<a name="l83"><span class="ln">83   </span></a>     * </span><span class="s2">collectionRef.add({foo: 'bar'}).then(documentReference =&gt; { 
+<a name="l84"><span class="ln">84   </span></a>     </span><span class="s1">*   </span><span class="s2">let firestore = documentReference.firestore; 
+<a name="l85"><span class="ln">85   </span></a>     </span><span class="s1">*   </span><span class="s2">console.log(`Root location for document is ${firestore.formattedName}`); 
+<a name="l86"><span class="ln">86   </span></a>     </span><span class="s1">* </span><span class="s2">}); 
+<a name="l87"><span class="ln">87   </span></a>     </span><span class="s1">* </span><span class="s2">``` 
+<a name="l88"><span class="ln">88   </span></a>     </span><span class="s0">*/</span>
+<a name="l89"><span class="ln">89   </span></a>    <span class="s3">get </span><span class="s7">firestore</span><span class="s0">(): Firestore;</span>
+<a name="l90"><span class="ln">90   </span></a>    <span class="s0">/**</span>
+<a name="l91"><span class="ln">91   </span></a>     <span class="s1">* A string representing the path of the referenced document (relative 
+<a name="l92"><span class="ln">92   </span></a>     * to the root of the database). 
+<a name="l93"><span class="ln">93   </span></a>     * 
+<a name="l94"><span class="ln">94   </span></a>     * </span><span class="s0">@</span><span class="s3">type </span><span class="s0">{string}</span>
+<a name="l95"><span class="ln">95   </span></a>     <span class="s1">* </span><span class="s0">@</span><span class="s3">name </span><span class="s0">DocumentReference#path</span>
+<a name="l96"><span class="ln">96   </span></a>     <span class="s1">* </span><span class="s0">@</span><span class="s3">readonly</span>
+<a name="l97"><span class="ln">97   </span></a>     <span class="s1">* 
+<a name="l98"><span class="ln">98   </span></a>     * </span><span class="s0">@</span><span class="s3">example</span>
+<a name="l99"><span class="ln">99   </span></a>     <span class="s1">* </span><span class="s2">``` 
+<a name="l100"><span class="ln">100  </span></a>     </span><span class="s1">* </span><span class="s2">let collectionRef = firestore.collection('col'); 
+<a name="l101"><span class="ln">101  </span></a>     </span><span class="s1">* 
+<a name="l102"><span class="ln">102  </span></a>     * </span><span class="s2">collectionRef.add({foo: 'bar'}).then(documentReference =&gt; { 
+<a name="l103"><span class="ln">103  </span></a>     </span><span class="s1">*   </span><span class="s2">console.log(`Added document at '${documentReference.path}'`); 
+<a name="l104"><span class="ln">104  </span></a>     </span><span class="s1">* </span><span class="s2">}); 
+<a name="l105"><span class="ln">105  </span></a>     </span><span class="s1">* </span><span class="s2">``` 
+<a name="l106"><span class="ln">106  </span></a>     </span><span class="s0">*/</span>
+<a name="l107"><span class="ln">107  </span></a>    <span class="s3">get </span><span class="s7">path</span><span class="s0">(): string;</span>
+<a name="l108"><span class="ln">108  </span></a>    <span class="s0">/**</span>
+<a name="l109"><span class="ln">109  </span></a>     <span class="s1">* The last path element of the referenced document. 
+<a name="l110"><span class="ln">110  </span></a>     * 
+<a name="l111"><span class="ln">111  </span></a>     * </span><span class="s0">@</span><span class="s3">type </span><span class="s0">{string}</span>
+<a name="l112"><span class="ln">112  </span></a>     <span class="s1">* </span><span class="s0">@</span><span class="s3">name </span><span class="s0">DocumentReference#id</span>
+<a name="l113"><span class="ln">113  </span></a>     <span class="s1">* </span><span class="s0">@</span><span class="s3">readonly</span>
+<a name="l114"><span class="ln">114  </span></a>     <span class="s1">* 
+<a name="l115"><span class="ln">115  </span></a>     * </span><span class="s0">@</span><span class="s3">example</span>
+<a name="l116"><span class="ln">116  </span></a>     <span class="s1">* </span><span class="s2">``` 
+<a name="l117"><span class="ln">117  </span></a>     </span><span class="s1">* </span><span class="s2">let collectionRef = firestore.collection('col'); 
+<a name="l118"><span class="ln">118  </span></a>     </span><span class="s1">* 
+<a name="l119"><span class="ln">119  </span></a>     * </span><span class="s2">collectionRef.add({foo: 'bar'}).then(documentReference =&gt; { 
+<a name="l120"><span class="ln">120  </span></a>     </span><span class="s1">*   </span><span class="s2">console.log(`Added document with name '${documentReference.id}'`); 
+<a name="l121"><span class="ln">121  </span></a>     </span><span class="s1">* </span><span class="s2">}); 
+<a name="l122"><span class="ln">122  </span></a>     </span><span class="s1">* </span><span class="s2">``` 
+<a name="l123"><span class="ln">123  </span></a>     </span><span class="s0">*/</span>
+<a name="l124"><span class="ln">124  </span></a>    <span class="s3">get </span><span class="s7">id</span><span class="s0">(): string;</span>
+<a name="l125"><span class="ln">125  </span></a>    <span class="s0">/**</span>
+<a name="l126"><span class="ln">126  </span></a>     <span class="s1">* Returns a resource path for this document. 
+<a name="l127"><span class="ln">127  </span></a>     * </span><span class="s0">@</span><span class="s3">private</span>
+<a name="l128"><span class="ln">128  </span></a>     <span class="s1">* </span><span class="s0">@</span><span class="s3">internal</span>
+<a name="l129"><span class="ln">129  </span></a>     <span class="s0">*/</span>
+<a name="l130"><span class="ln">130  </span></a>    <span class="s3">get </span><span class="s7">_resourcePath</span><span class="s0">(): ResourcePath;</span>
+<a name="l131"><span class="ln">131  </span></a>    <span class="s0">/**</span>
+<a name="l132"><span class="ln">132  </span></a>     <span class="s1">* A reference to the collection to which this DocumentReference belongs. 
+<a name="l133"><span class="ln">133  </span></a>     * 
+<a name="l134"><span class="ln">134  </span></a>     * </span><span class="s0">@</span><span class="s3">name </span><span class="s0">DocumentReference#parent</span>
+<a name="l135"><span class="ln">135  </span></a>     <span class="s1">* </span><span class="s0">@</span><span class="s3">type </span><span class="s0">{CollectionReference}</span>
+<a name="l136"><span class="ln">136  </span></a>     <span class="s1">* </span><span class="s0">@</span><span class="s3">readonly</span>
+<a name="l137"><span class="ln">137  </span></a>     <span class="s1">* 
+<a name="l138"><span class="ln">138  </span></a>     * </span><span class="s0">@</span><span class="s3">example</span>
+<a name="l139"><span class="ln">139  </span></a>     <span class="s1">* </span><span class="s2">``` 
+<a name="l140"><span class="ln">140  </span></a>     </span><span class="s1">* </span><span class="s2">let documentRef = firestore.doc('col/doc'); 
+<a name="l141"><span class="ln">141  </span></a>     </span><span class="s1">* </span><span class="s2">let collectionRef = documentRef.parent; 
+<a name="l142"><span class="ln">142  </span></a>     </span><span class="s1">* 
+<a name="l143"><span class="ln">143  </span></a>     * </span><span class="s2">collectionRef.where('foo', '==', 'bar').get().then(results =&gt; { 
+<a name="l144"><span class="ln">144  </span></a>     </span><span class="s1">*   </span><span class="s2">console.log(`Found ${results.size} matches in parent collection`); 
+<a name="l145"><span class="ln">145  </span></a>     </span><span class="s1">* </span><span class="s2">}): 
+<a name="l146"><span class="ln">146  </span></a>     </span><span class="s1">* </span><span class="s2">``` 
+<a name="l147"><span class="ln">147  </span></a>     </span><span class="s0">*/</span>
+<a name="l148"><span class="ln">148  </span></a>    <span class="s3">get </span><span class="s7">parent</span><span class="s0">(): CollectionReference&lt;AppModelType, DbModelType&gt;;</span>
+<a name="l149"><span class="ln">149  </span></a>    <span class="s0">/**</span>
+<a name="l150"><span class="ln">150  </span></a>     <span class="s1">* Reads the document referred to by this DocumentReference. 
+<a name="l151"><span class="ln">151  </span></a>     * 
+<a name="l152"><span class="ln">152  </span></a>     * </span><span class="s0">@</span><span class="s3">returns </span><span class="s0">{Promise.&lt;DocumentSnapshot&gt;} </span><span class="s1">A Promise resolved with a 
+<a name="l153"><span class="ln">153  </span></a>     * DocumentSnapshot for the retrieved document on success. For missing 
+<a name="l154"><span class="ln">154  </span></a>     * documents, DocumentSnapshot.exists will be false. If the get() fails for 
+<a name="l155"><span class="ln">155  </span></a>     * other reasons, the Promise will be rejected. 
+<a name="l156"><span class="ln">156  </span></a>     * 
+<a name="l157"><span class="ln">157  </span></a>     * </span><span class="s0">@</span><span class="s3">example</span>
+<a name="l158"><span class="ln">158  </span></a>     <span class="s1">* </span><span class="s2">``` 
+<a name="l159"><span class="ln">159  </span></a>     </span><span class="s1">* </span><span class="s2">let documentRef = firestore.doc('col/doc'); 
+<a name="l160"><span class="ln">160  </span></a>     </span><span class="s1">* 
+<a name="l161"><span class="ln">161  </span></a>     * </span><span class="s2">documentRef.get().then(documentSnapshot =&gt; { 
+<a name="l162"><span class="ln">162  </span></a>     </span><span class="s1">*   </span><span class="s2">if (documentSnapshot.exists) { 
+<a name="l163"><span class="ln">163  </span></a>     </span><span class="s1">*     </span><span class="s2">console.log('Document retrieved successfully.'); 
+<a name="l164"><span class="ln">164  </span></a>     </span><span class="s1">*   </span><span class="s2">} 
+<a name="l165"><span class="ln">165  </span></a>     </span><span class="s1">* </span><span class="s2">}); 
+<a name="l166"><span class="ln">166  </span></a>     </span><span class="s1">* </span><span class="s2">``` 
+<a name="l167"><span class="ln">167  </span></a>     </span><span class="s0">*/</span>
+<a name="l168"><span class="ln">168  </span></a>    <span class="s7">get</span><span class="s0">(): Promise&lt;DocumentSnapshot&lt;AppModelType, DbModelType&gt;&gt;;</span>
+<a name="l169"><span class="ln">169  </span></a>    <span class="s0">/**</span>
+<a name="l170"><span class="ln">170  </span></a>     <span class="s1">* Gets a </span><span class="s6">[</span><span class="s4">CollectionReference</span><span class="s6">]</span><span class="s0">{@</span><span class="s3">link </span><span class="s0">CollectionReference} </span><span class="s1">instance 
+<a name="l171"><span class="ln">171  </span></a>     * that refers to the collection at the specified path. 
+<a name="l172"><span class="ln">172  </span></a>     * 
+<a name="l173"><span class="ln">173  </span></a>     * </span><span class="s0">@</span><span class="s3">param </span><span class="s0">{string} collectionPath </span><span class="s1">A slash-separated path to a collection. 
+<a name="l174"><span class="ln">174  </span></a>     * </span><span class="s0">@</span><span class="s3">returns </span><span class="s0">{CollectionReference} </span><span class="s1">A reference to the new 
+<a name="l175"><span class="ln">175  </span></a>     * subcollection. 
+<a name="l176"><span class="ln">176  </span></a>     * 
+<a name="l177"><span class="ln">177  </span></a>     * </span><span class="s0">@</span><span class="s3">example</span>
+<a name="l178"><span class="ln">178  </span></a>     <span class="s1">* </span><span class="s2">``` 
+<a name="l179"><span class="ln">179  </span></a>     </span><span class="s1">* </span><span class="s2">let documentRef = firestore.doc('col/doc'); 
+<a name="l180"><span class="ln">180  </span></a>     </span><span class="s1">* </span><span class="s2">let subcollection = documentRef.collection('subcollection'); 
+<a name="l181"><span class="ln">181  </span></a>     </span><span class="s1">* </span><span class="s2">console.log(`Path to subcollection: ${subcollection.path}`); 
+<a name="l182"><span class="ln">182  </span></a>     </span><span class="s1">* </span><span class="s2">``` 
+<a name="l183"><span class="ln">183  </span></a>     </span><span class="s0">*/</span>
+<a name="l184"><span class="ln">184  </span></a>    <span class="s7">collection</span><span class="s0">(collectionPath: string): CollectionReference;</span>
+<a name="l185"><span class="ln">185  </span></a>    <span class="s0">/**</span>
+<a name="l186"><span class="ln">186  </span></a>     <span class="s1">* Fetches the subcollections that are direct children of this document. 
+<a name="l187"><span class="ln">187  </span></a>     * 
+<a name="l188"><span class="ln">188  </span></a>     * </span><span class="s0">@</span><span class="s3">returns </span><span class="s0">{Promise.&lt;Array.&lt;CollectionReference&gt;&gt;} </span><span class="s1">A Promise that resolves 
+<a name="l189"><span class="ln">189  </span></a>     * with an array of CollectionReferences. 
+<a name="l190"><span class="ln">190  </span></a>     * 
+<a name="l191"><span class="ln">191  </span></a>     * </span><span class="s0">@</span><span class="s3">example</span>
+<a name="l192"><span class="ln">192  </span></a>     <span class="s1">* </span><span class="s2">``` 
+<a name="l193"><span class="ln">193  </span></a>     </span><span class="s1">* </span><span class="s2">let documentRef = firestore.doc('col/doc'); 
+<a name="l194"><span class="ln">194  </span></a>     </span><span class="s1">* 
+<a name="l195"><span class="ln">195  </span></a>     * </span><span class="s2">documentRef.listCollections().then(collections =&gt; { 
+<a name="l196"><span class="ln">196  </span></a>     </span><span class="s1">*   </span><span class="s2">for (let collection of collections) { 
+<a name="l197"><span class="ln">197  </span></a>     </span><span class="s1">*     </span><span class="s2">console.log(`Found subcollection with id: ${collection.id}`); 
+<a name="l198"><span class="ln">198  </span></a>     </span><span class="s1">*   </span><span class="s2">} 
+<a name="l199"><span class="ln">199  </span></a>     </span><span class="s1">* </span><span class="s2">}); 
+<a name="l200"><span class="ln">200  </span></a>     </span><span class="s1">* </span><span class="s2">``` 
+<a name="l201"><span class="ln">201  </span></a>     </span><span class="s0">*/</span>
+<a name="l202"><span class="ln">202  </span></a>    <span class="s7">listCollections</span><span class="s0">(): Promise&lt;Array&lt;CollectionReference&gt;&gt;;</span>
+<a name="l203"><span class="ln">203  </span></a>    <span class="s0">/**</span>
+<a name="l204"><span class="ln">204  </span></a>     <span class="s1">* Create a document with the provided object values. This will fail the write 
+<a name="l205"><span class="ln">205  </span></a>     * if a document exists at its location. 
+<a name="l206"><span class="ln">206  </span></a>     * 
+<a name="l207"><span class="ln">207  </span></a>     * </span><span class="s0">@</span><span class="s3">param </span><span class="s0">{DocumentData} data </span><span class="s1">An object that contains the fields and data to 
+<a name="l208"><span class="ln">208  </span></a>     * serialize as the document. 
+<a name="l209"><span class="ln">209  </span></a>     * </span><span class="s0">@</span><span class="s3">throws </span><span class="s0">{Error} </span><span class="s1">If the provided input is not a valid Firestore document or if the document already exists. 
+<a name="l210"><span class="ln">210  </span></a>     * </span><span class="s0">@</span><span class="s3">returns </span><span class="s0">{Promise.&lt;WriteResult&gt;} </span><span class="s1">A Promise that resolves with the 
+<a name="l211"><span class="ln">211  </span></a>     * write time of this create. 
+<a name="l212"><span class="ln">212  </span></a>     * 
+<a name="l213"><span class="ln">213  </span></a>     * </span><span class="s0">@</span><span class="s3">example</span>
+<a name="l214"><span class="ln">214  </span></a>     <span class="s1">* </span><span class="s2">``` 
+<a name="l215"><span class="ln">215  </span></a>     </span><span class="s1">* </span><span class="s2">let documentRef = firestore.collection('col').doc(); 
+<a name="l216"><span class="ln">216  </span></a>     </span><span class="s1">* 
+<a name="l217"><span class="ln">217  </span></a>     * </span><span class="s2">documentRef.create({foo: 'bar'}).then((res) =&gt; { 
+<a name="l218"><span class="ln">218  </span></a>     </span><span class="s1">*   </span><span class="s2">console.log(`Document created at ${res.updateTime}`); 
+<a name="l219"><span class="ln">219  </span></a>     </span><span class="s1">* </span><span class="s2">}).catch((err) =&gt; { 
+<a name="l220"><span class="ln">220  </span></a>     </span><span class="s1">*   </span><span class="s2">console.log(`Failed to create document: ${err}`); 
+<a name="l221"><span class="ln">221  </span></a>     </span><span class="s1">* </span><span class="s2">}); 
+<a name="l222"><span class="ln">222  </span></a>     </span><span class="s1">* </span><span class="s2">``` 
+<a name="l223"><span class="ln">223  </span></a>     </span><span class="s0">*/</span>
+<a name="l224"><span class="ln">224  </span></a>    <span class="s7">create</span><span class="s0">(data: firestore.WithFieldValue&lt;AppModelType&gt;): Promise&lt;WriteResult&gt;;</span>
+<a name="l225"><span class="ln">225  </span></a>    <span class="s0">/**</span>
+<a name="l226"><span class="ln">226  </span></a>     <span class="s1">* Deletes the document referred to by this `DocumentReference`. 
+<a name="l227"><span class="ln">227  </span></a>     * 
+<a name="l228"><span class="ln">228  </span></a>     * A delete for a non-existing document is treated as a success (unless 
+<a name="l229"><span class="ln">229  </span></a>     * lastUptimeTime is provided). 
+<a name="l230"><span class="ln">230  </span></a>     * 
+<a name="l231"><span class="ln">231  </span></a>     * </span><span class="s0">@</span><span class="s3">param </span><span class="s0">{Precondition=} precondition </span><span class="s1">A precondition to enforce for this 
+<a name="l232"><span class="ln">232  </span></a>     * delete. 
+<a name="l233"><span class="ln">233  </span></a>     * </span><span class="s0">@</span><span class="s3">param </span><span class="s0">{Timestamp=} precondition.lastUpdateTime </span><span class="s1">If set, enforces that the 
+<a name="l234"><span class="ln">234  </span></a>     * document was last updated at lastUpdateTime. Fails the delete if the 
+<a name="l235"><span class="ln">235  </span></a>     * document was last updated at a different time. 
+<a name="l236"><span class="ln">236  </span></a>     * </span><span class="s0">@</span><span class="s3">param </span><span class="s0">{boolean=} precondition.exists </span><span class="s1">If set, enforces that the target 
+<a name="l237"><span class="ln">237  </span></a>     * document must or must not exist. 
+<a name="l238"><span class="ln">238  </span></a>     * </span><span class="s0">@</span><span class="s3">returns </span><span class="s0">{Promise.&lt;WriteResult&gt;} </span><span class="s1">A Promise that resolves with the 
+<a name="l239"><span class="ln">239  </span></a>     * delete time. 
+<a name="l240"><span class="ln">240  </span></a>     * 
+<a name="l241"><span class="ln">241  </span></a>     * </span><span class="s0">@</span><span class="s3">example</span>
+<a name="l242"><span class="ln">242  </span></a>     <span class="s1">* </span><span class="s2">``` 
+<a name="l243"><span class="ln">243  </span></a>     </span><span class="s1">* </span><span class="s2">let documentRef = firestore.doc('col/doc'); 
+<a name="l244"><span class="ln">244  </span></a>     </span><span class="s1">* 
+<a name="l245"><span class="ln">245  </span></a>     * </span><span class="s2">documentRef.delete().then(() =&gt; { 
+<a name="l246"><span class="ln">246  </span></a>     </span><span class="s1">*   </span><span class="s2">console.log('Document successfully deleted.'); 
+<a name="l247"><span class="ln">247  </span></a>     </span><span class="s1">* </span><span class="s2">}); 
+<a name="l248"><span class="ln">248  </span></a>     </span><span class="s1">* </span><span class="s2">``` 
+<a name="l249"><span class="ln">249  </span></a>     </span><span class="s0">*/</span>
+<a name="l250"><span class="ln">250  </span></a>    <span class="s7">delete</span><span class="s0">(precondition?: firestore.Precondition): Promise&lt;WriteResult&gt;;</span>
+<a name="l251"><span class="ln">251  </span></a>    <span class="s7">set</span><span class="s0">(data: firestore.PartialWithFieldValue&lt;AppModelType&gt;, options: firestore.SetOptions): Promise&lt;WriteResult&gt;;</span>
+<a name="l252"><span class="ln">252  </span></a>    <span class="s7">set</span><span class="s0">(data: firestore.WithFieldValue&lt;AppModelType&gt;): Promise&lt;WriteResult&gt;;</span>
+<a name="l253"><span class="ln">253  </span></a>    <span class="s0">/**</span>
+<a name="l254"><span class="ln">254  </span></a>     <span class="s1">* Updates fields in the document referred to by this DocumentReference. 
+<a name="l255"><span class="ln">255  </span></a>     * If the document doesn't yet exist, the update fails and the returned 
+<a name="l256"><span class="ln">256  </span></a>     * Promise will be rejected. 
+<a name="l257"><span class="ln">257  </span></a>     * 
+<a name="l258"><span class="ln">258  </span></a>     * The update() method accepts either an object with field paths encoded as 
+<a name="l259"><span class="ln">259  </span></a>     * keys and field values encoded as values, or a variable number of arguments 
+<a name="l260"><span class="ln">260  </span></a>     * that alternate between field paths and field values. 
+<a name="l261"><span class="ln">261  </span></a>     * 
+<a name="l262"><span class="ln">262  </span></a>     * A Precondition restricting this update can be specified as the last 
+<a name="l263"><span class="ln">263  </span></a>     * argument. 
+<a name="l264"><span class="ln">264  </span></a>     * 
+<a name="l265"><span class="ln">265  </span></a>     * </span><span class="s0">@</span><span class="s3">param </span><span class="s0">{UpdateData|string|FieldPath} dataOrField </span><span class="s1">An object containing the 
+<a name="l266"><span class="ln">266  </span></a>     * fields and values with which to update the document or the path of the 
+<a name="l267"><span class="ln">267  </span></a>     * first field to update. 
+<a name="l268"><span class="ln">268  </span></a>     * </span><span class="s0">@</span><span class="s3">param </span><span class="s0">{</span>
+<a name="l269"><span class="ln">269  </span></a>     <span class="s0">* ...(*|string|FieldPath|Precondition)} preconditionOrValues </span><span class="s1">An alternating 
+<a name="l270"><span class="ln">270  </span></a>     * list of field paths and values to update or a Precondition to restrict 
+<a name="l271"><span class="ln">271  </span></a>     * this update. 
+<a name="l272"><span class="ln">272  </span></a>     * </span><span class="s0">@</span><span class="s3">throws </span><span class="s0">{Error} </span><span class="s1">If the provided input is not valid Firestore data. 
+<a name="l273"><span class="ln">273  </span></a>     * </span><span class="s0">@</span><span class="s3">returns </span><span class="s0">{Promise.&lt;WriteResult&gt;} </span><span class="s1">A Promise that resolves once the 
+<a name="l274"><span class="ln">274  </span></a>     * data has been successfully written to the backend. 
+<a name="l275"><span class="ln">275  </span></a>     * 
+<a name="l276"><span class="ln">276  </span></a>     * </span><span class="s0">@</span><span class="s3">example</span>
+<a name="l277"><span class="ln">277  </span></a>     <span class="s1">* </span><span class="s2">``` 
+<a name="l278"><span class="ln">278  </span></a>     </span><span class="s1">* </span><span class="s2">let documentRef = firestore.doc('col/doc'); 
+<a name="l279"><span class="ln">279  </span></a>     </span><span class="s1">* 
+<a name="l280"><span class="ln">280  </span></a>     * </span><span class="s2">documentRef.update({foo: 'bar'}).then(res =&gt; { 
+<a name="l281"><span class="ln">281  </span></a>     </span><span class="s1">*   </span><span class="s2">console.log(`Document updated at ${res.updateTime}`); 
+<a name="l282"><span class="ln">282  </span></a>     </span><span class="s1">* </span><span class="s2">}); 
+<a name="l283"><span class="ln">283  </span></a>     </span><span class="s1">* </span><span class="s2">``` 
+<a name="l284"><span class="ln">284  </span></a>     </span><span class="s0">*/</span>
+<a name="l285"><span class="ln">285  </span></a>    <span class="s7">update</span><span class="s0">(dataOrField: firestore.UpdateData&lt;DbModelType&gt; | string | firestore.FieldPath, ...preconditionOrValues: Array&lt;unknown | string | firestore.FieldPath | firestore.Precondition&gt;): Promise&lt;WriteResult&gt;;</span>
+<a name="l286"><span class="ln">286  </span></a>    <span class="s0">/**</span>
+<a name="l287"><span class="ln">287  </span></a>     <span class="s1">* Attaches a listener for DocumentSnapshot events. 
+<a name="l288"><span class="ln">288  </span></a>     * 
+<a name="l289"><span class="ln">289  </span></a>     * </span><span class="s0">@</span><span class="s3">param </span><span class="s0">{documentSnapshotCallback} onNext </span><span class="s1">A callback to be called every 
+<a name="l290"><span class="ln">290  </span></a>     * time a new `DocumentSnapshot` is available. 
+<a name="l291"><span class="ln">291  </span></a>     * </span><span class="s0">@</span><span class="s3">param </span><span class="s0">{errorCallback=} onError </span><span class="s1">A callback to be called if the listen fails 
+<a name="l292"><span class="ln">292  </span></a>     * or is cancelled. No further callbacks will occur. If unset, errors will be 
+<a name="l293"><span class="ln">293  </span></a>     * logged to the console. 
+<a name="l294"><span class="ln">294  </span></a>     * 
+<a name="l295"><span class="ln">295  </span></a>     * </span><span class="s0">@</span><span class="s3">returns </span><span class="s0">{function()} </span><span class="s1">An unsubscribe function that can be called to cancel 
+<a name="l296"><span class="ln">296  </span></a>     * the snapshot listener. 
+<a name="l297"><span class="ln">297  </span></a>     * 
+<a name="l298"><span class="ln">298  </span></a>     * </span><span class="s0">@</span><span class="s3">example</span>
+<a name="l299"><span class="ln">299  </span></a>     <span class="s1">* </span><span class="s2">``` 
+<a name="l300"><span class="ln">300  </span></a>     </span><span class="s1">* </span><span class="s2">let documentRef = firestore.doc('col/doc'); 
+<a name="l301"><span class="ln">301  </span></a>     </span><span class="s1">* 
+<a name="l302"><span class="ln">302  </span></a>     * </span><span class="s2">let unsubscribe = documentRef.onSnapshot(documentSnapshot =&gt; { 
+<a name="l303"><span class="ln">303  </span></a>     </span><span class="s1">*   </span><span class="s2">if (documentSnapshot.exists) { 
+<a name="l304"><span class="ln">304  </span></a>     </span><span class="s1">*     </span><span class="s2">console.log(documentSnapshot.data()); 
+<a name="l305"><span class="ln">305  </span></a>     </span><span class="s1">*   </span><span class="s2">} 
+<a name="l306"><span class="ln">306  </span></a>     </span><span class="s1">* </span><span class="s2">}, err =&gt; { 
+<a name="l307"><span class="ln">307  </span></a>     </span><span class="s1">*   </span><span class="s2">console.log(`Encountered error: ${err}`); 
+<a name="l308"><span class="ln">308  </span></a>     </span><span class="s1">* </span><span class="s2">}); 
+<a name="l309"><span class="ln">309  </span></a>     </span><span class="s1">* 
+<a name="l310"><span class="ln">310  </span></a>     * </span><span class="s2">// Remove this listener. 
+<a name="l311"><span class="ln">311  </span></a>     </span><span class="s1">* </span><span class="s2">unsubscribe(); 
+<a name="l312"><span class="ln">312  </span></a>     </span><span class="s1">* </span><span class="s2">``` 
+<a name="l313"><span class="ln">313  </span></a>     </span><span class="s0">*/</span>
+<a name="l314"><span class="ln">314  </span></a>    <span class="s7">onSnapshot</span><span class="s0">(</span><span class="s7">onNext</span><span class="s0">: (snapshot: firestore.DocumentSnapshot&lt;AppModelType, DbModelType&gt;) </span><span class="s3">=&gt; </span><span class="s0">void, </span><span class="s7">onError</span><span class="s0">?: (error: Error) </span><span class="s3">=&gt; </span><span class="s0">void): () </span><span class="s3">=&gt; </span><span class="s0">void;</span>
+<a name="l315"><span class="ln">315  </span></a>    <span class="s0">/**</span>
+<a name="l316"><span class="ln">316  </span></a>     <span class="s1">* Returns true if this `DocumentReference` is equal to the provided value. 
+<a name="l317"><span class="ln">317  </span></a>     * 
+<a name="l318"><span class="ln">318  </span></a>     * </span><span class="s0">@</span><span class="s3">param </span><span class="s0">{*} other </span><span class="s1">The value to compare against. 
+<a name="l319"><span class="ln">319  </span></a>     * </span><span class="s0">@</span><span class="s3">return </span><span class="s0">{boolean} </span><span class="s1">true if this `DocumentReference` is equal to the provided 
+<a name="l320"><span class="ln">320  </span></a>     * value. 
+<a name="l321"><span class="ln">321  </span></a>     </span><span class="s0">*/</span>
+<a name="l322"><span class="ln">322  </span></a>    <span class="s7">isEqual</span><span class="s0">(other: firestore.DocumentReference&lt;AppModelType, DbModelType&gt;): boolean;</span>
+<a name="l323"><span class="ln">323  </span></a>    <span class="s0">/**</span>
+<a name="l324"><span class="ln">324  </span></a>     <span class="s1">* Converts this DocumentReference to the Firestore Proto representation. 
+<a name="l325"><span class="ln">325  </span></a>     * 
+<a name="l326"><span class="ln">326  </span></a>     * </span><span class="s0">@</span><span class="s3">private</span>
+<a name="l327"><span class="ln">327  </span></a>     <span class="s1">* </span><span class="s0">@</span><span class="s3">internal</span>
+<a name="l328"><span class="ln">328  </span></a>     <span class="s0">*/</span>
+<a name="l329"><span class="ln">329  </span></a>    <span class="s7">toProto</span><span class="s0">(): api.IValue;</span>
+<a name="l330"><span class="ln">330  </span></a>    <span class="s7">withConverter</span><span class="s0">(converter: null): DocumentReference;</span>
+<a name="l331"><span class="ln">331  </span></a>    <span class="s7">withConverter</span><span class="s0">&lt;NewAppModelType, NewDbModelType </span><span class="s3">extends </span><span class="s0">firestore.DocumentData = firestore.DocumentData&gt;(converter: firestore.FirestoreDataConverter&lt;NewAppModelType, NewDbModelType&gt;): DocumentReference&lt;NewAppModelType, NewDbModelType&gt;;</span>
+<a name="l332"><span class="ln">332  </span></a><span class="s0">}</span>
+<a name="l333"><span class="ln">333  </span></a></pre>
+</body>
+</html>

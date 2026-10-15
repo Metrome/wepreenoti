@@ -1,0 +1,117 @@
+<html>
+<head>
+<title>action-code-settings-builder.d.ts</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4;}
+.s1 { color: #7a7e85;}
+.s2 { color: #bcbec4;}
+.s3 { color: #cf8e6d;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+action-code-settings-builder.d.ts</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">/*</span><span class="s1">! firebase-admin v13.6.0 </span><span class="s0">*/</span>
+<a name="l2"><span class="ln">2    </span></a><span class="s0">/*</span><span class="s1">! 
+<a name="l3"><span class="ln">3    </span></a> * Copyright 2018 Google LLC 
+<a name="l4"><span class="ln">4    </span></a> * 
+<a name="l5"><span class="ln">5    </span></a> * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;); 
+<a name="l6"><span class="ln">6    </span></a> * you may not use this file except in compliance with the License. 
+<a name="l7"><span class="ln">7    </span></a> * You may obtain a copy of the License at 
+<a name="l8"><span class="ln">8    </span></a> * 
+<a name="l9"><span class="ln">9    </span></a> *   http://www.apache.org/licenses/LICENSE-2.0 
+<a name="l10"><span class="ln">10   </span></a> * 
+<a name="l11"><span class="ln">11   </span></a> * Unless required by applicable law or agreed to in writing, software 
+<a name="l12"><span class="ln">12   </span></a> * distributed under the License is distributed on an &quot;AS IS&quot; BASIS, 
+<a name="l13"><span class="ln">13   </span></a> * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. 
+<a name="l14"><span class="ln">14   </span></a> * See the License for the specific language governing permissions and 
+<a name="l15"><span class="ln">15   </span></a> * limitations under the License. 
+<a name="l16"><span class="ln">16   </span></a> </span><span class="s0">*/</span>
+<a name="l17"><span class="ln">17   </span></a><span class="s0">/**</span>
+<a name="l18"><span class="ln">18   </span></a> <span class="s1">* This is the interface that defines the required continue/state URL with 
+<a name="l19"><span class="ln">19   </span></a> * optional Android and iOS bundle identifiers. 
+<a name="l20"><span class="ln">20   </span></a> </span><span class="s0">*/</span>
+<a name="l21"><span class="ln">21   </span></a><span class="s3">export interface </span><span class="s0">ActionCodeSettings {</span>
+<a name="l22"><span class="ln">22   </span></a>    <span class="s0">/**</span>
+<a name="l23"><span class="ln">23   </span></a>     <span class="s1">* Defines the link continue/state URL, which has different meanings in 
+<a name="l24"><span class="ln">24   </span></a>     * different contexts: 
+<a name="l25"><span class="ln">25   </span></a>     * &lt;ul&gt; 
+<a name="l26"><span class="ln">26   </span></a>     * &lt;li&gt;When the link is handled in the web action widgets, this is the deep 
+<a name="l27"><span class="ln">27   </span></a>     *     link in the `continueUrl` query parameter.&lt;/li&gt; 
+<a name="l28"><span class="ln">28   </span></a>     * &lt;li&gt;When the link is handled in the app directly, this is the `continueUrl` 
+<a name="l29"><span class="ln">29   </span></a>     *     query parameter in the deep link of the Dynamic Link.&lt;/li&gt; 
+<a name="l30"><span class="ln">30   </span></a>     * &lt;/ul&gt; 
+<a name="l31"><span class="ln">31   </span></a>     </span><span class="s0">*/</span>
+<a name="l32"><span class="ln">32   </span></a>    <span class="s0">url: string;</span>
+<a name="l33"><span class="ln">33   </span></a>    <span class="s0">/**</span>
+<a name="l34"><span class="ln">34   </span></a>     <span class="s1">* Whether to open the link via a mobile app or a browser. 
+<a name="l35"><span class="ln">35   </span></a>     * The default is false. When set to true, the action code link is sent 
+<a name="l36"><span class="ln">36   </span></a>     * as a Universal Link or Android App Link and is opened by the app if 
+<a name="l37"><span class="ln">37   </span></a>     * installed. In the false case, the code is sent to the web widget first 
+<a name="l38"><span class="ln">38   </span></a>     * and then redirects to the app if installed. 
+<a name="l39"><span class="ln">39   </span></a>     </span><span class="s0">*/</span>
+<a name="l40"><span class="ln">40   </span></a>    <span class="s0">handleCodeInApp?: boolean;</span>
+<a name="l41"><span class="ln">41   </span></a>    <span class="s0">/**</span>
+<a name="l42"><span class="ln">42   </span></a>     <span class="s1">* Defines the iOS bundle ID. This will try to open the link in an iOS app if it 
+<a name="l43"><span class="ln">43   </span></a>     * is installed. 
+<a name="l44"><span class="ln">44   </span></a>     </span><span class="s0">*/</span>
+<a name="l45"><span class="ln">45   </span></a>    <span class="s0">iOS?: {</span>
+<a name="l46"><span class="ln">46   </span></a>        <span class="s0">/**</span>
+<a name="l47"><span class="ln">47   </span></a>         <span class="s1">* Defines the required iOS bundle ID of the app where the link should be 
+<a name="l48"><span class="ln">48   </span></a>         * handled if the application is already installed on the device. 
+<a name="l49"><span class="ln">49   </span></a>         </span><span class="s0">*/</span>
+<a name="l50"><span class="ln">50   </span></a>        <span class="s0">bundleId: string;</span>
+<a name="l51"><span class="ln">51   </span></a>    <span class="s0">};</span>
+<a name="l52"><span class="ln">52   </span></a>    <span class="s0">/**</span>
+<a name="l53"><span class="ln">53   </span></a>     <span class="s1">* Defines the Android package name. This will try to open the link in an 
+<a name="l54"><span class="ln">54   </span></a>     * android app if it is installed. If `installApp` is passed, it specifies 
+<a name="l55"><span class="ln">55   </span></a>     * whether to install the Android app if the device supports it and the app is 
+<a name="l56"><span class="ln">56   </span></a>     * not already installed. If this field is provided without a `packageName`, an 
+<a name="l57"><span class="ln">57   </span></a>     * error is thrown explaining that the `packageName` must be provided in 
+<a name="l58"><span class="ln">58   </span></a>     * conjunction with this field. If `minimumVersion` is specified, and an older 
+<a name="l59"><span class="ln">59   </span></a>     * version of the app is installed, the user is taken to the Play Store to 
+<a name="l60"><span class="ln">60   </span></a>     * upgrade the app. 
+<a name="l61"><span class="ln">61   </span></a>     </span><span class="s0">*/</span>
+<a name="l62"><span class="ln">62   </span></a>    <span class="s0">android?: {</span>
+<a name="l63"><span class="ln">63   </span></a>        <span class="s0">/**</span>
+<a name="l64"><span class="ln">64   </span></a>         <span class="s1">* Defines the required Android package name of the app where the link should be 
+<a name="l65"><span class="ln">65   </span></a>         * handled if the Android app is installed. 
+<a name="l66"><span class="ln">66   </span></a>         </span><span class="s0">*/</span>
+<a name="l67"><span class="ln">67   </span></a>        <span class="s0">packageName: string;</span>
+<a name="l68"><span class="ln">68   </span></a>        <span class="s0">/**</span>
+<a name="l69"><span class="ln">69   </span></a>         <span class="s1">* Whether to install the Android app if the device supports it and the app is 
+<a name="l70"><span class="ln">70   </span></a>         * not already installed. 
+<a name="l71"><span class="ln">71   </span></a>         </span><span class="s0">*/</span>
+<a name="l72"><span class="ln">72   </span></a>        <span class="s0">installApp?: boolean;</span>
+<a name="l73"><span class="ln">73   </span></a>        <span class="s0">/**</span>
+<a name="l74"><span class="ln">74   </span></a>         <span class="s1">* The Android minimum version if available. If the installed app is an older 
+<a name="l75"><span class="ln">75   </span></a>         * version, the user is taken to the GOogle Play Store to upgrade the app. 
+<a name="l76"><span class="ln">76   </span></a>         </span><span class="s0">*/</span>
+<a name="l77"><span class="ln">77   </span></a>        <span class="s0">minimumVersion?: string;</span>
+<a name="l78"><span class="ln">78   </span></a>    <span class="s0">};</span>
+<a name="l79"><span class="ln">79   </span></a>    <span class="s0">/**</span>
+<a name="l80"><span class="ln">80   </span></a>     <span class="s1">* Defines the dynamic link domain to use for the current link if it is to be 
+<a name="l81"><span class="ln">81   </span></a>     * opened using Firebase Dynamic Links, as multiple dynamic link domains can be 
+<a name="l82"><span class="ln">82   </span></a>     * configured per project. This field provides the ability to explicitly choose 
+<a name="l83"><span class="ln">83   </span></a>     * configured per project. This fields provides the ability explicitly choose 
+<a name="l84"><span class="ln">84   </span></a>     * one. If none is provided, the oldest domain is used by default. 
+<a name="l85"><span class="ln">85   </span></a>     * </span><span class="s0">@</span><span class="s3">deprecated </span><span class="s1">use `linkDomain` instead 
+<a name="l86"><span class="ln">86   </span></a>     </span><span class="s0">*/</span>
+<a name="l87"><span class="ln">87   </span></a>    <span class="s0">dynamicLinkDomain?: string;</span>
+<a name="l88"><span class="ln">88   </span></a>    <span class="s0">/**</span>
+<a name="l89"><span class="ln">89   </span></a>     <span class="s1">* Defines the custom Firebase Hosting domain to use when the link is to be opened 
+<a name="l90"><span class="ln">90   </span></a>     * via a specified mobile app, 
+<a name="l91"><span class="ln">91   </span></a>     * This is a replacement of Firebase Dynamic Link. 
+<a name="l92"><span class="ln">92   </span></a>     * If none is provided, 
+<a name="l93"><span class="ln">93   </span></a>     * a default hosting domain will be used (for example, `example.firebaseapp.com`) 
+<a name="l94"><span class="ln">94   </span></a>     </span><span class="s0">*/</span>
+<a name="l95"><span class="ln">95   </span></a>    <span class="s0">linkDomain?: string;</span>
+<a name="l96"><span class="ln">96   </span></a><span class="s0">}</span>
+<a name="l97"><span class="ln">97   </span></a></pre>
+</body>
+</html>

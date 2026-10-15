@@ -1,0 +1,138 @@
+<html>
+<head>
+<title>draft76.js</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #6aab73;}
+.s1 { color: #bcbec4;}
+.s2 { color: #cf8e6d;}
+.s3 { color: #2aacb8;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+draft76.js</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">'use strict'</span><span class="s1">;</span>
+<a name="l2"><span class="ln">2    </span></a>
+<a name="l3"><span class="ln">3    </span></a><span class="s2">var </span><span class="s1">Buffer  = require(</span><span class="s0">'safe-buffer'</span><span class="s1">).Buffer,</span>
+<a name="l4"><span class="ln">4    </span></a>    <span class="s1">Base    = require(</span><span class="s0">'./base'</span><span class="s1">),</span>
+<a name="l5"><span class="ln">5    </span></a>    <span class="s1">Draft75 = require(</span><span class="s0">'./draft75'</span><span class="s1">),</span>
+<a name="l6"><span class="ln">6    </span></a>    <span class="s1">crypto  = require(</span><span class="s0">'crypto'</span><span class="s1">),</span>
+<a name="l7"><span class="ln">7    </span></a>    <span class="s1">util    = require(</span><span class="s0">'util'</span><span class="s1">);</span>
+<a name="l8"><span class="ln">8    </span></a>
+<a name="l9"><span class="ln">9    </span></a>
+<a name="l10"><span class="ln">10   </span></a><span class="s2">var </span><span class="s1">numberFromKey = </span><span class="s2">function</span><span class="s1">(key) {</span>
+<a name="l11"><span class="ln">11   </span></a>  <span class="s2">return </span><span class="s1">parseInt((key.match(/[</span><span class="s3">0</span><span class="s1">-</span><span class="s3">9</span><span class="s1">]/g) || []).join(</span><span class="s0">''</span><span class="s1">), </span><span class="s3">10</span><span class="s1">);</span>
+<a name="l12"><span class="ln">12   </span></a><span class="s1">};</span>
+<a name="l13"><span class="ln">13   </span></a>
+<a name="l14"><span class="ln">14   </span></a><span class="s2">var </span><span class="s1">spacesInKey = </span><span class="s2">function</span><span class="s1">(key) {</span>
+<a name="l15"><span class="ln">15   </span></a>  <span class="s2">return </span><span class="s1">(key.match(/ /g) || []).length;</span>
+<a name="l16"><span class="ln">16   </span></a><span class="s1">};</span>
+<a name="l17"><span class="ln">17   </span></a>
+<a name="l18"><span class="ln">18   </span></a>
+<a name="l19"><span class="ln">19   </span></a><span class="s2">var </span><span class="s1">Draft76 = </span><span class="s2">function</span><span class="s1">(request, url, options) {</span>
+<a name="l20"><span class="ln">20   </span></a>  <span class="s1">Draft75.apply(</span><span class="s2">this</span><span class="s1">, arguments);</span>
+<a name="l21"><span class="ln">21   </span></a>  <span class="s2">this</span><span class="s1">._stage  = -</span><span class="s3">1</span><span class="s1">;</span>
+<a name="l22"><span class="ln">22   </span></a>  <span class="s2">this</span><span class="s1">._body   = [];</span>
+<a name="l23"><span class="ln">23   </span></a>  <span class="s2">this</span><span class="s1">.version = </span><span class="s0">'hixie-76'</span><span class="s1">;</span>
+<a name="l24"><span class="ln">24   </span></a>
+<a name="l25"><span class="ln">25   </span></a>  <span class="s2">this</span><span class="s1">._headers.clear();</span>
+<a name="l26"><span class="ln">26   </span></a>
+<a name="l27"><span class="ln">27   </span></a>  <span class="s2">this</span><span class="s1">._headers.set(</span><span class="s0">'Upgrade'</span><span class="s1">, </span><span class="s0">'WebSocket'</span><span class="s1">);</span>
+<a name="l28"><span class="ln">28   </span></a>  <span class="s2">this</span><span class="s1">._headers.set(</span><span class="s0">'Connection'</span><span class="s1">, </span><span class="s0">'Upgrade'</span><span class="s1">);</span>
+<a name="l29"><span class="ln">29   </span></a>  <span class="s2">this</span><span class="s1">._headers.set(</span><span class="s0">'Sec-WebSocket-Origin'</span><span class="s1">, </span><span class="s2">this</span><span class="s1">._request.headers.origin);</span>
+<a name="l30"><span class="ln">30   </span></a>  <span class="s2">this</span><span class="s1">._headers.set(</span><span class="s0">'Sec-WebSocket-Location'</span><span class="s1">, </span><span class="s2">this</span><span class="s1">.url);</span>
+<a name="l31"><span class="ln">31   </span></a><span class="s1">};</span>
+<a name="l32"><span class="ln">32   </span></a><span class="s1">util.inherits(Draft76, Draft75);</span>
+<a name="l33"><span class="ln">33   </span></a>
+<a name="l34"><span class="ln">34   </span></a><span class="s2">var </span><span class="s1">instance = {</span>
+<a name="l35"><span class="ln">35   </span></a>  <span class="s1">BODY_SIZE: </span><span class="s3">8</span><span class="s1">,</span>
+<a name="l36"><span class="ln">36   </span></a>
+<a name="l37"><span class="ln">37   </span></a>  <span class="s1">start: </span><span class="s2">function</span><span class="s1">() {</span>
+<a name="l38"><span class="ln">38   </span></a>    <span class="s2">if </span><span class="s1">(!Draft75.prototype.start.call(</span><span class="s2">this</span><span class="s1">)) </span><span class="s2">return false</span><span class="s1">;</span>
+<a name="l39"><span class="ln">39   </span></a>    <span class="s2">this</span><span class="s1">._started = </span><span class="s2">true</span><span class="s1">;</span>
+<a name="l40"><span class="ln">40   </span></a>    <span class="s2">this</span><span class="s1">._sendHandshakeBody();</span>
+<a name="l41"><span class="ln">41   </span></a>    <span class="s2">return true</span><span class="s1">;</span>
+<a name="l42"><span class="ln">42   </span></a>  <span class="s1">},</span>
+<a name="l43"><span class="ln">43   </span></a>
+<a name="l44"><span class="ln">44   </span></a>  <span class="s1">close: </span><span class="s2">function</span><span class="s1">() {</span>
+<a name="l45"><span class="ln">45   </span></a>    <span class="s2">if </span><span class="s1">(</span><span class="s2">this</span><span class="s1">.readyState === </span><span class="s3">3</span><span class="s1">) </span><span class="s2">return false</span><span class="s1">;</span>
+<a name="l46"><span class="ln">46   </span></a>    <span class="s2">if </span><span class="s1">(</span><span class="s2">this</span><span class="s1">.readyState === </span><span class="s3">1</span><span class="s1">) </span><span class="s2">this</span><span class="s1">._write(Buffer.from([</span><span class="s3">0</span><span class="s1">xFF, </span><span class="s3">0</span><span class="s1">x00]));</span>
+<a name="l47"><span class="ln">47   </span></a>    <span class="s2">this</span><span class="s1">.readyState = </span><span class="s3">3</span><span class="s1">;</span>
+<a name="l48"><span class="ln">48   </span></a>    <span class="s2">this</span><span class="s1">.emit(</span><span class="s0">'close'</span><span class="s1">, </span><span class="s2">new </span><span class="s1">Base.CloseEvent(</span><span class="s2">null</span><span class="s1">, </span><span class="s2">null</span><span class="s1">));</span>
+<a name="l49"><span class="ln">49   </span></a>    <span class="s2">return true</span><span class="s1">;</span>
+<a name="l50"><span class="ln">50   </span></a>  <span class="s1">},</span>
+<a name="l51"><span class="ln">51   </span></a>
+<a name="l52"><span class="ln">52   </span></a>  <span class="s1">_handshakeResponse: </span><span class="s2">function</span><span class="s1">() {</span>
+<a name="l53"><span class="ln">53   </span></a>    <span class="s2">var </span><span class="s1">headers = </span><span class="s2">this</span><span class="s1">._request.headers,</span>
+<a name="l54"><span class="ln">54   </span></a>        <span class="s1">key1    = headers[</span><span class="s0">'sec-websocket-key1'</span><span class="s1">],</span>
+<a name="l55"><span class="ln">55   </span></a>        <span class="s1">key2    = headers[</span><span class="s0">'sec-websocket-key2'</span><span class="s1">];</span>
+<a name="l56"><span class="ln">56   </span></a>
+<a name="l57"><span class="ln">57   </span></a>    <span class="s2">if </span><span class="s1">(!key1) </span><span class="s2">throw new </span><span class="s1">Error(</span><span class="s0">'Missing required header: Sec-WebSocket-Key1'</span><span class="s1">);</span>
+<a name="l58"><span class="ln">58   </span></a>    <span class="s2">if </span><span class="s1">(!key2) </span><span class="s2">throw new </span><span class="s1">Error(</span><span class="s0">'Missing required header: Sec-WebSocket-Key2'</span><span class="s1">);</span>
+<a name="l59"><span class="ln">59   </span></a>
+<a name="l60"><span class="ln">60   </span></a>    <span class="s2">var </span><span class="s1">number1 = numberFromKey(key1),</span>
+<a name="l61"><span class="ln">61   </span></a>        <span class="s1">spaces1 = spacesInKey(key1),</span>
+<a name="l62"><span class="ln">62   </span></a>
+<a name="l63"><span class="ln">63   </span></a>        <span class="s1">number2 = numberFromKey(key2),</span>
+<a name="l64"><span class="ln">64   </span></a>        <span class="s1">spaces2 = spacesInKey(key2);</span>
+<a name="l65"><span class="ln">65   </span></a>
+<a name="l66"><span class="ln">66   </span></a>    <span class="s2">if </span><span class="s1">(number1 % spaces1 !== </span><span class="s3">0 </span><span class="s1">|| number2 % spaces2 !== </span><span class="s3">0</span><span class="s1">)</span>
+<a name="l67"><span class="ln">67   </span></a>      <span class="s2">throw new </span><span class="s1">Error(</span><span class="s0">'Client sent invalid Sec-WebSocket-Key headers'</span><span class="s1">);</span>
+<a name="l68"><span class="ln">68   </span></a>
+<a name="l69"><span class="ln">69   </span></a>    <span class="s2">this</span><span class="s1">._keyValues = [number1 / spaces1, number2 / spaces2];</span>
+<a name="l70"><span class="ln">70   </span></a>
+<a name="l71"><span class="ln">71   </span></a>    <span class="s2">var </span><span class="s1">start   = </span><span class="s0">'HTTP/1.1 101 WebSocket Protocol Handshake'</span><span class="s1">,</span>
+<a name="l72"><span class="ln">72   </span></a>        <span class="s1">headers = [start, </span><span class="s2">this</span><span class="s1">._headers.toString(), </span><span class="s0">''</span><span class="s1">];</span>
+<a name="l73"><span class="ln">73   </span></a>
+<a name="l74"><span class="ln">74   </span></a>    <span class="s2">return </span><span class="s1">Buffer.from(headers.join(</span><span class="s0">'</span><span class="s2">\r\n</span><span class="s0">'</span><span class="s1">), </span><span class="s0">'binary'</span><span class="s1">);</span>
+<a name="l75"><span class="ln">75   </span></a>  <span class="s1">},</span>
+<a name="l76"><span class="ln">76   </span></a>
+<a name="l77"><span class="ln">77   </span></a>  <span class="s1">_handshakeSignature: </span><span class="s2">function</span><span class="s1">() {</span>
+<a name="l78"><span class="ln">78   </span></a>    <span class="s2">if </span><span class="s1">(</span><span class="s2">this</span><span class="s1">._body.length &lt; </span><span class="s2">this</span><span class="s1">.BODY_SIZE) </span><span class="s2">return null</span><span class="s1">;</span>
+<a name="l79"><span class="ln">79   </span></a>
+<a name="l80"><span class="ln">80   </span></a>    <span class="s2">var </span><span class="s1">md5    = crypto.createHash(</span><span class="s0">'md5'</span><span class="s1">),</span>
+<a name="l81"><span class="ln">81   </span></a>        <span class="s1">buffer = Buffer.allocUnsafe(</span><span class="s3">8 </span><span class="s1">+ </span><span class="s2">this</span><span class="s1">.BODY_SIZE);</span>
+<a name="l82"><span class="ln">82   </span></a>
+<a name="l83"><span class="ln">83   </span></a>    <span class="s1">buffer.writeUInt32BE(</span><span class="s2">this</span><span class="s1">._keyValues[</span><span class="s3">0</span><span class="s1">], </span><span class="s3">0</span><span class="s1">);</span>
+<a name="l84"><span class="ln">84   </span></a>    <span class="s1">buffer.writeUInt32BE(</span><span class="s2">this</span><span class="s1">._keyValues[</span><span class="s3">1</span><span class="s1">], </span><span class="s3">4</span><span class="s1">);</span>
+<a name="l85"><span class="ln">85   </span></a>    <span class="s1">Buffer.from(</span><span class="s2">this</span><span class="s1">._body).copy(buffer, </span><span class="s3">8</span><span class="s1">, </span><span class="s3">0</span><span class="s1">, </span><span class="s2">this</span><span class="s1">.BODY_SIZE);</span>
+<a name="l86"><span class="ln">86   </span></a>
+<a name="l87"><span class="ln">87   </span></a>    <span class="s1">md5.update(buffer);</span>
+<a name="l88"><span class="ln">88   </span></a>    <span class="s2">return </span><span class="s1">Buffer.from(md5.digest(</span><span class="s0">'binary'</span><span class="s1">), </span><span class="s0">'binary'</span><span class="s1">);</span>
+<a name="l89"><span class="ln">89   </span></a>  <span class="s1">},</span>
+<a name="l90"><span class="ln">90   </span></a>
+<a name="l91"><span class="ln">91   </span></a>  <span class="s1">_sendHandshakeBody: </span><span class="s2">function</span><span class="s1">() {</span>
+<a name="l92"><span class="ln">92   </span></a>    <span class="s2">if </span><span class="s1">(!</span><span class="s2">this</span><span class="s1">._started) </span><span class="s2">return</span><span class="s1">;</span>
+<a name="l93"><span class="ln">93   </span></a>    <span class="s2">var </span><span class="s1">signature = </span><span class="s2">this</span><span class="s1">._handshakeSignature();</span>
+<a name="l94"><span class="ln">94   </span></a>    <span class="s2">if </span><span class="s1">(!signature) </span><span class="s2">return</span><span class="s1">;</span>
+<a name="l95"><span class="ln">95   </span></a>
+<a name="l96"><span class="ln">96   </span></a>    <span class="s2">this</span><span class="s1">._write(signature);</span>
+<a name="l97"><span class="ln">97   </span></a>    <span class="s2">this</span><span class="s1">._stage = </span><span class="s3">0</span><span class="s1">;</span>
+<a name="l98"><span class="ln">98   </span></a>    <span class="s2">this</span><span class="s1">._open();</span>
+<a name="l99"><span class="ln">99   </span></a>
+<a name="l100"><span class="ln">100  </span></a>    <span class="s2">if </span><span class="s1">(</span><span class="s2">this</span><span class="s1">._body.length &gt; </span><span class="s2">this</span><span class="s1">.BODY_SIZE)</span>
+<a name="l101"><span class="ln">101  </span></a>      <span class="s2">this</span><span class="s1">.parse(</span><span class="s2">this</span><span class="s1">._body.slice(</span><span class="s2">this</span><span class="s1">.BODY_SIZE));</span>
+<a name="l102"><span class="ln">102  </span></a>  <span class="s1">},</span>
+<a name="l103"><span class="ln">103  </span></a>
+<a name="l104"><span class="ln">104  </span></a>  <span class="s1">_parseLeadingByte: </span><span class="s2">function</span><span class="s1">(octet) {</span>
+<a name="l105"><span class="ln">105  </span></a>    <span class="s2">if </span><span class="s1">(octet !== </span><span class="s3">0</span><span class="s1">xFF)</span>
+<a name="l106"><span class="ln">106  </span></a>      <span class="s2">return </span><span class="s1">Draft75.prototype._parseLeadingByte.call(</span><span class="s2">this</span><span class="s1">, octet);</span>
+<a name="l107"><span class="ln">107  </span></a>
+<a name="l108"><span class="ln">108  </span></a>    <span class="s2">this</span><span class="s1">._closing = </span><span class="s2">true</span><span class="s1">;</span>
+<a name="l109"><span class="ln">109  </span></a>    <span class="s2">this</span><span class="s1">._length  = </span><span class="s3">0</span><span class="s1">;</span>
+<a name="l110"><span class="ln">110  </span></a>    <span class="s2">this</span><span class="s1">._stage   = </span><span class="s3">1</span><span class="s1">;</span>
+<a name="l111"><span class="ln">111  </span></a>  <span class="s1">}</span>
+<a name="l112"><span class="ln">112  </span></a><span class="s1">};</span>
+<a name="l113"><span class="ln">113  </span></a>
+<a name="l114"><span class="ln">114  </span></a><span class="s2">for </span><span class="s1">(</span><span class="s2">var </span><span class="s1">key </span><span class="s2">in </span><span class="s1">instance)</span>
+<a name="l115"><span class="ln">115  </span></a>  <span class="s1">Draft76.prototype[key] = instance[key];</span>
+<a name="l116"><span class="ln">116  </span></a>
+<a name="l117"><span class="ln">117  </span></a><span class="s1">module.exports = Draft76;</span>
+<a name="l118"><span class="ln">118  </span></a></pre>
+</body>
+</html>

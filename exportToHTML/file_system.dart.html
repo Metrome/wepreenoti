@@ -1,0 +1,37 @@
+<html>
+<head>
+<title>file_system.dart</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4;}
+.s1 { color: #6aab73;}
+.s2 { color: #bcbec4;}
+.s3 { color: #5f826b; font-style: italic;}
+.s4 { color: #7a7e85;}
+.s5 { color: #cf8e6d;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+file_system.dart</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">import </span><span class="s1">'dart:io'</span><span class="s2">;</span>
+<a name="l2"><span class="ln">2    </span></a>
+<a name="l3"><span class="ln">3    </span></a><span class="s3">/// Mockable file system representation</span>
+<a name="l4"><span class="ln">4    </span></a><span class="s4">// ignore: one_member_abstracts</span>
+<a name="l5"><span class="ln">5    </span></a><span class="s0">abstract </span><span class="s5">class </span><span class="s0">FileSystem </span><span class="s2">{</span>
+<a name="l6"><span class="ln">6    </span></a>  <span class="s3">/// Returns a [File], that referred to the given [path]</span>
+<a name="l7"><span class="ln">7    </span></a>  <span class="s0">File open</span><span class="s2">(</span><span class="s0">String path</span><span class="s2">);</span>
+<a name="l8"><span class="ln">8    </span></a><span class="s2">}</span>
+<a name="l9"><span class="ln">9    </span></a>
+<a name="l10"><span class="ln">10   </span></a><span class="s3">/// A real implementation of [FileSystem]</span>
+<a name="l11"><span class="ln">11   </span></a><span class="s5">class </span><span class="s0">LocalFileSystem implements FileSystem </span><span class="s2">{</span>
+<a name="l12"><span class="ln">12   </span></a>  <span class="s0">@override</span>
+<a name="l13"><span class="ln">13   </span></a>  <span class="s0">File open</span><span class="s2">(</span><span class="s0">String path</span><span class="s2">) =&gt; </span><span class="s0">File</span><span class="s2">(</span><span class="s0">path</span><span class="s2">);</span>
+<a name="l14"><span class="ln">14   </span></a><span class="s2">}</span>
+<a name="l15"><span class="ln">15   </span></a></pre>
+</body>
+</html>

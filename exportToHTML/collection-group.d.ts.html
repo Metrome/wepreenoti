@@ -1,0 +1,114 @@
+<html>
+<head>
+<title>collection-group.d.ts</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #cf8e6d;}
+.s1 { color: #bcbec4;}
+.s2 { color: #c77dbb; font-style: italic;}
+.s3 { color: #bcbec4;}
+.s4 { color: #6aab73;}
+.s5 { color: #7a7e85;}
+.s6 { color: #56a8f5;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+collection-group.d.ts</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">import </span><span class="s2">* </span><span class="s0">as </span><span class="s3">firestore </span><span class="s0">from </span><span class="s3">'</span><span class="s4">@google-cloud/firestore</span><span class="s3">';</span>
+<a name="l2"><span class="ln">2    </span></a><span class="s0">import </span><span class="s3">{ QueryPartition } </span><span class="s0">from </span><span class="s3">'</span><span class="s4">./query-partition</span><span class="s3">';</span>
+<a name="l3"><span class="ln">3    </span></a><span class="s0">import </span><span class="s3">{ Query } </span><span class="s0">from </span><span class="s3">'</span><span class="s4">./reference/query</span><span class="s3">';</span>
+<a name="l4"><span class="ln">4    </span></a><span class="s0">import </span><span class="s3">{ Firestore } </span><span class="s0">from </span><span class="s3">'</span><span class="s4">./index</span><span class="s3">';</span>
+<a name="l5"><span class="ln">5    </span></a><span class="s3">/**</span>
+<a name="l6"><span class="ln">6    </span></a> <span class="s5">* A `CollectionGroup` refers to all documents that are contained in a 
+<a name="l7"><span class="ln">7    </span></a> * collection or subcollection with a specific collection ID. 
+<a name="l8"><span class="ln">8    </span></a> * 
+<a name="l9"><span class="ln">9    </span></a> * </span><span class="s3">@</span><span class="s0">class </span><span class="s5">CollectionGroup 
+<a name="l10"><span class="ln">10   </span></a> </span><span class="s3">*/</span>
+<a name="l11"><span class="ln">11   </span></a><span class="s0">export declare class </span><span class="s3">CollectionGroup&lt;AppModelType = firestore.DocumentData, DbModelType </span><span class="s0">extends </span><span class="s3">firestore.DocumentData = firestore.DocumentData&gt; </span><span class="s0">extends </span><span class="s3">Query&lt;AppModelType, DbModelType&gt; </span><span class="s0">implements </span><span class="s3">firestore.CollectionGroup&lt;AppModelType, DbModelType&gt; {</span>
+<a name="l12"><span class="ln">12   </span></a>    <span class="s3">/** @</span><span class="s0">private </span><span class="s3">*/</span>
+<a name="l13"><span class="ln">13   </span></a>    <span class="s0">constructor</span><span class="s3">(firestore: Firestore, collectionId: string, converter: firestore.FirestoreDataConverter&lt;AppModelType, DbModelType&gt; | undefined);</span>
+<a name="l14"><span class="ln">14   </span></a>    <span class="s3">/**</span>
+<a name="l15"><span class="ln">15   </span></a>     <span class="s5">* Partitions a query by returning partition cursors that can be used to run 
+<a name="l16"><span class="ln">16   </span></a>     * the query in parallel. The returned cursors are split points that can be 
+<a name="l17"><span class="ln">17   </span></a>     * used as starting and end points for individual query invocations. 
+<a name="l18"><span class="ln">18   </span></a>     * 
+<a name="l19"><span class="ln">19   </span></a>     * </span><span class="s3">@</span><span class="s0">example</span>
+<a name="l20"><span class="ln">20   </span></a>     <span class="s5">* </span><span class="s1">``` 
+<a name="l21"><span class="ln">21   </span></a>     </span><span class="s5">* </span><span class="s1">const query = firestore.collectionGroup('collectionId'); 
+<a name="l22"><span class="ln">22   </span></a>     </span><span class="s5">* </span><span class="s1">for await (const partition of query.getPartitions(42)) { 
+<a name="l23"><span class="ln">23   </span></a>     </span><span class="s5">*   </span><span class="s1">const partitionedQuery = partition.toQuery(); 
+<a name="l24"><span class="ln">24   </span></a>     </span><span class="s5">*   </span><span class="s1">const querySnapshot = await partitionedQuery.get(); 
+<a name="l25"><span class="ln">25   </span></a>     </span><span class="s5">*   </span><span class="s1">console.log(`Partition contained ${querySnapshot.length} documents`); 
+<a name="l26"><span class="ln">26   </span></a>     </span><span class="s5">* </span><span class="s1">} 
+<a name="l27"><span class="ln">27   </span></a>     </span><span class="s5">* 
+<a name="l28"><span class="ln">28   </span></a>     * </span><span class="s1">``` 
+<a name="l29"><span class="ln">29   </span></a>     </span><span class="s5">* </span><span class="s3">@</span><span class="s0">param </span><span class="s3">{number} desiredPartitionCount </span><span class="s5">The desired maximum number of 
+<a name="l30"><span class="ln">30   </span></a>     * partition points. The number must be strictly positive. The actual number 
+<a name="l31"><span class="ln">31   </span></a>     * of partitions returned may be fewer. 
+<a name="l32"><span class="ln">32   </span></a>     * </span><span class="s3">@</span><span class="s0">return </span><span class="s3">{AsyncIterable&lt;QueryPartition&gt;} </span><span class="s5">An AsyncIterable of 
+<a name="l33"><span class="ln">33   </span></a>     * `QueryPartition`s. 
+<a name="l34"><span class="ln">34   </span></a>     </span><span class="s3">*/</span>
+<a name="l35"><span class="ln">35   </span></a>    <span class="s6">getPartitions</span><span class="s3">(desiredPartitionCount: number): AsyncIterable&lt;QueryPartition&lt;AppModelType, DbModelType&gt;&gt;;</span>
+<a name="l36"><span class="ln">36   </span></a>    <span class="s3">/**</span>
+<a name="l37"><span class="ln">37   </span></a>     <span class="s5">* Applies a custom data converter to this `CollectionGroup`, allowing you 
+<a name="l38"><span class="ln">38   </span></a>     * to use your own custom model objects with Firestore. When you call get() 
+<a name="l39"><span class="ln">39   </span></a>     * on the returned `CollectionGroup`, the provided converter will convert 
+<a name="l40"><span class="ln">40   </span></a>     * between Firestore data of type `NewDbModelType` and your custom type 
+<a name="l41"><span class="ln">41   </span></a>     * `NewAppModelType`. 
+<a name="l42"><span class="ln">42   </span></a>     * 
+<a name="l43"><span class="ln">43   </span></a>     * Using the converter allows you to specify generic type arguments when 
+<a name="l44"><span class="ln">44   </span></a>     * storing and retrieving objects from Firestore. 
+<a name="l45"><span class="ln">45   </span></a>     * 
+<a name="l46"><span class="ln">46   </span></a>     * Passing in `null` as the converter parameter removes the current 
+<a name="l47"><span class="ln">47   </span></a>     * converter. 
+<a name="l48"><span class="ln">48   </span></a>     * 
+<a name="l49"><span class="ln">49   </span></a>     * </span><span class="s3">@</span><span class="s0">example</span>
+<a name="l50"><span class="ln">50   </span></a>     <span class="s5">* </span><span class="s1">``` 
+<a name="l51"><span class="ln">51   </span></a>     </span><span class="s5">* </span><span class="s1">class Post { 
+<a name="l52"><span class="ln">52   </span></a>     </span><span class="s5">*   </span><span class="s1">constructor(readonly title: string, readonly author: string) {} 
+<a name="l53"><span class="ln">53   </span></a>     </span><span class="s5">* 
+<a name="l54"><span class="ln">54   </span></a>     *   </span><span class="s1">toString(): string { 
+<a name="l55"><span class="ln">55   </span></a>     </span><span class="s5">*     </span><span class="s1">return this.title + ', by ' + this.author; 
+<a name="l56"><span class="ln">56   </span></a>     </span><span class="s5">*   </span><span class="s1">} 
+<a name="l57"><span class="ln">57   </span></a>     </span><span class="s5">* </span><span class="s1">} 
+<a name="l58"><span class="ln">58   </span></a>     </span><span class="s5">* 
+<a name="l59"><span class="ln">59   </span></a>     * </span><span class="s1">const postConverter = { 
+<a name="l60"><span class="ln">60   </span></a>     </span><span class="s5">*   </span><span class="s1">toFirestore(post: Post): FirebaseFirestore.DocumentData { 
+<a name="l61"><span class="ln">61   </span></a>     </span><span class="s5">*     </span><span class="s1">return {title: post.title, author: post.author}; 
+<a name="l62"><span class="ln">62   </span></a>     </span><span class="s5">*   </span><span class="s1">}, 
+<a name="l63"><span class="ln">63   </span></a>     </span><span class="s5">*   </span><span class="s1">fromFirestore( 
+<a name="l64"><span class="ln">64   </span></a>     </span><span class="s5">*     </span><span class="s1">snapshot: FirebaseFirestore.QueryDocumentSnapshot 
+<a name="l65"><span class="ln">65   </span></a>     </span><span class="s5">*   </span><span class="s1">): Post { 
+<a name="l66"><span class="ln">66   </span></a>     </span><span class="s5">*     </span><span class="s1">const data = snapshot.data(); 
+<a name="l67"><span class="ln">67   </span></a>     </span><span class="s5">*     </span><span class="s1">return new Post(data.title, data.author); 
+<a name="l68"><span class="ln">68   </span></a>     </span><span class="s5">*   </span><span class="s1">} 
+<a name="l69"><span class="ln">69   </span></a>     </span><span class="s5">* </span><span class="s1">}; 
+<a name="l70"><span class="ln">70   </span></a>     </span><span class="s5">* 
+<a name="l71"><span class="ln">71   </span></a>     * </span><span class="s1">const querySnapshot = await Firestore() 
+<a name="l72"><span class="ln">72   </span></a>     </span><span class="s5">*   </span><span class="s1">.collectionGroup('posts') 
+<a name="l73"><span class="ln">73   </span></a>     </span><span class="s5">*   </span><span class="s1">.withConverter(postConverter) 
+<a name="l74"><span class="ln">74   </span></a>     </span><span class="s5">*   </span><span class="s1">.get(); 
+<a name="l75"><span class="ln">75   </span></a>     </span><span class="s5">* </span><span class="s1">for (const doc of querySnapshot.docs) { 
+<a name="l76"><span class="ln">76   </span></a>     </span><span class="s5">*   </span><span class="s1">const post = doc.data(); 
+<a name="l77"><span class="ln">77   </span></a>     </span><span class="s5">*   </span><span class="s1">post.title; // string 
+<a name="l78"><span class="ln">78   </span></a>     </span><span class="s5">*   </span><span class="s1">post.toString(); // Should be defined 
+<a name="l79"><span class="ln">79   </span></a>     </span><span class="s5">*   </span><span class="s1">post.someNonExistentProperty; // TS error 
+<a name="l80"><span class="ln">80   </span></a>     </span><span class="s5">* </span><span class="s1">} 
+<a name="l81"><span class="ln">81   </span></a>     </span><span class="s5">* 
+<a name="l82"><span class="ln">82   </span></a>     * </span><span class="s1">``` 
+<a name="l83"><span class="ln">83   </span></a>     </span><span class="s5">* </span><span class="s3">@</span><span class="s0">param </span><span class="s3">{FirestoreDataConverter | null} converter </span><span class="s5">Converts objects to and 
+<a name="l84"><span class="ln">84   </span></a>     * from Firestore. Passing in `null` removes the current converter. 
+<a name="l85"><span class="ln">85   </span></a>     * </span><span class="s3">@</span><span class="s0">return </span><span class="s3">{CollectionGroup} </span><span class="s5">A `CollectionGroup` that uses the provided 
+<a name="l86"><span class="ln">86   </span></a>     * converter. 
+<a name="l87"><span class="ln">87   </span></a>     </span><span class="s3">*/</span>
+<a name="l88"><span class="ln">88   </span></a>    <span class="s6">withConverter</span><span class="s3">(converter: null): CollectionGroup;</span>
+<a name="l89"><span class="ln">89   </span></a>    <span class="s6">withConverter</span><span class="s3">&lt;NewAppModelType, NewDbModelType </span><span class="s0">extends </span><span class="s3">firestore.DocumentData = firestore.DocumentData&gt;(converter: firestore.FirestoreDataConverter&lt;NewAppModelType, NewDbModelType&gt;): CollectionGroup&lt;NewAppModelType, NewDbModelType&gt;;</span>
+<a name="l90"><span class="ln">90   </span></a><span class="s3">}</span>
+<a name="l91"><span class="ln">91   </span></a></pre>
+</body>
+</html>

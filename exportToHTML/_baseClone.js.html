@@ -1,0 +1,188 @@
+<html>
+<head>
+<title>_baseClone.js</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #cf8e6d;}
+.s1 { color: #bcbec4;}
+.s2 { color: #6aab73;}
+.s3 { color: #7a7e85;}
+.s4 { color: #2aacb8;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+_baseClone.js</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">var </span><span class="s1">Stack = require(</span><span class="s2">'./_Stack'</span><span class="s1">),</span>
+<a name="l2"><span class="ln">2    </span></a>    <span class="s1">arrayEach = require(</span><span class="s2">'./_arrayEach'</span><span class="s1">),</span>
+<a name="l3"><span class="ln">3    </span></a>    <span class="s1">assignValue = require(</span><span class="s2">'./_assignValue'</span><span class="s1">),</span>
+<a name="l4"><span class="ln">4    </span></a>    <span class="s1">baseAssign = require(</span><span class="s2">'./_baseAssign'</span><span class="s1">),</span>
+<a name="l5"><span class="ln">5    </span></a>    <span class="s1">baseAssignIn = require(</span><span class="s2">'./_baseAssignIn'</span><span class="s1">),</span>
+<a name="l6"><span class="ln">6    </span></a>    <span class="s1">cloneBuffer = require(</span><span class="s2">'./_cloneBuffer'</span><span class="s1">),</span>
+<a name="l7"><span class="ln">7    </span></a>    <span class="s1">copyArray = require(</span><span class="s2">'./_copyArray'</span><span class="s1">),</span>
+<a name="l8"><span class="ln">8    </span></a>    <span class="s1">copySymbols = require(</span><span class="s2">'./_copySymbols'</span><span class="s1">),</span>
+<a name="l9"><span class="ln">9    </span></a>    <span class="s1">copySymbolsIn = require(</span><span class="s2">'./_copySymbolsIn'</span><span class="s1">),</span>
+<a name="l10"><span class="ln">10   </span></a>    <span class="s1">getAllKeys = require(</span><span class="s2">'./_getAllKeys'</span><span class="s1">),</span>
+<a name="l11"><span class="ln">11   </span></a>    <span class="s1">getAllKeysIn = require(</span><span class="s2">'./_getAllKeysIn'</span><span class="s1">),</span>
+<a name="l12"><span class="ln">12   </span></a>    <span class="s1">getTag = require(</span><span class="s2">'./_getTag'</span><span class="s1">),</span>
+<a name="l13"><span class="ln">13   </span></a>    <span class="s1">initCloneArray = require(</span><span class="s2">'./_initCloneArray'</span><span class="s1">),</span>
+<a name="l14"><span class="ln">14   </span></a>    <span class="s1">initCloneByTag = require(</span><span class="s2">'./_initCloneByTag'</span><span class="s1">),</span>
+<a name="l15"><span class="ln">15   </span></a>    <span class="s1">initCloneObject = require(</span><span class="s2">'./_initCloneObject'</span><span class="s1">),</span>
+<a name="l16"><span class="ln">16   </span></a>    <span class="s1">isArray = require(</span><span class="s2">'./isArray'</span><span class="s1">),</span>
+<a name="l17"><span class="ln">17   </span></a>    <span class="s1">isBuffer = require(</span><span class="s2">'./isBuffer'</span><span class="s1">),</span>
+<a name="l18"><span class="ln">18   </span></a>    <span class="s1">isMap = require(</span><span class="s2">'./isMap'</span><span class="s1">),</span>
+<a name="l19"><span class="ln">19   </span></a>    <span class="s1">isObject = require(</span><span class="s2">'./isObject'</span><span class="s1">),</span>
+<a name="l20"><span class="ln">20   </span></a>    <span class="s1">isSet = require(</span><span class="s2">'./isSet'</span><span class="s1">),</span>
+<a name="l21"><span class="ln">21   </span></a>    <span class="s1">keys = require(</span><span class="s2">'./keys'</span><span class="s1">),</span>
+<a name="l22"><span class="ln">22   </span></a>    <span class="s1">keysIn = require(</span><span class="s2">'./keysIn'</span><span class="s1">);</span>
+<a name="l23"><span class="ln">23   </span></a>
+<a name="l24"><span class="ln">24   </span></a><span class="s3">/** Used to compose bitmasks for cloning. */</span>
+<a name="l25"><span class="ln">25   </span></a><span class="s0">var </span><span class="s1">CLONE_DEEP_FLAG = </span><span class="s4">1</span><span class="s1">,</span>
+<a name="l26"><span class="ln">26   </span></a>    <span class="s1">CLONE_FLAT_FLAG = </span><span class="s4">2</span><span class="s1">,</span>
+<a name="l27"><span class="ln">27   </span></a>    <span class="s1">CLONE_SYMBOLS_FLAG = </span><span class="s4">4</span><span class="s1">;</span>
+<a name="l28"><span class="ln">28   </span></a>
+<a name="l29"><span class="ln">29   </span></a><span class="s3">/** `Object#toString` result references. */</span>
+<a name="l30"><span class="ln">30   </span></a><span class="s0">var </span><span class="s1">argsTag = </span><span class="s2">'[object Arguments]'</span><span class="s1">,</span>
+<a name="l31"><span class="ln">31   </span></a>    <span class="s1">arrayTag = </span><span class="s2">'[object Array]'</span><span class="s1">,</span>
+<a name="l32"><span class="ln">32   </span></a>    <span class="s1">boolTag = </span><span class="s2">'[object Boolean]'</span><span class="s1">,</span>
+<a name="l33"><span class="ln">33   </span></a>    <span class="s1">dateTag = </span><span class="s2">'[object Date]'</span><span class="s1">,</span>
+<a name="l34"><span class="ln">34   </span></a>    <span class="s1">errorTag = </span><span class="s2">'[object Error]'</span><span class="s1">,</span>
+<a name="l35"><span class="ln">35   </span></a>    <span class="s1">funcTag = </span><span class="s2">'[object Function]'</span><span class="s1">,</span>
+<a name="l36"><span class="ln">36   </span></a>    <span class="s1">genTag = </span><span class="s2">'[object GeneratorFunction]'</span><span class="s1">,</span>
+<a name="l37"><span class="ln">37   </span></a>    <span class="s1">mapTag = </span><span class="s2">'[object Map]'</span><span class="s1">,</span>
+<a name="l38"><span class="ln">38   </span></a>    <span class="s1">numberTag = </span><span class="s2">'[object Number]'</span><span class="s1">,</span>
+<a name="l39"><span class="ln">39   </span></a>    <span class="s1">objectTag = </span><span class="s2">'[object Object]'</span><span class="s1">,</span>
+<a name="l40"><span class="ln">40   </span></a>    <span class="s1">regexpTag = </span><span class="s2">'[object RegExp]'</span><span class="s1">,</span>
+<a name="l41"><span class="ln">41   </span></a>    <span class="s1">setTag = </span><span class="s2">'[object Set]'</span><span class="s1">,</span>
+<a name="l42"><span class="ln">42   </span></a>    <span class="s1">stringTag = </span><span class="s2">'[object String]'</span><span class="s1">,</span>
+<a name="l43"><span class="ln">43   </span></a>    <span class="s1">symbolTag = </span><span class="s2">'[object Symbol]'</span><span class="s1">,</span>
+<a name="l44"><span class="ln">44   </span></a>    <span class="s1">weakMapTag = </span><span class="s2">'[object WeakMap]'</span><span class="s1">;</span>
+<a name="l45"><span class="ln">45   </span></a>
+<a name="l46"><span class="ln">46   </span></a><span class="s0">var </span><span class="s1">arrayBufferTag = </span><span class="s2">'[object ArrayBuffer]'</span><span class="s1">,</span>
+<a name="l47"><span class="ln">47   </span></a>    <span class="s1">dataViewTag = </span><span class="s2">'[object DataView]'</span><span class="s1">,</span>
+<a name="l48"><span class="ln">48   </span></a>    <span class="s1">float32Tag = </span><span class="s2">'[object Float32Array]'</span><span class="s1">,</span>
+<a name="l49"><span class="ln">49   </span></a>    <span class="s1">float64Tag = </span><span class="s2">'[object Float64Array]'</span><span class="s1">,</span>
+<a name="l50"><span class="ln">50   </span></a>    <span class="s1">int8Tag = </span><span class="s2">'[object Int8Array]'</span><span class="s1">,</span>
+<a name="l51"><span class="ln">51   </span></a>    <span class="s1">int16Tag = </span><span class="s2">'[object Int16Array]'</span><span class="s1">,</span>
+<a name="l52"><span class="ln">52   </span></a>    <span class="s1">int32Tag = </span><span class="s2">'[object Int32Array]'</span><span class="s1">,</span>
+<a name="l53"><span class="ln">53   </span></a>    <span class="s1">uint8Tag = </span><span class="s2">'[object Uint8Array]'</span><span class="s1">,</span>
+<a name="l54"><span class="ln">54   </span></a>    <span class="s1">uint8ClampedTag = </span><span class="s2">'[object Uint8ClampedArray]'</span><span class="s1">,</span>
+<a name="l55"><span class="ln">55   </span></a>    <span class="s1">uint16Tag = </span><span class="s2">'[object Uint16Array]'</span><span class="s1">,</span>
+<a name="l56"><span class="ln">56   </span></a>    <span class="s1">uint32Tag = </span><span class="s2">'[object Uint32Array]'</span><span class="s1">;</span>
+<a name="l57"><span class="ln">57   </span></a>
+<a name="l58"><span class="ln">58   </span></a><span class="s3">/** Used to identify `toStringTag` values supported by `_.clone`. */</span>
+<a name="l59"><span class="ln">59   </span></a><span class="s0">var </span><span class="s1">cloneableTags = {};</span>
+<a name="l60"><span class="ln">60   </span></a><span class="s1">cloneableTags[argsTag] = cloneableTags[arrayTag] =</span>
+<a name="l61"><span class="ln">61   </span></a><span class="s1">cloneableTags[arrayBufferTag] = cloneableTags[dataViewTag] =</span>
+<a name="l62"><span class="ln">62   </span></a><span class="s1">cloneableTags[boolTag] = cloneableTags[dateTag] =</span>
+<a name="l63"><span class="ln">63   </span></a><span class="s1">cloneableTags[float32Tag] = cloneableTags[float64Tag] =</span>
+<a name="l64"><span class="ln">64   </span></a><span class="s1">cloneableTags[int8Tag] = cloneableTags[int16Tag] =</span>
+<a name="l65"><span class="ln">65   </span></a><span class="s1">cloneableTags[int32Tag] = cloneableTags[mapTag] =</span>
+<a name="l66"><span class="ln">66   </span></a><span class="s1">cloneableTags[numberTag] = cloneableTags[objectTag] =</span>
+<a name="l67"><span class="ln">67   </span></a><span class="s1">cloneableTags[regexpTag] = cloneableTags[setTag] =</span>
+<a name="l68"><span class="ln">68   </span></a><span class="s1">cloneableTags[stringTag] = cloneableTags[symbolTag] =</span>
+<a name="l69"><span class="ln">69   </span></a><span class="s1">cloneableTags[uint8Tag] = cloneableTags[uint8ClampedTag] =</span>
+<a name="l70"><span class="ln">70   </span></a><span class="s1">cloneableTags[uint16Tag] = cloneableTags[uint32Tag] = </span><span class="s0">true</span><span class="s1">;</span>
+<a name="l71"><span class="ln">71   </span></a><span class="s1">cloneableTags[errorTag] = cloneableTags[funcTag] =</span>
+<a name="l72"><span class="ln">72   </span></a><span class="s1">cloneableTags[weakMapTag] = </span><span class="s0">false</span><span class="s1">;</span>
+<a name="l73"><span class="ln">73   </span></a>
+<a name="l74"><span class="ln">74   </span></a><span class="s3">/** 
+<a name="l75"><span class="ln">75   </span></a> * The base implementation of `_.clone` and `_.cloneDeep` which tracks 
+<a name="l76"><span class="ln">76   </span></a> * traversed objects. 
+<a name="l77"><span class="ln">77   </span></a> * 
+<a name="l78"><span class="ln">78   </span></a> * @private 
+<a name="l79"><span class="ln">79   </span></a> * @param {*} value The value to clone. 
+<a name="l80"><span class="ln">80   </span></a> * @param {boolean} bitmask The bitmask flags. 
+<a name="l81"><span class="ln">81   </span></a> *  1 - Deep clone 
+<a name="l82"><span class="ln">82   </span></a> *  2 - Flatten inherited properties 
+<a name="l83"><span class="ln">83   </span></a> *  4 - Clone symbols 
+<a name="l84"><span class="ln">84   </span></a> * @param {Function} [customizer] The function to customize cloning. 
+<a name="l85"><span class="ln">85   </span></a> * @param {string} [key] The key of `value`. 
+<a name="l86"><span class="ln">86   </span></a> * @param {Object} [object] The parent object of `value`. 
+<a name="l87"><span class="ln">87   </span></a> * @param {Object} [stack] Tracks traversed objects and their clone counterparts. 
+<a name="l88"><span class="ln">88   </span></a> * @returns {*} Returns the cloned value. 
+<a name="l89"><span class="ln">89   </span></a> */</span>
+<a name="l90"><span class="ln">90   </span></a><span class="s0">function </span><span class="s1">baseClone(value, bitmask, customizer, key, object, stack) {</span>
+<a name="l91"><span class="ln">91   </span></a>  <span class="s0">var </span><span class="s1">result,</span>
+<a name="l92"><span class="ln">92   </span></a>      <span class="s1">isDeep = bitmask &amp; CLONE_DEEP_FLAG,</span>
+<a name="l93"><span class="ln">93   </span></a>      <span class="s1">isFlat = bitmask &amp; CLONE_FLAT_FLAG,</span>
+<a name="l94"><span class="ln">94   </span></a>      <span class="s1">isFull = bitmask &amp; CLONE_SYMBOLS_FLAG;</span>
+<a name="l95"><span class="ln">95   </span></a>
+<a name="l96"><span class="ln">96   </span></a>  <span class="s0">if </span><span class="s1">(customizer) {</span>
+<a name="l97"><span class="ln">97   </span></a>    <span class="s1">result = object ? customizer(value, key, object, stack) : customizer(value);</span>
+<a name="l98"><span class="ln">98   </span></a>  <span class="s1">}</span>
+<a name="l99"><span class="ln">99   </span></a>  <span class="s0">if </span><span class="s1">(result !== undefined) {</span>
+<a name="l100"><span class="ln">100  </span></a>    <span class="s0">return </span><span class="s1">result;</span>
+<a name="l101"><span class="ln">101  </span></a>  <span class="s1">}</span>
+<a name="l102"><span class="ln">102  </span></a>  <span class="s0">if </span><span class="s1">(!isObject(value)) {</span>
+<a name="l103"><span class="ln">103  </span></a>    <span class="s0">return </span><span class="s1">value;</span>
+<a name="l104"><span class="ln">104  </span></a>  <span class="s1">}</span>
+<a name="l105"><span class="ln">105  </span></a>  <span class="s0">var </span><span class="s1">isArr = isArray(value);</span>
+<a name="l106"><span class="ln">106  </span></a>  <span class="s0">if </span><span class="s1">(isArr) {</span>
+<a name="l107"><span class="ln">107  </span></a>    <span class="s1">result = initCloneArray(value);</span>
+<a name="l108"><span class="ln">108  </span></a>    <span class="s0">if </span><span class="s1">(!isDeep) {</span>
+<a name="l109"><span class="ln">109  </span></a>      <span class="s0">return </span><span class="s1">copyArray(value, result);</span>
+<a name="l110"><span class="ln">110  </span></a>    <span class="s1">}</span>
+<a name="l111"><span class="ln">111  </span></a>  <span class="s1">} </span><span class="s0">else </span><span class="s1">{</span>
+<a name="l112"><span class="ln">112  </span></a>    <span class="s0">var </span><span class="s1">tag = getTag(value),</span>
+<a name="l113"><span class="ln">113  </span></a>        <span class="s1">isFunc = tag == funcTag || tag == genTag;</span>
+<a name="l114"><span class="ln">114  </span></a>
+<a name="l115"><span class="ln">115  </span></a>    <span class="s0">if </span><span class="s1">(isBuffer(value)) {</span>
+<a name="l116"><span class="ln">116  </span></a>      <span class="s0">return </span><span class="s1">cloneBuffer(value, isDeep);</span>
+<a name="l117"><span class="ln">117  </span></a>    <span class="s1">}</span>
+<a name="l118"><span class="ln">118  </span></a>    <span class="s0">if </span><span class="s1">(tag == objectTag || tag == argsTag || (isFunc &amp;&amp; !object)) {</span>
+<a name="l119"><span class="ln">119  </span></a>      <span class="s1">result = (isFlat || isFunc) ? {} : initCloneObject(value);</span>
+<a name="l120"><span class="ln">120  </span></a>      <span class="s0">if </span><span class="s1">(!isDeep) {</span>
+<a name="l121"><span class="ln">121  </span></a>        <span class="s0">return </span><span class="s1">isFlat</span>
+<a name="l122"><span class="ln">122  </span></a>          <span class="s1">? copySymbolsIn(value, baseAssignIn(result, value))</span>
+<a name="l123"><span class="ln">123  </span></a>          <span class="s1">: copySymbols(value, baseAssign(result, value));</span>
+<a name="l124"><span class="ln">124  </span></a>      <span class="s1">}</span>
+<a name="l125"><span class="ln">125  </span></a>    <span class="s1">} </span><span class="s0">else </span><span class="s1">{</span>
+<a name="l126"><span class="ln">126  </span></a>      <span class="s0">if </span><span class="s1">(!cloneableTags[tag]) {</span>
+<a name="l127"><span class="ln">127  </span></a>        <span class="s0">return </span><span class="s1">object ? value : {};</span>
+<a name="l128"><span class="ln">128  </span></a>      <span class="s1">}</span>
+<a name="l129"><span class="ln">129  </span></a>      <span class="s1">result = initCloneByTag(value, tag, isDeep);</span>
+<a name="l130"><span class="ln">130  </span></a>    <span class="s1">}</span>
+<a name="l131"><span class="ln">131  </span></a>  <span class="s1">}</span>
+<a name="l132"><span class="ln">132  </span></a>  <span class="s3">// Check for circular references and return its corresponding clone.</span>
+<a name="l133"><span class="ln">133  </span></a>  <span class="s1">stack || (stack = </span><span class="s0">new </span><span class="s1">Stack);</span>
+<a name="l134"><span class="ln">134  </span></a>  <span class="s0">var </span><span class="s1">stacked = stack.get(value);</span>
+<a name="l135"><span class="ln">135  </span></a>  <span class="s0">if </span><span class="s1">(stacked) {</span>
+<a name="l136"><span class="ln">136  </span></a>    <span class="s0">return </span><span class="s1">stacked;</span>
+<a name="l137"><span class="ln">137  </span></a>  <span class="s1">}</span>
+<a name="l138"><span class="ln">138  </span></a>  <span class="s1">stack.set(value, result);</span>
+<a name="l139"><span class="ln">139  </span></a>
+<a name="l140"><span class="ln">140  </span></a>  <span class="s0">if </span><span class="s1">(isSet(value)) {</span>
+<a name="l141"><span class="ln">141  </span></a>    <span class="s1">value.forEach(</span><span class="s0">function</span><span class="s1">(subValue) {</span>
+<a name="l142"><span class="ln">142  </span></a>      <span class="s1">result.add(baseClone(subValue, bitmask, customizer, subValue, value, stack));</span>
+<a name="l143"><span class="ln">143  </span></a>    <span class="s1">});</span>
+<a name="l144"><span class="ln">144  </span></a>  <span class="s1">} </span><span class="s0">else if </span><span class="s1">(isMap(value)) {</span>
+<a name="l145"><span class="ln">145  </span></a>    <span class="s1">value.forEach(</span><span class="s0">function</span><span class="s1">(subValue, key) {</span>
+<a name="l146"><span class="ln">146  </span></a>      <span class="s1">result.set(key, baseClone(subValue, bitmask, customizer, key, value, stack));</span>
+<a name="l147"><span class="ln">147  </span></a>    <span class="s1">});</span>
+<a name="l148"><span class="ln">148  </span></a>  <span class="s1">}</span>
+<a name="l149"><span class="ln">149  </span></a>
+<a name="l150"><span class="ln">150  </span></a>  <span class="s0">var </span><span class="s1">keysFunc = isFull</span>
+<a name="l151"><span class="ln">151  </span></a>    <span class="s1">? (isFlat ? getAllKeysIn : getAllKeys)</span>
+<a name="l152"><span class="ln">152  </span></a>    <span class="s1">: (isFlat ? keysIn : keys);</span>
+<a name="l153"><span class="ln">153  </span></a>
+<a name="l154"><span class="ln">154  </span></a>  <span class="s0">var </span><span class="s1">props = isArr ? undefined : keysFunc(value);</span>
+<a name="l155"><span class="ln">155  </span></a>  <span class="s1">arrayEach(props || value, </span><span class="s0">function</span><span class="s1">(subValue, key) {</span>
+<a name="l156"><span class="ln">156  </span></a>    <span class="s0">if </span><span class="s1">(props) {</span>
+<a name="l157"><span class="ln">157  </span></a>      <span class="s1">key = subValue;</span>
+<a name="l158"><span class="ln">158  </span></a>      <span class="s1">subValue = value[key];</span>
+<a name="l159"><span class="ln">159  </span></a>    <span class="s1">}</span>
+<a name="l160"><span class="ln">160  </span></a>    <span class="s3">// Recursively populate clone (susceptible to call stack limits).</span>
+<a name="l161"><span class="ln">161  </span></a>    <span class="s1">assignValue(result, key, baseClone(subValue, bitmask, customizer, key, value, stack));</span>
+<a name="l162"><span class="ln">162  </span></a>  <span class="s1">});</span>
+<a name="l163"><span class="ln">163  </span></a>  <span class="s0">return </span><span class="s1">result;</span>
+<a name="l164"><span class="ln">164  </span></a><span class="s1">}</span>
+<a name="l165"><span class="ln">165  </span></a>
+<a name="l166"><span class="ln">166  </span></a><span class="s1">module.exports = baseClone;</span>
+<a name="l167"><span class="ln">167  </span></a></pre>
+</body>
+</html>

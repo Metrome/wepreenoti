@@ -1,0 +1,144 @@
+<html>
+<head>
+<title>extensions.js</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #7a7e85;}
+.s1 { color: #bcbec4;}
+.s2 { color: #6aab73;}
+.s3 { color: #cf8e6d;}
+.s4 { color: #2aacb8;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+extensions.js</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">/*! firebase-admin v13.6.0 */</span>
+<a name="l2"><span class="ln">2    </span></a><span class="s2">&quot;use strict&quot;</span><span class="s1">;</span>
+<a name="l3"><span class="ln">3    </span></a><span class="s0">/*! 
+<a name="l4"><span class="ln">4    </span></a> * @license 
+<a name="l5"><span class="ln">5    </span></a> * Copyright 2022 Google LLC 
+<a name="l6"><span class="ln">6    </span></a> * 
+<a name="l7"><span class="ln">7    </span></a> * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;); 
+<a name="l8"><span class="ln">8    </span></a> * you may not use this file except in compliance with the License. 
+<a name="l9"><span class="ln">9    </span></a> * You may obtain a copy of the License at 
+<a name="l10"><span class="ln">10   </span></a> * 
+<a name="l11"><span class="ln">11   </span></a> *   http://www.apache.org/licenses/LICENSE-2.0 
+<a name="l12"><span class="ln">12   </span></a> * 
+<a name="l13"><span class="ln">13   </span></a> * Unless required by applicable law or agreed to in writing, software 
+<a name="l14"><span class="ln">14   </span></a> * distributed under the License is distributed on an &quot;AS IS&quot; BASIS, 
+<a name="l15"><span class="ln">15   </span></a> * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. 
+<a name="l16"><span class="ln">16   </span></a> * See the License for the specific language governing permissions and 
+<a name="l17"><span class="ln">17   </span></a> * limitations under the License. 
+<a name="l18"><span class="ln">18   </span></a> */</span>
+<a name="l19"><span class="ln">19   </span></a><span class="s1">Object.defineProperty(exports, </span><span class="s2">&quot;__esModule&quot;</span><span class="s1">, { value: </span><span class="s3">true </span><span class="s1">});</span>
+<a name="l20"><span class="ln">20   </span></a><span class="s1">exports.Runtime = exports.Extensions = </span><span class="s3">void </span><span class="s4">0</span><span class="s1">;</span>
+<a name="l21"><span class="ln">21   </span></a><span class="s1">const extensions_api_client_internal_1 = require(</span><span class="s2">&quot;./extensions-api-client-internal&quot;</span><span class="s1">);</span>
+<a name="l22"><span class="ln">22   </span></a><span class="s1">const validator = require(</span><span class="s2">&quot;../utils/validator&quot;</span><span class="s1">);</span>
+<a name="l23"><span class="ln">23   </span></a><span class="s0">/** 
+<a name="l24"><span class="ln">24   </span></a> * The Firebase `Extensions` service interface. 
+<a name="l25"><span class="ln">25   </span></a> */</span>
+<a name="l26"><span class="ln">26   </span></a><span class="s1">class Extensions {</span>
+<a name="l27"><span class="ln">27   </span></a>    <span class="s0">/** 
+<a name="l28"><span class="ln">28   </span></a>     * @param app - The app for this `Extensions` service. 
+<a name="l29"><span class="ln">29   </span></a>     * @constructor 
+<a name="l30"><span class="ln">30   </span></a>     * @internal 
+<a name="l31"><span class="ln">31   </span></a>     */</span>
+<a name="l32"><span class="ln">32   </span></a>    <span class="s1">constructor(app) {</span>
+<a name="l33"><span class="ln">33   </span></a>        <span class="s3">this</span><span class="s1">.app = app;</span>
+<a name="l34"><span class="ln">34   </span></a>        <span class="s3">this</span><span class="s1">.client = </span><span class="s3">new </span><span class="s1">extensions_api_client_internal_1.ExtensionsApiClient(app);</span>
+<a name="l35"><span class="ln">35   </span></a>    <span class="s1">}</span>
+<a name="l36"><span class="ln">36   </span></a>    <span class="s0">/** 
+<a name="l37"><span class="ln">37   </span></a>     * The runtime() method returns a new Runtime, which provides methods to modify an extension instance's runtime data. 
+<a name="l38"><span class="ln">38   </span></a>     * 
+<a name="l39"><span class="ln">39   </span></a>     * @remarks 
+<a name="l40"><span class="ln">40   </span></a>     * This method will throw an error if called outside an Extensions environment. 
+<a name="l41"><span class="ln">41   </span></a>     * 
+<a name="l42"><span class="ln">42   </span></a>     * @returns A new {@link Runtime} object. 
+<a name="l43"><span class="ln">43   </span></a>     */</span>
+<a name="l44"><span class="ln">44   </span></a>    <span class="s1">runtime() {</span>
+<a name="l45"><span class="ln">45   </span></a>        <span class="s3">return new </span><span class="s1">Runtime(</span><span class="s3">this</span><span class="s1">.client);</span>
+<a name="l46"><span class="ln">46   </span></a>    <span class="s1">}</span>
+<a name="l47"><span class="ln">47   </span></a><span class="s1">}</span>
+<a name="l48"><span class="ln">48   </span></a><span class="s1">exports.Extensions = Extensions;</span>
+<a name="l49"><span class="ln">49   </span></a><span class="s0">/** 
+<a name="l50"><span class="ln">50   </span></a> * Runtime provides methods to modify an extension instance's runtime data. 
+<a name="l51"><span class="ln">51   </span></a> */</span>
+<a name="l52"><span class="ln">52   </span></a><span class="s1">class Runtime {</span>
+<a name="l53"><span class="ln">53   </span></a>    <span class="s0">/** 
+<a name="l54"><span class="ln">54   </span></a>     * @param client - The API client for this `Runtime` service. 
+<a name="l55"><span class="ln">55   </span></a>     * @constructor 
+<a name="l56"><span class="ln">56   </span></a>     * @internal 
+<a name="l57"><span class="ln">57   </span></a>     */</span>
+<a name="l58"><span class="ln">58   </span></a>    <span class="s1">constructor(client) {</span>
+<a name="l59"><span class="ln">59   </span></a>        <span class="s3">this</span><span class="s1">.projectId = </span><span class="s3">this</span><span class="s1">.getProjectId();</span>
+<a name="l60"><span class="ln">60   </span></a>        <span class="s3">if </span><span class="s1">(!validator.isNonEmptyString(process.env[</span><span class="s2">'EXT_INSTANCE_ID'</span><span class="s1">])) {</span>
+<a name="l61"><span class="ln">61   </span></a>            <span class="s3">throw new </span><span class="s1">extensions_api_client_internal_1.FirebaseExtensionsError(</span><span class="s2">'invalid-argument'</span><span class="s1">, </span><span class="s2">'Runtime is only available from within a running Extension instance.'</span><span class="s1">);</span>
+<a name="l62"><span class="ln">62   </span></a>        <span class="s1">}</span>
+<a name="l63"><span class="ln">63   </span></a>        <span class="s3">this</span><span class="s1">.extensionInstanceId = process.env[</span><span class="s2">'EXT_INSTANCE_ID'</span><span class="s1">];</span>
+<a name="l64"><span class="ln">64   </span></a>        <span class="s3">if </span><span class="s1">(!validator.isNonNullObject(client) || !(</span><span class="s2">'updateRuntimeData' </span><span class="s3">in </span><span class="s1">client)) {</span>
+<a name="l65"><span class="ln">65   </span></a>            <span class="s3">throw new </span><span class="s1">extensions_api_client_internal_1.FirebaseExtensionsError(</span><span class="s2">'invalid-argument'</span><span class="s1">, </span><span class="s2">'Must provide a valid ExtensionsApiClient instance to create a new Runtime.'</span><span class="s1">);</span>
+<a name="l66"><span class="ln">66   </span></a>        <span class="s1">}</span>
+<a name="l67"><span class="ln">67   </span></a>        <span class="s3">this</span><span class="s1">.client = client;</span>
+<a name="l68"><span class="ln">68   </span></a>    <span class="s1">}</span>
+<a name="l69"><span class="ln">69   </span></a>    <span class="s0">/** 
+<a name="l70"><span class="ln">70   </span></a>     * Sets the processing state of an extension instance. 
+<a name="l71"><span class="ln">71   </span></a>     * 
+<a name="l72"><span class="ln">72   </span></a>     * @remarks 
+<a name="l73"><span class="ln">73   </span></a>     * Use this method to report the results of a lifecycle event handler. 
+<a name="l74"><span class="ln">74   </span></a>     * 
+<a name="l75"><span class="ln">75   </span></a>     * If the lifecycle event failed &amp; the extension instance will no longer work 
+<a name="l76"><span class="ln">76   </span></a>     * correctly, use {@link Runtime.setFatalError} instead. 
+<a name="l77"><span class="ln">77   </span></a>     * 
+<a name="l78"><span class="ln">78   </span></a>     * To report the status of function calls other than lifecycle event handlers, 
+<a name="l79"><span class="ln">79   </span></a>     * use `console.log` or the Cloud Functions logger SDK. 
+<a name="l80"><span class="ln">80   </span></a>     * 
+<a name="l81"><span class="ln">81   </span></a>     * @param state - The state to set the instance to. 
+<a name="l82"><span class="ln">82   </span></a>     * @param detailMessage - A message explaining the results of the lifecycle function. 
+<a name="l83"><span class="ln">83   </span></a>     */</span>
+<a name="l84"><span class="ln">84   </span></a>    <span class="s1">async setProcessingState(state, detailMessage) {</span>
+<a name="l85"><span class="ln">85   </span></a>        <span class="s1">await </span><span class="s3">this</span><span class="s1">.client.updateRuntimeData(</span><span class="s3">this</span><span class="s1">.projectId, </span><span class="s3">this</span><span class="s1">.extensionInstanceId, {</span>
+<a name="l86"><span class="ln">86   </span></a>            <span class="s1">processingState: {</span>
+<a name="l87"><span class="ln">87   </span></a>                <span class="s1">state,</span>
+<a name="l88"><span class="ln">88   </span></a>                <span class="s1">detailMessage,</span>
+<a name="l89"><span class="ln">89   </span></a>            <span class="s1">},</span>
+<a name="l90"><span class="ln">90   </span></a>        <span class="s1">});</span>
+<a name="l91"><span class="ln">91   </span></a>    <span class="s1">}</span>
+<a name="l92"><span class="ln">92   </span></a>    <span class="s0">/** 
+<a name="l93"><span class="ln">93   </span></a>     * Reports a fatal error while running a lifecycle event handler. 
+<a name="l94"><span class="ln">94   </span></a>     * 
+<a name="l95"><span class="ln">95   </span></a>     * @remarks 
+<a name="l96"><span class="ln">96   </span></a>     * Call this method when a lifecycle event handler fails in a way that makes 
+<a name="l97"><span class="ln">97   </span></a>     * the Instance inoperable. 
+<a name="l98"><span class="ln">98   </span></a>     * If the lifecycle event failed but the instance will still work as expected, 
+<a name="l99"><span class="ln">99   </span></a>     * call `setProcessingState` with the &quot;PROCESSING_WARNING&quot; or 
+<a name="l100"><span class="ln">100  </span></a>     * &quot;PROCESSING_FAILED&quot; state instead. 
+<a name="l101"><span class="ln">101  </span></a>     * 
+<a name="l102"><span class="ln">102  </span></a>     * @param errorMessage - A message explaining what went wrong and how to fix it. 
+<a name="l103"><span class="ln">103  </span></a>     */</span>
+<a name="l104"><span class="ln">104  </span></a>    <span class="s1">async setFatalError(errorMessage) {</span>
+<a name="l105"><span class="ln">105  </span></a>        <span class="s3">if </span><span class="s1">(!validator.isNonEmptyString(errorMessage)) {</span>
+<a name="l106"><span class="ln">106  </span></a>            <span class="s3">throw new </span><span class="s1">extensions_api_client_internal_1.FirebaseExtensionsError(</span><span class="s2">'invalid-argument'</span><span class="s1">, </span><span class="s2">'errorMessage must not be empty'</span><span class="s1">);</span>
+<a name="l107"><span class="ln">107  </span></a>        <span class="s1">}</span>
+<a name="l108"><span class="ln">108  </span></a>        <span class="s1">await </span><span class="s3">this</span><span class="s1">.client.updateRuntimeData(</span><span class="s3">this</span><span class="s1">.projectId, </span><span class="s3">this</span><span class="s1">.extensionInstanceId, {</span>
+<a name="l109"><span class="ln">109  </span></a>            <span class="s1">fatalError: {</span>
+<a name="l110"><span class="ln">110  </span></a>                <span class="s1">errorMessage,</span>
+<a name="l111"><span class="ln">111  </span></a>            <span class="s1">},</span>
+<a name="l112"><span class="ln">112  </span></a>        <span class="s1">});</span>
+<a name="l113"><span class="ln">113  </span></a>    <span class="s1">}</span>
+<a name="l114"><span class="ln">114  </span></a>    <span class="s1">getProjectId() {</span>
+<a name="l115"><span class="ln">115  </span></a>        <span class="s1">const projectId = process.env[</span><span class="s2">'PROJECT_ID'</span><span class="s1">];</span>
+<a name="l116"><span class="ln">116  </span></a>        <span class="s3">if </span><span class="s1">(!validator.isNonEmptyString(projectId)) {</span>
+<a name="l117"><span class="ln">117  </span></a>            <span class="s3">throw new </span><span class="s1">extensions_api_client_internal_1.FirebaseExtensionsError(</span><span class="s2">'invalid-argument'</span><span class="s1">, </span><span class="s2">'PROJECT_ID must not be undefined in Extensions runtime environment'</span><span class="s1">);</span>
+<a name="l118"><span class="ln">118  </span></a>        <span class="s1">}</span>
+<a name="l119"><span class="ln">119  </span></a>        <span class="s3">return </span><span class="s1">projectId;</span>
+<a name="l120"><span class="ln">120  </span></a>    <span class="s1">}</span>
+<a name="l121"><span class="ln">121  </span></a><span class="s1">}</span>
+<a name="l122"><span class="ln">122  </span></a><span class="s1">exports.Runtime = Runtime;</span>
+<a name="l123"><span class="ln">123  </span></a></pre>
+</body>
+</html>

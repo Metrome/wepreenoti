@@ -1,0 +1,21 @@
+<html>
+<head>
+<title>classApplyDescriptorSet.js.map</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4;}
+.s1 { color: #2aacb8; font-style: italic;}
+.s2 { color: #6aab73;}
+.s3 { color: #cf8e6d; font-style: italic;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+classApplyDescriptorSet.js.map</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">{&quot;version&quot;:</span><span class="s1">3</span><span class="s0">,&quot;names&quot;:[&quot;</span><span class="s2">_classApplyDescriptorSet</span><span class="s0">&quot;,&quot;</span><span class="s2">receiver</span><span class="s0">&quot;,&quot;</span><span class="s2">descriptor</span><span class="s0">&quot;,&quot;</span><span class="s2">value</span><span class="s0">&quot;,&quot;</span><span class="s2">set</span><span class="s0">&quot;,&quot;</span><span class="s2">call</span><span class="s0">&quot;,&quot;</span><span class="s2">writable</span><span class="s0">&quot;,&quot;</span><span class="s2">TypeError</span><span class="s0">&quot;],&quot;sources&quot;:[&quot;</span><span class="s2">../../src/helpers/classApplyDescriptorSet.js</span><span class="s0">&quot;],&quot;sourcesContent&quot;:[&quot;</span><span class="s2">/* @minVersion 7.13.10 */</span><span class="s3">\n</span><span class="s2">/* @onlyBabel7 */</span><span class="s3">\n\n</span><span class="s2">export default function _classApplyDescriptorSet(receiver, descriptor, value) {</span><span class="s3">\n  </span><span class="s2">if (descriptor.set) {</span><span class="s3">\n    </span><span class="s2">descriptor.set.call(receiver, value);</span><span class="s3">\n  </span><span class="s2">} else {</span><span class="s3">\n    </span><span class="s2">if (!descriptor.writable) {</span><span class="s3">\n      </span><span class="s2">// This should only throw in strict mode, but class bodies are</span><span class="s3">\n      </span><span class="s2">// always strict and private fields can only be used inside</span><span class="s3">\n      </span><span class="s2">// class bodies.</span><span class="s3">\n      </span><span class="s2">throw new TypeError(</span><span class="s3">\&quot;</span><span class="s2">attempted to set read only private field</span><span class="s3">\&quot;</span><span class="s2">);</span><span class="s3">\n    </span><span class="s2">}</span><span class="s3">\n    </span><span class="s2">descriptor.value = value;</span><span class="s3">\n  </span><span class="s2">}</span><span class="s3">\n</span><span class="s2">}</span><span class="s3">\n</span><span class="s0">&quot;],&quot;mappings&quot;:&quot;</span><span class="s2">;;;;;;AAGe,SAASA,wBAAwBA,CAACC,QAAQ,EAAEC,UAAU,EAAEC,KAAK,EAAE;EAC5E,IAAID,UAAU,CAACE,GAAG,EAAE;IAClBF,UAAU,CAACE,GAAG,CAACC,IAAI,CAACJ,QAAQ,EAAEE,KAAK,CAAC;EACtC,CAAC,MAAM;IACL,IAAI,CAACD,UAAU,CAACI,QAAQ,EAAE;MAIxB,MAAM,IAAIC,SAAS,CAAC,0CAA0C,CAAC;IACjE;IACAL,UAAU,CAACC,KAAK,GAAGA,KAAK;EAC1B;AACF</span><span class="s0">&quot;,&quot;ignoreList&quot;:[]}</span></pre>
+</body>
+</html>

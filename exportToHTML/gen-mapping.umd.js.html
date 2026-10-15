@@ -1,0 +1,380 @@
+<html>
+<head>
+<title>gen-mapping.umd.js</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4;}
+.s1 { color: #cf8e6d;}
+.s2 { color: #6aab73;}
+.s3 { color: #2aacb8;}
+.s4 { color: #7a7e85;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+gen-mapping.umd.js</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">(</span><span class="s1">function </span><span class="s0">(global, factory) {</span>
+<a name="l2"><span class="ln">2    </span></a>  <span class="s1">if </span><span class="s0">(</span><span class="s1">typeof </span><span class="s0">exports === </span><span class="s2">'object' </span><span class="s0">&amp;&amp; </span><span class="s1">typeof </span><span class="s0">module !== </span><span class="s2">'undefined'</span><span class="s0">) {</span>
+<a name="l3"><span class="ln">3    </span></a>    <span class="s0">factory(module, require(</span><span class="s2">'@jridgewell/sourcemap-codec'</span><span class="s0">), require(</span><span class="s2">'@jridgewell/trace-mapping'</span><span class="s0">));</span>
+<a name="l4"><span class="ln">4    </span></a>    <span class="s0">module.exports = def(module);</span>
+<a name="l5"><span class="ln">5    </span></a>  <span class="s0">} </span><span class="s1">else if </span><span class="s0">(</span><span class="s1">typeof </span><span class="s0">define === </span><span class="s2">'function' </span><span class="s0">&amp;&amp; define.amd) {</span>
+<a name="l6"><span class="ln">6    </span></a>    <span class="s0">define([</span><span class="s2">'module'</span><span class="s0">, </span><span class="s2">'@jridgewell/sourcemap-codec'</span><span class="s0">, </span><span class="s2">'@jridgewell/trace-mapping'</span><span class="s0">], </span><span class="s1">function</span><span class="s0">(mod) {</span>
+<a name="l7"><span class="ln">7    </span></a>      <span class="s0">factory.apply(</span><span class="s1">this</span><span class="s0">, arguments);</span>
+<a name="l8"><span class="ln">8    </span></a>      <span class="s0">mod.exports = def(mod);</span>
+<a name="l9"><span class="ln">9    </span></a>    <span class="s0">});</span>
+<a name="l10"><span class="ln">10   </span></a>  <span class="s0">} </span><span class="s1">else </span><span class="s0">{</span>
+<a name="l11"><span class="ln">11   </span></a>    <span class="s0">const mod = { exports: {} };</span>
+<a name="l12"><span class="ln">12   </span></a>    <span class="s0">factory(mod, global.sourcemapCodec, global.traceMapping);</span>
+<a name="l13"><span class="ln">13   </span></a>    <span class="s0">global = </span><span class="s1">typeof </span><span class="s0">globalThis !== </span><span class="s2">'undefined' </span><span class="s0">? globalThis : global || self;</span>
+<a name="l14"><span class="ln">14   </span></a>    <span class="s0">global.genMapping = def(mod);</span>
+<a name="l15"><span class="ln">15   </span></a>  <span class="s0">}</span>
+<a name="l16"><span class="ln">16   </span></a>  <span class="s1">function </span><span class="s0">def(m) { </span><span class="s1">return </span><span class="s2">'default' </span><span class="s1">in </span><span class="s0">m.exports ? m.exports.</span><span class="s1">default </span><span class="s0">: m.exports; }</span>
+<a name="l17"><span class="ln">17   </span></a><span class="s0">})(</span><span class="s1">this</span><span class="s0">, (</span><span class="s1">function </span><span class="s0">(module, require_sourcemapCodec, require_traceMapping) {</span>
+<a name="l18"><span class="ln">18   </span></a><span class="s2">&quot;use strict&quot;</span><span class="s0">;</span>
+<a name="l19"><span class="ln">19   </span></a><span class="s1">var </span><span class="s0">__create = Object.create;</span>
+<a name="l20"><span class="ln">20   </span></a><span class="s1">var </span><span class="s0">__defProp = Object.defineProperty;</span>
+<a name="l21"><span class="ln">21   </span></a><span class="s1">var </span><span class="s0">__getOwnPropDesc = Object.getOwnPropertyDescriptor;</span>
+<a name="l22"><span class="ln">22   </span></a><span class="s1">var </span><span class="s0">__getOwnPropNames = Object.getOwnPropertyNames;</span>
+<a name="l23"><span class="ln">23   </span></a><span class="s1">var </span><span class="s0">__getProtoOf = Object.getPrototypeOf;</span>
+<a name="l24"><span class="ln">24   </span></a><span class="s1">var </span><span class="s0">__hasOwnProp = Object.prototype.hasOwnProperty;</span>
+<a name="l25"><span class="ln">25   </span></a><span class="s1">var </span><span class="s0">__commonJS = (cb, mod) =&gt; </span><span class="s1">function </span><span class="s0">__require() {</span>
+<a name="l26"><span class="ln">26   </span></a>  <span class="s1">return </span><span class="s0">mod || (</span><span class="s3">0</span><span class="s0">, cb[__getOwnPropNames(cb)[</span><span class="s3">0</span><span class="s0">]])((mod = { exports: {} }).exports, mod), mod.exports;</span>
+<a name="l27"><span class="ln">27   </span></a><span class="s0">};</span>
+<a name="l28"><span class="ln">28   </span></a><span class="s1">var </span><span class="s0">__export = (target, all) =&gt; {</span>
+<a name="l29"><span class="ln">29   </span></a>  <span class="s1">for </span><span class="s0">(</span><span class="s1">var </span><span class="s0">name </span><span class="s1">in </span><span class="s0">all)</span>
+<a name="l30"><span class="ln">30   </span></a>    <span class="s0">__defProp(target, name, { get: all[name], enumerable: </span><span class="s1">true </span><span class="s0">});</span>
+<a name="l31"><span class="ln">31   </span></a><span class="s0">};</span>
+<a name="l32"><span class="ln">32   </span></a><span class="s1">var </span><span class="s0">__copyProps = (to, from, except, desc) =&gt; {</span>
+<a name="l33"><span class="ln">33   </span></a>  <span class="s1">if </span><span class="s0">(from &amp;&amp; </span><span class="s1">typeof </span><span class="s0">from === </span><span class="s2">&quot;object&quot; </span><span class="s0">|| </span><span class="s1">typeof </span><span class="s0">from === </span><span class="s2">&quot;function&quot;</span><span class="s0">) {</span>
+<a name="l34"><span class="ln">34   </span></a>    <span class="s1">for </span><span class="s0">(let key of __getOwnPropNames(from))</span>
+<a name="l35"><span class="ln">35   </span></a>      <span class="s1">if </span><span class="s0">(!__hasOwnProp.call(to, key) &amp;&amp; key !== except)</span>
+<a name="l36"><span class="ln">36   </span></a>        <span class="s0">__defProp(to, key, { get: () =&gt; from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });</span>
+<a name="l37"><span class="ln">37   </span></a>  <span class="s0">}</span>
+<a name="l38"><span class="ln">38   </span></a>  <span class="s1">return </span><span class="s0">to;</span>
+<a name="l39"><span class="ln">39   </span></a><span class="s0">};</span>
+<a name="l40"><span class="ln">40   </span></a><span class="s1">var </span><span class="s0">__toESM = (mod, isNodeMode, target) =&gt; (target = mod != </span><span class="s1">null </span><span class="s0">? __create(__getProtoOf(mod)) : {}, __copyProps(</span>
+<a name="l41"><span class="ln">41   </span></a>  <span class="s4">// If the importer is in node compatibility mode or this is not an ESM</span>
+<a name="l42"><span class="ln">42   </span></a>  <span class="s4">// file that has been converted to a CommonJS file using a Babel-</span>
+<a name="l43"><span class="ln">43   </span></a>  <span class="s4">// compatible transform (i.e. &quot;__esModule&quot; has not been set), then set</span>
+<a name="l44"><span class="ln">44   </span></a>  <span class="s4">// &quot;default&quot; to the CommonJS &quot;module.exports&quot; for node compatibility.</span>
+<a name="l45"><span class="ln">45   </span></a>  <span class="s0">isNodeMode || !mod || !mod.__esModule ? __defProp(target, </span><span class="s2">&quot;default&quot;</span><span class="s0">, { value: mod, enumerable: </span><span class="s1">true </span><span class="s0">}) : target,</span>
+<a name="l46"><span class="ln">46   </span></a>  <span class="s0">mod</span>
+<a name="l47"><span class="ln">47   </span></a><span class="s0">));</span>
+<a name="l48"><span class="ln">48   </span></a><span class="s1">var </span><span class="s0">__toCommonJS = (mod) =&gt; __copyProps(__defProp({}, </span><span class="s2">&quot;__esModule&quot;</span><span class="s0">, { value: </span><span class="s1">true </span><span class="s0">}), mod);</span>
+<a name="l49"><span class="ln">49   </span></a>
+<a name="l50"><span class="ln">50   </span></a><span class="s4">// umd:@jridgewell/sourcemap-codec</span>
+<a name="l51"><span class="ln">51   </span></a><span class="s1">var </span><span class="s0">require_sourcemap_codec = __commonJS({</span>
+<a name="l52"><span class="ln">52   </span></a>  <span class="s2">&quot;umd:@jridgewell/sourcemap-codec&quot;</span><span class="s0">(exports, module2) {</span>
+<a name="l53"><span class="ln">53   </span></a>    <span class="s0">module2.exports = require_sourcemapCodec;</span>
+<a name="l54"><span class="ln">54   </span></a>  <span class="s0">}</span>
+<a name="l55"><span class="ln">55   </span></a><span class="s0">});</span>
+<a name="l56"><span class="ln">56   </span></a>
+<a name="l57"><span class="ln">57   </span></a><span class="s4">// umd:@jridgewell/trace-mapping</span>
+<a name="l58"><span class="ln">58   </span></a><span class="s1">var </span><span class="s0">require_trace_mapping = __commonJS({</span>
+<a name="l59"><span class="ln">59   </span></a>  <span class="s2">&quot;umd:@jridgewell/trace-mapping&quot;</span><span class="s0">(exports, module2) {</span>
+<a name="l60"><span class="ln">60   </span></a>    <span class="s0">module2.exports = require_traceMapping;</span>
+<a name="l61"><span class="ln">61   </span></a>  <span class="s0">}</span>
+<a name="l62"><span class="ln">62   </span></a><span class="s0">});</span>
+<a name="l63"><span class="ln">63   </span></a>
+<a name="l64"><span class="ln">64   </span></a><span class="s4">// src/gen-mapping.ts</span>
+<a name="l65"><span class="ln">65   </span></a><span class="s1">var </span><span class="s0">gen_mapping_exports = {};</span>
+<a name="l66"><span class="ln">66   </span></a><span class="s0">__export(gen_mapping_exports, {</span>
+<a name="l67"><span class="ln">67   </span></a>  <span class="s0">GenMapping: () =&gt; GenMapping,</span>
+<a name="l68"><span class="ln">68   </span></a>  <span class="s0">addMapping: () =&gt; addMapping,</span>
+<a name="l69"><span class="ln">69   </span></a>  <span class="s0">addSegment: () =&gt; addSegment,</span>
+<a name="l70"><span class="ln">70   </span></a>  <span class="s0">allMappings: () =&gt; allMappings,</span>
+<a name="l71"><span class="ln">71   </span></a>  <span class="s0">fromMap: () =&gt; fromMap,</span>
+<a name="l72"><span class="ln">72   </span></a>  <span class="s0">maybeAddMapping: () =&gt; maybeAddMapping,</span>
+<a name="l73"><span class="ln">73   </span></a>  <span class="s0">maybeAddSegment: () =&gt; maybeAddSegment,</span>
+<a name="l74"><span class="ln">74   </span></a>  <span class="s0">setIgnore: () =&gt; setIgnore,</span>
+<a name="l75"><span class="ln">75   </span></a>  <span class="s0">setSourceContent: () =&gt; setSourceContent,</span>
+<a name="l76"><span class="ln">76   </span></a>  <span class="s0">toDecodedMap: () =&gt; toDecodedMap,</span>
+<a name="l77"><span class="ln">77   </span></a>  <span class="s0">toEncodedMap: () =&gt; toEncodedMap</span>
+<a name="l78"><span class="ln">78   </span></a><span class="s0">});</span>
+<a name="l79"><span class="ln">79   </span></a><span class="s0">module.exports = __toCommonJS(gen_mapping_exports);</span>
+<a name="l80"><span class="ln">80   </span></a>
+<a name="l81"><span class="ln">81   </span></a><span class="s4">// src/set-array.ts</span>
+<a name="l82"><span class="ln">82   </span></a><span class="s1">var </span><span class="s0">SetArray = class {</span>
+<a name="l83"><span class="ln">83   </span></a>  <span class="s0">constructor() {</span>
+<a name="l84"><span class="ln">84   </span></a>    <span class="s1">this</span><span class="s0">._indexes = { __proto__: </span><span class="s1">null </span><span class="s0">};</span>
+<a name="l85"><span class="ln">85   </span></a>    <span class="s1">this</span><span class="s0">.array = [];</span>
+<a name="l86"><span class="ln">86   </span></a>  <span class="s0">}</span>
+<a name="l87"><span class="ln">87   </span></a><span class="s0">};</span>
+<a name="l88"><span class="ln">88   </span></a><span class="s1">function </span><span class="s0">cast(set) {</span>
+<a name="l89"><span class="ln">89   </span></a>  <span class="s1">return </span><span class="s0">set;</span>
+<a name="l90"><span class="ln">90   </span></a><span class="s0">}</span>
+<a name="l91"><span class="ln">91   </span></a><span class="s1">function </span><span class="s0">get(setarr, key) {</span>
+<a name="l92"><span class="ln">92   </span></a>  <span class="s1">return </span><span class="s0">cast(setarr)._indexes[key];</span>
+<a name="l93"><span class="ln">93   </span></a><span class="s0">}</span>
+<a name="l94"><span class="ln">94   </span></a><span class="s1">function </span><span class="s0">put(setarr, key) {</span>
+<a name="l95"><span class="ln">95   </span></a>  <span class="s0">const index = get(setarr, key);</span>
+<a name="l96"><span class="ln">96   </span></a>  <span class="s1">if </span><span class="s0">(index !== </span><span class="s1">void </span><span class="s3">0</span><span class="s0">) </span><span class="s1">return </span><span class="s0">index;</span>
+<a name="l97"><span class="ln">97   </span></a>  <span class="s0">const { array, _indexes: indexes } = cast(setarr);</span>
+<a name="l98"><span class="ln">98   </span></a>  <span class="s0">const length = array.push(key);</span>
+<a name="l99"><span class="ln">99   </span></a>  <span class="s1">return </span><span class="s0">indexes[key] = length - </span><span class="s3">1</span><span class="s0">;</span>
+<a name="l100"><span class="ln">100  </span></a><span class="s0">}</span>
+<a name="l101"><span class="ln">101  </span></a><span class="s1">function </span><span class="s0">remove(setarr, key) {</span>
+<a name="l102"><span class="ln">102  </span></a>  <span class="s0">const index = get(setarr, key);</span>
+<a name="l103"><span class="ln">103  </span></a>  <span class="s1">if </span><span class="s0">(index === </span><span class="s1">void </span><span class="s3">0</span><span class="s0">) </span><span class="s1">return</span><span class="s0">;</span>
+<a name="l104"><span class="ln">104  </span></a>  <span class="s0">const { array, _indexes: indexes } = cast(setarr);</span>
+<a name="l105"><span class="ln">105  </span></a>  <span class="s1">for </span><span class="s0">(let i = index + </span><span class="s3">1</span><span class="s0">; i &lt; array.length; i++) {</span>
+<a name="l106"><span class="ln">106  </span></a>    <span class="s0">const k = array[i];</span>
+<a name="l107"><span class="ln">107  </span></a>    <span class="s0">array[i - </span><span class="s3">1</span><span class="s0">] = k;</span>
+<a name="l108"><span class="ln">108  </span></a>    <span class="s0">indexes[k]--;</span>
+<a name="l109"><span class="ln">109  </span></a>  <span class="s0">}</span>
+<a name="l110"><span class="ln">110  </span></a>  <span class="s0">indexes[key] = </span><span class="s1">void </span><span class="s3">0</span><span class="s0">;</span>
+<a name="l111"><span class="ln">111  </span></a>  <span class="s0">array.pop();</span>
+<a name="l112"><span class="ln">112  </span></a><span class="s0">}</span>
+<a name="l113"><span class="ln">113  </span></a>
+<a name="l114"><span class="ln">114  </span></a><span class="s4">// src/gen-mapping.ts</span>
+<a name="l115"><span class="ln">115  </span></a><span class="s1">var </span><span class="s0">import_sourcemap_codec = __toESM(require_sourcemap_codec());</span>
+<a name="l116"><span class="ln">116  </span></a><span class="s1">var </span><span class="s0">import_trace_mapping = __toESM(require_trace_mapping());</span>
+<a name="l117"><span class="ln">117  </span></a>
+<a name="l118"><span class="ln">118  </span></a><span class="s4">// src/sourcemap-segment.ts</span>
+<a name="l119"><span class="ln">119  </span></a><span class="s1">var </span><span class="s0">COLUMN = </span><span class="s3">0</span><span class="s0">;</span>
+<a name="l120"><span class="ln">120  </span></a><span class="s1">var </span><span class="s0">SOURCES_INDEX = </span><span class="s3">1</span><span class="s0">;</span>
+<a name="l121"><span class="ln">121  </span></a><span class="s1">var </span><span class="s0">SOURCE_LINE = </span><span class="s3">2</span><span class="s0">;</span>
+<a name="l122"><span class="ln">122  </span></a><span class="s1">var </span><span class="s0">SOURCE_COLUMN = </span><span class="s3">3</span><span class="s0">;</span>
+<a name="l123"><span class="ln">123  </span></a><span class="s1">var </span><span class="s0">NAMES_INDEX = </span><span class="s3">4</span><span class="s0">;</span>
+<a name="l124"><span class="ln">124  </span></a>
+<a name="l125"><span class="ln">125  </span></a><span class="s4">// src/gen-mapping.ts</span>
+<a name="l126"><span class="ln">126  </span></a><span class="s1">var </span><span class="s0">NO_NAME = -</span><span class="s3">1</span><span class="s0">;</span>
+<a name="l127"><span class="ln">127  </span></a><span class="s1">var </span><span class="s0">GenMapping = class {</span>
+<a name="l128"><span class="ln">128  </span></a>  <span class="s0">constructor({ file, sourceRoot } = {}) {</span>
+<a name="l129"><span class="ln">129  </span></a>    <span class="s1">this</span><span class="s0">._names = </span><span class="s1">new </span><span class="s0">SetArray();</span>
+<a name="l130"><span class="ln">130  </span></a>    <span class="s1">this</span><span class="s0">._sources = </span><span class="s1">new </span><span class="s0">SetArray();</span>
+<a name="l131"><span class="ln">131  </span></a>    <span class="s1">this</span><span class="s0">._sourcesContent = [];</span>
+<a name="l132"><span class="ln">132  </span></a>    <span class="s1">this</span><span class="s0">._mappings = [];</span>
+<a name="l133"><span class="ln">133  </span></a>    <span class="s1">this</span><span class="s0">.file = file;</span>
+<a name="l134"><span class="ln">134  </span></a>    <span class="s1">this</span><span class="s0">.sourceRoot = sourceRoot;</span>
+<a name="l135"><span class="ln">135  </span></a>    <span class="s1">this</span><span class="s0">._ignoreList = </span><span class="s1">new </span><span class="s0">SetArray();</span>
+<a name="l136"><span class="ln">136  </span></a>  <span class="s0">}</span>
+<a name="l137"><span class="ln">137  </span></a><span class="s0">};</span>
+<a name="l138"><span class="ln">138  </span></a><span class="s1">function </span><span class="s0">cast2(map) {</span>
+<a name="l139"><span class="ln">139  </span></a>  <span class="s1">return </span><span class="s0">map;</span>
+<a name="l140"><span class="ln">140  </span></a><span class="s0">}</span>
+<a name="l141"><span class="ln">141  </span></a><span class="s1">function </span><span class="s0">addSegment(map, genLine, genColumn, source, sourceLine, sourceColumn, name, content) {</span>
+<a name="l142"><span class="ln">142  </span></a>  <span class="s1">return </span><span class="s0">addSegmentInternal(</span>
+<a name="l143"><span class="ln">143  </span></a>    <span class="s1">false</span><span class="s0">,</span>
+<a name="l144"><span class="ln">144  </span></a>    <span class="s0">map,</span>
+<a name="l145"><span class="ln">145  </span></a>    <span class="s0">genLine,</span>
+<a name="l146"><span class="ln">146  </span></a>    <span class="s0">genColumn,</span>
+<a name="l147"><span class="ln">147  </span></a>    <span class="s0">source,</span>
+<a name="l148"><span class="ln">148  </span></a>    <span class="s0">sourceLine,</span>
+<a name="l149"><span class="ln">149  </span></a>    <span class="s0">sourceColumn,</span>
+<a name="l150"><span class="ln">150  </span></a>    <span class="s0">name,</span>
+<a name="l151"><span class="ln">151  </span></a>    <span class="s0">content</span>
+<a name="l152"><span class="ln">152  </span></a>  <span class="s0">);</span>
+<a name="l153"><span class="ln">153  </span></a><span class="s0">}</span>
+<a name="l154"><span class="ln">154  </span></a><span class="s1">function </span><span class="s0">addMapping(map, mapping) {</span>
+<a name="l155"><span class="ln">155  </span></a>  <span class="s1">return </span><span class="s0">addMappingInternal(</span><span class="s1">false</span><span class="s0">, map, mapping);</span>
+<a name="l156"><span class="ln">156  </span></a><span class="s0">}</span>
+<a name="l157"><span class="ln">157  </span></a><span class="s1">var </span><span class="s0">maybeAddSegment = (map, genLine, genColumn, source, sourceLine, sourceColumn, name, content) =&gt; {</span>
+<a name="l158"><span class="ln">158  </span></a>  <span class="s1">return </span><span class="s0">addSegmentInternal(</span>
+<a name="l159"><span class="ln">159  </span></a>    <span class="s1">true</span><span class="s0">,</span>
+<a name="l160"><span class="ln">160  </span></a>    <span class="s0">map,</span>
+<a name="l161"><span class="ln">161  </span></a>    <span class="s0">genLine,</span>
+<a name="l162"><span class="ln">162  </span></a>    <span class="s0">genColumn,</span>
+<a name="l163"><span class="ln">163  </span></a>    <span class="s0">source,</span>
+<a name="l164"><span class="ln">164  </span></a>    <span class="s0">sourceLine,</span>
+<a name="l165"><span class="ln">165  </span></a>    <span class="s0">sourceColumn,</span>
+<a name="l166"><span class="ln">166  </span></a>    <span class="s0">name,</span>
+<a name="l167"><span class="ln">167  </span></a>    <span class="s0">content</span>
+<a name="l168"><span class="ln">168  </span></a>  <span class="s0">);</span>
+<a name="l169"><span class="ln">169  </span></a><span class="s0">};</span>
+<a name="l170"><span class="ln">170  </span></a><span class="s1">var </span><span class="s0">maybeAddMapping = (map, mapping) =&gt; {</span>
+<a name="l171"><span class="ln">171  </span></a>  <span class="s1">return </span><span class="s0">addMappingInternal(</span><span class="s1">true</span><span class="s0">, map, mapping);</span>
+<a name="l172"><span class="ln">172  </span></a><span class="s0">};</span>
+<a name="l173"><span class="ln">173  </span></a><span class="s1">function </span><span class="s0">setSourceContent(map, source, content) {</span>
+<a name="l174"><span class="ln">174  </span></a>  <span class="s0">const {</span>
+<a name="l175"><span class="ln">175  </span></a>    <span class="s0">_sources: sources,</span>
+<a name="l176"><span class="ln">176  </span></a>    <span class="s0">_sourcesContent: sourcesContent</span>
+<a name="l177"><span class="ln">177  </span></a>    <span class="s4">// _originalScopes: originalScopes,</span>
+<a name="l178"><span class="ln">178  </span></a>  <span class="s0">} = cast2(map);</span>
+<a name="l179"><span class="ln">179  </span></a>  <span class="s0">const index = put(sources, source);</span>
+<a name="l180"><span class="ln">180  </span></a>  <span class="s0">sourcesContent[index] = content;</span>
+<a name="l181"><span class="ln">181  </span></a><span class="s0">}</span>
+<a name="l182"><span class="ln">182  </span></a><span class="s1">function </span><span class="s0">setIgnore(map, source, ignore = </span><span class="s1">true</span><span class="s0">) {</span>
+<a name="l183"><span class="ln">183  </span></a>  <span class="s0">const {</span>
+<a name="l184"><span class="ln">184  </span></a>    <span class="s0">_sources: sources,</span>
+<a name="l185"><span class="ln">185  </span></a>    <span class="s0">_sourcesContent: sourcesContent,</span>
+<a name="l186"><span class="ln">186  </span></a>    <span class="s0">_ignoreList: ignoreList</span>
+<a name="l187"><span class="ln">187  </span></a>    <span class="s4">// _originalScopes: originalScopes,</span>
+<a name="l188"><span class="ln">188  </span></a>  <span class="s0">} = cast2(map);</span>
+<a name="l189"><span class="ln">189  </span></a>  <span class="s0">const index = put(sources, source);</span>
+<a name="l190"><span class="ln">190  </span></a>  <span class="s1">if </span><span class="s0">(index === sourcesContent.length) sourcesContent[index] = </span><span class="s1">null</span><span class="s0">;</span>
+<a name="l191"><span class="ln">191  </span></a>  <span class="s1">if </span><span class="s0">(ignore) put(ignoreList, index);</span>
+<a name="l192"><span class="ln">192  </span></a>  <span class="s1">else </span><span class="s0">remove(ignoreList, index);</span>
+<a name="l193"><span class="ln">193  </span></a><span class="s0">}</span>
+<a name="l194"><span class="ln">194  </span></a><span class="s1">function </span><span class="s0">toDecodedMap(map) {</span>
+<a name="l195"><span class="ln">195  </span></a>  <span class="s0">const {</span>
+<a name="l196"><span class="ln">196  </span></a>    <span class="s0">_mappings: mappings,</span>
+<a name="l197"><span class="ln">197  </span></a>    <span class="s0">_sources: sources,</span>
+<a name="l198"><span class="ln">198  </span></a>    <span class="s0">_sourcesContent: sourcesContent,</span>
+<a name="l199"><span class="ln">199  </span></a>    <span class="s0">_names: names,</span>
+<a name="l200"><span class="ln">200  </span></a>    <span class="s0">_ignoreList: ignoreList</span>
+<a name="l201"><span class="ln">201  </span></a>    <span class="s4">// _originalScopes: originalScopes,</span>
+<a name="l202"><span class="ln">202  </span></a>    <span class="s4">// _generatedRanges: generatedRanges,</span>
+<a name="l203"><span class="ln">203  </span></a>  <span class="s0">} = cast2(map);</span>
+<a name="l204"><span class="ln">204  </span></a>  <span class="s0">removeEmptyFinalLines(mappings);</span>
+<a name="l205"><span class="ln">205  </span></a>  <span class="s1">return </span><span class="s0">{</span>
+<a name="l206"><span class="ln">206  </span></a>    <span class="s0">version: </span><span class="s3">3</span><span class="s0">,</span>
+<a name="l207"><span class="ln">207  </span></a>    <span class="s0">file: map.file || </span><span class="s1">void </span><span class="s3">0</span><span class="s0">,</span>
+<a name="l208"><span class="ln">208  </span></a>    <span class="s0">names: names.array,</span>
+<a name="l209"><span class="ln">209  </span></a>    <span class="s0">sourceRoot: map.sourceRoot || </span><span class="s1">void </span><span class="s3">0</span><span class="s0">,</span>
+<a name="l210"><span class="ln">210  </span></a>    <span class="s0">sources: sources.array,</span>
+<a name="l211"><span class="ln">211  </span></a>    <span class="s0">sourcesContent,</span>
+<a name="l212"><span class="ln">212  </span></a>    <span class="s0">mappings,</span>
+<a name="l213"><span class="ln">213  </span></a>    <span class="s4">// originalScopes,</span>
+<a name="l214"><span class="ln">214  </span></a>    <span class="s4">// generatedRanges,</span>
+<a name="l215"><span class="ln">215  </span></a>    <span class="s0">ignoreList: ignoreList.array</span>
+<a name="l216"><span class="ln">216  </span></a>  <span class="s0">};</span>
+<a name="l217"><span class="ln">217  </span></a><span class="s0">}</span>
+<a name="l218"><span class="ln">218  </span></a><span class="s1">function </span><span class="s0">toEncodedMap(map) {</span>
+<a name="l219"><span class="ln">219  </span></a>  <span class="s0">const decoded = toDecodedMap(map);</span>
+<a name="l220"><span class="ln">220  </span></a>  <span class="s1">return </span><span class="s0">Object.assign({}, decoded, {</span>
+<a name="l221"><span class="ln">221  </span></a>    <span class="s4">// originalScopes: decoded.originalScopes.map((os) =&gt; encodeOriginalScopes(os)),</span>
+<a name="l222"><span class="ln">222  </span></a>    <span class="s4">// generatedRanges: encodeGeneratedRanges(decoded.generatedRanges as GeneratedRange[]),</span>
+<a name="l223"><span class="ln">223  </span></a>    <span class="s0">mappings: (</span><span class="s3">0</span><span class="s0">, import_sourcemap_codec.encode)(decoded.mappings)</span>
+<a name="l224"><span class="ln">224  </span></a>  <span class="s0">});</span>
+<a name="l225"><span class="ln">225  </span></a><span class="s0">}</span>
+<a name="l226"><span class="ln">226  </span></a><span class="s1">function </span><span class="s0">fromMap(input) {</span>
+<a name="l227"><span class="ln">227  </span></a>  <span class="s0">const map = </span><span class="s1">new </span><span class="s0">import_trace_mapping.TraceMap(input);</span>
+<a name="l228"><span class="ln">228  </span></a>  <span class="s0">const gen = </span><span class="s1">new </span><span class="s0">GenMapping({ file: map.file, sourceRoot: map.sourceRoot });</span>
+<a name="l229"><span class="ln">229  </span></a>  <span class="s0">putAll(cast2(gen)._names, map.names);</span>
+<a name="l230"><span class="ln">230  </span></a>  <span class="s0">putAll(cast2(gen)._sources, map.sources);</span>
+<a name="l231"><span class="ln">231  </span></a>  <span class="s0">cast2(gen)._sourcesContent = map.sourcesContent || map.sources.map(() =&gt; </span><span class="s1">null</span><span class="s0">);</span>
+<a name="l232"><span class="ln">232  </span></a>  <span class="s0">cast2(gen)._mappings = (</span><span class="s3">0</span><span class="s0">, import_trace_mapping.decodedMappings)(map);</span>
+<a name="l233"><span class="ln">233  </span></a>  <span class="s1">if </span><span class="s0">(map.ignoreList) putAll(cast2(gen)._ignoreList, map.ignoreList);</span>
+<a name="l234"><span class="ln">234  </span></a>  <span class="s1">return </span><span class="s0">gen;</span>
+<a name="l235"><span class="ln">235  </span></a><span class="s0">}</span>
+<a name="l236"><span class="ln">236  </span></a><span class="s1">function </span><span class="s0">allMappings(map) {</span>
+<a name="l237"><span class="ln">237  </span></a>  <span class="s0">const out = [];</span>
+<a name="l238"><span class="ln">238  </span></a>  <span class="s0">const { _mappings: mappings, _sources: sources, _names: names } = cast2(map);</span>
+<a name="l239"><span class="ln">239  </span></a>  <span class="s1">for </span><span class="s0">(let i = </span><span class="s3">0</span><span class="s0">; i &lt; mappings.length; i++) {</span>
+<a name="l240"><span class="ln">240  </span></a>    <span class="s0">const line = mappings[i];</span>
+<a name="l241"><span class="ln">241  </span></a>    <span class="s1">for </span><span class="s0">(let j = </span><span class="s3">0</span><span class="s0">; j &lt; line.length; j++) {</span>
+<a name="l242"><span class="ln">242  </span></a>      <span class="s0">const seg = line[j];</span>
+<a name="l243"><span class="ln">243  </span></a>      <span class="s0">const generated = { line: i + </span><span class="s3">1</span><span class="s0">, column: seg[COLUMN] };</span>
+<a name="l244"><span class="ln">244  </span></a>      <span class="s0">let source = </span><span class="s1">void </span><span class="s3">0</span><span class="s0">;</span>
+<a name="l245"><span class="ln">245  </span></a>      <span class="s0">let original = </span><span class="s1">void </span><span class="s3">0</span><span class="s0">;</span>
+<a name="l246"><span class="ln">246  </span></a>      <span class="s0">let name = </span><span class="s1">void </span><span class="s3">0</span><span class="s0">;</span>
+<a name="l247"><span class="ln">247  </span></a>      <span class="s1">if </span><span class="s0">(seg.length !== </span><span class="s3">1</span><span class="s0">) {</span>
+<a name="l248"><span class="ln">248  </span></a>        <span class="s0">source = sources.array[seg[SOURCES_INDEX]];</span>
+<a name="l249"><span class="ln">249  </span></a>        <span class="s0">original = { line: seg[SOURCE_LINE] + </span><span class="s3">1</span><span class="s0">, column: seg[SOURCE_COLUMN] };</span>
+<a name="l250"><span class="ln">250  </span></a>        <span class="s1">if </span><span class="s0">(seg.length === </span><span class="s3">5</span><span class="s0">) name = names.array[seg[NAMES_INDEX]];</span>
+<a name="l251"><span class="ln">251  </span></a>      <span class="s0">}</span>
+<a name="l252"><span class="ln">252  </span></a>      <span class="s0">out.push({ generated, source, original, name });</span>
+<a name="l253"><span class="ln">253  </span></a>    <span class="s0">}</span>
+<a name="l254"><span class="ln">254  </span></a>  <span class="s0">}</span>
+<a name="l255"><span class="ln">255  </span></a>  <span class="s1">return </span><span class="s0">out;</span>
+<a name="l256"><span class="ln">256  </span></a><span class="s0">}</span>
+<a name="l257"><span class="ln">257  </span></a><span class="s1">function </span><span class="s0">addSegmentInternal(skipable, map, genLine, genColumn, source, sourceLine, sourceColumn, name, content) {</span>
+<a name="l258"><span class="ln">258  </span></a>  <span class="s0">const {</span>
+<a name="l259"><span class="ln">259  </span></a>    <span class="s0">_mappings: mappings,</span>
+<a name="l260"><span class="ln">260  </span></a>    <span class="s0">_sources: sources,</span>
+<a name="l261"><span class="ln">261  </span></a>    <span class="s0">_sourcesContent: sourcesContent,</span>
+<a name="l262"><span class="ln">262  </span></a>    <span class="s0">_names: names</span>
+<a name="l263"><span class="ln">263  </span></a>    <span class="s4">// _originalScopes: originalScopes,</span>
+<a name="l264"><span class="ln">264  </span></a>  <span class="s0">} = cast2(map);</span>
+<a name="l265"><span class="ln">265  </span></a>  <span class="s0">const line = getIndex(mappings, genLine);</span>
+<a name="l266"><span class="ln">266  </span></a>  <span class="s0">const index = getColumnIndex(line, genColumn);</span>
+<a name="l267"><span class="ln">267  </span></a>  <span class="s1">if </span><span class="s0">(!source) {</span>
+<a name="l268"><span class="ln">268  </span></a>    <span class="s1">if </span><span class="s0">(skipable &amp;&amp; skipSourceless(line, index)) </span><span class="s1">return</span><span class="s0">;</span>
+<a name="l269"><span class="ln">269  </span></a>    <span class="s1">return </span><span class="s0">insert(line, index, [genColumn]);</span>
+<a name="l270"><span class="ln">270  </span></a>  <span class="s0">}</span>
+<a name="l271"><span class="ln">271  </span></a>  <span class="s0">assert(sourceLine);</span>
+<a name="l272"><span class="ln">272  </span></a>  <span class="s0">assert(sourceColumn);</span>
+<a name="l273"><span class="ln">273  </span></a>  <span class="s0">const sourcesIndex = put(sources, source);</span>
+<a name="l274"><span class="ln">274  </span></a>  <span class="s0">const namesIndex = name ? put(names, name) : NO_NAME;</span>
+<a name="l275"><span class="ln">275  </span></a>  <span class="s1">if </span><span class="s0">(sourcesIndex === sourcesContent.length) sourcesContent[sourcesIndex] = content != </span><span class="s1">null </span><span class="s0">? content : </span><span class="s1">null</span><span class="s0">;</span>
+<a name="l276"><span class="ln">276  </span></a>  <span class="s1">if </span><span class="s0">(skipable &amp;&amp; skipSource(line, index, sourcesIndex, sourceLine, sourceColumn, namesIndex)) {</span>
+<a name="l277"><span class="ln">277  </span></a>    <span class="s1">return</span><span class="s0">;</span>
+<a name="l278"><span class="ln">278  </span></a>  <span class="s0">}</span>
+<a name="l279"><span class="ln">279  </span></a>  <span class="s1">return </span><span class="s0">insert(</span>
+<a name="l280"><span class="ln">280  </span></a>    <span class="s0">line,</span>
+<a name="l281"><span class="ln">281  </span></a>    <span class="s0">index,</span>
+<a name="l282"><span class="ln">282  </span></a>    <span class="s0">name ? [genColumn, sourcesIndex, sourceLine, sourceColumn, namesIndex] : [genColumn, sourcesIndex, sourceLine, sourceColumn]</span>
+<a name="l283"><span class="ln">283  </span></a>  <span class="s0">);</span>
+<a name="l284"><span class="ln">284  </span></a><span class="s0">}</span>
+<a name="l285"><span class="ln">285  </span></a><span class="s1">function </span><span class="s0">assert(_val) {</span>
+<a name="l286"><span class="ln">286  </span></a><span class="s0">}</span>
+<a name="l287"><span class="ln">287  </span></a><span class="s1">function </span><span class="s0">getIndex(arr, index) {</span>
+<a name="l288"><span class="ln">288  </span></a>  <span class="s1">for </span><span class="s0">(let i = arr.length; i &lt;= index; i++) {</span>
+<a name="l289"><span class="ln">289  </span></a>    <span class="s0">arr[i] = [];</span>
+<a name="l290"><span class="ln">290  </span></a>  <span class="s0">}</span>
+<a name="l291"><span class="ln">291  </span></a>  <span class="s1">return </span><span class="s0">arr[index];</span>
+<a name="l292"><span class="ln">292  </span></a><span class="s0">}</span>
+<a name="l293"><span class="ln">293  </span></a><span class="s1">function </span><span class="s0">getColumnIndex(line, genColumn) {</span>
+<a name="l294"><span class="ln">294  </span></a>  <span class="s0">let index = line.length;</span>
+<a name="l295"><span class="ln">295  </span></a>  <span class="s1">for </span><span class="s0">(let i = index - </span><span class="s3">1</span><span class="s0">; i &gt;= </span><span class="s3">0</span><span class="s0">; index = i--) {</span>
+<a name="l296"><span class="ln">296  </span></a>    <span class="s0">const current = line[i];</span>
+<a name="l297"><span class="ln">297  </span></a>    <span class="s1">if </span><span class="s0">(genColumn &gt;= current[COLUMN]) </span><span class="s1">break</span><span class="s0">;</span>
+<a name="l298"><span class="ln">298  </span></a>  <span class="s0">}</span>
+<a name="l299"><span class="ln">299  </span></a>  <span class="s1">return </span><span class="s0">index;</span>
+<a name="l300"><span class="ln">300  </span></a><span class="s0">}</span>
+<a name="l301"><span class="ln">301  </span></a><span class="s1">function </span><span class="s0">insert(array, index, value) {</span>
+<a name="l302"><span class="ln">302  </span></a>  <span class="s1">for </span><span class="s0">(let i = array.length; i &gt; index; i--) {</span>
+<a name="l303"><span class="ln">303  </span></a>    <span class="s0">array[i] = array[i - </span><span class="s3">1</span><span class="s0">];</span>
+<a name="l304"><span class="ln">304  </span></a>  <span class="s0">}</span>
+<a name="l305"><span class="ln">305  </span></a>  <span class="s0">array[index] = value;</span>
+<a name="l306"><span class="ln">306  </span></a><span class="s0">}</span>
+<a name="l307"><span class="ln">307  </span></a><span class="s1">function </span><span class="s0">removeEmptyFinalLines(mappings) {</span>
+<a name="l308"><span class="ln">308  </span></a>  <span class="s0">const { length } = mappings;</span>
+<a name="l309"><span class="ln">309  </span></a>  <span class="s0">let len = length;</span>
+<a name="l310"><span class="ln">310  </span></a>  <span class="s1">for </span><span class="s0">(let i = len - </span><span class="s3">1</span><span class="s0">; i &gt;= </span><span class="s3">0</span><span class="s0">; len = i, i--) {</span>
+<a name="l311"><span class="ln">311  </span></a>    <span class="s1">if </span><span class="s0">(mappings[i].length &gt; </span><span class="s3">0</span><span class="s0">) </span><span class="s1">break</span><span class="s0">;</span>
+<a name="l312"><span class="ln">312  </span></a>  <span class="s0">}</span>
+<a name="l313"><span class="ln">313  </span></a>  <span class="s1">if </span><span class="s0">(len &lt; length) mappings.length = len;</span>
+<a name="l314"><span class="ln">314  </span></a><span class="s0">}</span>
+<a name="l315"><span class="ln">315  </span></a><span class="s1">function </span><span class="s0">putAll(setarr, array) {</span>
+<a name="l316"><span class="ln">316  </span></a>  <span class="s1">for </span><span class="s0">(let i = </span><span class="s3">0</span><span class="s0">; i &lt; array.length; i++) put(setarr, array[i]);</span>
+<a name="l317"><span class="ln">317  </span></a><span class="s0">}</span>
+<a name="l318"><span class="ln">318  </span></a><span class="s1">function </span><span class="s0">skipSourceless(line, index) {</span>
+<a name="l319"><span class="ln">319  </span></a>  <span class="s1">if </span><span class="s0">(index === </span><span class="s3">0</span><span class="s0">) </span><span class="s1">return true</span><span class="s0">;</span>
+<a name="l320"><span class="ln">320  </span></a>  <span class="s0">const prev = line[index - </span><span class="s3">1</span><span class="s0">];</span>
+<a name="l321"><span class="ln">321  </span></a>  <span class="s1">return </span><span class="s0">prev.length === </span><span class="s3">1</span><span class="s0">;</span>
+<a name="l322"><span class="ln">322  </span></a><span class="s0">}</span>
+<a name="l323"><span class="ln">323  </span></a><span class="s1">function </span><span class="s0">skipSource(line, index, sourcesIndex, sourceLine, sourceColumn, namesIndex) {</span>
+<a name="l324"><span class="ln">324  </span></a>  <span class="s1">if </span><span class="s0">(index === </span><span class="s3">0</span><span class="s0">) </span><span class="s1">return false</span><span class="s0">;</span>
+<a name="l325"><span class="ln">325  </span></a>  <span class="s0">const prev = line[index - </span><span class="s3">1</span><span class="s0">];</span>
+<a name="l326"><span class="ln">326  </span></a>  <span class="s1">if </span><span class="s0">(prev.length === </span><span class="s3">1</span><span class="s0">) </span><span class="s1">return false</span><span class="s0">;</span>
+<a name="l327"><span class="ln">327  </span></a>  <span class="s1">return </span><span class="s0">sourcesIndex === prev[SOURCES_INDEX] &amp;&amp; sourceLine === prev[SOURCE_LINE] &amp;&amp; sourceColumn === prev[SOURCE_COLUMN] &amp;&amp; namesIndex === (prev.length === </span><span class="s3">5 </span><span class="s0">? prev[NAMES_INDEX] : NO_NAME);</span>
+<a name="l328"><span class="ln">328  </span></a><span class="s0">}</span>
+<a name="l329"><span class="ln">329  </span></a><span class="s1">function </span><span class="s0">addMappingInternal(skipable, map, mapping) {</span>
+<a name="l330"><span class="ln">330  </span></a>  <span class="s0">const { generated, source, original, name, content } = mapping;</span>
+<a name="l331"><span class="ln">331  </span></a>  <span class="s1">if </span><span class="s0">(!source) {</span>
+<a name="l332"><span class="ln">332  </span></a>    <span class="s1">return </span><span class="s0">addSegmentInternal(</span>
+<a name="l333"><span class="ln">333  </span></a>      <span class="s0">skipable,</span>
+<a name="l334"><span class="ln">334  </span></a>      <span class="s0">map,</span>
+<a name="l335"><span class="ln">335  </span></a>      <span class="s0">generated.line - </span><span class="s3">1</span><span class="s0">,</span>
+<a name="l336"><span class="ln">336  </span></a>      <span class="s0">generated.column,</span>
+<a name="l337"><span class="ln">337  </span></a>      <span class="s1">null</span><span class="s0">,</span>
+<a name="l338"><span class="ln">338  </span></a>      <span class="s1">null</span><span class="s0">,</span>
+<a name="l339"><span class="ln">339  </span></a>      <span class="s1">null</span><span class="s0">,</span>
+<a name="l340"><span class="ln">340  </span></a>      <span class="s1">null</span><span class="s0">,</span>
+<a name="l341"><span class="ln">341  </span></a>      <span class="s1">null</span>
+<a name="l342"><span class="ln">342  </span></a>    <span class="s0">);</span>
+<a name="l343"><span class="ln">343  </span></a>  <span class="s0">}</span>
+<a name="l344"><span class="ln">344  </span></a>  <span class="s0">assert(original);</span>
+<a name="l345"><span class="ln">345  </span></a>  <span class="s1">return </span><span class="s0">addSegmentInternal(</span>
+<a name="l346"><span class="ln">346  </span></a>    <span class="s0">skipable,</span>
+<a name="l347"><span class="ln">347  </span></a>    <span class="s0">map,</span>
+<a name="l348"><span class="ln">348  </span></a>    <span class="s0">generated.line - </span><span class="s3">1</span><span class="s0">,</span>
+<a name="l349"><span class="ln">349  </span></a>    <span class="s0">generated.column,</span>
+<a name="l350"><span class="ln">350  </span></a>    <span class="s0">source,</span>
+<a name="l351"><span class="ln">351  </span></a>    <span class="s0">original.line - </span><span class="s3">1</span><span class="s0">,</span>
+<a name="l352"><span class="ln">352  </span></a>    <span class="s0">original.column,</span>
+<a name="l353"><span class="ln">353  </span></a>    <span class="s0">name,</span>
+<a name="l354"><span class="ln">354  </span></a>    <span class="s0">content</span>
+<a name="l355"><span class="ln">355  </span></a>  <span class="s0">);</span>
+<a name="l356"><span class="ln">356  </span></a><span class="s0">}</span>
+<a name="l357"><span class="ln">357  </span></a><span class="s0">}));</span>
+<a name="l358"><span class="ln">358  </span></a><span class="s4">//# sourceMappingURL=gen-mapping.umd.js.map</span>
+<a name="l359"><span class="ln">359  </span></a></pre>
+</body>
+</html>

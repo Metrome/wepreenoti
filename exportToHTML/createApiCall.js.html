@@ -1,0 +1,143 @@
+<html>
+<head>
+<title>createApiCall.js</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #6aab73;}
+.s1 { color: #bcbec4;}
+.s2 { color: #7a7e85;}
+.s3 { color: #cf8e6d;}
+.s4 { color: #2aacb8;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+createApiCall.js</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">&quot;use strict&quot;</span><span class="s1">;</span>
+<a name="l2"><span class="ln">2    </span></a><span class="s2">/** 
+<a name="l3"><span class="ln">3    </span></a> * Copyright 2020 Google LLC 
+<a name="l4"><span class="ln">4    </span></a> * 
+<a name="l5"><span class="ln">5    </span></a> * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;); 
+<a name="l6"><span class="ln">6    </span></a> * you may not use this file except in compliance with the License. 
+<a name="l7"><span class="ln">7    </span></a> * You may obtain a copy of the License at 
+<a name="l8"><span class="ln">8    </span></a> * 
+<a name="l9"><span class="ln">9    </span></a> *      http://www.apache.org/licenses/LICENSE-2.0 
+<a name="l10"><span class="ln">10   </span></a> * 
+<a name="l11"><span class="ln">11   </span></a> * Unless required by applicable law or agreed to in writing, software 
+<a name="l12"><span class="ln">12   </span></a> * distributed under the License is distributed on an &quot;AS IS&quot; BASIS, 
+<a name="l13"><span class="ln">13   </span></a> * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. 
+<a name="l14"><span class="ln">14   </span></a> * See the License for the specific language governing permissions and 
+<a name="l15"><span class="ln">15   </span></a> * limitations under the License. 
+<a name="l16"><span class="ln">16   </span></a> */</span>
+<a name="l17"><span class="ln">17   </span></a><span class="s1">Object.defineProperty(exports, </span><span class="s0">&quot;__esModule&quot;</span><span class="s1">, { value: </span><span class="s3">true </span><span class="s1">});</span>
+<a name="l18"><span class="ln">18   </span></a><span class="s1">exports.createApiCall = createApiCall;</span>
+<a name="l19"><span class="ln">19   </span></a><span class="s2">/** 
+<a name="l20"><span class="ln">20   </span></a> * Provides function wrappers that implement page streaming and retrying. 
+<a name="l21"><span class="ln">21   </span></a> */</span>
+<a name="l22"><span class="ln">22   </span></a><span class="s1">const apiCaller_1 = require(</span><span class="s0">&quot;./apiCaller&quot;</span><span class="s1">);</span>
+<a name="l23"><span class="ln">23   </span></a><span class="s1">const gax_1 = require(</span><span class="s0">&quot;./gax&quot;</span><span class="s1">);</span>
+<a name="l24"><span class="ln">24   </span></a><span class="s1">const retries_1 = require(</span><span class="s0">&quot;./normalCalls/retries&quot;</span><span class="s1">);</span>
+<a name="l25"><span class="ln">25   </span></a><span class="s1">const timeout_1 = require(</span><span class="s0">&quot;./normalCalls/timeout&quot;</span><span class="s1">);</span>
+<a name="l26"><span class="ln">26   </span></a><span class="s1">const streamingApiCaller_1 = require(</span><span class="s0">&quot;./streamingCalls/streamingApiCaller&quot;</span><span class="s1">);</span>
+<a name="l27"><span class="ln">27   </span></a><span class="s1">const warnings_1 = require(</span><span class="s0">&quot;./warnings&quot;</span><span class="s1">);</span>
+<a name="l28"><span class="ln">28   </span></a><span class="s2">/** 
+<a name="l29"><span class="ln">29   </span></a> * Converts an rpc call into an API call governed by the settings. 
+<a name="l30"><span class="ln">30   </span></a> * 
+<a name="l31"><span class="ln">31   </span></a> * In typical usage, `func` will be a promise to a callable used to make an rpc 
+<a name="l32"><span class="ln">32   </span></a> * request. This will mostly likely be a bound method from a request stub used 
+<a name="l33"><span class="ln">33   </span></a> * to make an rpc call. It is not a direct function but a Promise instance, 
+<a name="l34"><span class="ln">34   </span></a> * because of its asynchronism (typically, obtaining the auth information). 
+<a name="l35"><span class="ln">35   </span></a> * 
+<a name="l36"><span class="ln">36   </span></a> * The result is a function which manages the API call with the given settings 
+<a name="l37"><span class="ln">37   </span></a> * and the options on the invocation. 
+<a name="l38"><span class="ln">38   </span></a> * 
+<a name="l39"><span class="ln">39   </span></a> * @param {Promise&lt;GRPCCall&gt;|GRPCCall} func - is either a promise to be used to make 
+<a name="l40"><span class="ln">40   </span></a> *   a bare RPC call, or just a bare RPC call. 
+<a name="l41"><span class="ln">41   </span></a> * @param {CallSettings} settings - provides the settings for this call 
+<a name="l42"><span class="ln">42   </span></a> * @param {Descriptor} descriptor - optionally specify the descriptor for 
+<a name="l43"><span class="ln">43   </span></a> *   the method call. 
+<a name="l44"><span class="ln">44   </span></a> * @return {GaxCall} func - a bound method on a request stub used 
+<a name="l45"><span class="ln">45   </span></a> *   to make an rpc call. 
+<a name="l46"><span class="ln">46   </span></a> */</span>
+<a name="l47"><span class="ln">47   </span></a><span class="s3">function </span><span class="s1">createApiCall(func, settings, descriptor, </span>
+<a name="l48"><span class="ln">48   </span></a><span class="s2">// eslint-disable-next-line @typescript-eslint/no-unused-vars</span>
+<a name="l49"><span class="ln">49   </span></a><span class="s1">_fallback </span><span class="s2">// unused here, used in fallback.ts implementation</span>
+<a name="l50"><span class="ln">50   </span></a><span class="s1">) {</span>
+<a name="l51"><span class="ln">51   </span></a>    <span class="s2">// we want to be able to accept both promise resolving to a function and a</span>
+<a name="l52"><span class="ln">52   </span></a>    <span class="s2">// function. Currently client librares are only calling this method with a</span>
+<a name="l53"><span class="ln">53   </span></a>    <span class="s2">// promise, but it will change.</span>
+<a name="l54"><span class="ln">54   </span></a>    <span class="s1">const funcPromise = </span><span class="s3">typeof </span><span class="s1">func === </span><span class="s0">'function' </span><span class="s1">? Promise.resolve(func) : func;</span>
+<a name="l55"><span class="ln">55   </span></a>    <span class="s2">// the following apiCaller will be used for all calls of this function...</span>
+<a name="l56"><span class="ln">56   </span></a>    <span class="s1">const apiCaller = (</span><span class="s4">0</span><span class="s1">, apiCaller_1.createAPICaller)(settings, descriptor);</span>
+<a name="l57"><span class="ln">57   </span></a>    <span class="s3">return </span><span class="s1">(request, callOptions, callback) =&gt; {</span>
+<a name="l58"><span class="ln">58   </span></a>        <span class="s3">var </span><span class="s1">_a, _b;</span>
+<a name="l59"><span class="ln">59   </span></a>        <span class="s1">let currentApiCaller = apiCaller;</span>
+<a name="l60"><span class="ln">60   </span></a>        <span class="s1">let thisSettings;</span>
+<a name="l61"><span class="ln">61   </span></a>        <span class="s3">if </span><span class="s1">(currentApiCaller </span><span class="s3">instanceof </span><span class="s1">streamingApiCaller_1.StreamingApiCaller) {</span>
+<a name="l62"><span class="ln">62   </span></a>            <span class="s1">const gaxStreamingRetries = (_b = (_a = currentApiCaller.descriptor) === </span><span class="s3">null </span><span class="s1">|| _a === </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">? </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">: _a.gaxStreamingRetries) !== </span><span class="s3">null </span><span class="s1">&amp;&amp; _b !== </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">? _b : </span><span class="s3">false</span><span class="s1">;</span>
+<a name="l63"><span class="ln">63   </span></a>            <span class="s2">// If Gax streaming retries are enabled, check settings passed at call time and convert parameters if needed</span>
+<a name="l64"><span class="ln">64   </span></a>            <span class="s1">const convertedRetryOptions = (</span><span class="s4">0</span><span class="s1">, gax_1.convertRetryOptions)(callOptions, gaxStreamingRetries);</span>
+<a name="l65"><span class="ln">65   </span></a>            <span class="s1">thisSettings = settings.merge(convertedRetryOptions);</span>
+<a name="l66"><span class="ln">66   </span></a>        <span class="s1">}</span>
+<a name="l67"><span class="ln">67   </span></a>        <span class="s3">else </span><span class="s1">{</span>
+<a name="l68"><span class="ln">68   </span></a>            <span class="s1">thisSettings = settings.merge(callOptions);</span>
+<a name="l69"><span class="ln">69   </span></a>        <span class="s1">}</span>
+<a name="l70"><span class="ln">70   </span></a>        <span class="s2">// special case: if bundling is disabled for this one call,</span>
+<a name="l71"><span class="ln">71   </span></a>        <span class="s2">// use default API caller instead</span>
+<a name="l72"><span class="ln">72   </span></a>        <span class="s3">if </span><span class="s1">(settings.isBundling &amp;&amp; !thisSettings.isBundling) {</span>
+<a name="l73"><span class="ln">73   </span></a>            <span class="s1">currentApiCaller = (</span><span class="s4">0</span><span class="s1">, apiCaller_1.createAPICaller)(settings, undefined);</span>
+<a name="l74"><span class="ln">74   </span></a>        <span class="s1">}</span>
+<a name="l75"><span class="ln">75   </span></a>        <span class="s1">const ongoingCall = currentApiCaller.init(callback);</span>
+<a name="l76"><span class="ln">76   </span></a>        <span class="s1">funcPromise</span>
+<a name="l77"><span class="ln">77   </span></a>            <span class="s1">.then((func) =&gt; {</span>
+<a name="l78"><span class="ln">78   </span></a>            <span class="s3">var </span><span class="s1">_a, _b;</span>
+<a name="l79"><span class="ln">79   </span></a>            <span class="s3">var </span><span class="s1">_c;</span>
+<a name="l80"><span class="ln">80   </span></a>            <span class="s2">// Initially, the function is just what gRPC server stub contains.</span>
+<a name="l81"><span class="ln">81   </span></a>            <span class="s1">func = currentApiCaller.wrap(func);</span>
+<a name="l82"><span class="ln">82   </span></a>            <span class="s1">const streaming = (_a = currentApiCaller.descriptor) === </span><span class="s3">null </span><span class="s1">|| _a === </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">? </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">: _a.streaming;</span>
+<a name="l83"><span class="ln">83   </span></a>            <span class="s1">const retry = thisSettings.retry;</span>
+<a name="l84"><span class="ln">84   </span></a>            <span class="s3">if </span><span class="s1">(streaming &amp;&amp; retry) {</span>
+<a name="l85"><span class="ln">85   </span></a>                <span class="s3">if </span><span class="s1">(retry.retryCodes.length &gt; </span><span class="s4">0 </span><span class="s1">&amp;&amp; retry.shouldRetryFn) {</span>
+<a name="l86"><span class="ln">86   </span></a>                    <span class="s1">(</span><span class="s4">0</span><span class="s1">, warnings_1.warn)(</span><span class="s0">'either_retrycodes_or_shouldretryfn'</span><span class="s1">, </span><span class="s0">'Only one of retryCodes or shouldRetryFn may be defined. Ignoring retryCodes.'</span><span class="s1">);</span>
+<a name="l87"><span class="ln">87   </span></a>                    <span class="s1">retry.retryCodes = [];</span>
+<a name="l88"><span class="ln">88   </span></a>                <span class="s1">}</span>
+<a name="l89"><span class="ln">89   </span></a>                <span class="s3">if </span><span class="s1">(!currentApiCaller.descriptor</span>
+<a name="l90"><span class="ln">90   </span></a>                    <span class="s1">.gaxStreamingRetries &amp;&amp;</span>
+<a name="l91"><span class="ln">91   </span></a>                    <span class="s1">retry.getResumptionRequestFn) {</span>
+<a name="l92"><span class="ln">92   </span></a>                    <span class="s3">throw new </span><span class="s1">Error(</span><span class="s0">'getResumptionRequestFn can only be used when gaxStreamingRetries is set to true.'</span><span class="s1">);</span>
+<a name="l93"><span class="ln">93   </span></a>                <span class="s1">}</span>
+<a name="l94"><span class="ln">94   </span></a>            <span class="s1">}</span>
+<a name="l95"><span class="ln">95   </span></a>            <span class="s3">if </span><span class="s1">(!streaming &amp;&amp; retry) {</span>
+<a name="l96"><span class="ln">96   </span></a>                <span class="s3">if </span><span class="s1">(retry.shouldRetryFn) {</span>
+<a name="l97"><span class="ln">97   </span></a>                    <span class="s3">throw new </span><span class="s1">Error(</span><span class="s0">'Using a function to determine retry eligibility is only supported with server streaming calls'</span><span class="s1">);</span>
+<a name="l98"><span class="ln">98   </span></a>                <span class="s1">}</span>
+<a name="l99"><span class="ln">99   </span></a>                <span class="s3">if </span><span class="s1">(retry.getResumptionRequestFn) {</span>
+<a name="l100"><span class="ln">100  </span></a>                    <span class="s3">throw new </span><span class="s1">Error(</span><span class="s0">'Resumption strategy can only be used with server streaming retries'</span><span class="s1">);</span>
+<a name="l101"><span class="ln">101  </span></a>                <span class="s1">}</span>
+<a name="l102"><span class="ln">102  </span></a>                <span class="s3">if </span><span class="s1">(retry.retryCodes &amp;&amp; retry.retryCodes.length &gt; </span><span class="s4">0</span><span class="s1">) {</span>
+<a name="l103"><span class="ln">103  </span></a>                    <span class="s1">(_b = (_c = retry.backoffSettings).initialRpcTimeoutMillis) !== </span><span class="s3">null </span><span class="s1">&amp;&amp; _b !== </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">? _b : (_c.initialRpcTimeoutMillis = thisSettings.timeout);</span>
+<a name="l104"><span class="ln">104  </span></a>                    <span class="s3">return </span><span class="s1">(</span><span class="s4">0</span><span class="s1">, retries_1.retryable)(func, thisSettings.retry, thisSettings.otherArgs, thisSettings.apiName);</span>
+<a name="l105"><span class="ln">105  </span></a>                <span class="s1">}</span>
+<a name="l106"><span class="ln">106  </span></a>            <span class="s1">}</span>
+<a name="l107"><span class="ln">107  </span></a>            <span class="s3">return </span><span class="s1">(</span><span class="s4">0</span><span class="s1">, timeout_1.addTimeoutArg)(func, thisSettings.timeout, thisSettings.otherArgs);</span>
+<a name="l108"><span class="ln">108  </span></a>        <span class="s1">})</span>
+<a name="l109"><span class="ln">109  </span></a>            <span class="s1">.then((apiCall) =&gt; {</span>
+<a name="l110"><span class="ln">110  </span></a>            <span class="s2">// After adding retries / timeouts, the call function becomes simpler:</span>
+<a name="l111"><span class="ln">111  </span></a>            <span class="s2">// it only accepts request and callback.</span>
+<a name="l112"><span class="ln">112  </span></a>            <span class="s1">currentApiCaller.call(apiCall, request, thisSettings, ongoingCall);</span>
+<a name="l113"><span class="ln">113  </span></a>        <span class="s1">})</span>
+<a name="l114"><span class="ln">114  </span></a>            <span class="s1">.</span><span class="s3">catch</span><span class="s1">(err =&gt; {</span>
+<a name="l115"><span class="ln">115  </span></a>            <span class="s1">currentApiCaller.fail(ongoingCall, err);</span>
+<a name="l116"><span class="ln">116  </span></a>        <span class="s1">});</span>
+<a name="l117"><span class="ln">117  </span></a>        <span class="s2">// Calls normally return a &quot;cancellable promise&quot; that can be used to `await` for the actual result,</span>
+<a name="l118"><span class="ln">118  </span></a>        <span class="s2">// or to cancel the ongoing call.</span>
+<a name="l119"><span class="ln">119  </span></a>        <span class="s3">return </span><span class="s1">currentApiCaller.result(ongoingCall);</span>
+<a name="l120"><span class="ln">120  </span></a>    <span class="s1">};</span>
+<a name="l121"><span class="ln">121  </span></a><span class="s1">}</span>
+<a name="l122"><span class="ln">122  </span></a><span class="s2">//# sourceMappingURL=createApiCall.js.map</span></pre>
+</body>
+</html>

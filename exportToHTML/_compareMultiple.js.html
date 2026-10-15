@@ -1,0 +1,66 @@
+<html>
+<head>
+<title>_compareMultiple.js</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #cf8e6d;}
+.s1 { color: #bcbec4;}
+.s2 { color: #6aab73;}
+.s3 { color: #7a7e85;}
+.s4 { color: #2aacb8;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+_compareMultiple.js</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">var </span><span class="s1">compareAscending = require(</span><span class="s2">'./_compareAscending'</span><span class="s1">);</span>
+<a name="l2"><span class="ln">2    </span></a>
+<a name="l3"><span class="ln">3    </span></a><span class="s3">/** 
+<a name="l4"><span class="ln">4    </span></a> * Used by `_.orderBy` to compare multiple properties of a value to another 
+<a name="l5"><span class="ln">5    </span></a> * and stable sort them. 
+<a name="l6"><span class="ln">6    </span></a> * 
+<a name="l7"><span class="ln">7    </span></a> * If `orders` is unspecified, all values are sorted in ascending order. Otherwise, 
+<a name="l8"><span class="ln">8    </span></a> * specify an order of &quot;desc&quot; for descending or &quot;asc&quot; for ascending sort order 
+<a name="l9"><span class="ln">9    </span></a> * of corresponding values. 
+<a name="l10"><span class="ln">10   </span></a> * 
+<a name="l11"><span class="ln">11   </span></a> * @private 
+<a name="l12"><span class="ln">12   </span></a> * @param {Object} object The object to compare. 
+<a name="l13"><span class="ln">13   </span></a> * @param {Object} other The other object to compare. 
+<a name="l14"><span class="ln">14   </span></a> * @param {boolean[]|string[]} orders The order to sort by for each property. 
+<a name="l15"><span class="ln">15   </span></a> * @returns {number} Returns the sort order indicator for `object`. 
+<a name="l16"><span class="ln">16   </span></a> */</span>
+<a name="l17"><span class="ln">17   </span></a><span class="s0">function </span><span class="s1">compareMultiple(object, other, orders) {</span>
+<a name="l18"><span class="ln">18   </span></a>  <span class="s0">var </span><span class="s1">index = -</span><span class="s4">1</span><span class="s1">,</span>
+<a name="l19"><span class="ln">19   </span></a>      <span class="s1">objCriteria = object.criteria,</span>
+<a name="l20"><span class="ln">20   </span></a>      <span class="s1">othCriteria = other.criteria,</span>
+<a name="l21"><span class="ln">21   </span></a>      <span class="s1">length = objCriteria.length,</span>
+<a name="l22"><span class="ln">22   </span></a>      <span class="s1">ordersLength = orders.length;</span>
+<a name="l23"><span class="ln">23   </span></a>
+<a name="l24"><span class="ln">24   </span></a>  <span class="s0">while </span><span class="s1">(++index &lt; length) {</span>
+<a name="l25"><span class="ln">25   </span></a>    <span class="s0">var </span><span class="s1">result = compareAscending(objCriteria[index], othCriteria[index]);</span>
+<a name="l26"><span class="ln">26   </span></a>    <span class="s0">if </span><span class="s1">(result) {</span>
+<a name="l27"><span class="ln">27   </span></a>      <span class="s0">if </span><span class="s1">(index &gt;= ordersLength) {</span>
+<a name="l28"><span class="ln">28   </span></a>        <span class="s0">return </span><span class="s1">result;</span>
+<a name="l29"><span class="ln">29   </span></a>      <span class="s1">}</span>
+<a name="l30"><span class="ln">30   </span></a>      <span class="s0">var </span><span class="s1">order = orders[index];</span>
+<a name="l31"><span class="ln">31   </span></a>      <span class="s0">return </span><span class="s1">result * (order == </span><span class="s2">'desc' </span><span class="s1">? -</span><span class="s4">1 </span><span class="s1">: </span><span class="s4">1</span><span class="s1">);</span>
+<a name="l32"><span class="ln">32   </span></a>    <span class="s1">}</span>
+<a name="l33"><span class="ln">33   </span></a>  <span class="s1">}</span>
+<a name="l34"><span class="ln">34   </span></a>  <span class="s3">// Fixes an `Array#sort` bug in the JS engine embedded in Adobe applications</span>
+<a name="l35"><span class="ln">35   </span></a>  <span class="s3">// that causes it, under certain circumstances, to provide the same value for</span>
+<a name="l36"><span class="ln">36   </span></a>  <span class="s3">// `object` and `other`. See https://github.com/jashkenas/underscore/pull/1247</span>
+<a name="l37"><span class="ln">37   </span></a>  <span class="s3">// for more details.</span>
+<a name="l38"><span class="ln">38   </span></a>  <span class="s3">//</span>
+<a name="l39"><span class="ln">39   </span></a>  <span class="s3">// This also ensures a stable sort in V8 and other engines.</span>
+<a name="l40"><span class="ln">40   </span></a>  <span class="s3">// See https://bugs.chromium.org/p/v8/issues/detail?id=90 for more details.</span>
+<a name="l41"><span class="ln">41   </span></a>  <span class="s0">return </span><span class="s1">object.index - other.index;</span>
+<a name="l42"><span class="ln">42   </span></a><span class="s1">}</span>
+<a name="l43"><span class="ln">43   </span></a>
+<a name="l44"><span class="ln">44   </span></a><span class="s1">module.exports = compareMultiple;</span>
+<a name="l45"><span class="ln">45   </span></a></pre>
+</body>
+</html>

@@ -1,0 +1,275 @@
+<html>
+<head>
+<title>newline-after-var.js</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #7a7e85;}
+.s1 { color: #bcbec4;}
+.s2 { color: #6aab73;}
+.s3 { color: #cf8e6d;}
+.s4 { color: #2aacb8;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+newline-after-var.js</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">/** 
+<a name="l2"><span class="ln">2    </span></a> * @fileoverview Rule to check empty newline after &quot;var&quot; statement 
+<a name="l3"><span class="ln">3    </span></a> * @author Gopal Venkatesan 
+<a name="l4"><span class="ln">4    </span></a> * @deprecated in ESLint v4.0.0 
+<a name="l5"><span class="ln">5    </span></a> */</span>
+<a name="l6"><span class="ln">6    </span></a>
+<a name="l7"><span class="ln">7    </span></a><span class="s2">&quot;use strict&quot;</span><span class="s1">;</span>
+<a name="l8"><span class="ln">8    </span></a>
+<a name="l9"><span class="ln">9    </span></a><span class="s0">//------------------------------------------------------------------------------</span>
+<a name="l10"><span class="ln">10   </span></a><span class="s0">// Requirements</span>
+<a name="l11"><span class="ln">11   </span></a><span class="s0">//------------------------------------------------------------------------------</span>
+<a name="l12"><span class="ln">12   </span></a>
+<a name="l13"><span class="ln">13   </span></a><span class="s1">const astUtils = require(</span><span class="s2">&quot;./utils/ast-utils&quot;</span><span class="s1">);</span>
+<a name="l14"><span class="ln">14   </span></a>
+<a name="l15"><span class="ln">15   </span></a><span class="s0">//------------------------------------------------------------------------------</span>
+<a name="l16"><span class="ln">16   </span></a><span class="s0">// Rule Definition</span>
+<a name="l17"><span class="ln">17   </span></a><span class="s0">//------------------------------------------------------------------------------</span>
+<a name="l18"><span class="ln">18   </span></a>
+<a name="l19"><span class="ln">19   </span></a><span class="s0">/** @type {import('../shared/types').Rule} */</span>
+<a name="l20"><span class="ln">20   </span></a><span class="s1">module.exports = {</span>
+<a name="l21"><span class="ln">21   </span></a>    <span class="s1">meta: {</span>
+<a name="l22"><span class="ln">22   </span></a>        <span class="s1">type: </span><span class="s2">&quot;layout&quot;</span><span class="s1">,</span>
+<a name="l23"><span class="ln">23   </span></a>
+<a name="l24"><span class="ln">24   </span></a>        <span class="s1">docs: {</span>
+<a name="l25"><span class="ln">25   </span></a>            <span class="s1">description: </span><span class="s2">&quot;Require or disallow an empty line after variable declarations&quot;</span><span class="s1">,</span>
+<a name="l26"><span class="ln">26   </span></a>            <span class="s1">recommended: </span><span class="s3">false</span><span class="s1">,</span>
+<a name="l27"><span class="ln">27   </span></a>            <span class="s1">url: </span><span class="s2">&quot;https://eslint.org/docs/latest/rules/newline-after-var&quot;</span>
+<a name="l28"><span class="ln">28   </span></a>        <span class="s1">},</span>
+<a name="l29"><span class="ln">29   </span></a>        <span class="s1">schema: [</span>
+<a name="l30"><span class="ln">30   </span></a>            <span class="s1">{</span>
+<a name="l31"><span class="ln">31   </span></a>                <span class="s1">enum: [</span><span class="s2">&quot;never&quot;</span><span class="s1">, </span><span class="s2">&quot;always&quot;</span><span class="s1">]</span>
+<a name="l32"><span class="ln">32   </span></a>            <span class="s1">}</span>
+<a name="l33"><span class="ln">33   </span></a>        <span class="s1">],</span>
+<a name="l34"><span class="ln">34   </span></a>        <span class="s1">fixable: </span><span class="s2">&quot;whitespace&quot;</span><span class="s1">,</span>
+<a name="l35"><span class="ln">35   </span></a>        <span class="s1">messages: {</span>
+<a name="l36"><span class="ln">36   </span></a>            <span class="s1">expected: </span><span class="s2">&quot;Expected blank line after variable declarations.&quot;</span><span class="s1">,</span>
+<a name="l37"><span class="ln">37   </span></a>            <span class="s1">unexpected: </span><span class="s2">&quot;Unexpected blank line after variable declarations.&quot;</span>
+<a name="l38"><span class="ln">38   </span></a>        <span class="s1">},</span>
+<a name="l39"><span class="ln">39   </span></a>
+<a name="l40"><span class="ln">40   </span></a>        <span class="s1">deprecated: </span><span class="s3">true</span><span class="s1">,</span>
+<a name="l41"><span class="ln">41   </span></a>
+<a name="l42"><span class="ln">42   </span></a>        <span class="s1">replacedBy: [</span><span class="s2">&quot;padding-line-between-statements&quot;</span><span class="s1">]</span>
+<a name="l43"><span class="ln">43   </span></a>    <span class="s1">},</span>
+<a name="l44"><span class="ln">44   </span></a>
+<a name="l45"><span class="ln">45   </span></a>    <span class="s1">create(context) {</span>
+<a name="l46"><span class="ln">46   </span></a>        <span class="s1">const sourceCode = context.sourceCode;</span>
+<a name="l47"><span class="ln">47   </span></a>
+<a name="l48"><span class="ln">48   </span></a>        <span class="s0">// Default `mode` to &quot;always&quot;.</span>
+<a name="l49"><span class="ln">49   </span></a>        <span class="s1">const mode = context.options[</span><span class="s4">0</span><span class="s1">] === </span><span class="s2">&quot;never&quot; </span><span class="s1">? </span><span class="s2">&quot;never&quot; </span><span class="s1">: </span><span class="s2">&quot;always&quot;</span><span class="s1">;</span>
+<a name="l50"><span class="ln">50   </span></a>
+<a name="l51"><span class="ln">51   </span></a>        <span class="s0">// Cache starting and ending line numbers of comments for faster lookup</span>
+<a name="l52"><span class="ln">52   </span></a>        <span class="s1">const commentEndLine = sourceCode.getAllComments().reduce((result, token) =&gt; {</span>
+<a name="l53"><span class="ln">53   </span></a>            <span class="s1">result[token.loc.start.line] = token.loc.end.line;</span>
+<a name="l54"><span class="ln">54   </span></a>            <span class="s3">return </span><span class="s1">result;</span>
+<a name="l55"><span class="ln">55   </span></a>        <span class="s1">}, {});</span>
+<a name="l56"><span class="ln">56   </span></a>
+<a name="l57"><span class="ln">57   </span></a>
+<a name="l58"><span class="ln">58   </span></a>        <span class="s0">//--------------------------------------------------------------------------</span>
+<a name="l59"><span class="ln">59   </span></a>        <span class="s0">// Helpers</span>
+<a name="l60"><span class="ln">60   </span></a>        <span class="s0">//--------------------------------------------------------------------------</span>
+<a name="l61"><span class="ln">61   </span></a>
+<a name="l62"><span class="ln">62   </span></a>        <span class="s0">/** 
+<a name="l63"><span class="ln">63   </span></a>         * Gets a token from the given node to compare line to the next statement. 
+<a name="l64"><span class="ln">64   </span></a>         * 
+<a name="l65"><span class="ln">65   </span></a>         * In general, the token is the last token of the node. However, the token is the second last token if the following conditions satisfy. 
+<a name="l66"><span class="ln">66   </span></a>         * 
+<a name="l67"><span class="ln">67   </span></a>         * - The last token is semicolon. 
+<a name="l68"><span class="ln">68   </span></a>         * - The semicolon is on a different line from the previous token of the semicolon. 
+<a name="l69"><span class="ln">69   </span></a>         * 
+<a name="l70"><span class="ln">70   </span></a>         * This behavior would address semicolon-less style code. e.g.: 
+<a name="l71"><span class="ln">71   </span></a>         * 
+<a name="l72"><span class="ln">72   </span></a>         *     var foo = 1 
+<a name="l73"><span class="ln">73   </span></a>         * 
+<a name="l74"><span class="ln">74   </span></a>         *     ;(a || b).doSomething() 
+<a name="l75"><span class="ln">75   </span></a>         * @param {ASTNode} node The node to get. 
+<a name="l76"><span class="ln">76   </span></a>         * @returns {Token} The token to compare line to the next statement. 
+<a name="l77"><span class="ln">77   </span></a>         */</span>
+<a name="l78"><span class="ln">78   </span></a>        <span class="s3">function </span><span class="s1">getLastToken(node) {</span>
+<a name="l79"><span class="ln">79   </span></a>            <span class="s1">const lastToken = sourceCode.getLastToken(node);</span>
+<a name="l80"><span class="ln">80   </span></a>
+<a name="l81"><span class="ln">81   </span></a>            <span class="s3">if </span><span class="s1">(lastToken.type === </span><span class="s2">&quot;Punctuator&quot; </span><span class="s1">&amp;&amp; lastToken.value === </span><span class="s2">&quot;;&quot;</span><span class="s1">) {</span>
+<a name="l82"><span class="ln">82   </span></a>                <span class="s1">const prevToken = sourceCode.getTokenBefore(lastToken);</span>
+<a name="l83"><span class="ln">83   </span></a>
+<a name="l84"><span class="ln">84   </span></a>                <span class="s3">if </span><span class="s1">(prevToken.loc.end.line !== lastToken.loc.start.line) {</span>
+<a name="l85"><span class="ln">85   </span></a>                    <span class="s3">return </span><span class="s1">prevToken;</span>
+<a name="l86"><span class="ln">86   </span></a>                <span class="s1">}</span>
+<a name="l87"><span class="ln">87   </span></a>            <span class="s1">}</span>
+<a name="l88"><span class="ln">88   </span></a>
+<a name="l89"><span class="ln">89   </span></a>            <span class="s3">return </span><span class="s1">lastToken;</span>
+<a name="l90"><span class="ln">90   </span></a>        <span class="s1">}</span>
+<a name="l91"><span class="ln">91   </span></a>
+<a name="l92"><span class="ln">92   </span></a>        <span class="s0">/** 
+<a name="l93"><span class="ln">93   </span></a>         * Determine if provided keyword is a variable declaration 
+<a name="l94"><span class="ln">94   </span></a>         * @private 
+<a name="l95"><span class="ln">95   </span></a>         * @param {string} keyword keyword to test 
+<a name="l96"><span class="ln">96   </span></a>         * @returns {boolean} True if `keyword` is a type of var 
+<a name="l97"><span class="ln">97   </span></a>         */</span>
+<a name="l98"><span class="ln">98   </span></a>        <span class="s3">function </span><span class="s1">isVar(keyword) {</span>
+<a name="l99"><span class="ln">99   </span></a>            <span class="s3">return </span><span class="s1">keyword === </span><span class="s2">&quot;var&quot; </span><span class="s1">|| keyword === </span><span class="s2">&quot;let&quot; </span><span class="s1">|| keyword === </span><span class="s2">&quot;const&quot;</span><span class="s1">;</span>
+<a name="l100"><span class="ln">100  </span></a>        <span class="s1">}</span>
+<a name="l101"><span class="ln">101  </span></a>
+<a name="l102"><span class="ln">102  </span></a>        <span class="s0">/** 
+<a name="l103"><span class="ln">103  </span></a>         * Determine if provided keyword is a variant of for specifiers 
+<a name="l104"><span class="ln">104  </span></a>         * @private 
+<a name="l105"><span class="ln">105  </span></a>         * @param {string} keyword keyword to test 
+<a name="l106"><span class="ln">106  </span></a>         * @returns {boolean} True if `keyword` is a variant of for specifier 
+<a name="l107"><span class="ln">107  </span></a>         */</span>
+<a name="l108"><span class="ln">108  </span></a>        <span class="s3">function </span><span class="s1">isForTypeSpecifier(keyword) {</span>
+<a name="l109"><span class="ln">109  </span></a>            <span class="s3">return </span><span class="s1">keyword === </span><span class="s2">&quot;ForStatement&quot; </span><span class="s1">|| keyword === </span><span class="s2">&quot;ForInStatement&quot; </span><span class="s1">|| keyword === </span><span class="s2">&quot;ForOfStatement&quot;</span><span class="s1">;</span>
+<a name="l110"><span class="ln">110  </span></a>        <span class="s1">}</span>
+<a name="l111"><span class="ln">111  </span></a>
+<a name="l112"><span class="ln">112  </span></a>        <span class="s0">/** 
+<a name="l113"><span class="ln">113  </span></a>         * Determine if provided keyword is an export specifiers 
+<a name="l114"><span class="ln">114  </span></a>         * @private 
+<a name="l115"><span class="ln">115  </span></a>         * @param {string} nodeType nodeType to test 
+<a name="l116"><span class="ln">116  </span></a>         * @returns {boolean} True if `nodeType` is an export specifier 
+<a name="l117"><span class="ln">117  </span></a>         */</span>
+<a name="l118"><span class="ln">118  </span></a>        <span class="s3">function </span><span class="s1">isExportSpecifier(nodeType) {</span>
+<a name="l119"><span class="ln">119  </span></a>            <span class="s3">return </span><span class="s1">nodeType === </span><span class="s2">&quot;ExportNamedDeclaration&quot; </span><span class="s1">|| nodeType === </span><span class="s2">&quot;ExportSpecifier&quot; </span><span class="s1">||</span>
+<a name="l120"><span class="ln">120  </span></a>                <span class="s1">nodeType === </span><span class="s2">&quot;ExportDefaultDeclaration&quot; </span><span class="s1">|| nodeType === </span><span class="s2">&quot;ExportAllDeclaration&quot;</span><span class="s1">;</span>
+<a name="l121"><span class="ln">121  </span></a>        <span class="s1">}</span>
+<a name="l122"><span class="ln">122  </span></a>
+<a name="l123"><span class="ln">123  </span></a>        <span class="s0">/** 
+<a name="l124"><span class="ln">124  </span></a>         * Determine if provided node is the last of their parent block. 
+<a name="l125"><span class="ln">125  </span></a>         * @private 
+<a name="l126"><span class="ln">126  </span></a>         * @param {ASTNode} node node to test 
+<a name="l127"><span class="ln">127  </span></a>         * @returns {boolean} True if `node` is last of their parent block. 
+<a name="l128"><span class="ln">128  </span></a>         */</span>
+<a name="l129"><span class="ln">129  </span></a>        <span class="s3">function </span><span class="s1">isLastNode(node) {</span>
+<a name="l130"><span class="ln">130  </span></a>            <span class="s1">const token = sourceCode.getTokenAfter(node);</span>
+<a name="l131"><span class="ln">131  </span></a>
+<a name="l132"><span class="ln">132  </span></a>            <span class="s3">return </span><span class="s1">!token || (token.type === </span><span class="s2">&quot;Punctuator&quot; </span><span class="s1">&amp;&amp; token.value === </span><span class="s2">&quot;}&quot;</span><span class="s1">);</span>
+<a name="l133"><span class="ln">133  </span></a>        <span class="s1">}</span>
+<a name="l134"><span class="ln">134  </span></a>
+<a name="l135"><span class="ln">135  </span></a>        <span class="s0">/** 
+<a name="l136"><span class="ln">136  </span></a>         * Gets the last line of a group of consecutive comments 
+<a name="l137"><span class="ln">137  </span></a>         * @param {number} commentStartLine The starting line of the group 
+<a name="l138"><span class="ln">138  </span></a>         * @returns {number} The number of the last comment line of the group 
+<a name="l139"><span class="ln">139  </span></a>         */</span>
+<a name="l140"><span class="ln">140  </span></a>        <span class="s3">function </span><span class="s1">getLastCommentLineOfBlock(commentStartLine) {</span>
+<a name="l141"><span class="ln">141  </span></a>            <span class="s1">const currentCommentEnd = commentEndLine[commentStartLine];</span>
+<a name="l142"><span class="ln">142  </span></a>
+<a name="l143"><span class="ln">143  </span></a>            <span class="s3">return </span><span class="s1">commentEndLine[currentCommentEnd + </span><span class="s4">1</span><span class="s1">] ? getLastCommentLineOfBlock(currentCommentEnd + </span><span class="s4">1</span><span class="s1">) : currentCommentEnd;</span>
+<a name="l144"><span class="ln">144  </span></a>        <span class="s1">}</span>
+<a name="l145"><span class="ln">145  </span></a>
+<a name="l146"><span class="ln">146  </span></a>        <span class="s0">/** 
+<a name="l147"><span class="ln">147  </span></a>         * Determine if a token starts more than one line after a comment ends 
+<a name="l148"><span class="ln">148  </span></a>         * @param {token} token The token being checked 
+<a name="l149"><span class="ln">149  </span></a>         * @param {integer} commentStartLine The line number on which the comment starts 
+<a name="l150"><span class="ln">150  </span></a>         * @returns {boolean} True if `token` does not start immediately after a comment 
+<a name="l151"><span class="ln">151  </span></a>         */</span>
+<a name="l152"><span class="ln">152  </span></a>        <span class="s3">function </span><span class="s1">hasBlankLineAfterComment(token, commentStartLine) {</span>
+<a name="l153"><span class="ln">153  </span></a>            <span class="s3">return </span><span class="s1">token.loc.start.line &gt; getLastCommentLineOfBlock(commentStartLine) + </span><span class="s4">1</span><span class="s1">;</span>
+<a name="l154"><span class="ln">154  </span></a>        <span class="s1">}</span>
+<a name="l155"><span class="ln">155  </span></a>
+<a name="l156"><span class="ln">156  </span></a>        <span class="s0">/** 
+<a name="l157"><span class="ln">157  </span></a>         * Checks that a blank line exists after a variable declaration when mode is 
+<a name="l158"><span class="ln">158  </span></a>         * set to &quot;always&quot;, or checks that there is no blank line when mode is set 
+<a name="l159"><span class="ln">159  </span></a>         * to &quot;never&quot; 
+<a name="l160"><span class="ln">160  </span></a>         * @private 
+<a name="l161"><span class="ln">161  </span></a>         * @param {ASTNode} node `VariableDeclaration` node to test 
+<a name="l162"><span class="ln">162  </span></a>         * @returns {void} 
+<a name="l163"><span class="ln">163  </span></a>         */</span>
+<a name="l164"><span class="ln">164  </span></a>        <span class="s3">function </span><span class="s1">checkForBlankLine(node) {</span>
+<a name="l165"><span class="ln">165  </span></a>
+<a name="l166"><span class="ln">166  </span></a>            <span class="s0">/* 
+<a name="l167"><span class="ln">167  </span></a>             * lastToken is the last token on the node's line. It will usually also be the last token of the node, but it will 
+<a name="l168"><span class="ln">168  </span></a>             * sometimes be second-last if there is a semicolon on a different line. 
+<a name="l169"><span class="ln">169  </span></a>             */</span>
+<a name="l170"><span class="ln">170  </span></a>            <span class="s1">const lastToken = getLastToken(node),</span>
+<a name="l171"><span class="ln">171  </span></a>
+<a name="l172"><span class="ln">172  </span></a>                <span class="s0">/* 
+<a name="l173"><span class="ln">173  </span></a>                 * If lastToken is the last token of the node, nextToken should be the token after the node. Otherwise, nextToken 
+<a name="l174"><span class="ln">174  </span></a>                 * is the last token of the node. 
+<a name="l175"><span class="ln">175  </span></a>                 */</span>
+<a name="l176"><span class="ln">176  </span></a>                <span class="s1">nextToken = lastToken === sourceCode.getLastToken(node) ? sourceCode.getTokenAfter(node) : sourceCode.getLastToken(node),</span>
+<a name="l177"><span class="ln">177  </span></a>                <span class="s1">nextLineNum = lastToken.loc.end.line + </span><span class="s4">1</span><span class="s1">;</span>
+<a name="l178"><span class="ln">178  </span></a>
+<a name="l179"><span class="ln">179  </span></a>            <span class="s0">// Ignore if there is no following statement</span>
+<a name="l180"><span class="ln">180  </span></a>            <span class="s3">if </span><span class="s1">(!nextToken) {</span>
+<a name="l181"><span class="ln">181  </span></a>                <span class="s3">return</span><span class="s1">;</span>
+<a name="l182"><span class="ln">182  </span></a>            <span class="s1">}</span>
+<a name="l183"><span class="ln">183  </span></a>
+<a name="l184"><span class="ln">184  </span></a>            <span class="s0">// Ignore if parent of node is a for variant</span>
+<a name="l185"><span class="ln">185  </span></a>            <span class="s3">if </span><span class="s1">(isForTypeSpecifier(node.parent.type)) {</span>
+<a name="l186"><span class="ln">186  </span></a>                <span class="s3">return</span><span class="s1">;</span>
+<a name="l187"><span class="ln">187  </span></a>            <span class="s1">}</span>
+<a name="l188"><span class="ln">188  </span></a>
+<a name="l189"><span class="ln">189  </span></a>            <span class="s0">// Ignore if parent of node is an export specifier</span>
+<a name="l190"><span class="ln">190  </span></a>            <span class="s3">if </span><span class="s1">(isExportSpecifier(node.parent.type)) {</span>
+<a name="l191"><span class="ln">191  </span></a>                <span class="s3">return</span><span class="s1">;</span>
+<a name="l192"><span class="ln">192  </span></a>            <span class="s1">}</span>
+<a name="l193"><span class="ln">193  </span></a>
+<a name="l194"><span class="ln">194  </span></a>            <span class="s0">/* 
+<a name="l195"><span class="ln">195  </span></a>             * Some coding styles use multiple `var` statements, so do nothing if 
+<a name="l196"><span class="ln">196  </span></a>             * the next token is a `var` statement. 
+<a name="l197"><span class="ln">197  </span></a>             */</span>
+<a name="l198"><span class="ln">198  </span></a>            <span class="s3">if </span><span class="s1">(nextToken.type === </span><span class="s2">&quot;Keyword&quot; </span><span class="s1">&amp;&amp; isVar(nextToken.value)) {</span>
+<a name="l199"><span class="ln">199  </span></a>                <span class="s3">return</span><span class="s1">;</span>
+<a name="l200"><span class="ln">200  </span></a>            <span class="s1">}</span>
+<a name="l201"><span class="ln">201  </span></a>
+<a name="l202"><span class="ln">202  </span></a>            <span class="s0">// Ignore if it is last statement in a block</span>
+<a name="l203"><span class="ln">203  </span></a>            <span class="s3">if </span><span class="s1">(isLastNode(node)) {</span>
+<a name="l204"><span class="ln">204  </span></a>                <span class="s3">return</span><span class="s1">;</span>
+<a name="l205"><span class="ln">205  </span></a>            <span class="s1">}</span>
+<a name="l206"><span class="ln">206  </span></a>
+<a name="l207"><span class="ln">207  </span></a>            <span class="s0">// Next statement is not a `var`...</span>
+<a name="l208"><span class="ln">208  </span></a>            <span class="s1">const noNextLineToken = nextToken.loc.start.line &gt; nextLineNum;</span>
+<a name="l209"><span class="ln">209  </span></a>            <span class="s1">const hasNextLineComment = (</span><span class="s3">typeof </span><span class="s1">commentEndLine[nextLineNum] !== </span><span class="s2">&quot;undefined&quot;</span><span class="s1">);</span>
+<a name="l210"><span class="ln">210  </span></a>
+<a name="l211"><span class="ln">211  </span></a>            <span class="s3">if </span><span class="s1">(mode === </span><span class="s2">&quot;never&quot; </span><span class="s1">&amp;&amp; noNextLineToken &amp;&amp; !hasNextLineComment) {</span>
+<a name="l212"><span class="ln">212  </span></a>                <span class="s1">context.report({</span>
+<a name="l213"><span class="ln">213  </span></a>                    <span class="s1">node,</span>
+<a name="l214"><span class="ln">214  </span></a>                    <span class="s1">messageId: </span><span class="s2">&quot;unexpected&quot;</span><span class="s1">,</span>
+<a name="l215"><span class="ln">215  </span></a>                    <span class="s1">fix(fixer) {</span>
+<a name="l216"><span class="ln">216  </span></a>                        <span class="s1">const linesBetween = sourceCode.getText().slice(lastToken.range[</span><span class="s4">1</span><span class="s1">], nextToken.range[</span><span class="s4">0</span><span class="s1">]).split(astUtils.LINEBREAK_MATCHER);</span>
+<a name="l217"><span class="ln">217  </span></a>
+<a name="l218"><span class="ln">218  </span></a>                        <span class="s3">return </span><span class="s1">fixer.replaceTextRange([lastToken.range[</span><span class="s4">1</span><span class="s1">], nextToken.range[</span><span class="s4">0</span><span class="s1">]], `${linesBetween.slice(</span><span class="s4">0</span><span class="s1">, -</span><span class="s4">1</span><span class="s1">).join(</span><span class="s2">&quot;&quot;</span><span class="s1">)}\n${linesBetween[linesBetween.length - </span><span class="s4">1</span><span class="s1">]}`);</span>
+<a name="l219"><span class="ln">219  </span></a>                    <span class="s1">}</span>
+<a name="l220"><span class="ln">220  </span></a>                <span class="s1">});</span>
+<a name="l221"><span class="ln">221  </span></a>            <span class="s1">}</span>
+<a name="l222"><span class="ln">222  </span></a>
+<a name="l223"><span class="ln">223  </span></a>            <span class="s0">// Token on the next line, or comment without blank line</span>
+<a name="l224"><span class="ln">224  </span></a>            <span class="s3">if </span><span class="s1">(</span>
+<a name="l225"><span class="ln">225  </span></a>                <span class="s1">mode === </span><span class="s2">&quot;always&quot; </span><span class="s1">&amp;&amp; (</span>
+<a name="l226"><span class="ln">226  </span></a>                    <span class="s1">!noNextLineToken ||</span>
+<a name="l227"><span class="ln">227  </span></a>                    <span class="s1">hasNextLineComment &amp;&amp; !hasBlankLineAfterComment(nextToken, nextLineNum)</span>
+<a name="l228"><span class="ln">228  </span></a>                <span class="s1">)</span>
+<a name="l229"><span class="ln">229  </span></a>            <span class="s1">) {</span>
+<a name="l230"><span class="ln">230  </span></a>                <span class="s1">context.report({</span>
+<a name="l231"><span class="ln">231  </span></a>                    <span class="s1">node,</span>
+<a name="l232"><span class="ln">232  </span></a>                    <span class="s1">messageId: </span><span class="s2">&quot;expected&quot;</span><span class="s1">,</span>
+<a name="l233"><span class="ln">233  </span></a>                    <span class="s1">fix(fixer) {</span>
+<a name="l234"><span class="ln">234  </span></a>                        <span class="s3">if </span><span class="s1">((noNextLineToken ? getLastCommentLineOfBlock(nextLineNum) : lastToken.loc.end.line) === nextToken.loc.start.line) {</span>
+<a name="l235"><span class="ln">235  </span></a>                            <span class="s3">return </span><span class="s1">fixer.insertTextBefore(nextToken, </span><span class="s2">&quot;</span><span class="s3">\n\n</span><span class="s2">&quot;</span><span class="s1">);</span>
+<a name="l236"><span class="ln">236  </span></a>                        <span class="s1">}</span>
+<a name="l237"><span class="ln">237  </span></a>
+<a name="l238"><span class="ln">238  </span></a>                        <span class="s3">return </span><span class="s1">fixer.insertTextBeforeRange([nextToken.range[</span><span class="s4">0</span><span class="s1">] - nextToken.loc.start.column, nextToken.range[</span><span class="s4">1</span><span class="s1">]], </span><span class="s2">&quot;</span><span class="s3">\n</span><span class="s2">&quot;</span><span class="s1">);</span>
+<a name="l239"><span class="ln">239  </span></a>                    <span class="s1">}</span>
+<a name="l240"><span class="ln">240  </span></a>                <span class="s1">});</span>
+<a name="l241"><span class="ln">241  </span></a>            <span class="s1">}</span>
+<a name="l242"><span class="ln">242  </span></a>        <span class="s1">}</span>
+<a name="l243"><span class="ln">243  </span></a>
+<a name="l244"><span class="ln">244  </span></a>        <span class="s0">//--------------------------------------------------------------------------</span>
+<a name="l245"><span class="ln">245  </span></a>        <span class="s0">// Public</span>
+<a name="l246"><span class="ln">246  </span></a>        <span class="s0">//--------------------------------------------------------------------------</span>
+<a name="l247"><span class="ln">247  </span></a>
+<a name="l248"><span class="ln">248  </span></a>        <span class="s3">return </span><span class="s1">{</span>
+<a name="l249"><span class="ln">249  </span></a>            <span class="s1">VariableDeclaration: checkForBlankLine</span>
+<a name="l250"><span class="ln">250  </span></a>        <span class="s1">};</span>
+<a name="l251"><span class="ln">251  </span></a>
+<a name="l252"><span class="ln">252  </span></a>    <span class="s1">}</span>
+<a name="l253"><span class="ln">253  </span></a><span class="s1">};</span>
+<a name="l254"><span class="ln">254  </span></a></pre>
+</body>
+</html>

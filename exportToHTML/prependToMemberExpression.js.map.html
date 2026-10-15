@@ -1,0 +1,21 @@
+<html>
+<head>
+<title>prependToMemberExpression.js.map</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4;}
+.s1 { color: #2aacb8; font-style: italic;}
+.s2 { color: #6aab73;}
+.s3 { color: #cf8e6d; font-style: italic;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+prependToMemberExpression.js.map</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">{&quot;version&quot;:</span><span class="s1">3</span><span class="s0">,&quot;names&quot;:[&quot;</span><span class="s2">_index</span><span class="s0">&quot;,&quot;</span><span class="s2">require</span><span class="s0">&quot;,&quot;</span><span class="s2">_index2</span><span class="s0">&quot;,&quot;</span><span class="s2">prependToMemberExpression</span><span class="s0">&quot;,&quot;</span><span class="s2">member</span><span class="s0">&quot;,&quot;</span><span class="s2">prepend</span><span class="s0">&quot;,&quot;</span><span class="s2">isSuper</span><span class="s0">&quot;,&quot;</span><span class="s2">object</span><span class="s0">&quot;,&quot;</span><span class="s2">Error</span><span class="s0">&quot;,&quot;</span><span class="s2">memberExpression</span><span class="s0">&quot;],&quot;sources&quot;:[&quot;</span><span class="s2">../../src/modifications/prependToMemberExpression.ts</span><span class="s0">&quot;],&quot;sourcesContent&quot;:[&quot;</span><span class="s2">import { memberExpression } from </span><span class="s3">\&quot;</span><span class="s2">../builders/generated/index.ts</span><span class="s3">\&quot;</span><span class="s2">;</span><span class="s3">\n</span><span class="s2">import { isSuper } from </span><span class="s3">\&quot;</span><span class="s2">../index.ts</span><span class="s3">\&quot;</span><span class="s2">;</span><span class="s3">\n</span><span class="s2">import type * as t from </span><span class="s3">\&quot;</span><span class="s2">../index.ts</span><span class="s3">\&quot;</span><span class="s2">;</span><span class="s3">\n\n</span><span class="s2">/**</span><span class="s3">\n </span><span class="s2">* Prepend a node to a member expression.</span><span class="s3">\n </span><span class="s2">*/</span><span class="s3">\n</span><span class="s2">export default function prependToMemberExpression&lt;</span><span class="s3">\n  </span><span class="s2">T extends Pick&lt;t.MemberExpression, </span><span class="s3">\&quot;</span><span class="s2">object</span><span class="s3">\&quot; </span><span class="s2">| </span><span class="s3">\&quot;</span><span class="s2">property</span><span class="s3">\&quot;</span><span class="s2">&gt;,</span><span class="s3">\n</span><span class="s2">&gt;(member: T, prepend: t.MemberExpression[</span><span class="s3">\&quot;</span><span class="s2">object</span><span class="s3">\&quot;</span><span class="s2">]): T {</span><span class="s3">\n  </span><span class="s2">if (isSuper(member.object)) {</span><span class="s3">\n    </span><span class="s2">throw new Error(</span><span class="s3">\n      \&quot;</span><span class="s2">Cannot prepend node to super property access (`super.foo`).</span><span class="s3">\&quot;</span><span class="s2">,</span><span class="s3">\n    </span><span class="s2">);</span><span class="s3">\n  </span><span class="s2">}</span><span class="s3">\n  </span><span class="s2">member.object = memberExpression(prepend, member.object);</span><span class="s3">\n\n  </span><span class="s2">return member;</span><span class="s3">\n</span><span class="s2">}</span><span class="s3">\n</span><span class="s0">&quot;],&quot;mappings&quot;:&quot;</span><span class="s2">;;;;;;AAAA,IAAAA,MAAA,GAAAC,OAAA;AACA,IAAAC,OAAA,GAAAD,OAAA;AAMe,SAASE,yBAAyBA,CAE/CC,MAAS,EAAEC,OAAqC,EAAK;EACrD,IAAI,IAAAC,eAAO,EAACF,MAAM,CAACG,MAAM,CAAC,EAAE;IAC1B,MAAM,IAAIC,KAAK,CACb,6DACF,CAAC;EACH;EACAJ,MAAM,CAACG,MAAM,GAAG,IAAAE,uBAAgB,EAACJ,OAAO,EAAED,MAAM,CAACG,MAAM,CAAC;EAExD,OAAOH,MAAM;AACf</span><span class="s0">&quot;,&quot;ignoreList&quot;:[]}</span></pre>
+</body>
+</html>

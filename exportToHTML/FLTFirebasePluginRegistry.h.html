@@ -1,0 +1,71 @@
+<html>
+<head>
+<title>FLTFirebasePluginRegistry.h</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #7a7e85;}
+.s1 { color: #bcbec4;}
+.s2 { color: #b3ae60;}
+.s3 { color: #6aab73;}
+.s4 { color: #cf8e6d;}
+.s5 { color: #bcbec4;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+FLTFirebasePluginRegistry.h</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">// Copyright 2020 The Chromium Authors. All rights reserved.</span>
+<a name="l2"><span class="ln">2    </span></a><span class="s0">// Use of this source code is governed by a BSD-style license that can be</span>
+<a name="l3"><span class="ln">3    </span></a><span class="s0">// found in the LICENSE file.</span>
+<a name="l4"><span class="ln">4    </span></a>
+<a name="l5"><span class="ln">5    </span></a><span class="s2">#import </span><span class="s3">&lt;Foundation/Foundation.h&gt;</span>
+<a name="l6"><span class="ln">6    </span></a><span class="s2">#import </span><span class="s3">&quot;FLTFirebasePlugin.h&quot;</span>
+<a name="l7"><span class="ln">7    </span></a>
+<a name="l8"><span class="ln">8    </span></a><span class="s4">@interface </span><span class="s1">FLTFirebasePluginRegistry </span><span class="s5">: </span><span class="s1">NSObject</span>
+<a name="l9"><span class="ln">9    </span></a><span class="s0">/** 
+<a name="l10"><span class="ln">10   </span></a> * Get the shared singleton instance of the plugin registry. 
+<a name="l11"><span class="ln">11   </span></a> * 
+<a name="l12"><span class="ln">12   </span></a> * @return FLTFirebasePluginRegistry 
+<a name="l13"><span class="ln">13   </span></a> */</span>
+<a name="l14"><span class="ln">14   </span></a><span class="s5">+ (</span><span class="s1">instancetype </span><span class="s4">_Nonnull</span><span class="s5">)</span><span class="s1">sharedInstance</span><span class="s5">;</span>
+<a name="l15"><span class="ln">15   </span></a>
+<a name="l16"><span class="ln">16   </span></a><span class="s0">/** 
+<a name="l17"><span class="ln">17   </span></a> * Register a FlutterFire plugin with the plugin registry. 
+<a name="l18"><span class="ln">18   </span></a> * 
+<a name="l19"><span class="ln">19   </span></a> * Plugins must conform to the FLTFirebasePlugin protocol. 
+<a name="l20"><span class="ln">20   </span></a> * 
+<a name="l21"><span class="ln">21   </span></a> * @param firebasePlugin id&lt;FLTFirebasePlugin&gt; 
+<a name="l22"><span class="ln">22   </span></a> */</span>
+<a name="l23"><span class="ln">23   </span></a><span class="s5">- (</span><span class="s4">void</span><span class="s5">)</span><span class="s1">registerFirebasePlugin</span><span class="s5">:(</span><span class="s1">id</span><span class="s5">&lt;</span><span class="s1">FLTFirebasePlugin</span><span class="s5">&gt; </span><span class="s4">_Nonnull</span><span class="s5">)</span><span class="s1">firebasePlugin</span><span class="s5">;</span>
+<a name="l24"><span class="ln">24   </span></a>
+<a name="l25"><span class="ln">25   </span></a><span class="s0">/** 
+<a name="l26"><span class="ln">26   </span></a> * Each FlutterFire plugin implementing FLTFirebasePlugin provides this method, 
+<a name="l27"><span class="ln">27   </span></a> * allowing it's constants to be initialized during FirebaseCore.initializeApp 
+<a name="l28"><span class="ln">28   </span></a> * in Dart. Here we call this method on each of the registered plugins and 
+<a name="l29"><span class="ln">29   </span></a> * gather their constants for use in Dart. 
+<a name="l30"><span class="ln">30   </span></a> * 
+<a name="l31"><span class="ln">31   </span></a> * Constants for specific plugins are stored using the Flutter plugins channel 
+<a name="l32"><span class="ln">32   </span></a> * name as the key. 
+<a name="l33"><span class="ln">33   </span></a> * 
+<a name="l34"><span class="ln">34   </span></a> * @param firebaseApp FIRApp Firebase App instance these constants relate to. 
+<a name="l35"><span class="ln">35   </span></a> * @return NSDictionary Dictionary of plugins and their constants. 
+<a name="l36"><span class="ln">36   </span></a> */</span>
+<a name="l37"><span class="ln">37   </span></a><span class="s5">- (</span><span class="s1">NSDictionary </span><span class="s5">*</span><span class="s4">_Nonnull</span><span class="s5">)</span><span class="s1">pluginConstantsForFIRApp</span><span class="s5">:(</span><span class="s1">FIRApp </span><span class="s5">*</span><span class="s4">_Nonnull</span><span class="s5">)</span><span class="s1">firebaseApp</span><span class="s5">;</span>
+<a name="l38"><span class="ln">38   </span></a>
+<a name="l39"><span class="ln">39   </span></a><span class="s0">/** 
+<a name="l40"><span class="ln">40   </span></a> * Each FlutterFire plugin implementing this method are notified that 
+<a name="l41"><span class="ln">41   </span></a> * FirebaseCore#initializeCore was called again. 
+<a name="l42"><span class="ln">42   </span></a> * 
+<a name="l43"><span class="ln">43   </span></a> * This is used by plugins to know if they need to cleanup previous 
+<a name="l44"><span class="ln">44   </span></a> * resources between Hot Restarts as `initializeCore` can only be called once in 
+<a name="l45"><span class="ln">45   </span></a> * Dart. 
+<a name="l46"><span class="ln">46   </span></a> */</span>
+<a name="l47"><span class="ln">47   </span></a><span class="s5">- (</span><span class="s4">void</span><span class="s5">)</span><span class="s1">didReinitializeFirebaseCore</span><span class="s5">:(</span><span class="s4">void </span><span class="s5">(^</span><span class="s4">_Nonnull</span><span class="s5">)(</span><span class="s4">void</span><span class="s5">))</span><span class="s1">completion</span><span class="s5">;</span>
+<a name="l48"><span class="ln">48   </span></a><span class="s4">@end</span>
+<a name="l49"><span class="ln">49   </span></a></pre>
+</body>
+</html>

@@ -1,0 +1,21 @@
+<html>
+<head>
+<title>isSpecifierDefault.js.map</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4;}
+.s1 { color: #2aacb8; font-style: italic;}
+.s2 { color: #6aab73;}
+.s3 { color: #cf8e6d; font-style: italic;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+isSpecifierDefault.js.map</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">{&quot;version&quot;:</span><span class="s1">3</span><span class="s0">,&quot;names&quot;:[&quot;</span><span class="s2">_index</span><span class="s0">&quot;,&quot;</span><span class="s2">require</span><span class="s0">&quot;,&quot;</span><span class="s2">isSpecifierDefault</span><span class="s0">&quot;,&quot;</span><span class="s2">specifier</span><span class="s0">&quot;,&quot;</span><span class="s2">isImportDefaultSpecifier</span><span class="s0">&quot;,&quot;</span><span class="s2">isIdentifier</span><span class="s0">&quot;,&quot;</span><span class="s2">imported</span><span class="s0">&quot;,&quot;</span><span class="s2">exported</span><span class="s0">&quot;,&quot;</span><span class="s2">name</span><span class="s0">&quot;],&quot;sources&quot;:[&quot;</span><span class="s2">../../src/validators/isSpecifierDefault.ts</span><span class="s0">&quot;],&quot;sourcesContent&quot;:[&quot;</span><span class="s2">import { isIdentifier, isImportDefaultSpecifier } from </span><span class="s3">\&quot;</span><span class="s2">./generated/index.ts</span><span class="s3">\&quot;</span><span class="s2">;</span><span class="s3">\n</span><span class="s2">import type * as t from </span><span class="s3">\&quot;</span><span class="s2">../index.ts</span><span class="s3">\&quot;</span><span class="s2">;</span><span class="s3">\n\n</span><span class="s2">/**</span><span class="s3">\n </span><span class="s2">* Check if the input `specifier` is a `default` import or export.</span><span class="s3">\n </span><span class="s2">*/</span><span class="s3">\n</span><span class="s2">export default function isSpecifierDefault(</span><span class="s3">\n  </span><span class="s2">specifier: t.ModuleSpecifier,</span><span class="s3">\n</span><span class="s2">): boolean {</span><span class="s3">\n  </span><span class="s2">return (</span><span class="s3">\n    </span><span class="s2">isImportDefaultSpecifier(specifier) ||</span><span class="s3">\n    </span><span class="s2">// @ts-expect-error todo(flow-&gt;ts): stricter type for specifier</span><span class="s3">\n    </span><span class="s2">isIdentifier(specifier.imported || specifier.exported, {</span><span class="s3">\n      </span><span class="s2">name: </span><span class="s3">\&quot;</span><span class="s2">default</span><span class="s3">\&quot;</span><span class="s2">,</span><span class="s3">\n    </span><span class="s2">})</span><span class="s3">\n  </span><span class="s2">);</span><span class="s3">\n</span><span class="s2">}</span><span class="s3">\n</span><span class="s0">&quot;],&quot;mappings&quot;:&quot;</span><span class="s2">;;;;;;AAAA,IAAAA,MAAA,GAAAC,OAAA;AAMe,SAASC,kBAAkBA,CACxCC,SAA4B,EACnB;EACT,OACE,IAAAC,+BAAwB,EAACD,SAAS,CAAC,IAEnC,IAAAE,mBAAY,EAACF,SAAS,CAACG,QAAQ,IAAIH,SAAS,CAACI,QAAQ,EAAE;IACrDC,IAAI,EAAE;EACR,CAAC,CAAC;AAEN</span><span class="s0">&quot;,&quot;ignoreList&quot;:[]}</span></pre>
+</body>
+</html>

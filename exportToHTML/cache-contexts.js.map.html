@@ -1,0 +1,21 @@
+<html>
+<head>
+<title>cache-contexts.js.map</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4;}
+.s1 { color: #2aacb8; font-style: italic;}
+.s2 { color: #6aab73;}
+.s3 { color: #cf8e6d; font-style: italic;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+cache-contexts.js.map</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">{&quot;version&quot;:</span><span class="s1">3</span><span class="s0">,&quot;names&quot;:[],&quot;sources&quot;:[&quot;</span><span class="s2">../../src/config/cache-contexts.ts</span><span class="s0">&quot;],&quot;sourcesContent&quot;:[&quot;</span><span class="s2">import type { ConfigContext } from </span><span class="s3">\&quot;</span><span class="s2">./config-chain.ts</span><span class="s3">\&quot;</span><span class="s2">;</span><span class="s3">\n</span><span class="s2">import type {</span><span class="s3">\n  </span><span class="s2">CallerMetadata,</span><span class="s3">\n  </span><span class="s2">TargetsListOrObject,</span><span class="s3">\n</span><span class="s2">} from </span><span class="s3">\&quot;</span><span class="s2">./validation/options.ts</span><span class="s3">\&quot;</span><span class="s2">;</span><span class="s3">\n\n</span><span class="s2">export type { ConfigContext as FullConfig };</span><span class="s3">\n\n</span><span class="s2">export type FullPreset = {</span><span class="s3">\n  </span><span class="s2">targets: TargetsListOrObject;</span><span class="s3">\n</span><span class="s2">} &amp; ConfigContext;</span><span class="s3">\n</span><span class="s2">export type FullPlugin = {</span><span class="s3">\n  </span><span class="s2">assumptions: { [name: string]: boolean };</span><span class="s3">\n</span><span class="s2">} &amp; FullPreset;</span><span class="s3">\n\n</span><span class="s2">// Context not including filename since it is used in places that cannot</span><span class="s3">\n</span><span class="s2">// process 'ignore'/'only' and other filename-based logic.</span><span class="s3">\n</span><span class="s2">export type SimpleConfig = {</span><span class="s3">\n  </span><span class="s2">envName: string;</span><span class="s3">\n  </span><span class="s2">caller: CallerMetadata | undefined;</span><span class="s3">\n</span><span class="s2">};</span><span class="s3">\n</span><span class="s2">export type SimplePreset = {</span><span class="s3">\n  </span><span class="s2">targets: TargetsListOrObject;</span><span class="s3">\n</span><span class="s2">} &amp; SimpleConfig;</span><span class="s3">\n</span><span class="s2">export type SimplePlugin = {</span><span class="s3">\n  </span><span class="s2">assumptions: {</span><span class="s3">\n    </span><span class="s2">[name: string]: boolean;</span><span class="s3">\n  </span><span class="s2">};</span><span class="s3">\n</span><span class="s2">} &amp; SimplePreset;</span><span class="s3">\n</span><span class="s0">&quot;],&quot;mappings&quot;:&quot;&quot;,&quot;ignoreList&quot;:[]}</span></pre>
+</body>
+</html>

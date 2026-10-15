@@ -1,0 +1,21 @@
+<html>
+<head>
+<title>appendToMemberExpression.js.map</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4;}
+.s1 { color: #2aacb8; font-style: italic;}
+.s2 { color: #6aab73;}
+.s3 { color: #cf8e6d; font-style: italic;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+appendToMemberExpression.js.map</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">{&quot;version&quot;:</span><span class="s1">3</span><span class="s0">,&quot;names&quot;:[&quot;</span><span class="s2">_index</span><span class="s0">&quot;,&quot;</span><span class="s2">require</span><span class="s0">&quot;,&quot;</span><span class="s2">appendToMemberExpression</span><span class="s0">&quot;,&quot;</span><span class="s2">member</span><span class="s0">&quot;,&quot;</span><span class="s2">append</span><span class="s0">&quot;,&quot;</span><span class="s2">computed</span><span class="s0">&quot;,&quot;</span><span class="s2">object</span><span class="s0">&quot;,&quot;</span><span class="s2">memberExpression</span><span class="s0">&quot;,&quot;</span><span class="s2">property</span><span class="s0">&quot;],&quot;sources&quot;:[&quot;</span><span class="s2">../../src/modifications/appendToMemberExpression.ts</span><span class="s0">&quot;],&quot;sourcesContent&quot;:[&quot;</span><span class="s2">import { memberExpression } from </span><span class="s3">\&quot;</span><span class="s2">../builders/generated/index.ts</span><span class="s3">\&quot;</span><span class="s2">;</span><span class="s3">\n</span><span class="s2">import type * as t from </span><span class="s3">\&quot;</span><span class="s2">../index.ts</span><span class="s3">\&quot;</span><span class="s2">;</span><span class="s3">\n\n</span><span class="s2">/**</span><span class="s3">\n </span><span class="s2">* Append a node to a member expression.</span><span class="s3">\n </span><span class="s2">*/</span><span class="s3">\n</span><span class="s2">export default function appendToMemberExpression(</span><span class="s3">\n  </span><span class="s2">member: t.MemberExpression,</span><span class="s3">\n  </span><span class="s2">append: t.MemberExpression[</span><span class="s3">\&quot;</span><span class="s2">property</span><span class="s3">\&quot;</span><span class="s2">],</span><span class="s3">\n  </span><span class="s2">computed: boolean = false,</span><span class="s3">\n</span><span class="s2">): t.MemberExpression {</span><span class="s3">\n  </span><span class="s2">member.object = memberExpression(</span><span class="s3">\n    </span><span class="s2">member.object,</span><span class="s3">\n    </span><span class="s2">member.property,</span><span class="s3">\n    </span><span class="s2">member.computed,</span><span class="s3">\n  </span><span class="s2">);</span><span class="s3">\n  </span><span class="s2">member.property = append;</span><span class="s3">\n  </span><span class="s2">member.computed = !!computed;</span><span class="s3">\n\n  </span><span class="s2">return member;</span><span class="s3">\n</span><span class="s2">}</span><span class="s3">\n</span><span class="s0">&quot;],&quot;mappings&quot;:&quot;</span><span class="s2">;;;;;;AAAA,IAAAA,MAAA,GAAAC,OAAA;AAMe,SAASC,wBAAwBA,CAC9CC,MAA0B,EAC1BC,MAAsC,EACtCC,QAAiB,GAAG,KAAK,EACL;EACpBF,MAAM,CAACG,MAAM,GAAG,IAAAC,uBAAgB,EAC9BJ,MAAM,CAACG,MAAM,EACbH,MAAM,CAACK,QAAQ,EACfL,MAAM,CAACE,QACT,CAAC;EACDF,MAAM,CAACK,QAAQ,GAAGJ,MAAM;EACxBD,MAAM,CAACE,QAAQ,GAAG,CAAC,CAACA,QAAQ;EAE5B,OAAOF,MAAM;AACf</span><span class="s0">&quot;,&quot;ignoreList&quot;:[]}</span></pre>
+</body>
+</html>

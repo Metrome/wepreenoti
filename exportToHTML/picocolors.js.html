@@ -1,0 +1,96 @@
+<html>
+<head>
+<title>picocolors.js</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4;}
+.s1 { color: #6aab73;}
+.s2 { color: #cf8e6d;}
+.s3 { color: #2aacb8;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+picocolors.js</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">let p = process || {}, argv = p.argv || [], env = p.env || {}</span>
+<a name="l2"><span class="ln">2    </span></a><span class="s0">let isColorSupported =</span>
+<a name="l3"><span class="ln">3    </span></a>	<span class="s0">!(!!env.NO_COLOR || argv.includes(</span><span class="s1">&quot;--no-color&quot;</span><span class="s0">)) &amp;&amp;</span>
+<a name="l4"><span class="ln">4    </span></a>	<span class="s0">(!!env.FORCE_COLOR || argv.includes(</span><span class="s1">&quot;--color&quot;</span><span class="s0">) || p.platform === </span><span class="s1">&quot;win32&quot; </span><span class="s0">|| ((p.stdout || {}).isTTY &amp;&amp; env.TERM !== </span><span class="s1">&quot;dumb&quot;</span><span class="s0">) || !!env.CI)</span>
+<a name="l5"><span class="ln">5    </span></a>
+<a name="l6"><span class="ln">6    </span></a><span class="s0">let formatter = (open, close, replace = open) =&gt;</span>
+<a name="l7"><span class="ln">7    </span></a>	<span class="s0">input =&gt; {</span>
+<a name="l8"><span class="ln">8    </span></a>		<span class="s0">let string = </span><span class="s1">&quot;&quot; </span><span class="s0">+ input, index = string.indexOf(close, open.length)</span>
+<a name="l9"><span class="ln">9    </span></a>		<span class="s2">return </span><span class="s0">~index ? open + replaceClose(string, close, replace, index) + close : open + string + close</span>
+<a name="l10"><span class="ln">10   </span></a>	<span class="s0">}</span>
+<a name="l11"><span class="ln">11   </span></a>
+<a name="l12"><span class="ln">12   </span></a><span class="s0">let replaceClose = (string, close, replace, index) =&gt; {</span>
+<a name="l13"><span class="ln">13   </span></a>	<span class="s0">let result = </span><span class="s1">&quot;&quot;</span><span class="s0">, cursor = </span><span class="s3">0</span>
+<a name="l14"><span class="ln">14   </span></a>	<span class="s2">do </span><span class="s0">{</span>
+<a name="l15"><span class="ln">15   </span></a>		<span class="s0">result += string.substring(cursor, index) + replace</span>
+<a name="l16"><span class="ln">16   </span></a>		<span class="s0">cursor = index + close.length</span>
+<a name="l17"><span class="ln">17   </span></a>		<span class="s0">index = string.indexOf(close, cursor)</span>
+<a name="l18"><span class="ln">18   </span></a>	<span class="s0">} </span><span class="s2">while </span><span class="s0">(~index)</span>
+<a name="l19"><span class="ln">19   </span></a>	<span class="s2">return </span><span class="s0">result + string.substring(cursor)</span>
+<a name="l20"><span class="ln">20   </span></a><span class="s0">}</span>
+<a name="l21"><span class="ln">21   </span></a>
+<a name="l22"><span class="ln">22   </span></a><span class="s0">let createColors = (enabled = isColorSupported) =&gt; {</span>
+<a name="l23"><span class="ln">23   </span></a>	<span class="s0">let f = enabled ? formatter : () =&gt; String</span>
+<a name="l24"><span class="ln">24   </span></a>	<span class="s2">return </span><span class="s0">{</span>
+<a name="l25"><span class="ln">25   </span></a>		<span class="s0">isColorSupported: enabled,</span>
+<a name="l26"><span class="ln">26   </span></a>		<span class="s0">reset: f(</span><span class="s1">&quot;</span><span class="s2">\x</span><span class="s1">1b[0m&quot;</span><span class="s0">, </span><span class="s1">&quot;</span><span class="s2">\x</span><span class="s1">1b[0m&quot;</span><span class="s0">),</span>
+<a name="l27"><span class="ln">27   </span></a>		<span class="s0">bold: f(</span><span class="s1">&quot;</span><span class="s2">\x</span><span class="s1">1b[1m&quot;</span><span class="s0">, </span><span class="s1">&quot;</span><span class="s2">\x</span><span class="s1">1b[22m&quot;</span><span class="s0">, </span><span class="s1">&quot;</span><span class="s2">\x</span><span class="s1">1b[22m</span><span class="s2">\x</span><span class="s1">1b[1m&quot;</span><span class="s0">),</span>
+<a name="l28"><span class="ln">28   </span></a>		<span class="s0">dim: f(</span><span class="s1">&quot;</span><span class="s2">\x</span><span class="s1">1b[2m&quot;</span><span class="s0">, </span><span class="s1">&quot;</span><span class="s2">\x</span><span class="s1">1b[22m&quot;</span><span class="s0">, </span><span class="s1">&quot;</span><span class="s2">\x</span><span class="s1">1b[22m</span><span class="s2">\x</span><span class="s1">1b[2m&quot;</span><span class="s0">),</span>
+<a name="l29"><span class="ln">29   </span></a>		<span class="s0">italic: f(</span><span class="s1">&quot;</span><span class="s2">\x</span><span class="s1">1b[3m&quot;</span><span class="s0">, </span><span class="s1">&quot;</span><span class="s2">\x</span><span class="s1">1b[23m&quot;</span><span class="s0">),</span>
+<a name="l30"><span class="ln">30   </span></a>		<span class="s0">underline: f(</span><span class="s1">&quot;</span><span class="s2">\x</span><span class="s1">1b[4m&quot;</span><span class="s0">, </span><span class="s1">&quot;</span><span class="s2">\x</span><span class="s1">1b[24m&quot;</span><span class="s0">),</span>
+<a name="l31"><span class="ln">31   </span></a>		<span class="s0">inverse: f(</span><span class="s1">&quot;</span><span class="s2">\x</span><span class="s1">1b[7m&quot;</span><span class="s0">, </span><span class="s1">&quot;</span><span class="s2">\x</span><span class="s1">1b[27m&quot;</span><span class="s0">),</span>
+<a name="l32"><span class="ln">32   </span></a>		<span class="s0">hidden: f(</span><span class="s1">&quot;</span><span class="s2">\x</span><span class="s1">1b[8m&quot;</span><span class="s0">, </span><span class="s1">&quot;</span><span class="s2">\x</span><span class="s1">1b[28m&quot;</span><span class="s0">),</span>
+<a name="l33"><span class="ln">33   </span></a>		<span class="s0">strikethrough: f(</span><span class="s1">&quot;</span><span class="s2">\x</span><span class="s1">1b[9m&quot;</span><span class="s0">, </span><span class="s1">&quot;</span><span class="s2">\x</span><span class="s1">1b[29m&quot;</span><span class="s0">),</span>
+<a name="l34"><span class="ln">34   </span></a>
+<a name="l35"><span class="ln">35   </span></a>		<span class="s0">black: f(</span><span class="s1">&quot;</span><span class="s2">\x</span><span class="s1">1b[30m&quot;</span><span class="s0">, </span><span class="s1">&quot;</span><span class="s2">\x</span><span class="s1">1b[39m&quot;</span><span class="s0">),</span>
+<a name="l36"><span class="ln">36   </span></a>		<span class="s0">red: f(</span><span class="s1">&quot;</span><span class="s2">\x</span><span class="s1">1b[31m&quot;</span><span class="s0">, </span><span class="s1">&quot;</span><span class="s2">\x</span><span class="s1">1b[39m&quot;</span><span class="s0">),</span>
+<a name="l37"><span class="ln">37   </span></a>		<span class="s0">green: f(</span><span class="s1">&quot;</span><span class="s2">\x</span><span class="s1">1b[32m&quot;</span><span class="s0">, </span><span class="s1">&quot;</span><span class="s2">\x</span><span class="s1">1b[39m&quot;</span><span class="s0">),</span>
+<a name="l38"><span class="ln">38   </span></a>		<span class="s0">yellow: f(</span><span class="s1">&quot;</span><span class="s2">\x</span><span class="s1">1b[33m&quot;</span><span class="s0">, </span><span class="s1">&quot;</span><span class="s2">\x</span><span class="s1">1b[39m&quot;</span><span class="s0">),</span>
+<a name="l39"><span class="ln">39   </span></a>		<span class="s0">blue: f(</span><span class="s1">&quot;</span><span class="s2">\x</span><span class="s1">1b[34m&quot;</span><span class="s0">, </span><span class="s1">&quot;</span><span class="s2">\x</span><span class="s1">1b[39m&quot;</span><span class="s0">),</span>
+<a name="l40"><span class="ln">40   </span></a>		<span class="s0">magenta: f(</span><span class="s1">&quot;</span><span class="s2">\x</span><span class="s1">1b[35m&quot;</span><span class="s0">, </span><span class="s1">&quot;</span><span class="s2">\x</span><span class="s1">1b[39m&quot;</span><span class="s0">),</span>
+<a name="l41"><span class="ln">41   </span></a>		<span class="s0">cyan: f(</span><span class="s1">&quot;</span><span class="s2">\x</span><span class="s1">1b[36m&quot;</span><span class="s0">, </span><span class="s1">&quot;</span><span class="s2">\x</span><span class="s1">1b[39m&quot;</span><span class="s0">),</span>
+<a name="l42"><span class="ln">42   </span></a>		<span class="s0">white: f(</span><span class="s1">&quot;</span><span class="s2">\x</span><span class="s1">1b[37m&quot;</span><span class="s0">, </span><span class="s1">&quot;</span><span class="s2">\x</span><span class="s1">1b[39m&quot;</span><span class="s0">),</span>
+<a name="l43"><span class="ln">43   </span></a>		<span class="s0">gray: f(</span><span class="s1">&quot;</span><span class="s2">\x</span><span class="s1">1b[90m&quot;</span><span class="s0">, </span><span class="s1">&quot;</span><span class="s2">\x</span><span class="s1">1b[39m&quot;</span><span class="s0">),</span>
+<a name="l44"><span class="ln">44   </span></a>
+<a name="l45"><span class="ln">45   </span></a>		<span class="s0">bgBlack: f(</span><span class="s1">&quot;</span><span class="s2">\x</span><span class="s1">1b[40m&quot;</span><span class="s0">, </span><span class="s1">&quot;</span><span class="s2">\x</span><span class="s1">1b[49m&quot;</span><span class="s0">),</span>
+<a name="l46"><span class="ln">46   </span></a>		<span class="s0">bgRed: f(</span><span class="s1">&quot;</span><span class="s2">\x</span><span class="s1">1b[41m&quot;</span><span class="s0">, </span><span class="s1">&quot;</span><span class="s2">\x</span><span class="s1">1b[49m&quot;</span><span class="s0">),</span>
+<a name="l47"><span class="ln">47   </span></a>		<span class="s0">bgGreen: f(</span><span class="s1">&quot;</span><span class="s2">\x</span><span class="s1">1b[42m&quot;</span><span class="s0">, </span><span class="s1">&quot;</span><span class="s2">\x</span><span class="s1">1b[49m&quot;</span><span class="s0">),</span>
+<a name="l48"><span class="ln">48   </span></a>		<span class="s0">bgYellow: f(</span><span class="s1">&quot;</span><span class="s2">\x</span><span class="s1">1b[43m&quot;</span><span class="s0">, </span><span class="s1">&quot;</span><span class="s2">\x</span><span class="s1">1b[49m&quot;</span><span class="s0">),</span>
+<a name="l49"><span class="ln">49   </span></a>		<span class="s0">bgBlue: f(</span><span class="s1">&quot;</span><span class="s2">\x</span><span class="s1">1b[44m&quot;</span><span class="s0">, </span><span class="s1">&quot;</span><span class="s2">\x</span><span class="s1">1b[49m&quot;</span><span class="s0">),</span>
+<a name="l50"><span class="ln">50   </span></a>		<span class="s0">bgMagenta: f(</span><span class="s1">&quot;</span><span class="s2">\x</span><span class="s1">1b[45m&quot;</span><span class="s0">, </span><span class="s1">&quot;</span><span class="s2">\x</span><span class="s1">1b[49m&quot;</span><span class="s0">),</span>
+<a name="l51"><span class="ln">51   </span></a>		<span class="s0">bgCyan: f(</span><span class="s1">&quot;</span><span class="s2">\x</span><span class="s1">1b[46m&quot;</span><span class="s0">, </span><span class="s1">&quot;</span><span class="s2">\x</span><span class="s1">1b[49m&quot;</span><span class="s0">),</span>
+<a name="l52"><span class="ln">52   </span></a>		<span class="s0">bgWhite: f(</span><span class="s1">&quot;</span><span class="s2">\x</span><span class="s1">1b[47m&quot;</span><span class="s0">, </span><span class="s1">&quot;</span><span class="s2">\x</span><span class="s1">1b[49m&quot;</span><span class="s0">),</span>
+<a name="l53"><span class="ln">53   </span></a>
+<a name="l54"><span class="ln">54   </span></a>		<span class="s0">blackBright: f(</span><span class="s1">&quot;</span><span class="s2">\x</span><span class="s1">1b[90m&quot;</span><span class="s0">, </span><span class="s1">&quot;</span><span class="s2">\x</span><span class="s1">1b[39m&quot;</span><span class="s0">),</span>
+<a name="l55"><span class="ln">55   </span></a>		<span class="s0">redBright: f(</span><span class="s1">&quot;</span><span class="s2">\x</span><span class="s1">1b[91m&quot;</span><span class="s0">, </span><span class="s1">&quot;</span><span class="s2">\x</span><span class="s1">1b[39m&quot;</span><span class="s0">),</span>
+<a name="l56"><span class="ln">56   </span></a>		<span class="s0">greenBright: f(</span><span class="s1">&quot;</span><span class="s2">\x</span><span class="s1">1b[92m&quot;</span><span class="s0">, </span><span class="s1">&quot;</span><span class="s2">\x</span><span class="s1">1b[39m&quot;</span><span class="s0">),</span>
+<a name="l57"><span class="ln">57   </span></a>		<span class="s0">yellowBright: f(</span><span class="s1">&quot;</span><span class="s2">\x</span><span class="s1">1b[93m&quot;</span><span class="s0">, </span><span class="s1">&quot;</span><span class="s2">\x</span><span class="s1">1b[39m&quot;</span><span class="s0">),</span>
+<a name="l58"><span class="ln">58   </span></a>		<span class="s0">blueBright: f(</span><span class="s1">&quot;</span><span class="s2">\x</span><span class="s1">1b[94m&quot;</span><span class="s0">, </span><span class="s1">&quot;</span><span class="s2">\x</span><span class="s1">1b[39m&quot;</span><span class="s0">),</span>
+<a name="l59"><span class="ln">59   </span></a>		<span class="s0">magentaBright: f(</span><span class="s1">&quot;</span><span class="s2">\x</span><span class="s1">1b[95m&quot;</span><span class="s0">, </span><span class="s1">&quot;</span><span class="s2">\x</span><span class="s1">1b[39m&quot;</span><span class="s0">),</span>
+<a name="l60"><span class="ln">60   </span></a>		<span class="s0">cyanBright: f(</span><span class="s1">&quot;</span><span class="s2">\x</span><span class="s1">1b[96m&quot;</span><span class="s0">, </span><span class="s1">&quot;</span><span class="s2">\x</span><span class="s1">1b[39m&quot;</span><span class="s0">),</span>
+<a name="l61"><span class="ln">61   </span></a>		<span class="s0">whiteBright: f(</span><span class="s1">&quot;</span><span class="s2">\x</span><span class="s1">1b[97m&quot;</span><span class="s0">, </span><span class="s1">&quot;</span><span class="s2">\x</span><span class="s1">1b[39m&quot;</span><span class="s0">),</span>
+<a name="l62"><span class="ln">62   </span></a>
+<a name="l63"><span class="ln">63   </span></a>		<span class="s0">bgBlackBright: f(</span><span class="s1">&quot;</span><span class="s2">\x</span><span class="s1">1b[100m&quot;</span><span class="s0">, </span><span class="s1">&quot;</span><span class="s2">\x</span><span class="s1">1b[49m&quot;</span><span class="s0">),</span>
+<a name="l64"><span class="ln">64   </span></a>		<span class="s0">bgRedBright: f(</span><span class="s1">&quot;</span><span class="s2">\x</span><span class="s1">1b[101m&quot;</span><span class="s0">, </span><span class="s1">&quot;</span><span class="s2">\x</span><span class="s1">1b[49m&quot;</span><span class="s0">),</span>
+<a name="l65"><span class="ln">65   </span></a>		<span class="s0">bgGreenBright: f(</span><span class="s1">&quot;</span><span class="s2">\x</span><span class="s1">1b[102m&quot;</span><span class="s0">, </span><span class="s1">&quot;</span><span class="s2">\x</span><span class="s1">1b[49m&quot;</span><span class="s0">),</span>
+<a name="l66"><span class="ln">66   </span></a>		<span class="s0">bgYellowBright: f(</span><span class="s1">&quot;</span><span class="s2">\x</span><span class="s1">1b[103m&quot;</span><span class="s0">, </span><span class="s1">&quot;</span><span class="s2">\x</span><span class="s1">1b[49m&quot;</span><span class="s0">),</span>
+<a name="l67"><span class="ln">67   </span></a>		<span class="s0">bgBlueBright: f(</span><span class="s1">&quot;</span><span class="s2">\x</span><span class="s1">1b[104m&quot;</span><span class="s0">, </span><span class="s1">&quot;</span><span class="s2">\x</span><span class="s1">1b[49m&quot;</span><span class="s0">),</span>
+<a name="l68"><span class="ln">68   </span></a>		<span class="s0">bgMagentaBright: f(</span><span class="s1">&quot;</span><span class="s2">\x</span><span class="s1">1b[105m&quot;</span><span class="s0">, </span><span class="s1">&quot;</span><span class="s2">\x</span><span class="s1">1b[49m&quot;</span><span class="s0">),</span>
+<a name="l69"><span class="ln">69   </span></a>		<span class="s0">bgCyanBright: f(</span><span class="s1">&quot;</span><span class="s2">\x</span><span class="s1">1b[106m&quot;</span><span class="s0">, </span><span class="s1">&quot;</span><span class="s2">\x</span><span class="s1">1b[49m&quot;</span><span class="s0">),</span>
+<a name="l70"><span class="ln">70   </span></a>		<span class="s0">bgWhiteBright: f(</span><span class="s1">&quot;</span><span class="s2">\x</span><span class="s1">1b[107m&quot;</span><span class="s0">, </span><span class="s1">&quot;</span><span class="s2">\x</span><span class="s1">1b[49m&quot;</span><span class="s0">),</span>
+<a name="l71"><span class="ln">71   </span></a>	<span class="s0">}</span>
+<a name="l72"><span class="ln">72   </span></a><span class="s0">}</span>
+<a name="l73"><span class="ln">73   </span></a>
+<a name="l74"><span class="ln">74   </span></a><span class="s0">module.exports = createColors()</span>
+<a name="l75"><span class="ln">75   </span></a><span class="s0">module.exports.createColors = createColors</span>
+<a name="l76"><span class="ln">76   </span></a></pre>
+</body>
+</html>

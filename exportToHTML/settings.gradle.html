@@ -1,0 +1,32 @@
+<html>
+<head>
+<title>settings.gradle</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4;}
+.s1 { color: #6aab73;}
+.s2 { color: #cf8e6d;}
+.s3 { color: #bcbec4;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+settings.gradle</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">include </span><span class="s1">':app'</span>
+<a name="l2"><span class="ln">2    </span></a>
+<a name="l3"><span class="ln">3    </span></a><span class="s2">def </span><span class="s0">localPropertiesFile </span><span class="s3">= </span><span class="s2">new </span><span class="s0">File</span><span class="s3">(</span><span class="s0">rootProject.projectDir, </span><span class="s1">&quot;local.properties&quot;</span><span class="s3">)</span>
+<a name="l4"><span class="ln">4    </span></a><span class="s2">def </span><span class="s0">properties </span><span class="s3">= </span><span class="s2">new </span><span class="s0">Properties</span><span class="s3">()</span>
+<a name="l5"><span class="ln">5    </span></a>
+<a name="l6"><span class="ln">6    </span></a><span class="s2">assert </span><span class="s0">localPropertiesFile.exists</span><span class="s3">()</span>
+<a name="l7"><span class="ln">7    </span></a><span class="s0">localPropertiesFile.withReader</span><span class="s3">(</span><span class="s1">&quot;UTF-8&quot;</span><span class="s3">) { </span><span class="s0">reader -&gt; properties.load</span><span class="s3">(</span><span class="s0">reader</span><span class="s3">) }</span>
+<a name="l8"><span class="ln">8    </span></a>
+<a name="l9"><span class="ln">9    </span></a><span class="s2">def </span><span class="s0">flutterSdkPath </span><span class="s3">= </span><span class="s0">properties.getProperty</span><span class="s3">(</span><span class="s1">&quot;flutter.sdk&quot;</span><span class="s3">)</span>
+<a name="l10"><span class="ln">10   </span></a><span class="s2">assert </span><span class="s0">flutterSdkPath </span><span class="s3">!= </span><span class="s2">null</span><span class="s0">, </span><span class="s1">&quot;flutter.sdk not set in local.properties&quot;</span>
+<a name="l11"><span class="ln">11   </span></a><span class="s0">apply from: </span><span class="s1">&quot;</span><span class="s0">$flutterSdkPath</span><span class="s1">/packages/flutter_tools/gradle/app_plugin_loader.gradle&quot;</span>
+<a name="l12"><span class="ln">12   </span></a></pre>
+</body>
+</html>

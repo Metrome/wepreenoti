@@ -1,0 +1,102 @@
+<html>
+<head>
+<title>defaults.d.ts</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4;}
+.s1 { color: #7a7e85;}
+.s2 { color: #cf8e6d;}
+.s3 { color: #bcbec4;}
+.s4 { color: #6aab73;}
+.s5 { color: #56a8f5;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+defaults.d.ts</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">/**</span>
+<a name="l2"><span class="ln">2    </span></a> <span class="s1">* </span><span class="s0">@</span><span class="s2">license</span>
+<a name="l3"><span class="ln">3    </span></a> <span class="s1">* Copyright 2022 Google LLC 
+<a name="l4"><span class="ln">4    </span></a> * 
+<a name="l5"><span class="ln">5    </span></a> * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;); 
+<a name="l6"><span class="ln">6    </span></a> * you may not use this file except in compliance with the License. 
+<a name="l7"><span class="ln">7    </span></a> * You may obtain a copy of the License at 
+<a name="l8"><span class="ln">8    </span></a> * 
+<a name="l9"><span class="ln">9    </span></a> *   http://www.apache.org/licenses/LICENSE-2.0 
+<a name="l10"><span class="ln">10   </span></a> * 
+<a name="l11"><span class="ln">11   </span></a> * Unless required by applicable law or agreed to in writing, software 
+<a name="l12"><span class="ln">12   </span></a> * distributed under the License is distributed on an &quot;AS IS&quot; BASIS, 
+<a name="l13"><span class="ln">13   </span></a> * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. 
+<a name="l14"><span class="ln">14   </span></a> * See the License for the specific language governing permissions and 
+<a name="l15"><span class="ln">15   </span></a> * limitations under the License. 
+<a name="l16"><span class="ln">16   </span></a> </span><span class="s0">*/</span>
+<a name="l17"><span class="ln">17   </span></a><span class="s0">/**</span>
+<a name="l18"><span class="ln">18   </span></a> <span class="s1">* Keys for experimental properties on the `FirebaseDefaults` object. 
+<a name="l19"><span class="ln">19   </span></a> * </span><span class="s0">@</span><span class="s2">public</span>
+<a name="l20"><span class="ln">20   </span></a> <span class="s0">*/</span>
+<a name="l21"><span class="ln">21   </span></a><span class="s2">export type </span><span class="s0">ExperimentalKey = '</span><span class="s4">authTokenSyncURL</span><span class="s0">' | '</span><span class="s4">authIdTokenMaxAge</span><span class="s0">';</span>
+<a name="l22"><span class="ln">22   </span></a><span class="s0">/**</span>
+<a name="l23"><span class="ln">23   </span></a> <span class="s1">* An object that can be injected into the environment as __FIREBASE_DEFAULTS__, 
+<a name="l24"><span class="ln">24   </span></a> * either as a property of globalThis, a shell environment variable, or a 
+<a name="l25"><span class="ln">25   </span></a> * cookie. 
+<a name="l26"><span class="ln">26   </span></a> * 
+<a name="l27"><span class="ln">27   </span></a> * This object can be used to automatically configure and initialize 
+<a name="l28"><span class="ln">28   </span></a> * a Firebase app as well as any emulators. 
+<a name="l29"><span class="ln">29   </span></a> * 
+<a name="l30"><span class="ln">30   </span></a> * </span><span class="s0">@</span><span class="s2">public</span>
+<a name="l31"><span class="ln">31   </span></a> <span class="s0">*/</span>
+<a name="l32"><span class="ln">32   </span></a><span class="s2">export interface </span><span class="s0">FirebaseDefaults {</span>
+<a name="l33"><span class="ln">33   </span></a>    <span class="s0">config?: Record&lt;string, string&gt;;</span>
+<a name="l34"><span class="ln">34   </span></a>    <span class="s0">emulatorHosts?: Record&lt;string, string&gt;;</span>
+<a name="l35"><span class="ln">35   </span></a>    <span class="s0">_authTokenSyncURL?: string;</span>
+<a name="l36"><span class="ln">36   </span></a>    <span class="s0">_authIdTokenMaxAge?: number;</span>
+<a name="l37"><span class="ln">37   </span></a>    <span class="s0">/**</span>
+<a name="l38"><span class="ln">38   </span></a>     <span class="s1">* Override Firebase's runtime environment detection and 
+<a name="l39"><span class="ln">39   </span></a>     * force the SDK to act as if it were in the specified environment. 
+<a name="l40"><span class="ln">40   </span></a>     </span><span class="s0">*/</span>
+<a name="l41"><span class="ln">41   </span></a>    <span class="s0">forceEnvironment?: '</span><span class="s4">browser</span><span class="s0">' | '</span><span class="s4">node</span><span class="s0">';</span>
+<a name="l42"><span class="ln">42   </span></a>    <span class="s3">[</span><span class="s0">key: string</span><span class="s3">]</span><span class="s0">: unknown;</span>
+<a name="l43"><span class="ln">43   </span></a><span class="s0">}</span>
+<a name="l44"><span class="ln">44   </span></a><span class="s2">declare </span><span class="s0">global {</span>
+<a name="l45"><span class="ln">45   </span></a>    <span class="s2">var </span><span class="s0">__FIREBASE_DEFAULTS__: FirebaseDefaults | undefined;</span>
+<a name="l46"><span class="ln">46   </span></a><span class="s0">}</span>
+<a name="l47"><span class="ln">47   </span></a><span class="s0">/**</span>
+<a name="l48"><span class="ln">48   </span></a> <span class="s1">* Get the __FIREBASE_DEFAULTS__ object. It checks in order: 
+<a name="l49"><span class="ln">49   </span></a> * (1) if such an object exists as a property of `globalThis` 
+<a name="l50"><span class="ln">50   </span></a> * (2) if such an object was provided on a shell environment variable 
+<a name="l51"><span class="ln">51   </span></a> * (3) if such an object exists in a cookie 
+<a name="l52"><span class="ln">52   </span></a> * </span><span class="s0">@</span><span class="s2">public</span>
+<a name="l53"><span class="ln">53   </span></a> <span class="s0">*/</span>
+<a name="l54"><span class="ln">54   </span></a><span class="s2">export declare const </span><span class="s5">getDefaults</span><span class="s0">: () </span><span class="s2">=&gt; </span><span class="s0">FirebaseDefaults | undefined;</span>
+<a name="l55"><span class="ln">55   </span></a><span class="s0">/**</span>
+<a name="l56"><span class="ln">56   </span></a> <span class="s1">* Returns emulator host stored in the __FIREBASE_DEFAULTS__ object 
+<a name="l57"><span class="ln">57   </span></a> * for the given product. 
+<a name="l58"><span class="ln">58   </span></a> * </span><span class="s0">@</span><span class="s2">returns </span><span class="s1">a URL host formatted like `127.0.0.1:9999` or `[::1]:4000` if available 
+<a name="l59"><span class="ln">59   </span></a> * </span><span class="s0">@</span><span class="s2">public</span>
+<a name="l60"><span class="ln">60   </span></a> <span class="s0">*/</span>
+<a name="l61"><span class="ln">61   </span></a><span class="s2">export declare const </span><span class="s5">getDefaultEmulatorHost</span><span class="s0">: (productName: string) </span><span class="s2">=&gt; </span><span class="s0">string | undefined;</span>
+<a name="l62"><span class="ln">62   </span></a><span class="s0">/**</span>
+<a name="l63"><span class="ln">63   </span></a> <span class="s1">* Returns emulator hostname and port stored in the __FIREBASE_DEFAULTS__ object 
+<a name="l64"><span class="ln">64   </span></a> * for the given product. 
+<a name="l65"><span class="ln">65   </span></a> * </span><span class="s0">@</span><span class="s2">returns </span><span class="s1">a pair of hostname and port like `[&quot;::1&quot;, 4000]` if available 
+<a name="l66"><span class="ln">66   </span></a> * </span><span class="s0">@</span><span class="s2">public</span>
+<a name="l67"><span class="ln">67   </span></a> <span class="s0">*/</span>
+<a name="l68"><span class="ln">68   </span></a><span class="s2">export declare const </span><span class="s5">getDefaultEmulatorHostnameAndPort</span><span class="s0">: (productName: string) </span><span class="s2">=&gt; </span><span class="s3">[</span><span class="s0">hostname: string, port: number</span><span class="s3">] </span><span class="s0">| undefined;</span>
+<a name="l69"><span class="ln">69   </span></a><span class="s0">/**</span>
+<a name="l70"><span class="ln">70   </span></a> <span class="s1">* Returns Firebase app config stored in the __FIREBASE_DEFAULTS__ object. 
+<a name="l71"><span class="ln">71   </span></a> * </span><span class="s0">@</span><span class="s2">public</span>
+<a name="l72"><span class="ln">72   </span></a> <span class="s0">*/</span>
+<a name="l73"><span class="ln">73   </span></a><span class="s2">export declare const </span><span class="s5">getDefaultAppConfig</span><span class="s0">: () </span><span class="s2">=&gt; </span><span class="s0">Record&lt;string, string&gt; | undefined;</span>
+<a name="l74"><span class="ln">74   </span></a><span class="s0">/**</span>
+<a name="l75"><span class="ln">75   </span></a> <span class="s1">* Returns an experimental setting on the __FIREBASE_DEFAULTS__ object (properties 
+<a name="l76"><span class="ln">76   </span></a> * prefixed by &quot;_&quot;) 
+<a name="l77"><span class="ln">77   </span></a> * </span><span class="s0">@</span><span class="s2">public</span>
+<a name="l78"><span class="ln">78   </span></a> <span class="s0">*/</span>
+<a name="l79"><span class="ln">79   </span></a><span class="s2">export declare const </span><span class="s5">getExperimentalSetting</span><span class="s0">: &lt;T </span><span class="s2">extends </span><span class="s0">ExperimentalKey&gt;(name: T) </span><span class="s2">=&gt; </span><span class="s0">FirebaseDefaults</span><span class="s3">[</span><span class="s0">`</span><span class="s4">_</span><span class="s0">${T}`</span><span class="s3">]</span><span class="s0">;</span>
+<a name="l80"><span class="ln">80   </span></a></pre>
+</body>
+</html>

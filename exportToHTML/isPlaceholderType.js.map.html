@@ -1,0 +1,21 @@
+<html>
+<head>
+<title>isPlaceholderType.js.map</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4;}
+.s1 { color: #2aacb8; font-style: italic;}
+.s2 { color: #6aab73;}
+.s3 { color: #cf8e6d; font-style: italic;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+isPlaceholderType.js.map</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">{&quot;version&quot;:</span><span class="s1">3</span><span class="s0">,&quot;names&quot;:[&quot;</span><span class="s2">_index</span><span class="s0">&quot;,&quot;</span><span class="s2">require</span><span class="s0">&quot;,&quot;</span><span class="s2">isPlaceholderType</span><span class="s0">&quot;,&quot;</span><span class="s2">placeholderType</span><span class="s0">&quot;,&quot;</span><span class="s2">targetType</span><span class="s0">&quot;,&quot;</span><span class="s2">aliases</span><span class="s0">&quot;,&quot;</span><span class="s2">PLACEHOLDERS_ALIAS</span><span class="s0">&quot;,&quot;</span><span class="s2">includes</span><span class="s0">&quot;],&quot;sources&quot;:[&quot;</span><span class="s2">../../src/validators/isPlaceholderType.ts</span><span class="s0">&quot;],&quot;sourcesContent&quot;:[&quot;</span><span class="s2">import { PLACEHOLDERS_ALIAS } from </span><span class="s3">\&quot;</span><span class="s2">../definitions/index.ts</span><span class="s3">\&quot;</span><span class="s2">;</span><span class="s3">\n\n</span><span class="s2">/**</span><span class="s3">\n </span><span class="s2">* Test if a `placeholderType` is a `targetType` or if `targetType` is an alias of `placeholderType`.</span><span class="s3">\n </span><span class="s2">*/</span><span class="s3">\n</span><span class="s2">export default function isPlaceholderType(</span><span class="s3">\n  </span><span class="s2">placeholderType: string,</span><span class="s3">\n  </span><span class="s2">targetType: string,</span><span class="s3">\n</span><span class="s2">): boolean {</span><span class="s3">\n  </span><span class="s2">if (placeholderType === targetType) return true;</span><span class="s3">\n\n  </span><span class="s2">const aliases: Array&lt;string&gt; | undefined =</span><span class="s3">\n    </span><span class="s2">PLACEHOLDERS_ALIAS[placeholderType];</span><span class="s3">\n  </span><span class="s2">if (aliases?.includes(targetType)) return true;</span><span class="s3">\n\n  </span><span class="s2">return false;</span><span class="s3">\n</span><span class="s2">}</span><span class="s3">\n</span><span class="s0">&quot;],&quot;mappings&quot;:&quot;</span><span class="s2">;;;;;;AAAA,IAAAA,MAAA,GAAAC,OAAA;AAKe,SAASC,iBAAiBA,CACvCC,eAAuB,EACvBC,UAAkB,EACT;EACT,IAAID,eAAe,KAAKC,UAAU,EAAE,OAAO,IAAI;EAE/C,MAAMC,OAAkC,GACtCC,yBAAkB,CAACH,eAAe,CAAC;EACrC,IAAIE,OAAO,YAAPA,OAAO,CAAEE,QAAQ,CAACH,UAAU,CAAC,EAAE,OAAO,IAAI;EAE9C,OAAO,KAAK;AACd</span><span class="s0">&quot;,&quot;ignoreList&quot;:[]}</span></pre>
+</body>
+</html>

@@ -1,0 +1,53 @@
+<html>
+<head>
+<title>Sampler.d.ts</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #cf8e6d;}
+.s1 { color: #bcbec4;}
+.s2 { color: #bcbec4;}
+.s3 { color: #6aab73;}
+.s4 { color: #7a7e85;}
+.s5 { color: #56a8f5;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+Sampler.d.ts</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">import </span><span class="s2">{ Context } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">../context/types</span><span class="s2">';</span>
+<a name="l2"><span class="ln">2    </span></a><span class="s0">import </span><span class="s2">{ SpanAttributes } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">./attributes</span><span class="s2">';</span>
+<a name="l3"><span class="ln">3    </span></a><span class="s0">import </span><span class="s2">{ Link } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">./link</span><span class="s2">';</span>
+<a name="l4"><span class="ln">4    </span></a><span class="s0">import </span><span class="s2">{ SamplingResult } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">./SamplingResult</span><span class="s2">';</span>
+<a name="l5"><span class="ln">5    </span></a><span class="s0">import </span><span class="s2">{ SpanKind } </span><span class="s0">from </span><span class="s2">'</span><span class="s3">./span_kind</span><span class="s2">';</span>
+<a name="l6"><span class="ln">6    </span></a><span class="s2">/**</span>
+<a name="l7"><span class="ln">7    </span></a> <span class="s4">* </span><span class="s2">@</span><span class="s0">deprecated </span><span class="s4">use the one declared in @opentelemetry/sdk-trace-base instead. 
+<a name="l8"><span class="ln">8    </span></a> * This interface represent a sampler. Sampling is a mechanism to control the 
+<a name="l9"><span class="ln">9    </span></a> * noise and overhead introduced by OpenTelemetry by reducing the number of 
+<a name="l10"><span class="ln">10   </span></a> * samples of traces collected and sent to the backend. 
+<a name="l11"><span class="ln">11   </span></a> </span><span class="s2">*/</span>
+<a name="l12"><span class="ln">12   </span></a><span class="s0">export interface </span><span class="s2">Sampler {</span>
+<a name="l13"><span class="ln">13   </span></a>    <span class="s2">/**</span>
+<a name="l14"><span class="ln">14   </span></a>     <span class="s4">* Checks whether span needs to be created and tracked. 
+<a name="l15"><span class="ln">15   </span></a>     * 
+<a name="l16"><span class="ln">16   </span></a>     * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">context </span><span class="s4">Parent Context which may contain a span. 
+<a name="l17"><span class="ln">17   </span></a>     * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">traceId </span><span class="s4">of the span to be created. It can be different from the 
+<a name="l18"><span class="ln">18   </span></a>     *     traceId in the </span><span class="s2">{@</span><span class="s0">link </span><span class="s2">SpanContext}</span><span class="s4">. Typically in situations when the 
+<a name="l19"><span class="ln">19   </span></a>     *     span to be created starts a new trace. 
+<a name="l20"><span class="ln">20   </span></a>     * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">spanName </span><span class="s4">of the span to be created. 
+<a name="l21"><span class="ln">21   </span></a>     * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">spanKind </span><span class="s4">of the span to be created. 
+<a name="l22"><span class="ln">22   </span></a>     * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">attributes </span><span class="s4">Initial set of SpanAttributes for the Span being constructed. 
+<a name="l23"><span class="ln">23   </span></a>     * </span><span class="s2">@</span><span class="s0">param </span><span class="s2">links </span><span class="s4">Collection of links that will be associated with the Span to 
+<a name="l24"><span class="ln">24   </span></a>     *     be created. Typically useful for batch operations. 
+<a name="l25"><span class="ln">25   </span></a>     * </span><span class="s2">@</span><span class="s0">returns </span><span class="s4">a </span><span class="s2">{@</span><span class="s0">link </span><span class="s2">SamplingResult}</span><span class="s4">. 
+<a name="l26"><span class="ln">26   </span></a>     </span><span class="s2">*/</span>
+<a name="l27"><span class="ln">27   </span></a>    <span class="s5">shouldSample</span><span class="s2">(context: Context, traceId: string, spanName: string, spanKind: SpanKind, attributes: SpanAttributes, links: Link</span><span class="s1">[]</span><span class="s2">): SamplingResult;</span>
+<a name="l28"><span class="ln">28   </span></a>    <span class="s2">/** </span><span class="s4">Returns the sampler name or short description with the configuration. </span><span class="s2">*/</span>
+<a name="l29"><span class="ln">29   </span></a>    <span class="s5">toString</span><span class="s2">(): string;</span>
+<a name="l30"><span class="ln">30   </span></a><span class="s2">}</span>
+<a name="l31"><span class="ln">31   </span></a><span class="s2">//</span><span class="s4"># sourceMappingURL=Sampler.d.ts.map</span></pre>
+</body>
+</html>

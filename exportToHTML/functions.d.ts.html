@@ -1,0 +1,92 @@
+<html>
+<head>
+<title>functions.d.ts</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4;}
+.s1 { color: #7a7e85;}
+.s2 { color: #bcbec4;}
+.s3 { color: #cf8e6d;}
+.s4 { color: #6aab73;}
+.s5 { color: #56a8f5;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+functions.d.ts</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">/*</span><span class="s1">! firebase-admin v13.6.0 </span><span class="s0">*/</span>
+<a name="l2"><span class="ln">2    </span></a><span class="s0">/*</span><span class="s1">! 
+<a name="l3"><span class="ln">3    </span></a> * @license 
+<a name="l4"><span class="ln">4    </span></a> * Copyright 2021 Google LLC 
+<a name="l5"><span class="ln">5    </span></a> * 
+<a name="l6"><span class="ln">6    </span></a> * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;); 
+<a name="l7"><span class="ln">7    </span></a> * you may not use this file except in compliance with the License. 
+<a name="l8"><span class="ln">8    </span></a> * You may obtain a copy of the License at 
+<a name="l9"><span class="ln">9    </span></a> * 
+<a name="l10"><span class="ln">10   </span></a> *   http://www.apache.org/licenses/LICENSE-2.0 
+<a name="l11"><span class="ln">11   </span></a> * 
+<a name="l12"><span class="ln">12   </span></a> * Unless required by applicable law or agreed to in writing, software 
+<a name="l13"><span class="ln">13   </span></a> * distributed under the License is distributed on an &quot;AS IS&quot; BASIS, 
+<a name="l14"><span class="ln">14   </span></a> * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. 
+<a name="l15"><span class="ln">15   </span></a> * See the License for the specific language governing permissions and 
+<a name="l16"><span class="ln">16   </span></a> * limitations under the License. 
+<a name="l17"><span class="ln">17   </span></a> </span><span class="s0">*/</span>
+<a name="l18"><span class="ln">18   </span></a><span class="s3">import </span><span class="s0">{ App } </span><span class="s3">from </span><span class="s0">'</span><span class="s4">../app</span><span class="s0">';</span>
+<a name="l19"><span class="ln">19   </span></a><span class="s3">import </span><span class="s0">{ TaskOptions } </span><span class="s3">from </span><span class="s0">'</span><span class="s4">./functions-api</span><span class="s0">';</span>
+<a name="l20"><span class="ln">20   </span></a><span class="s0">/**</span>
+<a name="l21"><span class="ln">21   </span></a> <span class="s1">* The Firebase `Functions` service interface. 
+<a name="l22"><span class="ln">22   </span></a> </span><span class="s0">*/</span>
+<a name="l23"><span class="ln">23   </span></a><span class="s3">export declare class </span><span class="s0">Functions {</span>
+<a name="l24"><span class="ln">24   </span></a>    <span class="s3">readonly </span><span class="s0">app: App;</span>
+<a name="l25"><span class="ln">25   </span></a>    <span class="s3">private readonly </span><span class="s0">client;</span>
+<a name="l26"><span class="ln">26   </span></a>    <span class="s0">/**</span>
+<a name="l27"><span class="ln">27   </span></a>     <span class="s1">* Creates a reference to a </span><span class="s0">{@</span><span class="s3">link </span><span class="s0">TaskQueue} </span><span class="s1">for a given function name. 
+<a name="l28"><span class="ln">28   </span></a>     * The function name can be either: 
+<a name="l29"><span class="ln">29   </span></a>     * 
+<a name="l30"><span class="ln">30   </span></a>     * 1) A fully qualified function resource name: 
+<a name="l31"><span class="ln">31   </span></a>     *     `projects/{project}/locations/{location}/functions/{functionName}` 
+<a name="l32"><span class="ln">32   </span></a>     * 
+<a name="l33"><span class="ln">33   </span></a>     * 2) A partial resource name with location and function name, in which case 
+<a name="l34"><span class="ln">34   </span></a>     *     the runtime project ID is used: 
+<a name="l35"><span class="ln">35   </span></a>     *     `locations/{location}/functions/{functionName}` 
+<a name="l36"><span class="ln">36   </span></a>     * 
+<a name="l37"><span class="ln">37   </span></a>     * 3) A partial function name, in which case the runtime project ID and the default location, 
+<a name="l38"><span class="ln">38   </span></a>     *     `us-central1`, is used: 
+<a name="l39"><span class="ln">39   </span></a>     *     `{functionName}` 
+<a name="l40"><span class="ln">40   </span></a>     * 
+<a name="l41"><span class="ln">41   </span></a>     * </span><span class="s0">@</span><span class="s3">param </span><span class="s0">functionName </span><span class="s1">- The name of the function. 
+<a name="l42"><span class="ln">42   </span></a>     * </span><span class="s0">@</span><span class="s3">param </span><span class="s0">extensionId </span><span class="s1">- Optional Firebase extension ID. 
+<a name="l43"><span class="ln">43   </span></a>     * </span><span class="s0">@</span><span class="s3">returns </span><span class="s1">A promise that fulfills with a `TaskQueue`. 
+<a name="l44"><span class="ln">44   </span></a>     </span><span class="s0">*/</span>
+<a name="l45"><span class="ln">45   </span></a>    <span class="s5">taskQueue</span><span class="s0">&lt;Args = Record&lt;string, any&gt;&gt;(functionName: string, extensionId?: string): TaskQueue&lt;Args&gt;;</span>
+<a name="l46"><span class="ln">46   </span></a><span class="s0">}</span>
+<a name="l47"><span class="ln">47   </span></a><span class="s0">/**</span>
+<a name="l48"><span class="ln">48   </span></a> <span class="s1">* The `TaskQueue` interface. 
+<a name="l49"><span class="ln">49   </span></a> </span><span class="s0">*/</span>
+<a name="l50"><span class="ln">50   </span></a><span class="s3">export declare class </span><span class="s0">TaskQueue&lt;Args = Record&lt;string, any&gt;&gt; {</span>
+<a name="l51"><span class="ln">51   </span></a>    <span class="s3">private readonly </span><span class="s0">functionName;</span>
+<a name="l52"><span class="ln">52   </span></a>    <span class="s3">private readonly </span><span class="s0">client;</span>
+<a name="l53"><span class="ln">53   </span></a>    <span class="s3">private readonly </span><span class="s0">extensionId?;</span>
+<a name="l54"><span class="ln">54   </span></a>    <span class="s0">/**</span>
+<a name="l55"><span class="ln">55   </span></a>     <span class="s1">* Creates a task and adds it to the queue. Tasks cannot be updated after creation. 
+<a name="l56"><span class="ln">56   </span></a>     * This action requires `cloudtasks.tasks.create` IAM permission on the service account. 
+<a name="l57"><span class="ln">57   </span></a>     * 
+<a name="l58"><span class="ln">58   </span></a>     * </span><span class="s0">@</span><span class="s3">param </span><span class="s0">data </span><span class="s1">- The data payload of the task. 
+<a name="l59"><span class="ln">59   </span></a>     * </span><span class="s0">@</span><span class="s3">param </span><span class="s0">opts </span><span class="s1">- Optional options when enqueuing a new task. 
+<a name="l60"><span class="ln">60   </span></a>     * </span><span class="s0">@</span><span class="s3">returns </span><span class="s1">A promise that resolves when the task has successfully been added to the queue. 
+<a name="l61"><span class="ln">61   </span></a>     </span><span class="s0">*/</span>
+<a name="l62"><span class="ln">62   </span></a>    <span class="s5">enqueue</span><span class="s0">(data: Args, opts?: TaskOptions): Promise&lt;void&gt;;</span>
+<a name="l63"><span class="ln">63   </span></a>    <span class="s0">/**</span>
+<a name="l64"><span class="ln">64   </span></a>     <span class="s1">* Deletes an enqueued task if it has not yet completed. 
+<a name="l65"><span class="ln">65   </span></a>     * </span><span class="s0">@</span><span class="s3">param </span><span class="s0">id </span><span class="s1">- the ID of the task, relative to this queue. 
+<a name="l66"><span class="ln">66   </span></a>     * </span><span class="s0">@</span><span class="s3">returns </span><span class="s1">A promise that resolves when the task has been deleted. 
+<a name="l67"><span class="ln">67   </span></a>     </span><span class="s0">*/</span>
+<a name="l68"><span class="ln">68   </span></a>    <span class="s5">delete</span><span class="s0">(id: string): Promise&lt;void&gt;;</span>
+<a name="l69"><span class="ln">69   </span></a><span class="s0">}</span>
+<a name="l70"><span class="ln">70   </span></a></pre>
+</body>
+</html>

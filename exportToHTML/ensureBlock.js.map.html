@@ -1,0 +1,21 @@
+<html>
+<head>
+<title>ensureBlock.js.map</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4;}
+.s1 { color: #2aacb8; font-style: italic;}
+.s2 { color: #6aab73;}
+.s3 { color: #cf8e6d; font-style: italic;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+ensureBlock.js.map</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">{&quot;version&quot;:</span><span class="s1">3</span><span class="s0">,&quot;names&quot;:[&quot;</span><span class="s2">_toBlock</span><span class="s0">&quot;,&quot;</span><span class="s2">require</span><span class="s0">&quot;,&quot;</span><span class="s2">ensureBlock</span><span class="s0">&quot;,&quot;</span><span class="s2">node</span><span class="s0">&quot;,&quot;</span><span class="s2">key</span><span class="s0">&quot;,&quot;</span><span class="s2">result</span><span class="s0">&quot;,&quot;</span><span class="s2">toBlock</span><span class="s0">&quot;],&quot;sources&quot;:[&quot;</span><span class="s2">../../src/converters/ensureBlock.ts</span><span class="s0">&quot;],&quot;sourcesContent&quot;:[&quot;</span><span class="s2">import toBlock from </span><span class="s3">\&quot;</span><span class="s2">./toBlock.ts</span><span class="s3">\&quot;</span><span class="s2">;</span><span class="s3">\n</span><span class="s2">import type * as t from </span><span class="s3">\&quot;</span><span class="s2">../index.ts</span><span class="s3">\&quot;</span><span class="s2">;</span><span class="s3">\n\n</span><span class="s2">/**</span><span class="s3">\n </span><span class="s2">* Ensure the `key` (defaults to </span><span class="s3">\&quot;</span><span class="s2">body</span><span class="s3">\&quot;</span><span class="s2">) of a `node` is a block.</span><span class="s3">\n </span><span class="s2">* Casting it to a block if it is not.</span><span class="s3">\n </span><span class="s2">*</span><span class="s3">\n </span><span class="s2">* Returns the BlockStatement</span><span class="s3">\n </span><span class="s2">*/</span><span class="s3">\n</span><span class="s2">export default function ensureBlock(</span><span class="s3">\n  </span><span class="s2">node: t.Node,</span><span class="s3">\n  </span><span class="s2">key: string = </span><span class="s3">\&quot;</span><span class="s2">body</span><span class="s3">\&quot;</span><span class="s2">,</span><span class="s3">\n</span><span class="s2">): t.BlockStatement {</span><span class="s3">\n  </span><span class="s2">// @ts-expect-error Fixme: key may not exist in node, consider remove key = </span><span class="s3">\&quot;</span><span class="s2">body</span><span class="s3">\&quot;\n  </span><span class="s2">const result = toBlock(node[key], node);</span><span class="s3">\n  </span><span class="s2">// @ts-expect-error Fixme: key may not exist in node, consider remove key = </span><span class="s3">\&quot;</span><span class="s2">body</span><span class="s3">\&quot;\n  </span><span class="s2">node[key] = result;</span><span class="s3">\n  </span><span class="s2">return result;</span><span class="s3">\n</span><span class="s2">}</span><span class="s3">\n</span><span class="s0">&quot;],&quot;mappings&quot;:&quot;</span><span class="s2">;;;;;;AAAA,IAAAA,QAAA,GAAAC,OAAA;AASe,SAASC,WAAWA,CACjCC,IAAY,EACZC,GAAW,GAAG,MAAM,EACF;EAElB,MAAMC,MAAM,GAAG,IAAAC,gBAAO,EAACH,IAAI,CAACC,GAAG,CAAC,EAAED,IAAI,CAAC;EAEvCA,IAAI,CAACC,GAAG,CAAC,GAAGC,MAAM;EAClB,OAAOA,MAAM;AACf</span><span class="s0">&quot;,&quot;ignoreList&quot;:[]}</span></pre>
+</body>
+</html>

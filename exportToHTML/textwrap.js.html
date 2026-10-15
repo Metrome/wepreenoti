@@ -1,0 +1,462 @@
+<html>
+<head>
+<title>textwrap.js</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #7a7e85;}
+.s1 { color: #bcbec4;}
+.s2 { color: #6aab73;}
+.s3 { color: #2aacb8;}
+.s4 { color: #cf8e6d;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+textwrap.js</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">// Partial port of python's argparse module, version 3.9.0 (only wrap and fill functions):</span>
+<a name="l2"><span class="ln">2    </span></a><span class="s0">// https://github.com/python/cpython/blob/v3.9.0b4/Lib/textwrap.py</span>
+<a name="l3"><span class="ln">3    </span></a>
+<a name="l4"><span class="ln">4    </span></a><span class="s2">'use strict'</span>
+<a name="l5"><span class="ln">5    </span></a>
+<a name="l6"><span class="ln">6    </span></a><span class="s0">/* 
+<a name="l7"><span class="ln">7    </span></a> * Text wrapping and filling. 
+<a name="l8"><span class="ln">8    </span></a> */</span>
+<a name="l9"><span class="ln">9    </span></a>
+<a name="l10"><span class="ln">10   </span></a><span class="s0">// Copyright (C) 1999-2001 Gregory P. Ward.</span>
+<a name="l11"><span class="ln">11   </span></a><span class="s0">// Copyright (C) 2002, 2003 Python Software Foundation.</span>
+<a name="l12"><span class="ln">12   </span></a><span class="s0">// Copyright (C) 2020 argparse.js authors</span>
+<a name="l13"><span class="ln">13   </span></a><span class="s0">// Originally written by Greg Ward &lt;gward@python.net&gt;</span>
+<a name="l14"><span class="ln">14   </span></a>
+<a name="l15"><span class="ln">15   </span></a><span class="s0">// Hardcode the recognized whitespace characters to the US-ASCII</span>
+<a name="l16"><span class="ln">16   </span></a><span class="s0">// whitespace characters.  The main reason for doing this is that</span>
+<a name="l17"><span class="ln">17   </span></a><span class="s0">// some Unicode spaces (like \u00a0) are non-breaking whitespaces.</span>
+<a name="l18"><span class="ln">18   </span></a><span class="s0">//</span>
+<a name="l19"><span class="ln">19   </span></a><span class="s0">// This less funky little regex just split on recognized spaces. E.g.</span>
+<a name="l20"><span class="ln">20   </span></a><span class="s0">//   &quot;Hello there -- you goof-ball, use the -b option!&quot;</span>
+<a name="l21"><span class="ln">21   </span></a><span class="s0">// splits into</span>
+<a name="l22"><span class="ln">22   </span></a><span class="s0">//   Hello/ /there/ /--/ /you/ /goof-ball,/ /use/ /the/ /-b/ /option!/</span>
+<a name="l23"><span class="ln">23   </span></a><span class="s1">const wordsep_simple_re = /([\t\n\x0b\x0c\r ]+)/</span>
+<a name="l24"><span class="ln">24   </span></a>
+<a name="l25"><span class="ln">25   </span></a><span class="s1">class TextWrapper {</span>
+<a name="l26"><span class="ln">26   </span></a>    <span class="s0">/* 
+<a name="l27"><span class="ln">27   </span></a>     *  Object for wrapping/filling text.  The public interface consists of 
+<a name="l28"><span class="ln">28   </span></a>     *  the wrap() and fill() methods; the other methods are just there for 
+<a name="l29"><span class="ln">29   </span></a>     *  subclasses to override in order to tweak the default behaviour. 
+<a name="l30"><span class="ln">30   </span></a>     *  If you want to completely replace the main wrapping algorithm, 
+<a name="l31"><span class="ln">31   </span></a>     *  you'll probably have to override _wrap_chunks(). 
+<a name="l32"><span class="ln">32   </span></a>     * 
+<a name="l33"><span class="ln">33   </span></a>     *  Several instance attributes control various aspects of wrapping: 
+<a name="l34"><span class="ln">34   </span></a>     *    width (default: 70) 
+<a name="l35"><span class="ln">35   </span></a>     *      the maximum width of wrapped lines (unless break_long_words 
+<a name="l36"><span class="ln">36   </span></a>     *      is false) 
+<a name="l37"><span class="ln">37   </span></a>     *    initial_indent (default: &quot;&quot;) 
+<a name="l38"><span class="ln">38   </span></a>     *      string that will be prepended to the first line of wrapped 
+<a name="l39"><span class="ln">39   </span></a>     *      output.  Counts towards the line's width. 
+<a name="l40"><span class="ln">40   </span></a>     *    subsequent_indent (default: &quot;&quot;) 
+<a name="l41"><span class="ln">41   </span></a>     *      string that will be prepended to all lines save the first 
+<a name="l42"><span class="ln">42   </span></a>     *      of wrapped output; also counts towards each line's width. 
+<a name="l43"><span class="ln">43   </span></a>     *    expand_tabs (default: true) 
+<a name="l44"><span class="ln">44   </span></a>     *      Expand tabs in input text to spaces before further processing. 
+<a name="l45"><span class="ln">45   </span></a>     *      Each tab will become 0 .. 'tabsize' spaces, depending on its position 
+<a name="l46"><span class="ln">46   </span></a>     *      in its line.  If false, each tab is treated as a single character. 
+<a name="l47"><span class="ln">47   </span></a>     *    tabsize (default: 8) 
+<a name="l48"><span class="ln">48   </span></a>     *      Expand tabs in input text to 0 .. 'tabsize' spaces, unless 
+<a name="l49"><span class="ln">49   </span></a>     *      'expand_tabs' is false. 
+<a name="l50"><span class="ln">50   </span></a>     *    replace_whitespace (default: true) 
+<a name="l51"><span class="ln">51   </span></a>     *      Replace all whitespace characters in the input text by spaces 
+<a name="l52"><span class="ln">52   </span></a>     *      after tab expansion.  Note that if expand_tabs is false and 
+<a name="l53"><span class="ln">53   </span></a>     *      replace_whitespace is true, every tab will be converted to a 
+<a name="l54"><span class="ln">54   </span></a>     *      single space! 
+<a name="l55"><span class="ln">55   </span></a>     *    fix_sentence_endings (default: false) 
+<a name="l56"><span class="ln">56   </span></a>     *      Ensure that sentence-ending punctuation is always followed 
+<a name="l57"><span class="ln">57   </span></a>     *      by two spaces.  Off by default because the algorithm is 
+<a name="l58"><span class="ln">58   </span></a>     *      (unavoidably) imperfect. 
+<a name="l59"><span class="ln">59   </span></a>     *    break_long_words (default: true) 
+<a name="l60"><span class="ln">60   </span></a>     *      Break words longer than 'width'.  If false, those words will not 
+<a name="l61"><span class="ln">61   </span></a>     *      be broken, and some lines might be longer than 'width'. 
+<a name="l62"><span class="ln">62   </span></a>     *    break_on_hyphens (default: true) 
+<a name="l63"><span class="ln">63   </span></a>     *      Allow breaking hyphenated words. If true, wrapping will occur 
+<a name="l64"><span class="ln">64   </span></a>     *      preferably on whitespaces and right after hyphens part of 
+<a name="l65"><span class="ln">65   </span></a>     *      compound words. 
+<a name="l66"><span class="ln">66   </span></a>     *    drop_whitespace (default: true) 
+<a name="l67"><span class="ln">67   </span></a>     *      Drop leading and trailing whitespace from lines. 
+<a name="l68"><span class="ln">68   </span></a>     *    max_lines (default: None) 
+<a name="l69"><span class="ln">69   </span></a>     *      Truncate wrapped lines. 
+<a name="l70"><span class="ln">70   </span></a>     *    placeholder (default: ' [...]') 
+<a name="l71"><span class="ln">71   </span></a>     *      Append to the last line of truncated text. 
+<a name="l72"><span class="ln">72   </span></a>     */</span>
+<a name="l73"><span class="ln">73   </span></a>
+<a name="l74"><span class="ln">74   </span></a>    <span class="s1">constructor(options = {}) {</span>
+<a name="l75"><span class="ln">75   </span></a>        <span class="s1">let {</span>
+<a name="l76"><span class="ln">76   </span></a>            <span class="s1">width = </span><span class="s3">70</span><span class="s1">,</span>
+<a name="l77"><span class="ln">77   </span></a>            <span class="s1">initial_indent = </span><span class="s2">''</span><span class="s1">,</span>
+<a name="l78"><span class="ln">78   </span></a>            <span class="s1">subsequent_indent = </span><span class="s2">''</span><span class="s1">,</span>
+<a name="l79"><span class="ln">79   </span></a>            <span class="s1">expand_tabs = </span><span class="s4">true</span><span class="s1">,</span>
+<a name="l80"><span class="ln">80   </span></a>            <span class="s1">replace_whitespace = </span><span class="s4">true</span><span class="s1">,</span>
+<a name="l81"><span class="ln">81   </span></a>            <span class="s1">fix_sentence_endings = </span><span class="s4">false</span><span class="s1">,</span>
+<a name="l82"><span class="ln">82   </span></a>            <span class="s1">break_long_words = </span><span class="s4">true</span><span class="s1">,</span>
+<a name="l83"><span class="ln">83   </span></a>            <span class="s1">drop_whitespace = </span><span class="s4">true</span><span class="s1">,</span>
+<a name="l84"><span class="ln">84   </span></a>            <span class="s1">break_on_hyphens = </span><span class="s4">true</span><span class="s1">,</span>
+<a name="l85"><span class="ln">85   </span></a>            <span class="s1">tabsize = </span><span class="s3">8</span><span class="s1">,</span>
+<a name="l86"><span class="ln">86   </span></a>            <span class="s1">max_lines = undefined,</span>
+<a name="l87"><span class="ln">87   </span></a>            <span class="s1">placeholder=</span><span class="s2">' [...]'</span>
+<a name="l88"><span class="ln">88   </span></a>        <span class="s1">} = options</span>
+<a name="l89"><span class="ln">89   </span></a>
+<a name="l90"><span class="ln">90   </span></a>        <span class="s4">this</span><span class="s1">.width = width</span>
+<a name="l91"><span class="ln">91   </span></a>        <span class="s4">this</span><span class="s1">.initial_indent = initial_indent</span>
+<a name="l92"><span class="ln">92   </span></a>        <span class="s4">this</span><span class="s1">.subsequent_indent = subsequent_indent</span>
+<a name="l93"><span class="ln">93   </span></a>        <span class="s4">this</span><span class="s1">.expand_tabs = expand_tabs</span>
+<a name="l94"><span class="ln">94   </span></a>        <span class="s4">this</span><span class="s1">.replace_whitespace = replace_whitespace</span>
+<a name="l95"><span class="ln">95   </span></a>        <span class="s4">this</span><span class="s1">.fix_sentence_endings = fix_sentence_endings</span>
+<a name="l96"><span class="ln">96   </span></a>        <span class="s4">this</span><span class="s1">.break_long_words = break_long_words</span>
+<a name="l97"><span class="ln">97   </span></a>        <span class="s4">this</span><span class="s1">.drop_whitespace = drop_whitespace</span>
+<a name="l98"><span class="ln">98   </span></a>        <span class="s4">this</span><span class="s1">.break_on_hyphens = break_on_hyphens</span>
+<a name="l99"><span class="ln">99   </span></a>        <span class="s4">this</span><span class="s1">.tabsize = tabsize</span>
+<a name="l100"><span class="ln">100  </span></a>        <span class="s4">this</span><span class="s1">.max_lines = max_lines</span>
+<a name="l101"><span class="ln">101  </span></a>        <span class="s4">this</span><span class="s1">.placeholder = placeholder</span>
+<a name="l102"><span class="ln">102  </span></a>    <span class="s1">}</span>
+<a name="l103"><span class="ln">103  </span></a>
+<a name="l104"><span class="ln">104  </span></a>
+<a name="l105"><span class="ln">105  </span></a>    <span class="s0">// -- Private methods -----------------------------------------------</span>
+<a name="l106"><span class="ln">106  </span></a>    <span class="s0">// (possibly useful for subclasses to override)</span>
+<a name="l107"><span class="ln">107  </span></a>
+<a name="l108"><span class="ln">108  </span></a>    <span class="s1">_munge_whitespace(text) {</span>
+<a name="l109"><span class="ln">109  </span></a>        <span class="s0">/* 
+<a name="l110"><span class="ln">110  </span></a>         *  _munge_whitespace(text : string) -&gt; string 
+<a name="l111"><span class="ln">111  </span></a>         * 
+<a name="l112"><span class="ln">112  </span></a>         *  Munge whitespace in text: expand tabs and convert all other 
+<a name="l113"><span class="ln">113  </span></a>         *  whitespace characters to spaces.  Eg. &quot; foo\\tbar\\n\\nbaz&quot; 
+<a name="l114"><span class="ln">114  </span></a>         *  becomes &quot; foo    bar  baz&quot;. 
+<a name="l115"><span class="ln">115  </span></a>         */</span>
+<a name="l116"><span class="ln">116  </span></a>        <span class="s4">if </span><span class="s1">(</span><span class="s4">this</span><span class="s1">.expand_tabs) {</span>
+<a name="l117"><span class="ln">117  </span></a>            <span class="s1">text = text.replace(/\t/g, </span><span class="s2">' '</span><span class="s1">.repeat(</span><span class="s4">this</span><span class="s1">.tabsize)) </span><span class="s0">// not strictly correct in js</span>
+<a name="l118"><span class="ln">118  </span></a>        <span class="s1">}</span>
+<a name="l119"><span class="ln">119  </span></a>        <span class="s4">if </span><span class="s1">(</span><span class="s4">this</span><span class="s1">.replace_whitespace) {</span>
+<a name="l120"><span class="ln">120  </span></a>            <span class="s1">text = text.replace(/[\t\n\x0b\x0c\r]/g, </span><span class="s2">' '</span><span class="s1">)</span>
+<a name="l121"><span class="ln">121  </span></a>        <span class="s1">}</span>
+<a name="l122"><span class="ln">122  </span></a>        <span class="s4">return </span><span class="s1">text</span>
+<a name="l123"><span class="ln">123  </span></a>    <span class="s1">}</span>
+<a name="l124"><span class="ln">124  </span></a>
+<a name="l125"><span class="ln">125  </span></a>    <span class="s1">_split(text) {</span>
+<a name="l126"><span class="ln">126  </span></a>        <span class="s0">/* 
+<a name="l127"><span class="ln">127  </span></a>         *  _split(text : string) -&gt; [string] 
+<a name="l128"><span class="ln">128  </span></a>         * 
+<a name="l129"><span class="ln">129  </span></a>         *  Split the text to wrap into indivisible chunks.  Chunks are 
+<a name="l130"><span class="ln">130  </span></a>         *  not quite the same as words; see _wrap_chunks() for full 
+<a name="l131"><span class="ln">131  </span></a>         *  details.  As an example, the text 
+<a name="l132"><span class="ln">132  </span></a>         *    Look, goof-ball -- use the -b option! 
+<a name="l133"><span class="ln">133  </span></a>         *  breaks into the following chunks: 
+<a name="l134"><span class="ln">134  </span></a>         *    'Look,', ' ', 'goof-', 'ball', ' ', '--', ' ', 
+<a name="l135"><span class="ln">135  </span></a>         *    'use', ' ', 'the', ' ', '-b', ' ', 'option!' 
+<a name="l136"><span class="ln">136  </span></a>         *  if break_on_hyphens is True, or in: 
+<a name="l137"><span class="ln">137  </span></a>         *    'Look,', ' ', 'goof-ball', ' ', '--', ' ', 
+<a name="l138"><span class="ln">138  </span></a>         *    'use', ' ', 'the', ' ', '-b', ' ', option!' 
+<a name="l139"><span class="ln">139  </span></a>         *  otherwise. 
+<a name="l140"><span class="ln">140  </span></a>         */</span>
+<a name="l141"><span class="ln">141  </span></a>        <span class="s1">let chunks = text.split(wordsep_simple_re)</span>
+<a name="l142"><span class="ln">142  </span></a>        <span class="s1">chunks = chunks.filter(Boolean)</span>
+<a name="l143"><span class="ln">143  </span></a>        <span class="s4">return </span><span class="s1">chunks</span>
+<a name="l144"><span class="ln">144  </span></a>    <span class="s1">}</span>
+<a name="l145"><span class="ln">145  </span></a>
+<a name="l146"><span class="ln">146  </span></a>    <span class="s1">_handle_long_word(reversed_chunks, cur_line, cur_len, width) {</span>
+<a name="l147"><span class="ln">147  </span></a>        <span class="s0">/* 
+<a name="l148"><span class="ln">148  </span></a>         *  _handle_long_word(chunks : [string], 
+<a name="l149"><span class="ln">149  </span></a>         *                    cur_line : [string], 
+<a name="l150"><span class="ln">150  </span></a>         *                    cur_len : int, width : int) 
+<a name="l151"><span class="ln">151  </span></a>         * 
+<a name="l152"><span class="ln">152  </span></a>         *  Handle a chunk of text (most likely a word, not whitespace) that 
+<a name="l153"><span class="ln">153  </span></a>         *  is too long to fit in any line. 
+<a name="l154"><span class="ln">154  </span></a>         */</span>
+<a name="l155"><span class="ln">155  </span></a>        <span class="s0">// Figure out when indent is larger than the specified width, and make</span>
+<a name="l156"><span class="ln">156  </span></a>        <span class="s0">// sure at least one character is stripped off on every pass</span>
+<a name="l157"><span class="ln">157  </span></a>        <span class="s1">let space_left</span>
+<a name="l158"><span class="ln">158  </span></a>        <span class="s4">if </span><span class="s1">(width &lt; </span><span class="s3">1</span><span class="s1">) {</span>
+<a name="l159"><span class="ln">159  </span></a>            <span class="s1">space_left = </span><span class="s3">1</span>
+<a name="l160"><span class="ln">160  </span></a>        <span class="s1">} </span><span class="s4">else </span><span class="s1">{</span>
+<a name="l161"><span class="ln">161  </span></a>            <span class="s1">space_left = width - cur_len</span>
+<a name="l162"><span class="ln">162  </span></a>        <span class="s1">}</span>
+<a name="l163"><span class="ln">163  </span></a>
+<a name="l164"><span class="ln">164  </span></a>        <span class="s0">// If we're allowed to break long words, then do so: put as much</span>
+<a name="l165"><span class="ln">165  </span></a>        <span class="s0">// of the next chunk onto the current line as will fit.</span>
+<a name="l166"><span class="ln">166  </span></a>        <span class="s4">if </span><span class="s1">(</span><span class="s4">this</span><span class="s1">.break_long_words) {</span>
+<a name="l167"><span class="ln">167  </span></a>            <span class="s1">cur_line.push(reversed_chunks[reversed_chunks.length - </span><span class="s3">1</span><span class="s1">].slice(</span><span class="s3">0</span><span class="s1">, space_left))</span>
+<a name="l168"><span class="ln">168  </span></a>            <span class="s1">reversed_chunks[reversed_chunks.length - </span><span class="s3">1</span><span class="s1">] = reversed_chunks[reversed_chunks.length - </span><span class="s3">1</span><span class="s1">].slice(space_left)</span>
+<a name="l169"><span class="ln">169  </span></a>
+<a name="l170"><span class="ln">170  </span></a>        <span class="s0">// Otherwise, we have to preserve the long word intact.  Only add</span>
+<a name="l171"><span class="ln">171  </span></a>        <span class="s0">// it to the current line if there's nothing already there --</span>
+<a name="l172"><span class="ln">172  </span></a>        <span class="s0">// that minimizes how much we violate the width constraint.</span>
+<a name="l173"><span class="ln">173  </span></a>        <span class="s1">} </span><span class="s4">else if </span><span class="s1">(!cur_line) {</span>
+<a name="l174"><span class="ln">174  </span></a>            <span class="s1">cur_line.push(...reversed_chunks.pop())</span>
+<a name="l175"><span class="ln">175  </span></a>        <span class="s1">}</span>
+<a name="l176"><span class="ln">176  </span></a>
+<a name="l177"><span class="ln">177  </span></a>        <span class="s0">// If we're not allowed to break long words, and there's already</span>
+<a name="l178"><span class="ln">178  </span></a>        <span class="s0">// text on the current line, do nothing.  Next time through the</span>
+<a name="l179"><span class="ln">179  </span></a>        <span class="s0">// main loop of _wrap_chunks(), we'll wind up here again, but</span>
+<a name="l180"><span class="ln">180  </span></a>        <span class="s0">// cur_len will be zero, so the next line will be entirely</span>
+<a name="l181"><span class="ln">181  </span></a>        <span class="s0">// devoted to the long word that we can't handle right now.</span>
+<a name="l182"><span class="ln">182  </span></a>    <span class="s1">}</span>
+<a name="l183"><span class="ln">183  </span></a>
+<a name="l184"><span class="ln">184  </span></a>    <span class="s1">_wrap_chunks(chunks) {</span>
+<a name="l185"><span class="ln">185  </span></a>        <span class="s0">/* 
+<a name="l186"><span class="ln">186  </span></a>         *  _wrap_chunks(chunks : [string]) -&gt; [string] 
+<a name="l187"><span class="ln">187  </span></a>         * 
+<a name="l188"><span class="ln">188  </span></a>         *  Wrap a sequence of text chunks and return a list of lines of 
+<a name="l189"><span class="ln">189  </span></a>         *  length 'self.width' or less.  (If 'break_long_words' is false, 
+<a name="l190"><span class="ln">190  </span></a>         *  some lines may be longer than this.)  Chunks correspond roughly 
+<a name="l191"><span class="ln">191  </span></a>         *  to words and the whitespace between them: each chunk is 
+<a name="l192"><span class="ln">192  </span></a>         *  indivisible (modulo 'break_long_words'), but a line break can 
+<a name="l193"><span class="ln">193  </span></a>         *  come between any two chunks.  Chunks should not have internal 
+<a name="l194"><span class="ln">194  </span></a>         *  whitespace; ie. a chunk is either all whitespace or a &quot;word&quot;. 
+<a name="l195"><span class="ln">195  </span></a>         *  Whitespace chunks will be removed from the beginning and end of 
+<a name="l196"><span class="ln">196  </span></a>         *  lines, but apart from that whitespace is preserved. 
+<a name="l197"><span class="ln">197  </span></a>         */</span>
+<a name="l198"><span class="ln">198  </span></a>        <span class="s1">let lines = []</span>
+<a name="l199"><span class="ln">199  </span></a>        <span class="s1">let indent</span>
+<a name="l200"><span class="ln">200  </span></a>        <span class="s4">if </span><span class="s1">(</span><span class="s4">this</span><span class="s1">.width &lt;= </span><span class="s3">0</span><span class="s1">) {</span>
+<a name="l201"><span class="ln">201  </span></a>            <span class="s4">throw </span><span class="s1">Error(`invalid width ${</span><span class="s4">this</span><span class="s1">.width} (must be &gt; </span><span class="s3">0</span><span class="s1">)`)</span>
+<a name="l202"><span class="ln">202  </span></a>        <span class="s1">}</span>
+<a name="l203"><span class="ln">203  </span></a>        <span class="s4">if </span><span class="s1">(</span><span class="s4">this</span><span class="s1">.max_lines !== undefined) {</span>
+<a name="l204"><span class="ln">204  </span></a>            <span class="s4">if </span><span class="s1">(</span><span class="s4">this</span><span class="s1">.max_lines &gt; </span><span class="s3">1</span><span class="s1">) {</span>
+<a name="l205"><span class="ln">205  </span></a>                <span class="s1">indent = </span><span class="s4">this</span><span class="s1">.subsequent_indent</span>
+<a name="l206"><span class="ln">206  </span></a>            <span class="s1">} </span><span class="s4">else </span><span class="s1">{</span>
+<a name="l207"><span class="ln">207  </span></a>                <span class="s1">indent = </span><span class="s4">this</span><span class="s1">.initial_indent</span>
+<a name="l208"><span class="ln">208  </span></a>            <span class="s1">}</span>
+<a name="l209"><span class="ln">209  </span></a>            <span class="s4">if </span><span class="s1">(indent.length + </span><span class="s4">this</span><span class="s1">.placeholder.trimStart().length &gt; </span><span class="s4">this</span><span class="s1">.width) {</span>
+<a name="l210"><span class="ln">210  </span></a>                <span class="s4">throw </span><span class="s1">Error(</span><span class="s2">'placeholder too large for max width'</span><span class="s1">)</span>
+<a name="l211"><span class="ln">211  </span></a>            <span class="s1">}</span>
+<a name="l212"><span class="ln">212  </span></a>        <span class="s1">}</span>
+<a name="l213"><span class="ln">213  </span></a>
+<a name="l214"><span class="ln">214  </span></a>        <span class="s0">// Arrange in reverse order so items can be efficiently popped</span>
+<a name="l215"><span class="ln">215  </span></a>        <span class="s0">// from a stack of chucks.</span>
+<a name="l216"><span class="ln">216  </span></a>        <span class="s1">chunks = chunks.reverse()</span>
+<a name="l217"><span class="ln">217  </span></a>
+<a name="l218"><span class="ln">218  </span></a>        <span class="s4">while </span><span class="s1">(chunks.length &gt; </span><span class="s3">0</span><span class="s1">) {</span>
+<a name="l219"><span class="ln">219  </span></a>
+<a name="l220"><span class="ln">220  </span></a>            <span class="s0">// Start the list of chunks that will make up the current line.</span>
+<a name="l221"><span class="ln">221  </span></a>            <span class="s0">// cur_len is just the length of all the chunks in cur_line.</span>
+<a name="l222"><span class="ln">222  </span></a>            <span class="s1">let cur_line = []</span>
+<a name="l223"><span class="ln">223  </span></a>            <span class="s1">let cur_len = </span><span class="s3">0</span>
+<a name="l224"><span class="ln">224  </span></a>
+<a name="l225"><span class="ln">225  </span></a>            <span class="s0">// Figure out which static string will prefix this line.</span>
+<a name="l226"><span class="ln">226  </span></a>            <span class="s1">let indent</span>
+<a name="l227"><span class="ln">227  </span></a>            <span class="s4">if </span><span class="s1">(lines) {</span>
+<a name="l228"><span class="ln">228  </span></a>                <span class="s1">indent = </span><span class="s4">this</span><span class="s1">.subsequent_indent</span>
+<a name="l229"><span class="ln">229  </span></a>            <span class="s1">} </span><span class="s4">else </span><span class="s1">{</span>
+<a name="l230"><span class="ln">230  </span></a>                <span class="s1">indent = </span><span class="s4">this</span><span class="s1">.initial_indent</span>
+<a name="l231"><span class="ln">231  </span></a>            <span class="s1">}</span>
+<a name="l232"><span class="ln">232  </span></a>
+<a name="l233"><span class="ln">233  </span></a>            <span class="s0">// Maximum width for this line.</span>
+<a name="l234"><span class="ln">234  </span></a>            <span class="s1">let width = </span><span class="s4">this</span><span class="s1">.width - indent.length</span>
+<a name="l235"><span class="ln">235  </span></a>
+<a name="l236"><span class="ln">236  </span></a>            <span class="s0">// First chunk on line is whitespace -- drop it, unless this</span>
+<a name="l237"><span class="ln">237  </span></a>            <span class="s0">// is the very beginning of the text (ie. no lines started yet).</span>
+<a name="l238"><span class="ln">238  </span></a>            <span class="s4">if </span><span class="s1">(</span><span class="s4">this</span><span class="s1">.drop_whitespace &amp;&amp; chunks[chunks.length - </span><span class="s3">1</span><span class="s1">].trim() === </span><span class="s2">'' </span><span class="s1">&amp;&amp; lines.length &gt; </span><span class="s3">0</span><span class="s1">) {</span>
+<a name="l239"><span class="ln">239  </span></a>                <span class="s1">chunks.pop()</span>
+<a name="l240"><span class="ln">240  </span></a>            <span class="s1">}</span>
+<a name="l241"><span class="ln">241  </span></a>
+<a name="l242"><span class="ln">242  </span></a>            <span class="s4">while </span><span class="s1">(chunks.length &gt; </span><span class="s3">0</span><span class="s1">) {</span>
+<a name="l243"><span class="ln">243  </span></a>                <span class="s1">let l = chunks[chunks.length - </span><span class="s3">1</span><span class="s1">].length</span>
+<a name="l244"><span class="ln">244  </span></a>
+<a name="l245"><span class="ln">245  </span></a>                <span class="s0">// Can at least squeeze this chunk onto the current line.</span>
+<a name="l246"><span class="ln">246  </span></a>                <span class="s4">if </span><span class="s1">(cur_len + l &lt;= width) {</span>
+<a name="l247"><span class="ln">247  </span></a>                    <span class="s1">cur_line.push(chunks.pop())</span>
+<a name="l248"><span class="ln">248  </span></a>                    <span class="s1">cur_len += l</span>
+<a name="l249"><span class="ln">249  </span></a>
+<a name="l250"><span class="ln">250  </span></a>                <span class="s0">// Nope, this line is full.</span>
+<a name="l251"><span class="ln">251  </span></a>                <span class="s1">} </span><span class="s4">else </span><span class="s1">{</span>
+<a name="l252"><span class="ln">252  </span></a>                    <span class="s4">break</span>
+<a name="l253"><span class="ln">253  </span></a>                <span class="s1">}</span>
+<a name="l254"><span class="ln">254  </span></a>            <span class="s1">}</span>
+<a name="l255"><span class="ln">255  </span></a>
+<a name="l256"><span class="ln">256  </span></a>            <span class="s0">// The current line is full, and the next chunk is too big to</span>
+<a name="l257"><span class="ln">257  </span></a>            <span class="s0">// fit on *any* line (not just this one).</span>
+<a name="l258"><span class="ln">258  </span></a>            <span class="s4">if </span><span class="s1">(chunks.length &amp;&amp; chunks[chunks.length - </span><span class="s3">1</span><span class="s1">].length &gt; width) {</span>
+<a name="l259"><span class="ln">259  </span></a>                <span class="s4">this</span><span class="s1">._handle_long_word(chunks, cur_line, cur_len, width)</span>
+<a name="l260"><span class="ln">260  </span></a>                <span class="s1">cur_len = cur_line.map(l =&gt; l.length).reduce((a, b) =&gt; a + b, </span><span class="s3">0</span><span class="s1">)</span>
+<a name="l261"><span class="ln">261  </span></a>            <span class="s1">}</span>
+<a name="l262"><span class="ln">262  </span></a>
+<a name="l263"><span class="ln">263  </span></a>            <span class="s0">// If the last chunk on this line is all whitespace, drop it.</span>
+<a name="l264"><span class="ln">264  </span></a>            <span class="s4">if </span><span class="s1">(</span><span class="s4">this</span><span class="s1">.drop_whitespace &amp;&amp; cur_line.length &gt; </span><span class="s3">0 </span><span class="s1">&amp;&amp; cur_line[cur_line.length - </span><span class="s3">1</span><span class="s1">].trim() === </span><span class="s2">''</span><span class="s1">) {</span>
+<a name="l265"><span class="ln">265  </span></a>                <span class="s1">cur_len -= cur_line[cur_line.length - </span><span class="s3">1</span><span class="s1">].length</span>
+<a name="l266"><span class="ln">266  </span></a>                <span class="s1">cur_line.pop()</span>
+<a name="l267"><span class="ln">267  </span></a>            <span class="s1">}</span>
+<a name="l268"><span class="ln">268  </span></a>
+<a name="l269"><span class="ln">269  </span></a>            <span class="s4">if </span><span class="s1">(cur_line) {</span>
+<a name="l270"><span class="ln">270  </span></a>                <span class="s4">if </span><span class="s1">(</span><span class="s4">this</span><span class="s1">.max_lines === undefined ||</span>
+<a name="l271"><span class="ln">271  </span></a>                    <span class="s1">lines.length + </span><span class="s3">1 </span><span class="s1">&lt; </span><span class="s4">this</span><span class="s1">.max_lines ||</span>
+<a name="l272"><span class="ln">272  </span></a>                    <span class="s1">(chunks.length === </span><span class="s3">0 </span><span class="s1">||</span>
+<a name="l273"><span class="ln">273  </span></a>                     <span class="s4">this</span><span class="s1">.drop_whitespace &amp;&amp;</span>
+<a name="l274"><span class="ln">274  </span></a>                     <span class="s1">chunks.length === </span><span class="s3">1 </span><span class="s1">&amp;&amp;</span>
+<a name="l275"><span class="ln">275  </span></a>                     <span class="s1">!chunks[</span><span class="s3">0</span><span class="s1">].trim()) &amp;&amp; cur_len &lt;= width) {</span>
+<a name="l276"><span class="ln">276  </span></a>                    <span class="s0">// Convert current line back to a string and store it in</span>
+<a name="l277"><span class="ln">277  </span></a>                    <span class="s0">// list of all lines (return value).</span>
+<a name="l278"><span class="ln">278  </span></a>                    <span class="s1">lines.push(indent + cur_line.join(</span><span class="s2">''</span><span class="s1">))</span>
+<a name="l279"><span class="ln">279  </span></a>                <span class="s1">} </span><span class="s4">else </span><span class="s1">{</span>
+<a name="l280"><span class="ln">280  </span></a>                    <span class="s1">let had_break = </span><span class="s4">false</span>
+<a name="l281"><span class="ln">281  </span></a>                    <span class="s4">while </span><span class="s1">(cur_line) {</span>
+<a name="l282"><span class="ln">282  </span></a>                        <span class="s4">if </span><span class="s1">(cur_line[cur_line.length - </span><span class="s3">1</span><span class="s1">].trim() &amp;&amp;</span>
+<a name="l283"><span class="ln">283  </span></a>                            <span class="s1">cur_len + </span><span class="s4">this</span><span class="s1">.placeholder.length &lt;= width) {</span>
+<a name="l284"><span class="ln">284  </span></a>                            <span class="s1">cur_line.push(</span><span class="s4">this</span><span class="s1">.placeholder)</span>
+<a name="l285"><span class="ln">285  </span></a>                            <span class="s1">lines.push(indent + cur_line.join(</span><span class="s2">''</span><span class="s1">))</span>
+<a name="l286"><span class="ln">286  </span></a>                            <span class="s1">had_break = </span><span class="s4">true</span>
+<a name="l287"><span class="ln">287  </span></a>                            <span class="s4">break</span>
+<a name="l288"><span class="ln">288  </span></a>                        <span class="s1">}</span>
+<a name="l289"><span class="ln">289  </span></a>                        <span class="s1">cur_len -= cur_line[-</span><span class="s3">1</span><span class="s1">].length</span>
+<a name="l290"><span class="ln">290  </span></a>                        <span class="s1">cur_line.pop()</span>
+<a name="l291"><span class="ln">291  </span></a>                    <span class="s1">}</span>
+<a name="l292"><span class="ln">292  </span></a>                    <span class="s4">if </span><span class="s1">(!had_break) {</span>
+<a name="l293"><span class="ln">293  </span></a>                        <span class="s4">if </span><span class="s1">(lines) {</span>
+<a name="l294"><span class="ln">294  </span></a>                            <span class="s1">let prev_line = lines[lines.length - </span><span class="s3">1</span><span class="s1">].trimEnd()</span>
+<a name="l295"><span class="ln">295  </span></a>                            <span class="s4">if </span><span class="s1">(prev_line.length + </span><span class="s4">this</span><span class="s1">.placeholder.length &lt;=</span>
+<a name="l296"><span class="ln">296  </span></a>                                    <span class="s4">this</span><span class="s1">.width) {</span>
+<a name="l297"><span class="ln">297  </span></a>                                <span class="s1">lines[lines.length - </span><span class="s3">1</span><span class="s1">] = prev_line + </span><span class="s4">this</span><span class="s1">.placeholder</span>
+<a name="l298"><span class="ln">298  </span></a>                                <span class="s4">break</span>
+<a name="l299"><span class="ln">299  </span></a>                            <span class="s1">}</span>
+<a name="l300"><span class="ln">300  </span></a>                        <span class="s1">}</span>
+<a name="l301"><span class="ln">301  </span></a>                        <span class="s1">lines.push(indent + </span><span class="s4">this</span><span class="s1">.placeholder.lstrip())</span>
+<a name="l302"><span class="ln">302  </span></a>                    <span class="s1">}</span>
+<a name="l303"><span class="ln">303  </span></a>                    <span class="s4">break</span>
+<a name="l304"><span class="ln">304  </span></a>                <span class="s1">}</span>
+<a name="l305"><span class="ln">305  </span></a>            <span class="s1">}</span>
+<a name="l306"><span class="ln">306  </span></a>        <span class="s1">}</span>
+<a name="l307"><span class="ln">307  </span></a>
+<a name="l308"><span class="ln">308  </span></a>        <span class="s4">return </span><span class="s1">lines</span>
+<a name="l309"><span class="ln">309  </span></a>    <span class="s1">}</span>
+<a name="l310"><span class="ln">310  </span></a>
+<a name="l311"><span class="ln">311  </span></a>    <span class="s1">_split_chunks(text) {</span>
+<a name="l312"><span class="ln">312  </span></a>        <span class="s1">text = </span><span class="s4">this</span><span class="s1">._munge_whitespace(text)</span>
+<a name="l313"><span class="ln">313  </span></a>        <span class="s4">return this</span><span class="s1">._split(text)</span>
+<a name="l314"><span class="ln">314  </span></a>    <span class="s1">}</span>
+<a name="l315"><span class="ln">315  </span></a>
+<a name="l316"><span class="ln">316  </span></a>    <span class="s0">// -- Public interface ----------------------------------------------</span>
+<a name="l317"><span class="ln">317  </span></a>
+<a name="l318"><span class="ln">318  </span></a>    <span class="s1">wrap(text) {</span>
+<a name="l319"><span class="ln">319  </span></a>        <span class="s0">/* 
+<a name="l320"><span class="ln">320  </span></a>         *  wrap(text : string) -&gt; [string] 
+<a name="l321"><span class="ln">321  </span></a>         * 
+<a name="l322"><span class="ln">322  </span></a>         *  Reformat the single paragraph in 'text' so it fits in lines of 
+<a name="l323"><span class="ln">323  </span></a>         *  no more than 'self.width' columns, and return a list of wrapped 
+<a name="l324"><span class="ln">324  </span></a>         *  lines.  Tabs in 'text' are expanded with string.expandtabs(), 
+<a name="l325"><span class="ln">325  </span></a>         *  and all other whitespace characters (including newline) are 
+<a name="l326"><span class="ln">326  </span></a>         *  converted to space. 
+<a name="l327"><span class="ln">327  </span></a>         */</span>
+<a name="l328"><span class="ln">328  </span></a>        <span class="s1">let chunks = </span><span class="s4">this</span><span class="s1">._split_chunks(text)</span>
+<a name="l329"><span class="ln">329  </span></a>        <span class="s0">// not implemented in js</span>
+<a name="l330"><span class="ln">330  </span></a>        <span class="s0">//if (this.fix_sentence_endings) {</span>
+<a name="l331"><span class="ln">331  </span></a>        <span class="s0">//    this._fix_sentence_endings(chunks)</span>
+<a name="l332"><span class="ln">332  </span></a>        <span class="s0">//}</span>
+<a name="l333"><span class="ln">333  </span></a>        <span class="s4">return this</span><span class="s1">._wrap_chunks(chunks)</span>
+<a name="l334"><span class="ln">334  </span></a>    <span class="s1">}</span>
+<a name="l335"><span class="ln">335  </span></a>
+<a name="l336"><span class="ln">336  </span></a>    <span class="s1">fill(text) {</span>
+<a name="l337"><span class="ln">337  </span></a>        <span class="s0">/* 
+<a name="l338"><span class="ln">338  </span></a>         *  fill(text : string) -&gt; string 
+<a name="l339"><span class="ln">339  </span></a>         * 
+<a name="l340"><span class="ln">340  </span></a>         *  Reformat the single paragraph in 'text' to fit in lines of no 
+<a name="l341"><span class="ln">341  </span></a>         *  more than 'self.width' columns, and return a new string 
+<a name="l342"><span class="ln">342  </span></a>         *  containing the entire wrapped paragraph. 
+<a name="l343"><span class="ln">343  </span></a>         */</span>
+<a name="l344"><span class="ln">344  </span></a>        <span class="s4">return this</span><span class="s1">.wrap(text).join(</span><span class="s2">'</span><span class="s4">\n</span><span class="s2">'</span><span class="s1">)</span>
+<a name="l345"><span class="ln">345  </span></a>    <span class="s1">}</span>
+<a name="l346"><span class="ln">346  </span></a><span class="s1">}</span>
+<a name="l347"><span class="ln">347  </span></a>
+<a name="l348"><span class="ln">348  </span></a>
+<a name="l349"><span class="ln">349  </span></a><span class="s0">// -- Convenience interface ---------------------------------------------</span>
+<a name="l350"><span class="ln">350  </span></a>
+<a name="l351"><span class="ln">351  </span></a><span class="s4">function </span><span class="s1">wrap(text, options = {}) {</span>
+<a name="l352"><span class="ln">352  </span></a>    <span class="s0">/* 
+<a name="l353"><span class="ln">353  </span></a>     *  Wrap a single paragraph of text, returning a list of wrapped lines. 
+<a name="l354"><span class="ln">354  </span></a>     * 
+<a name="l355"><span class="ln">355  </span></a>     *  Reformat the single paragraph in 'text' so it fits in lines of no 
+<a name="l356"><span class="ln">356  </span></a>     *  more than 'width' columns, and return a list of wrapped lines.  By 
+<a name="l357"><span class="ln">357  </span></a>     *  default, tabs in 'text' are expanded with string.expandtabs(), and 
+<a name="l358"><span class="ln">358  </span></a>     *  all other whitespace characters (including newline) are converted to 
+<a name="l359"><span class="ln">359  </span></a>     *  space.  See TextWrapper class for available keyword args to customize 
+<a name="l360"><span class="ln">360  </span></a>     *  wrapping behaviour. 
+<a name="l361"><span class="ln">361  </span></a>     */</span>
+<a name="l362"><span class="ln">362  </span></a>    <span class="s1">let { width = </span><span class="s3">70</span><span class="s1">, ...kwargs } = options</span>
+<a name="l363"><span class="ln">363  </span></a>    <span class="s1">let w = </span><span class="s4">new </span><span class="s1">TextWrapper(Object.assign({ width }, kwargs))</span>
+<a name="l364"><span class="ln">364  </span></a>    <span class="s4">return </span><span class="s1">w.wrap(text)</span>
+<a name="l365"><span class="ln">365  </span></a><span class="s1">}</span>
+<a name="l366"><span class="ln">366  </span></a>
+<a name="l367"><span class="ln">367  </span></a><span class="s4">function </span><span class="s1">fill(text, options = {}) {</span>
+<a name="l368"><span class="ln">368  </span></a>    <span class="s0">/* 
+<a name="l369"><span class="ln">369  </span></a>     *  Fill a single paragraph of text, returning a new string. 
+<a name="l370"><span class="ln">370  </span></a>     * 
+<a name="l371"><span class="ln">371  </span></a>     *  Reformat the single paragraph in 'text' to fit in lines of no more 
+<a name="l372"><span class="ln">372  </span></a>     *  than 'width' columns, and return a new string containing the entire 
+<a name="l373"><span class="ln">373  </span></a>     *  wrapped paragraph.  As with wrap(), tabs are expanded and other 
+<a name="l374"><span class="ln">374  </span></a>     *  whitespace characters converted to space.  See TextWrapper class for 
+<a name="l375"><span class="ln">375  </span></a>     *  available keyword args to customize wrapping behaviour. 
+<a name="l376"><span class="ln">376  </span></a>     */</span>
+<a name="l377"><span class="ln">377  </span></a>    <span class="s1">let { width = </span><span class="s3">70</span><span class="s1">, ...kwargs } = options</span>
+<a name="l378"><span class="ln">378  </span></a>    <span class="s1">let w = </span><span class="s4">new </span><span class="s1">TextWrapper(Object.assign({ width }, kwargs))</span>
+<a name="l379"><span class="ln">379  </span></a>    <span class="s4">return </span><span class="s1">w.fill(text)</span>
+<a name="l380"><span class="ln">380  </span></a><span class="s1">}</span>
+<a name="l381"><span class="ln">381  </span></a>
+<a name="l382"><span class="ln">382  </span></a><span class="s0">// -- Loosely related functionality -------------------------------------</span>
+<a name="l383"><span class="ln">383  </span></a>
+<a name="l384"><span class="ln">384  </span></a><span class="s1">let _whitespace_only_re = /^[ \t]+$/mg</span>
+<a name="l385"><span class="ln">385  </span></a><span class="s1">let _leading_whitespace_re = /(^[ \t]*)(?:[^ \t\n])/mg</span>
+<a name="l386"><span class="ln">386  </span></a>
+<a name="l387"><span class="ln">387  </span></a><span class="s4">function </span><span class="s1">dedent(text) {</span>
+<a name="l388"><span class="ln">388  </span></a>    <span class="s0">/* 
+<a name="l389"><span class="ln">389  </span></a>     *  Remove any common leading whitespace from every line in `text`. 
+<a name="l390"><span class="ln">390  </span></a>     * 
+<a name="l391"><span class="ln">391  </span></a>     *  This can be used to make triple-quoted strings line up with the left 
+<a name="l392"><span class="ln">392  </span></a>     *  edge of the display, while still presenting them in the source code 
+<a name="l393"><span class="ln">393  </span></a>     *  in indented form. 
+<a name="l394"><span class="ln">394  </span></a>     * 
+<a name="l395"><span class="ln">395  </span></a>     *  Note that tabs and spaces are both treated as whitespace, but they 
+<a name="l396"><span class="ln">396  </span></a>     *  are not equal: the lines &quot;  hello&quot; and &quot;\\thello&quot; are 
+<a name="l397"><span class="ln">397  </span></a>     *  considered to have no common leading whitespace. 
+<a name="l398"><span class="ln">398  </span></a>     * 
+<a name="l399"><span class="ln">399  </span></a>     *  Entirely blank lines are normalized to a newline character. 
+<a name="l400"><span class="ln">400  </span></a>     */</span>
+<a name="l401"><span class="ln">401  </span></a>    <span class="s0">// Look for the longest leading string of spaces and tabs common to</span>
+<a name="l402"><span class="ln">402  </span></a>    <span class="s0">// all lines.</span>
+<a name="l403"><span class="ln">403  </span></a>    <span class="s1">let margin = undefined</span>
+<a name="l404"><span class="ln">404  </span></a>    <span class="s1">text = text.replace(_whitespace_only_re, </span><span class="s2">''</span><span class="s1">)</span>
+<a name="l405"><span class="ln">405  </span></a>    <span class="s1">let indents = text.match(_leading_whitespace_re) || []</span>
+<a name="l406"><span class="ln">406  </span></a>    <span class="s4">for </span><span class="s1">(let indent of indents) {</span>
+<a name="l407"><span class="ln">407  </span></a>        <span class="s1">indent = indent.slice(</span><span class="s3">0</span><span class="s1">, -</span><span class="s3">1</span><span class="s1">)</span>
+<a name="l408"><span class="ln">408  </span></a>
+<a name="l409"><span class="ln">409  </span></a>        <span class="s4">if </span><span class="s1">(margin === undefined) {</span>
+<a name="l410"><span class="ln">410  </span></a>            <span class="s1">margin = indent</span>
+<a name="l411"><span class="ln">411  </span></a>
+<a name="l412"><span class="ln">412  </span></a>        <span class="s0">// Current line more deeply indented than previous winner:</span>
+<a name="l413"><span class="ln">413  </span></a>        <span class="s0">// no change (previous winner is still on top).</span>
+<a name="l414"><span class="ln">414  </span></a>        <span class="s1">} </span><span class="s4">else if </span><span class="s1">(indent.startsWith(margin)) {</span>
+<a name="l415"><span class="ln">415  </span></a>            <span class="s0">// pass</span>
+<a name="l416"><span class="ln">416  </span></a>
+<a name="l417"><span class="ln">417  </span></a>        <span class="s0">// Current line consistent with and no deeper than previous winner:</span>
+<a name="l418"><span class="ln">418  </span></a>        <span class="s0">// it's the new winner.</span>
+<a name="l419"><span class="ln">419  </span></a>        <span class="s1">} </span><span class="s4">else if </span><span class="s1">(margin.startsWith(indent)) {</span>
+<a name="l420"><span class="ln">420  </span></a>            <span class="s1">margin = indent</span>
+<a name="l421"><span class="ln">421  </span></a>
+<a name="l422"><span class="ln">422  </span></a>        <span class="s0">// Find the largest common whitespace between current line and previous</span>
+<a name="l423"><span class="ln">423  </span></a>        <span class="s0">// winner.</span>
+<a name="l424"><span class="ln">424  </span></a>        <span class="s1">} </span><span class="s4">else </span><span class="s1">{</span>
+<a name="l425"><span class="ln">425  </span></a>            <span class="s4">for </span><span class="s1">(let i = </span><span class="s3">0</span><span class="s1">; i &lt; margin.length &amp;&amp; i &lt; indent.length; i++) {</span>
+<a name="l426"><span class="ln">426  </span></a>                <span class="s4">if </span><span class="s1">(margin[i] !== indent[i]) {</span>
+<a name="l427"><span class="ln">427  </span></a>                    <span class="s1">margin = margin.slice(</span><span class="s3">0</span><span class="s1">, i)</span>
+<a name="l428"><span class="ln">428  </span></a>                    <span class="s4">break</span>
+<a name="l429"><span class="ln">429  </span></a>                <span class="s1">}</span>
+<a name="l430"><span class="ln">430  </span></a>            <span class="s1">}</span>
+<a name="l431"><span class="ln">431  </span></a>        <span class="s1">}</span>
+<a name="l432"><span class="ln">432  </span></a>    <span class="s1">}</span>
+<a name="l433"><span class="ln">433  </span></a>
+<a name="l434"><span class="ln">434  </span></a>    <span class="s4">if </span><span class="s1">(margin) {</span>
+<a name="l435"><span class="ln">435  </span></a>        <span class="s1">text = text.replace(</span><span class="s4">new </span><span class="s1">RegExp(</span><span class="s2">'^' </span><span class="s1">+ margin, </span><span class="s2">'mg'</span><span class="s1">), </span><span class="s2">''</span><span class="s1">)</span>
+<a name="l436"><span class="ln">436  </span></a>    <span class="s1">}</span>
+<a name="l437"><span class="ln">437  </span></a>    <span class="s4">return </span><span class="s1">text</span>
+<a name="l438"><span class="ln">438  </span></a><span class="s1">}</span>
+<a name="l439"><span class="ln">439  </span></a>
+<a name="l440"><span class="ln">440  </span></a><span class="s1">module.exports = { wrap, fill, dedent }</span>
+<a name="l441"><span class="ln">441  </span></a></pre>
+</body>
+</html>

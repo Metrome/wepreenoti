@@ -1,0 +1,33 @@
+<html>
+<head>
+<title>navigationservice.dart</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4;}
+.s1 { color: #6aab73;}
+.s2 { color: #bcbec4;}
+.s3 { color: #cf8e6d;}
+.s4 { color: #7a7e85;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+navigationservice.dart</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">import </span><span class="s1">'package:flutter/material.dart'</span><span class="s2">;</span>
+<a name="l2"><span class="ln">2    </span></a>
+<a name="l3"><span class="ln">3    </span></a><span class="s0">abstract </span><span class="s3">class </span><span class="s0">NavigationService </span><span class="s2">{</span>
+<a name="l4"><span class="ln">4    </span></a>  <span class="s0">static </span><span class="s3">var </span><span class="s0">navigatorKey</span><span class="s2">;</span>
+<a name="l5"><span class="ln">5    </span></a>
+<a name="l6"><span class="ln">6    </span></a>  <span class="s4">// A global key for the navigator state, allowing navigation from anywhere.  static final GlobalKey&lt;NavigatorState&gt; navigatorKey =</span>
+<a name="l7"><span class="ln">7    </span></a>  <span class="s0">GlobalKey</span><span class="s2">&lt;</span><span class="s0">NavigatorState</span><span class="s2">&gt;();</span>
+<a name="l8"><span class="ln">8    </span></a>
+<a name="l9"><span class="ln">9    </span></a>  <span class="s4">// A convenience getter for the current context.</span>
+<a name="l10"><span class="ln">10   </span></a>  <span class="s0">static BuildContext</span><span class="s2">? </span><span class="s0">get currentContext </span><span class="s2">=&gt; </span><span class="s0">navigatorKey</span><span class="s2">.</span><span class="s0">currentContext</span><span class="s2">;</span>
+<a name="l11"><span class="ln">11   </span></a><span class="s2">}</span>
+<a name="l12"><span class="ln">12   </span></a> </pre>
+</body>
+</html>

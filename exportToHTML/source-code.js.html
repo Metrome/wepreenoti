@@ -1,0 +1,1077 @@
+<html>
+<head>
+<title>source-code.js</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #7a7e85;}
+.s1 { color: #bcbec4;}
+.s2 { color: #6aab73;}
+.s3 { color: #cf8e6d;}
+.s4 { color: #2aacb8;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+source-code.js</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">/** 
+<a name="l2"><span class="ln">2    </span></a> * @fileoverview Abstraction of JavaScript source code. 
+<a name="l3"><span class="ln">3    </span></a> * @author Nicholas C. Zakas 
+<a name="l4"><span class="ln">4    </span></a> */</span>
+<a name="l5"><span class="ln">5    </span></a><span class="s2">&quot;use strict&quot;</span><span class="s1">;</span>
+<a name="l6"><span class="ln">6    </span></a>
+<a name="l7"><span class="ln">7    </span></a><span class="s0">//------------------------------------------------------------------------------</span>
+<a name="l8"><span class="ln">8    </span></a><span class="s0">// Requirements</span>
+<a name="l9"><span class="ln">9    </span></a><span class="s0">//------------------------------------------------------------------------------</span>
+<a name="l10"><span class="ln">10   </span></a>
+<a name="l11"><span class="ln">11   </span></a><span class="s1">const</span>
+<a name="l12"><span class="ln">12   </span></a>    <span class="s1">{ isCommentToken } = require(</span><span class="s2">&quot;@eslint-community/eslint-utils&quot;</span><span class="s1">),</span>
+<a name="l13"><span class="ln">13   </span></a>    <span class="s1">TokenStore = require(</span><span class="s2">&quot;./token-store&quot;</span><span class="s1">),</span>
+<a name="l14"><span class="ln">14   </span></a>    <span class="s1">astUtils = require(</span><span class="s2">&quot;../shared/ast-utils&quot;</span><span class="s1">),</span>
+<a name="l15"><span class="ln">15   </span></a>    <span class="s1">Traverser = require(</span><span class="s2">&quot;../shared/traverser&quot;</span><span class="s1">),</span>
+<a name="l16"><span class="ln">16   </span></a>    <span class="s1">globals = require(</span><span class="s2">&quot;../../conf/globals&quot;</span><span class="s1">),</span>
+<a name="l17"><span class="ln">17   </span></a>    <span class="s1">{</span>
+<a name="l18"><span class="ln">18   </span></a>        <span class="s1">directivesPattern</span>
+<a name="l19"><span class="ln">19   </span></a>    <span class="s1">} = require(</span><span class="s2">&quot;../shared/directives&quot;</span><span class="s1">),</span>
+<a name="l20"><span class="ln">20   </span></a>
+<a name="l21"><span class="ln">21   </span></a>    <span class="s0">/* eslint-disable-next-line n/no-restricted-require -- Too messy to figure out right now. */</span>
+<a name="l22"><span class="ln">22   </span></a>    <span class="s1">ConfigCommentParser = require(</span><span class="s2">&quot;../linter/config-comment-parser&quot;</span><span class="s1">),</span>
+<a name="l23"><span class="ln">23   </span></a>    <span class="s1">eslintScope = require(</span><span class="s2">&quot;eslint-scope&quot;</span><span class="s1">);</span>
+<a name="l24"><span class="ln">24   </span></a>
+<a name="l25"><span class="ln">25   </span></a><span class="s0">//------------------------------------------------------------------------------</span>
+<a name="l26"><span class="ln">26   </span></a><span class="s0">// Type Definitions</span>
+<a name="l27"><span class="ln">27   </span></a><span class="s0">//------------------------------------------------------------------------------</span>
+<a name="l28"><span class="ln">28   </span></a>
+<a name="l29"><span class="ln">29   </span></a><span class="s0">/** @typedef {import(&quot;eslint-scope&quot;).Variable} Variable */</span>
+<a name="l30"><span class="ln">30   </span></a>
+<a name="l31"><span class="ln">31   </span></a><span class="s0">//------------------------------------------------------------------------------</span>
+<a name="l32"><span class="ln">32   </span></a><span class="s0">// Private</span>
+<a name="l33"><span class="ln">33   </span></a><span class="s0">//------------------------------------------------------------------------------</span>
+<a name="l34"><span class="ln">34   </span></a>
+<a name="l35"><span class="ln">35   </span></a><span class="s1">const commentParser = </span><span class="s3">new </span><span class="s1">ConfigCommentParser();</span>
+<a name="l36"><span class="ln">36   </span></a>
+<a name="l37"><span class="ln">37   </span></a><span class="s0">/** 
+<a name="l38"><span class="ln">38   </span></a> * Validates that the given AST has the required information. 
+<a name="l39"><span class="ln">39   </span></a> * @param {ASTNode} ast The Program node of the AST to check. 
+<a name="l40"><span class="ln">40   </span></a> * @throws {Error} If the AST doesn't contain the correct information. 
+<a name="l41"><span class="ln">41   </span></a> * @returns {void} 
+<a name="l42"><span class="ln">42   </span></a> * @private 
+<a name="l43"><span class="ln">43   </span></a> */</span>
+<a name="l44"><span class="ln">44   </span></a><span class="s3">function </span><span class="s1">validate(ast) {</span>
+<a name="l45"><span class="ln">45   </span></a>    <span class="s3">if </span><span class="s1">(!ast.tokens) {</span>
+<a name="l46"><span class="ln">46   </span></a>        <span class="s3">throw new </span><span class="s1">Error(</span><span class="s2">&quot;AST is missing the tokens array.&quot;</span><span class="s1">);</span>
+<a name="l47"><span class="ln">47   </span></a>    <span class="s1">}</span>
+<a name="l48"><span class="ln">48   </span></a>
+<a name="l49"><span class="ln">49   </span></a>    <span class="s3">if </span><span class="s1">(!ast.comments) {</span>
+<a name="l50"><span class="ln">50   </span></a>        <span class="s3">throw new </span><span class="s1">Error(</span><span class="s2">&quot;AST is missing the comments array.&quot;</span><span class="s1">);</span>
+<a name="l51"><span class="ln">51   </span></a>    <span class="s1">}</span>
+<a name="l52"><span class="ln">52   </span></a>
+<a name="l53"><span class="ln">53   </span></a>    <span class="s3">if </span><span class="s1">(!ast.loc) {</span>
+<a name="l54"><span class="ln">54   </span></a>        <span class="s3">throw new </span><span class="s1">Error(</span><span class="s2">&quot;AST is missing location information.&quot;</span><span class="s1">);</span>
+<a name="l55"><span class="ln">55   </span></a>    <span class="s1">}</span>
+<a name="l56"><span class="ln">56   </span></a>
+<a name="l57"><span class="ln">57   </span></a>    <span class="s3">if </span><span class="s1">(!ast.range) {</span>
+<a name="l58"><span class="ln">58   </span></a>        <span class="s3">throw new </span><span class="s1">Error(</span><span class="s2">&quot;AST is missing range information&quot;</span><span class="s1">);</span>
+<a name="l59"><span class="ln">59   </span></a>    <span class="s1">}</span>
+<a name="l60"><span class="ln">60   </span></a><span class="s1">}</span>
+<a name="l61"><span class="ln">61   </span></a>
+<a name="l62"><span class="ln">62   </span></a><span class="s0">/** 
+<a name="l63"><span class="ln">63   </span></a> * Retrieves globals for the given ecmaVersion. 
+<a name="l64"><span class="ln">64   </span></a> * @param {number} ecmaVersion The version to retrieve globals for. 
+<a name="l65"><span class="ln">65   </span></a> * @returns {Object} The globals for the given ecmaVersion. 
+<a name="l66"><span class="ln">66   </span></a> */</span>
+<a name="l67"><span class="ln">67   </span></a><span class="s3">function </span><span class="s1">getGlobalsForEcmaVersion(ecmaVersion) {</span>
+<a name="l68"><span class="ln">68   </span></a>
+<a name="l69"><span class="ln">69   </span></a>    <span class="s3">switch </span><span class="s1">(ecmaVersion) {</span>
+<a name="l70"><span class="ln">70   </span></a>        <span class="s3">case </span><span class="s4">3</span><span class="s1">:</span>
+<a name="l71"><span class="ln">71   </span></a>            <span class="s3">return </span><span class="s1">globals.es3;</span>
+<a name="l72"><span class="ln">72   </span></a>
+<a name="l73"><span class="ln">73   </span></a>        <span class="s3">case </span><span class="s4">5</span><span class="s1">:</span>
+<a name="l74"><span class="ln">74   </span></a>            <span class="s3">return </span><span class="s1">globals.es5;</span>
+<a name="l75"><span class="ln">75   </span></a>
+<a name="l76"><span class="ln">76   </span></a>        <span class="s3">default</span><span class="s1">:</span>
+<a name="l77"><span class="ln">77   </span></a>            <span class="s3">if </span><span class="s1">(ecmaVersion &lt; </span><span class="s4">2015</span><span class="s1">) {</span>
+<a name="l78"><span class="ln">78   </span></a>                <span class="s3">return </span><span class="s1">globals[`es${ecmaVersion + </span><span class="s4">2009</span><span class="s1">}`];</span>
+<a name="l79"><span class="ln">79   </span></a>            <span class="s1">}</span>
+<a name="l80"><span class="ln">80   </span></a>
+<a name="l81"><span class="ln">81   </span></a>            <span class="s3">return </span><span class="s1">globals[`es${ecmaVersion}`];</span>
+<a name="l82"><span class="ln">82   </span></a>    <span class="s1">}</span>
+<a name="l83"><span class="ln">83   </span></a><span class="s1">}</span>
+<a name="l84"><span class="ln">84   </span></a>
+<a name="l85"><span class="ln">85   </span></a><span class="s0">/** 
+<a name="l86"><span class="ln">86   </span></a> * Check to see if its a ES6 export declaration. 
+<a name="l87"><span class="ln">87   </span></a> * @param {ASTNode} astNode An AST node. 
+<a name="l88"><span class="ln">88   </span></a> * @returns {boolean} whether the given node represents an export declaration. 
+<a name="l89"><span class="ln">89   </span></a> * @private 
+<a name="l90"><span class="ln">90   </span></a> */</span>
+<a name="l91"><span class="ln">91   </span></a><span class="s3">function </span><span class="s1">looksLikeExport(astNode) {</span>
+<a name="l92"><span class="ln">92   </span></a>    <span class="s3">return </span><span class="s1">astNode.type === </span><span class="s2">&quot;ExportDefaultDeclaration&quot; </span><span class="s1">|| astNode.type === </span><span class="s2">&quot;ExportNamedDeclaration&quot; </span><span class="s1">||</span>
+<a name="l93"><span class="ln">93   </span></a>        <span class="s1">astNode.type === </span><span class="s2">&quot;ExportAllDeclaration&quot; </span><span class="s1">|| astNode.type === </span><span class="s2">&quot;ExportSpecifier&quot;</span><span class="s1">;</span>
+<a name="l94"><span class="ln">94   </span></a><span class="s1">}</span>
+<a name="l95"><span class="ln">95   </span></a>
+<a name="l96"><span class="ln">96   </span></a><span class="s0">/** 
+<a name="l97"><span class="ln">97   </span></a> * Merges two sorted lists into a larger sorted list in O(n) time. 
+<a name="l98"><span class="ln">98   </span></a> * @param {Token[]} tokens The list of tokens. 
+<a name="l99"><span class="ln">99   </span></a> * @param {Token[]} comments The list of comments. 
+<a name="l100"><span class="ln">100  </span></a> * @returns {Token[]} A sorted list of tokens and comments. 
+<a name="l101"><span class="ln">101  </span></a> * @private 
+<a name="l102"><span class="ln">102  </span></a> */</span>
+<a name="l103"><span class="ln">103  </span></a><span class="s3">function </span><span class="s1">sortedMerge(tokens, comments) {</span>
+<a name="l104"><span class="ln">104  </span></a>    <span class="s1">const result = [];</span>
+<a name="l105"><span class="ln">105  </span></a>    <span class="s1">let tokenIndex = </span><span class="s4">0</span><span class="s1">;</span>
+<a name="l106"><span class="ln">106  </span></a>    <span class="s1">let commentIndex = </span><span class="s4">0</span><span class="s1">;</span>
+<a name="l107"><span class="ln">107  </span></a>
+<a name="l108"><span class="ln">108  </span></a>    <span class="s3">while </span><span class="s1">(tokenIndex &lt; tokens.length || commentIndex &lt; comments.length) {</span>
+<a name="l109"><span class="ln">109  </span></a>        <span class="s3">if </span><span class="s1">(commentIndex &gt;= comments.length || tokenIndex &lt; tokens.length &amp;&amp; tokens[tokenIndex].range[</span><span class="s4">0</span><span class="s1">] &lt; comments[commentIndex].range[</span><span class="s4">0</span><span class="s1">]) {</span>
+<a name="l110"><span class="ln">110  </span></a>            <span class="s1">result.push(tokens[tokenIndex++]);</span>
+<a name="l111"><span class="ln">111  </span></a>        <span class="s1">} </span><span class="s3">else </span><span class="s1">{</span>
+<a name="l112"><span class="ln">112  </span></a>            <span class="s1">result.push(comments[commentIndex++]);</span>
+<a name="l113"><span class="ln">113  </span></a>        <span class="s1">}</span>
+<a name="l114"><span class="ln">114  </span></a>    <span class="s1">}</span>
+<a name="l115"><span class="ln">115  </span></a>
+<a name="l116"><span class="ln">116  </span></a>    <span class="s3">return </span><span class="s1">result;</span>
+<a name="l117"><span class="ln">117  </span></a><span class="s1">}</span>
+<a name="l118"><span class="ln">118  </span></a>
+<a name="l119"><span class="ln">119  </span></a><span class="s0">/** 
+<a name="l120"><span class="ln">120  </span></a> * Normalizes a value for a global in a config 
+<a name="l121"><span class="ln">121  </span></a> * @param {(boolean|string|null)} configuredValue The value given for a global in configuration or in 
+<a name="l122"><span class="ln">122  </span></a> * a global directive comment 
+<a name="l123"><span class="ln">123  </span></a> * @returns {(&quot;readable&quot;|&quot;writeable&quot;|&quot;off&quot;)} The value normalized as a string 
+<a name="l124"><span class="ln">124  </span></a> * @throws Error if global value is invalid 
+<a name="l125"><span class="ln">125  </span></a> */</span>
+<a name="l126"><span class="ln">126  </span></a><span class="s3">function </span><span class="s1">normalizeConfigGlobal(configuredValue) {</span>
+<a name="l127"><span class="ln">127  </span></a>    <span class="s3">switch </span><span class="s1">(configuredValue) {</span>
+<a name="l128"><span class="ln">128  </span></a>        <span class="s3">case </span><span class="s2">&quot;off&quot;</span><span class="s1">:</span>
+<a name="l129"><span class="ln">129  </span></a>            <span class="s3">return </span><span class="s2">&quot;off&quot;</span><span class="s1">;</span>
+<a name="l130"><span class="ln">130  </span></a>
+<a name="l131"><span class="ln">131  </span></a>        <span class="s3">case true</span><span class="s1">:</span>
+<a name="l132"><span class="ln">132  </span></a>        <span class="s3">case </span><span class="s2">&quot;true&quot;</span><span class="s1">:</span>
+<a name="l133"><span class="ln">133  </span></a>        <span class="s3">case </span><span class="s2">&quot;writeable&quot;</span><span class="s1">:</span>
+<a name="l134"><span class="ln">134  </span></a>        <span class="s3">case </span><span class="s2">&quot;writable&quot;</span><span class="s1">:</span>
+<a name="l135"><span class="ln">135  </span></a>            <span class="s3">return </span><span class="s2">&quot;writable&quot;</span><span class="s1">;</span>
+<a name="l136"><span class="ln">136  </span></a>
+<a name="l137"><span class="ln">137  </span></a>        <span class="s3">case null</span><span class="s1">:</span>
+<a name="l138"><span class="ln">138  </span></a>        <span class="s3">case false</span><span class="s1">:</span>
+<a name="l139"><span class="ln">139  </span></a>        <span class="s3">case </span><span class="s2">&quot;false&quot;</span><span class="s1">:</span>
+<a name="l140"><span class="ln">140  </span></a>        <span class="s3">case </span><span class="s2">&quot;readable&quot;</span><span class="s1">:</span>
+<a name="l141"><span class="ln">141  </span></a>        <span class="s3">case </span><span class="s2">&quot;readonly&quot;</span><span class="s1">:</span>
+<a name="l142"><span class="ln">142  </span></a>            <span class="s3">return </span><span class="s2">&quot;readonly&quot;</span><span class="s1">;</span>
+<a name="l143"><span class="ln">143  </span></a>
+<a name="l144"><span class="ln">144  </span></a>        <span class="s3">default</span><span class="s1">:</span>
+<a name="l145"><span class="ln">145  </span></a>            <span class="s3">throw new </span><span class="s1">Error(`</span><span class="s2">'${configuredValue}' </span><span class="s1">is not a valid configuration </span><span class="s3">for </span><span class="s1">a global (use </span><span class="s2">'readonly'</span><span class="s1">, </span><span class="s2">'writable'</span><span class="s1">, or </span><span class="s2">'off'</span><span class="s1">)`);</span>
+<a name="l146"><span class="ln">146  </span></a>    <span class="s1">}</span>
+<a name="l147"><span class="ln">147  </span></a><span class="s1">}</span>
+<a name="l148"><span class="ln">148  </span></a>
+<a name="l149"><span class="ln">149  </span></a><span class="s0">/** 
+<a name="l150"><span class="ln">150  </span></a> * Determines if two nodes or tokens overlap. 
+<a name="l151"><span class="ln">151  </span></a> * @param {ASTNode|Token} first The first node or token to check. 
+<a name="l152"><span class="ln">152  </span></a> * @param {ASTNode|Token} second The second node or token to check. 
+<a name="l153"><span class="ln">153  </span></a> * @returns {boolean} True if the two nodes or tokens overlap. 
+<a name="l154"><span class="ln">154  </span></a> * @private 
+<a name="l155"><span class="ln">155  </span></a> */</span>
+<a name="l156"><span class="ln">156  </span></a><span class="s3">function </span><span class="s1">nodesOrTokensOverlap(first, second) {</span>
+<a name="l157"><span class="ln">157  </span></a>    <span class="s3">return </span><span class="s1">(first.range[</span><span class="s4">0</span><span class="s1">] &lt;= second.range[</span><span class="s4">0</span><span class="s1">] &amp;&amp; first.range[</span><span class="s4">1</span><span class="s1">] &gt;= second.range[</span><span class="s4">0</span><span class="s1">]) ||</span>
+<a name="l158"><span class="ln">158  </span></a>        <span class="s1">(second.range[</span><span class="s4">0</span><span class="s1">] &lt;= first.range[</span><span class="s4">0</span><span class="s1">] &amp;&amp; second.range[</span><span class="s4">1</span><span class="s1">] &gt;= first.range[</span><span class="s4">0</span><span class="s1">]);</span>
+<a name="l159"><span class="ln">159  </span></a><span class="s1">}</span>
+<a name="l160"><span class="ln">160  </span></a>
+<a name="l161"><span class="ln">161  </span></a><span class="s0">/** 
+<a name="l162"><span class="ln">162  </span></a> * Determines if two nodes or tokens have at least one whitespace character 
+<a name="l163"><span class="ln">163  </span></a> * between them. Order does not matter. Returns false if the given nodes or 
+<a name="l164"><span class="ln">164  </span></a> * tokens overlap. 
+<a name="l165"><span class="ln">165  </span></a> * @param {SourceCode} sourceCode The source code object. 
+<a name="l166"><span class="ln">166  </span></a> * @param {ASTNode|Token} first The first node or token to check between. 
+<a name="l167"><span class="ln">167  </span></a> * @param {ASTNode|Token} second The second node or token to check between. 
+<a name="l168"><span class="ln">168  </span></a> * @param {boolean} checkInsideOfJSXText If `true` is present, check inside of JSXText tokens for backward compatibility. 
+<a name="l169"><span class="ln">169  </span></a> * @returns {boolean} True if there is a whitespace character between 
+<a name="l170"><span class="ln">170  </span></a> * any of the tokens found between the two given nodes or tokens. 
+<a name="l171"><span class="ln">171  </span></a> * @public 
+<a name="l172"><span class="ln">172  </span></a> */</span>
+<a name="l173"><span class="ln">173  </span></a><span class="s3">function </span><span class="s1">isSpaceBetween(sourceCode, first, second, checkInsideOfJSXText) {</span>
+<a name="l174"><span class="ln">174  </span></a>    <span class="s3">if </span><span class="s1">(nodesOrTokensOverlap(first, second)) {</span>
+<a name="l175"><span class="ln">175  </span></a>        <span class="s3">return false</span><span class="s1">;</span>
+<a name="l176"><span class="ln">176  </span></a>    <span class="s1">}</span>
+<a name="l177"><span class="ln">177  </span></a>
+<a name="l178"><span class="ln">178  </span></a>    <span class="s1">const [startingNodeOrToken, endingNodeOrToken] = first.range[</span><span class="s4">1</span><span class="s1">] &lt;= second.range[</span><span class="s4">0</span><span class="s1">]</span>
+<a name="l179"><span class="ln">179  </span></a>        <span class="s1">? [first, second]</span>
+<a name="l180"><span class="ln">180  </span></a>        <span class="s1">: [second, first];</span>
+<a name="l181"><span class="ln">181  </span></a>    <span class="s1">const firstToken = sourceCode.getLastToken(startingNodeOrToken) || startingNodeOrToken;</span>
+<a name="l182"><span class="ln">182  </span></a>    <span class="s1">const finalToken = sourceCode.getFirstToken(endingNodeOrToken) || endingNodeOrToken;</span>
+<a name="l183"><span class="ln">183  </span></a>    <span class="s1">let currentToken = firstToken;</span>
+<a name="l184"><span class="ln">184  </span></a>
+<a name="l185"><span class="ln">185  </span></a>    <span class="s3">while </span><span class="s1">(currentToken !== finalToken) {</span>
+<a name="l186"><span class="ln">186  </span></a>        <span class="s1">const nextToken = sourceCode.getTokenAfter(currentToken, { includeComments: </span><span class="s3">true </span><span class="s1">});</span>
+<a name="l187"><span class="ln">187  </span></a>
+<a name="l188"><span class="ln">188  </span></a>        <span class="s3">if </span><span class="s1">(</span>
+<a name="l189"><span class="ln">189  </span></a>            <span class="s1">currentToken.range[</span><span class="s4">1</span><span class="s1">] !== nextToken.range[</span><span class="s4">0</span><span class="s1">] ||</span>
+<a name="l190"><span class="ln">190  </span></a>
+<a name="l191"><span class="ln">191  </span></a>                <span class="s0">/* 
+<a name="l192"><span class="ln">192  </span></a>                 * For backward compatibility, check spaces in JSXText. 
+<a name="l193"><span class="ln">193  </span></a>                 * https://github.com/eslint/eslint/issues/12614 
+<a name="l194"><span class="ln">194  </span></a>                 */</span>
+<a name="l195"><span class="ln">195  </span></a>                <span class="s1">(</span>
+<a name="l196"><span class="ln">196  </span></a>                    <span class="s1">checkInsideOfJSXText &amp;&amp;</span>
+<a name="l197"><span class="ln">197  </span></a>                    <span class="s1">nextToken !== finalToken &amp;&amp;</span>
+<a name="l198"><span class="ln">198  </span></a>                    <span class="s1">nextToken.type === </span><span class="s2">&quot;JSXText&quot; </span><span class="s1">&amp;&amp;</span>
+<a name="l199"><span class="ln">199  </span></a>                    <span class="s1">/\s/u.test(nextToken.value)</span>
+<a name="l200"><span class="ln">200  </span></a>                <span class="s1">)</span>
+<a name="l201"><span class="ln">201  </span></a>        <span class="s1">) {</span>
+<a name="l202"><span class="ln">202  </span></a>            <span class="s3">return true</span><span class="s1">;</span>
+<a name="l203"><span class="ln">203  </span></a>        <span class="s1">}</span>
+<a name="l204"><span class="ln">204  </span></a>
+<a name="l205"><span class="ln">205  </span></a>        <span class="s1">currentToken = nextToken;</span>
+<a name="l206"><span class="ln">206  </span></a>    <span class="s1">}</span>
+<a name="l207"><span class="ln">207  </span></a>
+<a name="l208"><span class="ln">208  </span></a>    <span class="s3">return false</span><span class="s1">;</span>
+<a name="l209"><span class="ln">209  </span></a><span class="s1">}</span>
+<a name="l210"><span class="ln">210  </span></a>
+<a name="l211"><span class="ln">211  </span></a><span class="s0">//-----------------------------------------------------------------------------</span>
+<a name="l212"><span class="ln">212  </span></a><span class="s0">// Directive Comments</span>
+<a name="l213"><span class="ln">213  </span></a><span class="s0">//-----------------------------------------------------------------------------</span>
+<a name="l214"><span class="ln">214  </span></a>
+<a name="l215"><span class="ln">215  </span></a><span class="s0">/** 
+<a name="l216"><span class="ln">216  </span></a> * Ensures that variables representing built-in properties of the Global Object, 
+<a name="l217"><span class="ln">217  </span></a> * and any globals declared by special block comments, are present in the global 
+<a name="l218"><span class="ln">218  </span></a> * scope. 
+<a name="l219"><span class="ln">219  </span></a> * @param {Scope} globalScope The global scope. 
+<a name="l220"><span class="ln">220  </span></a> * @param {Object|undefined} configGlobals The globals declared in configuration 
+<a name="l221"><span class="ln">221  </span></a> * @param {Object|undefined} inlineGlobals The globals declared in the source code 
+<a name="l222"><span class="ln">222  </span></a> * @returns {void} 
+<a name="l223"><span class="ln">223  </span></a> */</span>
+<a name="l224"><span class="ln">224  </span></a><span class="s3">function </span><span class="s1">addDeclaredGlobals(globalScope, configGlobals = {}, inlineGlobals = {}) {</span>
+<a name="l225"><span class="ln">225  </span></a>
+<a name="l226"><span class="ln">226  </span></a>    <span class="s0">// Define configured global variables.</span>
+<a name="l227"><span class="ln">227  </span></a>    <span class="s3">for </span><span class="s1">(const id of </span><span class="s3">new </span><span class="s1">Set([...Object.keys(configGlobals), ...Object.keys(inlineGlobals)])) {</span>
+<a name="l228"><span class="ln">228  </span></a>
+<a name="l229"><span class="ln">229  </span></a>        <span class="s0">/* 
+<a name="l230"><span class="ln">230  </span></a>         * `normalizeConfigGlobal` will throw an error if a configured global value is invalid. However, these errors would 
+<a name="l231"><span class="ln">231  </span></a>         * typically be caught when validating a config anyway (validity for inline global comments is checked separately). 
+<a name="l232"><span class="ln">232  </span></a>         */</span>
+<a name="l233"><span class="ln">233  </span></a>        <span class="s1">const configValue = configGlobals[id] === </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">? </span><span class="s3">void </span><span class="s4">0 </span><span class="s1">: normalizeConfigGlobal(configGlobals[id]);</span>
+<a name="l234"><span class="ln">234  </span></a>        <span class="s1">const commentValue = inlineGlobals[id] &amp;&amp; inlineGlobals[id].value;</span>
+<a name="l235"><span class="ln">235  </span></a>        <span class="s1">const value = commentValue || configValue;</span>
+<a name="l236"><span class="ln">236  </span></a>        <span class="s1">const sourceComments = inlineGlobals[id] &amp;&amp; inlineGlobals[id].comments;</span>
+<a name="l237"><span class="ln">237  </span></a>
+<a name="l238"><span class="ln">238  </span></a>        <span class="s3">if </span><span class="s1">(value === </span><span class="s2">&quot;off&quot;</span><span class="s1">) {</span>
+<a name="l239"><span class="ln">239  </span></a>            <span class="s3">continue</span><span class="s1">;</span>
+<a name="l240"><span class="ln">240  </span></a>        <span class="s1">}</span>
+<a name="l241"><span class="ln">241  </span></a>
+<a name="l242"><span class="ln">242  </span></a>        <span class="s1">let variable = globalScope.set.get(id);</span>
+<a name="l243"><span class="ln">243  </span></a>
+<a name="l244"><span class="ln">244  </span></a>        <span class="s3">if </span><span class="s1">(!variable) {</span>
+<a name="l245"><span class="ln">245  </span></a>            <span class="s1">variable = </span><span class="s3">new </span><span class="s1">eslintScope.Variable(id, globalScope);</span>
+<a name="l246"><span class="ln">246  </span></a>
+<a name="l247"><span class="ln">247  </span></a>            <span class="s1">globalScope.variables.push(variable);</span>
+<a name="l248"><span class="ln">248  </span></a>            <span class="s1">globalScope.set.set(id, variable);</span>
+<a name="l249"><span class="ln">249  </span></a>        <span class="s1">}</span>
+<a name="l250"><span class="ln">250  </span></a>
+<a name="l251"><span class="ln">251  </span></a>        <span class="s1">variable.eslintImplicitGlobalSetting = configValue;</span>
+<a name="l252"><span class="ln">252  </span></a>        <span class="s1">variable.eslintExplicitGlobal = sourceComments !== </span><span class="s3">void </span><span class="s4">0</span><span class="s1">;</span>
+<a name="l253"><span class="ln">253  </span></a>        <span class="s1">variable.eslintExplicitGlobalComments = sourceComments;</span>
+<a name="l254"><span class="ln">254  </span></a>        <span class="s1">variable.writeable = (value === </span><span class="s2">&quot;writable&quot;</span><span class="s1">);</span>
+<a name="l255"><span class="ln">255  </span></a>    <span class="s1">}</span>
+<a name="l256"><span class="ln">256  </span></a>
+<a name="l257"><span class="ln">257  </span></a>    <span class="s0">/* 
+<a name="l258"><span class="ln">258  </span></a>     * &quot;through&quot; contains all references which definitions cannot be found. 
+<a name="l259"><span class="ln">259  </span></a>     * Since we augment the global scope using configuration, we need to update 
+<a name="l260"><span class="ln">260  </span></a>     * references and remove the ones that were added by configuration. 
+<a name="l261"><span class="ln">261  </span></a>     */</span>
+<a name="l262"><span class="ln">262  </span></a>    <span class="s1">globalScope.through = globalScope.through.filter(reference =&gt; {</span>
+<a name="l263"><span class="ln">263  </span></a>        <span class="s1">const name = reference.identifier.name;</span>
+<a name="l264"><span class="ln">264  </span></a>        <span class="s1">const variable = globalScope.set.get(name);</span>
+<a name="l265"><span class="ln">265  </span></a>
+<a name="l266"><span class="ln">266  </span></a>        <span class="s3">if </span><span class="s1">(variable) {</span>
+<a name="l267"><span class="ln">267  </span></a>
+<a name="l268"><span class="ln">268  </span></a>            <span class="s0">/* 
+<a name="l269"><span class="ln">269  </span></a>             * Links the variable and the reference. 
+<a name="l270"><span class="ln">270  </span></a>             * And this reference is removed from `Scope#through`. 
+<a name="l271"><span class="ln">271  </span></a>             */</span>
+<a name="l272"><span class="ln">272  </span></a>            <span class="s1">reference.resolved = variable;</span>
+<a name="l273"><span class="ln">273  </span></a>            <span class="s1">variable.references.push(reference);</span>
+<a name="l274"><span class="ln">274  </span></a>
+<a name="l275"><span class="ln">275  </span></a>            <span class="s3">return false</span><span class="s1">;</span>
+<a name="l276"><span class="ln">276  </span></a>        <span class="s1">}</span>
+<a name="l277"><span class="ln">277  </span></a>
+<a name="l278"><span class="ln">278  </span></a>        <span class="s3">return true</span><span class="s1">;</span>
+<a name="l279"><span class="ln">279  </span></a>    <span class="s1">});</span>
+<a name="l280"><span class="ln">280  </span></a><span class="s1">}</span>
+<a name="l281"><span class="ln">281  </span></a>
+<a name="l282"><span class="ln">282  </span></a><span class="s0">/** 
+<a name="l283"><span class="ln">283  </span></a> * Sets the given variable names as exported so they won't be triggered by 
+<a name="l284"><span class="ln">284  </span></a> * the `no-unused-vars` rule. 
+<a name="l285"><span class="ln">285  </span></a> * @param {eslint.Scope} globalScope The global scope to define exports in. 
+<a name="l286"><span class="ln">286  </span></a> * @param {Record&lt;string,string&gt;} variables An object whose keys are the variable 
+<a name="l287"><span class="ln">287  </span></a> *      names to export. 
+<a name="l288"><span class="ln">288  </span></a> * @returns {void} 
+<a name="l289"><span class="ln">289  </span></a> */</span>
+<a name="l290"><span class="ln">290  </span></a><span class="s3">function </span><span class="s1">markExportedVariables(globalScope, variables) {</span>
+<a name="l291"><span class="ln">291  </span></a>
+<a name="l292"><span class="ln">292  </span></a>    <span class="s1">Object.keys(variables).forEach(name =&gt; {</span>
+<a name="l293"><span class="ln">293  </span></a>        <span class="s1">const variable = globalScope.set.get(name);</span>
+<a name="l294"><span class="ln">294  </span></a>
+<a name="l295"><span class="ln">295  </span></a>        <span class="s3">if </span><span class="s1">(variable) {</span>
+<a name="l296"><span class="ln">296  </span></a>            <span class="s1">variable.eslintUsed = </span><span class="s3">true</span><span class="s1">;</span>
+<a name="l297"><span class="ln">297  </span></a>            <span class="s1">variable.eslintExported = </span><span class="s3">true</span><span class="s1">;</span>
+<a name="l298"><span class="ln">298  </span></a>        <span class="s1">}</span>
+<a name="l299"><span class="ln">299  </span></a>    <span class="s1">});</span>
+<a name="l300"><span class="ln">300  </span></a>
+<a name="l301"><span class="ln">301  </span></a><span class="s1">}</span>
+<a name="l302"><span class="ln">302  </span></a>
+<a name="l303"><span class="ln">303  </span></a><span class="s0">//------------------------------------------------------------------------------</span>
+<a name="l304"><span class="ln">304  </span></a><span class="s0">// Public Interface</span>
+<a name="l305"><span class="ln">305  </span></a><span class="s0">//------------------------------------------------------------------------------</span>
+<a name="l306"><span class="ln">306  </span></a>
+<a name="l307"><span class="ln">307  </span></a><span class="s1">const caches = Symbol(</span><span class="s2">&quot;caches&quot;</span><span class="s1">);</span>
+<a name="l308"><span class="ln">308  </span></a>
+<a name="l309"><span class="ln">309  </span></a><span class="s0">/** 
+<a name="l310"><span class="ln">310  </span></a> * Represents parsed source code. 
+<a name="l311"><span class="ln">311  </span></a> */</span>
+<a name="l312"><span class="ln">312  </span></a><span class="s1">class SourceCode extends TokenStore {</span>
+<a name="l313"><span class="ln">313  </span></a>
+<a name="l314"><span class="ln">314  </span></a>    <span class="s0">/** 
+<a name="l315"><span class="ln">315  </span></a>     * @param {string|Object} textOrConfig The source code text or config object. 
+<a name="l316"><span class="ln">316  </span></a>     * @param {string} textOrConfig.text The source code text. 
+<a name="l317"><span class="ln">317  </span></a>     * @param {ASTNode} textOrConfig.ast The Program node of the AST representing the code. This AST should be created from the text that BOM was stripped. 
+<a name="l318"><span class="ln">318  </span></a>     * @param {Object|null} textOrConfig.parserServices The parser services. 
+<a name="l319"><span class="ln">319  </span></a>     * @param {ScopeManager|null} textOrConfig.scopeManager The scope of this source code. 
+<a name="l320"><span class="ln">320  </span></a>     * @param {Object|null} textOrConfig.visitorKeys The visitor keys to traverse AST. 
+<a name="l321"><span class="ln">321  </span></a>     * @param {ASTNode} [astIfNoConfig] The Program node of the AST representing the code. This AST should be created from the text that BOM was stripped. 
+<a name="l322"><span class="ln">322  </span></a>     */</span>
+<a name="l323"><span class="ln">323  </span></a>    <span class="s1">constructor(textOrConfig, astIfNoConfig) {</span>
+<a name="l324"><span class="ln">324  </span></a>        <span class="s1">let text, ast, parserServices, scopeManager, visitorKeys;</span>
+<a name="l325"><span class="ln">325  </span></a>
+<a name="l326"><span class="ln">326  </span></a>        <span class="s0">// Process overloading.</span>
+<a name="l327"><span class="ln">327  </span></a>        <span class="s3">if </span><span class="s1">(</span><span class="s3">typeof </span><span class="s1">textOrConfig === </span><span class="s2">&quot;string&quot;</span><span class="s1">) {</span>
+<a name="l328"><span class="ln">328  </span></a>            <span class="s1">text = textOrConfig;</span>
+<a name="l329"><span class="ln">329  </span></a>            <span class="s1">ast = astIfNoConfig;</span>
+<a name="l330"><span class="ln">330  </span></a>        <span class="s1">} </span><span class="s3">else if </span><span class="s1">(</span><span class="s3">typeof </span><span class="s1">textOrConfig === </span><span class="s2">&quot;object&quot; </span><span class="s1">&amp;&amp; textOrConfig !== </span><span class="s3">null</span><span class="s1">) {</span>
+<a name="l331"><span class="ln">331  </span></a>            <span class="s1">text = textOrConfig.text;</span>
+<a name="l332"><span class="ln">332  </span></a>            <span class="s1">ast = textOrConfig.ast;</span>
+<a name="l333"><span class="ln">333  </span></a>            <span class="s1">parserServices = textOrConfig.parserServices;</span>
+<a name="l334"><span class="ln">334  </span></a>            <span class="s1">scopeManager = textOrConfig.scopeManager;</span>
+<a name="l335"><span class="ln">335  </span></a>            <span class="s1">visitorKeys = textOrConfig.visitorKeys;</span>
+<a name="l336"><span class="ln">336  </span></a>        <span class="s1">}</span>
+<a name="l337"><span class="ln">337  </span></a>
+<a name="l338"><span class="ln">338  </span></a>        <span class="s1">validate(ast);</span>
+<a name="l339"><span class="ln">339  </span></a>        <span class="s1">super(ast.tokens, ast.comments);</span>
+<a name="l340"><span class="ln">340  </span></a>
+<a name="l341"><span class="ln">341  </span></a>        <span class="s0">/** 
+<a name="l342"><span class="ln">342  </span></a>         * General purpose caching for the class. 
+<a name="l343"><span class="ln">343  </span></a>         */</span>
+<a name="l344"><span class="ln">344  </span></a>        <span class="s3">this</span><span class="s1">[caches] = </span><span class="s3">new </span><span class="s1">Map([</span>
+<a name="l345"><span class="ln">345  </span></a>            <span class="s1">[</span><span class="s2">&quot;scopes&quot;</span><span class="s1">, </span><span class="s3">new </span><span class="s1">WeakMap()],</span>
+<a name="l346"><span class="ln">346  </span></a>            <span class="s1">[</span><span class="s2">&quot;vars&quot;</span><span class="s1">, </span><span class="s3">new </span><span class="s1">Map()],</span>
+<a name="l347"><span class="ln">347  </span></a>            <span class="s1">[</span><span class="s2">&quot;configNodes&quot;</span><span class="s1">, </span><span class="s3">void </span><span class="s4">0</span><span class="s1">]</span>
+<a name="l348"><span class="ln">348  </span></a>        <span class="s1">]);</span>
+<a name="l349"><span class="ln">349  </span></a>
+<a name="l350"><span class="ln">350  </span></a>        <span class="s0">/** 
+<a name="l351"><span class="ln">351  </span></a>         * The flag to indicate that the source code has Unicode BOM. 
+<a name="l352"><span class="ln">352  </span></a>         * @type {boolean} 
+<a name="l353"><span class="ln">353  </span></a>         */</span>
+<a name="l354"><span class="ln">354  </span></a>        <span class="s3">this</span><span class="s1">.hasBOM = (text.charCodeAt(</span><span class="s4">0</span><span class="s1">) === </span><span class="s4">0</span><span class="s1">xFEFF);</span>
+<a name="l355"><span class="ln">355  </span></a>
+<a name="l356"><span class="ln">356  </span></a>        <span class="s0">/** 
+<a name="l357"><span class="ln">357  </span></a>         * The original text source code. 
+<a name="l358"><span class="ln">358  </span></a>         * BOM was stripped from this text. 
+<a name="l359"><span class="ln">359  </span></a>         * @type {string} 
+<a name="l360"><span class="ln">360  </span></a>         */</span>
+<a name="l361"><span class="ln">361  </span></a>        <span class="s3">this</span><span class="s1">.text = (</span><span class="s3">this</span><span class="s1">.hasBOM ? text.slice(</span><span class="s4">1</span><span class="s1">) : text);</span>
+<a name="l362"><span class="ln">362  </span></a>
+<a name="l363"><span class="ln">363  </span></a>        <span class="s0">/** 
+<a name="l364"><span class="ln">364  </span></a>         * The parsed AST for the source code. 
+<a name="l365"><span class="ln">365  </span></a>         * @type {ASTNode} 
+<a name="l366"><span class="ln">366  </span></a>         */</span>
+<a name="l367"><span class="ln">367  </span></a>        <span class="s3">this</span><span class="s1">.ast = ast;</span>
+<a name="l368"><span class="ln">368  </span></a>
+<a name="l369"><span class="ln">369  </span></a>        <span class="s0">/** 
+<a name="l370"><span class="ln">370  </span></a>         * The parser services of this source code. 
+<a name="l371"><span class="ln">371  </span></a>         * @type {Object} 
+<a name="l372"><span class="ln">372  </span></a>         */</span>
+<a name="l373"><span class="ln">373  </span></a>        <span class="s3">this</span><span class="s1">.parserServices = parserServices || {};</span>
+<a name="l374"><span class="ln">374  </span></a>
+<a name="l375"><span class="ln">375  </span></a>        <span class="s0">/** 
+<a name="l376"><span class="ln">376  </span></a>         * The scope of this source code. 
+<a name="l377"><span class="ln">377  </span></a>         * @type {ScopeManager|null} 
+<a name="l378"><span class="ln">378  </span></a>         */</span>
+<a name="l379"><span class="ln">379  </span></a>        <span class="s3">this</span><span class="s1">.scopeManager = scopeManager || </span><span class="s3">null</span><span class="s1">;</span>
+<a name="l380"><span class="ln">380  </span></a>
+<a name="l381"><span class="ln">381  </span></a>        <span class="s0">/** 
+<a name="l382"><span class="ln">382  </span></a>         * The visitor keys to traverse AST. 
+<a name="l383"><span class="ln">383  </span></a>         * @type {Object} 
+<a name="l384"><span class="ln">384  </span></a>         */</span>
+<a name="l385"><span class="ln">385  </span></a>        <span class="s3">this</span><span class="s1">.visitorKeys = visitorKeys || Traverser.DEFAULT_VISITOR_KEYS;</span>
+<a name="l386"><span class="ln">386  </span></a>
+<a name="l387"><span class="ln">387  </span></a>        <span class="s0">// Check the source text for the presence of a shebang since it is parsed as a standard line comment.</span>
+<a name="l388"><span class="ln">388  </span></a>        <span class="s1">const shebangMatched = </span><span class="s3">this</span><span class="s1">.text.match(astUtils.shebangPattern);</span>
+<a name="l389"><span class="ln">389  </span></a>        <span class="s1">const hasShebang = shebangMatched &amp;&amp; ast.comments.length &amp;&amp; ast.comments[</span><span class="s4">0</span><span class="s1">].value === shebangMatched[</span><span class="s4">1</span><span class="s1">];</span>
+<a name="l390"><span class="ln">390  </span></a>
+<a name="l391"><span class="ln">391  </span></a>        <span class="s3">if </span><span class="s1">(hasShebang) {</span>
+<a name="l392"><span class="ln">392  </span></a>            <span class="s1">ast.comments[</span><span class="s4">0</span><span class="s1">].type = </span><span class="s2">&quot;Shebang&quot;</span><span class="s1">;</span>
+<a name="l393"><span class="ln">393  </span></a>        <span class="s1">}</span>
+<a name="l394"><span class="ln">394  </span></a>
+<a name="l395"><span class="ln">395  </span></a>        <span class="s3">this</span><span class="s1">.tokensAndComments = sortedMerge(ast.tokens, ast.comments);</span>
+<a name="l396"><span class="ln">396  </span></a>
+<a name="l397"><span class="ln">397  </span></a>        <span class="s0">/** 
+<a name="l398"><span class="ln">398  </span></a>         * The source code split into lines according to ECMA-262 specification. 
+<a name="l399"><span class="ln">399  </span></a>         * This is done to avoid each rule needing to do so separately. 
+<a name="l400"><span class="ln">400  </span></a>         * @type {string[]} 
+<a name="l401"><span class="ln">401  </span></a>         */</span>
+<a name="l402"><span class="ln">402  </span></a>        <span class="s3">this</span><span class="s1">.lines = [];</span>
+<a name="l403"><span class="ln">403  </span></a>        <span class="s3">this</span><span class="s1">.lineStartIndices = [</span><span class="s4">0</span><span class="s1">];</span>
+<a name="l404"><span class="ln">404  </span></a>
+<a name="l405"><span class="ln">405  </span></a>        <span class="s1">const lineEndingPattern = astUtils.createGlobalLinebreakMatcher();</span>
+<a name="l406"><span class="ln">406  </span></a>        <span class="s1">let match;</span>
+<a name="l407"><span class="ln">407  </span></a>
+<a name="l408"><span class="ln">408  </span></a>        <span class="s0">/* 
+<a name="l409"><span class="ln">409  </span></a>         * Previously, this was implemented using a regex that 
+<a name="l410"><span class="ln">410  </span></a>         * matched a sequence of non-linebreak characters followed by a 
+<a name="l411"><span class="ln">411  </span></a>         * linebreak, then adding the lengths of the matches. However, 
+<a name="l412"><span class="ln">412  </span></a>         * this caused a catastrophic backtracking issue when the end 
+<a name="l413"><span class="ln">413  </span></a>         * of a file contained a large number of non-newline characters. 
+<a name="l414"><span class="ln">414  </span></a>         * To avoid this, the current implementation just matches newlines 
+<a name="l415"><span class="ln">415  </span></a>         * and uses match.index to get the correct line start indices. 
+<a name="l416"><span class="ln">416  </span></a>         */</span>
+<a name="l417"><span class="ln">417  </span></a>        <span class="s3">while </span><span class="s1">((match = lineEndingPattern.exec(</span><span class="s3">this</span><span class="s1">.text))) {</span>
+<a name="l418"><span class="ln">418  </span></a>            <span class="s3">this</span><span class="s1">.lines.push(</span><span class="s3">this</span><span class="s1">.text.slice(</span><span class="s3">this</span><span class="s1">.lineStartIndices[</span><span class="s3">this</span><span class="s1">.lineStartIndices.length - </span><span class="s4">1</span><span class="s1">], match.index));</span>
+<a name="l419"><span class="ln">419  </span></a>            <span class="s3">this</span><span class="s1">.lineStartIndices.push(match.index + match[</span><span class="s4">0</span><span class="s1">].length);</span>
+<a name="l420"><span class="ln">420  </span></a>        <span class="s1">}</span>
+<a name="l421"><span class="ln">421  </span></a>        <span class="s3">this</span><span class="s1">.lines.push(</span><span class="s3">this</span><span class="s1">.text.slice(</span><span class="s3">this</span><span class="s1">.lineStartIndices[</span><span class="s3">this</span><span class="s1">.lineStartIndices.length - </span><span class="s4">1</span><span class="s1">]));</span>
+<a name="l422"><span class="ln">422  </span></a>
+<a name="l423"><span class="ln">423  </span></a>        <span class="s0">// Cache for comments found using getComments().</span>
+<a name="l424"><span class="ln">424  </span></a>        <span class="s3">this</span><span class="s1">._commentCache = </span><span class="s3">new </span><span class="s1">WeakMap();</span>
+<a name="l425"><span class="ln">425  </span></a>
+<a name="l426"><span class="ln">426  </span></a>        <span class="s0">// don't allow further modification of this object</span>
+<a name="l427"><span class="ln">427  </span></a>        <span class="s1">Object.freeze(</span><span class="s3">this</span><span class="s1">);</span>
+<a name="l428"><span class="ln">428  </span></a>        <span class="s1">Object.freeze(</span><span class="s3">this</span><span class="s1">.lines);</span>
+<a name="l429"><span class="ln">429  </span></a>    <span class="s1">}</span>
+<a name="l430"><span class="ln">430  </span></a>
+<a name="l431"><span class="ln">431  </span></a>    <span class="s0">/** 
+<a name="l432"><span class="ln">432  </span></a>     * Split the source code into multiple lines based on the line delimiters. 
+<a name="l433"><span class="ln">433  </span></a>     * @param {string} text Source code as a string. 
+<a name="l434"><span class="ln">434  </span></a>     * @returns {string[]} Array of source code lines. 
+<a name="l435"><span class="ln">435  </span></a>     * @public 
+<a name="l436"><span class="ln">436  </span></a>     */</span>
+<a name="l437"><span class="ln">437  </span></a>    <span class="s1">static splitLines(text) {</span>
+<a name="l438"><span class="ln">438  </span></a>        <span class="s3">return </span><span class="s1">text.split(astUtils.createGlobalLinebreakMatcher());</span>
+<a name="l439"><span class="ln">439  </span></a>    <span class="s1">}</span>
+<a name="l440"><span class="ln">440  </span></a>
+<a name="l441"><span class="ln">441  </span></a>    <span class="s0">/** 
+<a name="l442"><span class="ln">442  </span></a>     * Gets the source code for the given node. 
+<a name="l443"><span class="ln">443  </span></a>     * @param {ASTNode} [node] The AST node to get the text for. 
+<a name="l444"><span class="ln">444  </span></a>     * @param {int} [beforeCount] The number of characters before the node to retrieve. 
+<a name="l445"><span class="ln">445  </span></a>     * @param {int} [afterCount] The number of characters after the node to retrieve. 
+<a name="l446"><span class="ln">446  </span></a>     * @returns {string} The text representing the AST node. 
+<a name="l447"><span class="ln">447  </span></a>     * @public 
+<a name="l448"><span class="ln">448  </span></a>     */</span>
+<a name="l449"><span class="ln">449  </span></a>    <span class="s1">getText(node, beforeCount, afterCount) {</span>
+<a name="l450"><span class="ln">450  </span></a>        <span class="s3">if </span><span class="s1">(node) {</span>
+<a name="l451"><span class="ln">451  </span></a>            <span class="s3">return this</span><span class="s1">.text.slice(Math.max(node.range[</span><span class="s4">0</span><span class="s1">] - (beforeCount || </span><span class="s4">0</span><span class="s1">), </span><span class="s4">0</span><span class="s1">),</span>
+<a name="l452"><span class="ln">452  </span></a>                <span class="s1">node.range[</span><span class="s4">1</span><span class="s1">] + (afterCount || </span><span class="s4">0</span><span class="s1">));</span>
+<a name="l453"><span class="ln">453  </span></a>        <span class="s1">}</span>
+<a name="l454"><span class="ln">454  </span></a>        <span class="s3">return this</span><span class="s1">.text;</span>
+<a name="l455"><span class="ln">455  </span></a>    <span class="s1">}</span>
+<a name="l456"><span class="ln">456  </span></a>
+<a name="l457"><span class="ln">457  </span></a>    <span class="s0">/** 
+<a name="l458"><span class="ln">458  </span></a>     * Gets the entire source text split into an array of lines. 
+<a name="l459"><span class="ln">459  </span></a>     * @returns {Array} The source text as an array of lines. 
+<a name="l460"><span class="ln">460  </span></a>     * @public 
+<a name="l461"><span class="ln">461  </span></a>     */</span>
+<a name="l462"><span class="ln">462  </span></a>    <span class="s1">getLines() {</span>
+<a name="l463"><span class="ln">463  </span></a>        <span class="s3">return this</span><span class="s1">.lines;</span>
+<a name="l464"><span class="ln">464  </span></a>    <span class="s1">}</span>
+<a name="l465"><span class="ln">465  </span></a>
+<a name="l466"><span class="ln">466  </span></a>    <span class="s0">/** 
+<a name="l467"><span class="ln">467  </span></a>     * Retrieves an array containing all comments in the source code. 
+<a name="l468"><span class="ln">468  </span></a>     * @returns {ASTNode[]} An array of comment nodes. 
+<a name="l469"><span class="ln">469  </span></a>     * @public 
+<a name="l470"><span class="ln">470  </span></a>     */</span>
+<a name="l471"><span class="ln">471  </span></a>    <span class="s1">getAllComments() {</span>
+<a name="l472"><span class="ln">472  </span></a>        <span class="s3">return this</span><span class="s1">.ast.comments;</span>
+<a name="l473"><span class="ln">473  </span></a>    <span class="s1">}</span>
+<a name="l474"><span class="ln">474  </span></a>
+<a name="l475"><span class="ln">475  </span></a>    <span class="s0">/** 
+<a name="l476"><span class="ln">476  </span></a>     * Gets all comments for the given node. 
+<a name="l477"><span class="ln">477  </span></a>     * @param {ASTNode} node The AST node to get the comments for. 
+<a name="l478"><span class="ln">478  </span></a>     * @returns {Object} An object containing a leading and trailing array 
+<a name="l479"><span class="ln">479  </span></a>     *      of comments indexed by their position. 
+<a name="l480"><span class="ln">480  </span></a>     * @public 
+<a name="l481"><span class="ln">481  </span></a>     * @deprecated replaced by getCommentsBefore(), getCommentsAfter(), and getCommentsInside(). 
+<a name="l482"><span class="ln">482  </span></a>     */</span>
+<a name="l483"><span class="ln">483  </span></a>    <span class="s1">getComments(node) {</span>
+<a name="l484"><span class="ln">484  </span></a>        <span class="s3">if </span><span class="s1">(</span><span class="s3">this</span><span class="s1">._commentCache.has(node)) {</span>
+<a name="l485"><span class="ln">485  </span></a>            <span class="s3">return this</span><span class="s1">._commentCache.get(node);</span>
+<a name="l486"><span class="ln">486  </span></a>        <span class="s1">}</span>
+<a name="l487"><span class="ln">487  </span></a>
+<a name="l488"><span class="ln">488  </span></a>        <span class="s1">const comments = {</span>
+<a name="l489"><span class="ln">489  </span></a>            <span class="s1">leading: [],</span>
+<a name="l490"><span class="ln">490  </span></a>            <span class="s1">trailing: []</span>
+<a name="l491"><span class="ln">491  </span></a>        <span class="s1">};</span>
+<a name="l492"><span class="ln">492  </span></a>
+<a name="l493"><span class="ln">493  </span></a>        <span class="s0">/* 
+<a name="l494"><span class="ln">494  </span></a>         * Return all comments as leading comments of the Program node when 
+<a name="l495"><span class="ln">495  </span></a>         * there is no executable code. 
+<a name="l496"><span class="ln">496  </span></a>         */</span>
+<a name="l497"><span class="ln">497  </span></a>        <span class="s3">if </span><span class="s1">(node.type === </span><span class="s2">&quot;Program&quot;</span><span class="s1">) {</span>
+<a name="l498"><span class="ln">498  </span></a>            <span class="s3">if </span><span class="s1">(node.body.length === </span><span class="s4">0</span><span class="s1">) {</span>
+<a name="l499"><span class="ln">499  </span></a>                <span class="s1">comments.leading = node.comments;</span>
+<a name="l500"><span class="ln">500  </span></a>            <span class="s1">}</span>
+<a name="l501"><span class="ln">501  </span></a>        <span class="s1">} </span><span class="s3">else </span><span class="s1">{</span>
+<a name="l502"><span class="ln">502  </span></a>
+<a name="l503"><span class="ln">503  </span></a>            <span class="s0">/* 
+<a name="l504"><span class="ln">504  </span></a>             * Return comments as trailing comments of nodes that only contain 
+<a name="l505"><span class="ln">505  </span></a>             * comments (to mimic the comment attachment behavior present in Espree). 
+<a name="l506"><span class="ln">506  </span></a>             */</span>
+<a name="l507"><span class="ln">507  </span></a>            <span class="s3">if </span><span class="s1">((node.type === </span><span class="s2">&quot;BlockStatement&quot; </span><span class="s1">|| node.type === </span><span class="s2">&quot;ClassBody&quot;</span><span class="s1">) &amp;&amp; node.body.length === </span><span class="s4">0 </span><span class="s1">||</span>
+<a name="l508"><span class="ln">508  </span></a>                <span class="s1">node.type === </span><span class="s2">&quot;ObjectExpression&quot; </span><span class="s1">&amp;&amp; node.properties.length === </span><span class="s4">0 </span><span class="s1">||</span>
+<a name="l509"><span class="ln">509  </span></a>                <span class="s1">node.type === </span><span class="s2">&quot;ArrayExpression&quot; </span><span class="s1">&amp;&amp; node.elements.length === </span><span class="s4">0 </span><span class="s1">||</span>
+<a name="l510"><span class="ln">510  </span></a>                <span class="s1">node.type === </span><span class="s2">&quot;SwitchStatement&quot; </span><span class="s1">&amp;&amp; node.cases.length === </span><span class="s4">0</span>
+<a name="l511"><span class="ln">511  </span></a>            <span class="s1">) {</span>
+<a name="l512"><span class="ln">512  </span></a>                <span class="s1">comments.trailing = </span><span class="s3">this</span><span class="s1">.getTokens(node, {</span>
+<a name="l513"><span class="ln">513  </span></a>                    <span class="s1">includeComments: </span><span class="s3">true</span><span class="s1">,</span>
+<a name="l514"><span class="ln">514  </span></a>                    <span class="s1">filter: isCommentToken</span>
+<a name="l515"><span class="ln">515  </span></a>                <span class="s1">});</span>
+<a name="l516"><span class="ln">516  </span></a>            <span class="s1">}</span>
+<a name="l517"><span class="ln">517  </span></a>
+<a name="l518"><span class="ln">518  </span></a>            <span class="s0">/* 
+<a name="l519"><span class="ln">519  </span></a>             * Iterate over tokens before and after node and collect comment tokens. 
+<a name="l520"><span class="ln">520  </span></a>             * Do not include comments that exist outside of the parent node 
+<a name="l521"><span class="ln">521  </span></a>             * to avoid duplication. 
+<a name="l522"><span class="ln">522  </span></a>             */</span>
+<a name="l523"><span class="ln">523  </span></a>            <span class="s1">let currentToken = </span><span class="s3">this</span><span class="s1">.getTokenBefore(node, { includeComments: </span><span class="s3">true </span><span class="s1">});</span>
+<a name="l524"><span class="ln">524  </span></a>
+<a name="l525"><span class="ln">525  </span></a>            <span class="s3">while </span><span class="s1">(currentToken &amp;&amp; isCommentToken(currentToken)) {</span>
+<a name="l526"><span class="ln">526  </span></a>                <span class="s3">if </span><span class="s1">(node.parent &amp;&amp; node.parent.type !== </span><span class="s2">&quot;Program&quot; </span><span class="s1">&amp;&amp; (currentToken.start &lt; node.parent.start)) {</span>
+<a name="l527"><span class="ln">527  </span></a>                    <span class="s3">break</span><span class="s1">;</span>
+<a name="l528"><span class="ln">528  </span></a>                <span class="s1">}</span>
+<a name="l529"><span class="ln">529  </span></a>                <span class="s1">comments.leading.push(currentToken);</span>
+<a name="l530"><span class="ln">530  </span></a>                <span class="s1">currentToken = </span><span class="s3">this</span><span class="s1">.getTokenBefore(currentToken, { includeComments: </span><span class="s3">true </span><span class="s1">});</span>
+<a name="l531"><span class="ln">531  </span></a>            <span class="s1">}</span>
+<a name="l532"><span class="ln">532  </span></a>
+<a name="l533"><span class="ln">533  </span></a>            <span class="s1">comments.leading.reverse();</span>
+<a name="l534"><span class="ln">534  </span></a>
+<a name="l535"><span class="ln">535  </span></a>            <span class="s1">currentToken = </span><span class="s3">this</span><span class="s1">.getTokenAfter(node, { includeComments: </span><span class="s3">true </span><span class="s1">});</span>
+<a name="l536"><span class="ln">536  </span></a>
+<a name="l537"><span class="ln">537  </span></a>            <span class="s3">while </span><span class="s1">(currentToken &amp;&amp; isCommentToken(currentToken)) {</span>
+<a name="l538"><span class="ln">538  </span></a>                <span class="s3">if </span><span class="s1">(node.parent &amp;&amp; node.parent.type !== </span><span class="s2">&quot;Program&quot; </span><span class="s1">&amp;&amp; (currentToken.end &gt; node.parent.end)) {</span>
+<a name="l539"><span class="ln">539  </span></a>                    <span class="s3">break</span><span class="s1">;</span>
+<a name="l540"><span class="ln">540  </span></a>                <span class="s1">}</span>
+<a name="l541"><span class="ln">541  </span></a>                <span class="s1">comments.trailing.push(currentToken);</span>
+<a name="l542"><span class="ln">542  </span></a>                <span class="s1">currentToken = </span><span class="s3">this</span><span class="s1">.getTokenAfter(currentToken, { includeComments: </span><span class="s3">true </span><span class="s1">});</span>
+<a name="l543"><span class="ln">543  </span></a>            <span class="s1">}</span>
+<a name="l544"><span class="ln">544  </span></a>        <span class="s1">}</span>
+<a name="l545"><span class="ln">545  </span></a>
+<a name="l546"><span class="ln">546  </span></a>        <span class="s3">this</span><span class="s1">._commentCache.set(node, comments);</span>
+<a name="l547"><span class="ln">547  </span></a>        <span class="s3">return </span><span class="s1">comments;</span>
+<a name="l548"><span class="ln">548  </span></a>    <span class="s1">}</span>
+<a name="l549"><span class="ln">549  </span></a>
+<a name="l550"><span class="ln">550  </span></a>    <span class="s0">/** 
+<a name="l551"><span class="ln">551  </span></a>     * Retrieves the JSDoc comment for a given node. 
+<a name="l552"><span class="ln">552  </span></a>     * @param {ASTNode} node The AST node to get the comment for. 
+<a name="l553"><span class="ln">553  </span></a>     * @returns {Token|null} The Block comment token containing the JSDoc comment 
+<a name="l554"><span class="ln">554  </span></a>     *      for the given node or null if not found. 
+<a name="l555"><span class="ln">555  </span></a>     * @public 
+<a name="l556"><span class="ln">556  </span></a>     * @deprecated 
+<a name="l557"><span class="ln">557  </span></a>     */</span>
+<a name="l558"><span class="ln">558  </span></a>    <span class="s1">getJSDocComment(node) {</span>
+<a name="l559"><span class="ln">559  </span></a>
+<a name="l560"><span class="ln">560  </span></a>        <span class="s0">/** 
+<a name="l561"><span class="ln">561  </span></a>         * Checks for the presence of a JSDoc comment for the given node and returns it. 
+<a name="l562"><span class="ln">562  </span></a>         * @param {ASTNode} astNode The AST node to get the comment for. 
+<a name="l563"><span class="ln">563  </span></a>         * @returns {Token|null} The Block comment token containing the JSDoc comment 
+<a name="l564"><span class="ln">564  </span></a>         *      for the given node or null if not found. 
+<a name="l565"><span class="ln">565  </span></a>         * @private 
+<a name="l566"><span class="ln">566  </span></a>         */</span>
+<a name="l567"><span class="ln">567  </span></a>        <span class="s1">const findJSDocComment = astNode =&gt; {</span>
+<a name="l568"><span class="ln">568  </span></a>            <span class="s1">const tokenBefore = </span><span class="s3">this</span><span class="s1">.getTokenBefore(astNode, { includeComments: </span><span class="s3">true </span><span class="s1">});</span>
+<a name="l569"><span class="ln">569  </span></a>
+<a name="l570"><span class="ln">570  </span></a>            <span class="s3">if </span><span class="s1">(</span>
+<a name="l571"><span class="ln">571  </span></a>                <span class="s1">tokenBefore &amp;&amp;</span>
+<a name="l572"><span class="ln">572  </span></a>                <span class="s1">isCommentToken(tokenBefore) &amp;&amp;</span>
+<a name="l573"><span class="ln">573  </span></a>                <span class="s1">tokenBefore.type === </span><span class="s2">&quot;Block&quot; </span><span class="s1">&amp;&amp;</span>
+<a name="l574"><span class="ln">574  </span></a>                <span class="s1">tokenBefore.value.charAt(</span><span class="s4">0</span><span class="s1">) === </span><span class="s2">&quot;*&quot; </span><span class="s1">&amp;&amp;</span>
+<a name="l575"><span class="ln">575  </span></a>                <span class="s1">astNode.loc.start.line - tokenBefore.loc.end.line &lt;= </span><span class="s4">1</span>
+<a name="l576"><span class="ln">576  </span></a>            <span class="s1">) {</span>
+<a name="l577"><span class="ln">577  </span></a>                <span class="s3">return </span><span class="s1">tokenBefore;</span>
+<a name="l578"><span class="ln">578  </span></a>            <span class="s1">}</span>
+<a name="l579"><span class="ln">579  </span></a>
+<a name="l580"><span class="ln">580  </span></a>            <span class="s3">return null</span><span class="s1">;</span>
+<a name="l581"><span class="ln">581  </span></a>        <span class="s1">};</span>
+<a name="l582"><span class="ln">582  </span></a>        <span class="s1">let parent = node.parent;</span>
+<a name="l583"><span class="ln">583  </span></a>
+<a name="l584"><span class="ln">584  </span></a>        <span class="s3">switch </span><span class="s1">(node.type) {</span>
+<a name="l585"><span class="ln">585  </span></a>            <span class="s3">case </span><span class="s2">&quot;ClassDeclaration&quot;</span><span class="s1">:</span>
+<a name="l586"><span class="ln">586  </span></a>            <span class="s3">case </span><span class="s2">&quot;FunctionDeclaration&quot;</span><span class="s1">:</span>
+<a name="l587"><span class="ln">587  </span></a>                <span class="s3">return </span><span class="s1">findJSDocComment(looksLikeExport(parent) ? parent : node);</span>
+<a name="l588"><span class="ln">588  </span></a>
+<a name="l589"><span class="ln">589  </span></a>            <span class="s3">case </span><span class="s2">&quot;ClassExpression&quot;</span><span class="s1">:</span>
+<a name="l590"><span class="ln">590  </span></a>                <span class="s3">return </span><span class="s1">findJSDocComment(parent.parent);</span>
+<a name="l591"><span class="ln">591  </span></a>
+<a name="l592"><span class="ln">592  </span></a>            <span class="s3">case </span><span class="s2">&quot;ArrowFunctionExpression&quot;</span><span class="s1">:</span>
+<a name="l593"><span class="ln">593  </span></a>            <span class="s3">case </span><span class="s2">&quot;FunctionExpression&quot;</span><span class="s1">:</span>
+<a name="l594"><span class="ln">594  </span></a>                <span class="s3">if </span><span class="s1">(parent.type !== </span><span class="s2">&quot;CallExpression&quot; </span><span class="s1">&amp;&amp; parent.type !== </span><span class="s2">&quot;NewExpression&quot;</span><span class="s1">) {</span>
+<a name="l595"><span class="ln">595  </span></a>                    <span class="s3">while </span><span class="s1">(</span>
+<a name="l596"><span class="ln">596  </span></a>                        <span class="s1">!</span><span class="s3">this</span><span class="s1">.getCommentsBefore(parent).length &amp;&amp;</span>
+<a name="l597"><span class="ln">597  </span></a>                        <span class="s1">!/Function/u.test(parent.type) &amp;&amp;</span>
+<a name="l598"><span class="ln">598  </span></a>                        <span class="s1">parent.type !== </span><span class="s2">&quot;MethodDefinition&quot; </span><span class="s1">&amp;&amp;</span>
+<a name="l599"><span class="ln">599  </span></a>                        <span class="s1">parent.type !== </span><span class="s2">&quot;Property&quot;</span>
+<a name="l600"><span class="ln">600  </span></a>                    <span class="s1">) {</span>
+<a name="l601"><span class="ln">601  </span></a>                        <span class="s1">parent = parent.parent;</span>
+<a name="l602"><span class="ln">602  </span></a>
+<a name="l603"><span class="ln">603  </span></a>                        <span class="s3">if </span><span class="s1">(!parent) {</span>
+<a name="l604"><span class="ln">604  </span></a>                            <span class="s3">break</span><span class="s1">;</span>
+<a name="l605"><span class="ln">605  </span></a>                        <span class="s1">}</span>
+<a name="l606"><span class="ln">606  </span></a>                    <span class="s1">}</span>
+<a name="l607"><span class="ln">607  </span></a>
+<a name="l608"><span class="ln">608  </span></a>                    <span class="s3">if </span><span class="s1">(parent &amp;&amp; parent.type !== </span><span class="s2">&quot;FunctionDeclaration&quot; </span><span class="s1">&amp;&amp; parent.type !== </span><span class="s2">&quot;Program&quot;</span><span class="s1">) {</span>
+<a name="l609"><span class="ln">609  </span></a>                        <span class="s3">return </span><span class="s1">findJSDocComment(parent);</span>
+<a name="l610"><span class="ln">610  </span></a>                    <span class="s1">}</span>
+<a name="l611"><span class="ln">611  </span></a>                <span class="s1">}</span>
+<a name="l612"><span class="ln">612  </span></a>
+<a name="l613"><span class="ln">613  </span></a>                <span class="s3">return </span><span class="s1">findJSDocComment(node);</span>
+<a name="l614"><span class="ln">614  </span></a>
+<a name="l615"><span class="ln">615  </span></a>            <span class="s0">// falls through</span>
+<a name="l616"><span class="ln">616  </span></a>            <span class="s3">default</span><span class="s1">:</span>
+<a name="l617"><span class="ln">617  </span></a>                <span class="s3">return null</span><span class="s1">;</span>
+<a name="l618"><span class="ln">618  </span></a>        <span class="s1">}</span>
+<a name="l619"><span class="ln">619  </span></a>    <span class="s1">}</span>
+<a name="l620"><span class="ln">620  </span></a>
+<a name="l621"><span class="ln">621  </span></a>    <span class="s0">/** 
+<a name="l622"><span class="ln">622  </span></a>     * Gets the deepest node containing a range index. 
+<a name="l623"><span class="ln">623  </span></a>     * @param {int} index Range index of the desired node. 
+<a name="l624"><span class="ln">624  </span></a>     * @returns {ASTNode} The node if found or null if not found. 
+<a name="l625"><span class="ln">625  </span></a>     * @public 
+<a name="l626"><span class="ln">626  </span></a>     */</span>
+<a name="l627"><span class="ln">627  </span></a>    <span class="s1">getNodeByRangeIndex(index) {</span>
+<a name="l628"><span class="ln">628  </span></a>        <span class="s1">let result = </span><span class="s3">null</span><span class="s1">;</span>
+<a name="l629"><span class="ln">629  </span></a>
+<a name="l630"><span class="ln">630  </span></a>        <span class="s1">Traverser.traverse(</span><span class="s3">this</span><span class="s1">.ast, {</span>
+<a name="l631"><span class="ln">631  </span></a>            <span class="s1">visitorKeys: </span><span class="s3">this</span><span class="s1">.visitorKeys,</span>
+<a name="l632"><span class="ln">632  </span></a>            <span class="s1">enter(node) {</span>
+<a name="l633"><span class="ln">633  </span></a>                <span class="s3">if </span><span class="s1">(node.range[</span><span class="s4">0</span><span class="s1">] &lt;= index &amp;&amp; index &lt; node.range[</span><span class="s4">1</span><span class="s1">]) {</span>
+<a name="l634"><span class="ln">634  </span></a>                    <span class="s1">result = node;</span>
+<a name="l635"><span class="ln">635  </span></a>                <span class="s1">} </span><span class="s3">else </span><span class="s1">{</span>
+<a name="l636"><span class="ln">636  </span></a>                    <span class="s3">this</span><span class="s1">.skip();</span>
+<a name="l637"><span class="ln">637  </span></a>                <span class="s1">}</span>
+<a name="l638"><span class="ln">638  </span></a>            <span class="s1">},</span>
+<a name="l639"><span class="ln">639  </span></a>            <span class="s1">leave(node) {</span>
+<a name="l640"><span class="ln">640  </span></a>                <span class="s3">if </span><span class="s1">(node === result) {</span>
+<a name="l641"><span class="ln">641  </span></a>                    <span class="s3">this</span><span class="s1">.</span><span class="s3">break</span><span class="s1">();</span>
+<a name="l642"><span class="ln">642  </span></a>                <span class="s1">}</span>
+<a name="l643"><span class="ln">643  </span></a>            <span class="s1">}</span>
+<a name="l644"><span class="ln">644  </span></a>        <span class="s1">});</span>
+<a name="l645"><span class="ln">645  </span></a>
+<a name="l646"><span class="ln">646  </span></a>        <span class="s3">return </span><span class="s1">result;</span>
+<a name="l647"><span class="ln">647  </span></a>    <span class="s1">}</span>
+<a name="l648"><span class="ln">648  </span></a>
+<a name="l649"><span class="ln">649  </span></a>    <span class="s0">/** 
+<a name="l650"><span class="ln">650  </span></a>     * Determines if two nodes or tokens have at least one whitespace character 
+<a name="l651"><span class="ln">651  </span></a>     * between them. Order does not matter. Returns false if the given nodes or 
+<a name="l652"><span class="ln">652  </span></a>     * tokens overlap. 
+<a name="l653"><span class="ln">653  </span></a>     * @param {ASTNode|Token} first The first node or token to check between. 
+<a name="l654"><span class="ln">654  </span></a>     * @param {ASTNode|Token} second The second node or token to check between. 
+<a name="l655"><span class="ln">655  </span></a>     * @returns {boolean} True if there is a whitespace character between 
+<a name="l656"><span class="ln">656  </span></a>     * any of the tokens found between the two given nodes or tokens. 
+<a name="l657"><span class="ln">657  </span></a>     * @public 
+<a name="l658"><span class="ln">658  </span></a>     */</span>
+<a name="l659"><span class="ln">659  </span></a>    <span class="s1">isSpaceBetween(first, second) {</span>
+<a name="l660"><span class="ln">660  </span></a>        <span class="s3">return </span><span class="s1">isSpaceBetween(</span><span class="s3">this</span><span class="s1">, first, second, </span><span class="s3">false</span><span class="s1">);</span>
+<a name="l661"><span class="ln">661  </span></a>    <span class="s1">}</span>
+<a name="l662"><span class="ln">662  </span></a>
+<a name="l663"><span class="ln">663  </span></a>    <span class="s0">/** 
+<a name="l664"><span class="ln">664  </span></a>     * Determines if two nodes or tokens have at least one whitespace character 
+<a name="l665"><span class="ln">665  </span></a>     * between them. Order does not matter. Returns false if the given nodes or 
+<a name="l666"><span class="ln">666  </span></a>     * tokens overlap. 
+<a name="l667"><span class="ln">667  </span></a>     * For backward compatibility, this method returns true if there are 
+<a name="l668"><span class="ln">668  </span></a>     * `JSXText` tokens that contain whitespaces between the two. 
+<a name="l669"><span class="ln">669  </span></a>     * @param {ASTNode|Token} first The first node or token to check between. 
+<a name="l670"><span class="ln">670  </span></a>     * @param {ASTNode|Token} second The second node or token to check between. 
+<a name="l671"><span class="ln">671  </span></a>     * @returns {boolean} True if there is a whitespace character between 
+<a name="l672"><span class="ln">672  </span></a>     * any of the tokens found between the two given nodes or tokens. 
+<a name="l673"><span class="ln">673  </span></a>     * @deprecated in favor of isSpaceBetween(). 
+<a name="l674"><span class="ln">674  </span></a>     * @public 
+<a name="l675"><span class="ln">675  </span></a>     */</span>
+<a name="l676"><span class="ln">676  </span></a>    <span class="s1">isSpaceBetweenTokens(first, second) {</span>
+<a name="l677"><span class="ln">677  </span></a>        <span class="s3">return </span><span class="s1">isSpaceBetween(</span><span class="s3">this</span><span class="s1">, first, second, </span><span class="s3">true</span><span class="s1">);</span>
+<a name="l678"><span class="ln">678  </span></a>    <span class="s1">}</span>
+<a name="l679"><span class="ln">679  </span></a>
+<a name="l680"><span class="ln">680  </span></a>    <span class="s0">/** 
+<a name="l681"><span class="ln">681  </span></a>     * Converts a source text index into a (line, column) pair. 
+<a name="l682"><span class="ln">682  </span></a>     * @param {number} index The index of a character in a file 
+<a name="l683"><span class="ln">683  </span></a>     * @throws {TypeError} If non-numeric index or index out of range. 
+<a name="l684"><span class="ln">684  </span></a>     * @returns {Object} A {line, column} location object with a 0-indexed column 
+<a name="l685"><span class="ln">685  </span></a>     * @public 
+<a name="l686"><span class="ln">686  </span></a>     */</span>
+<a name="l687"><span class="ln">687  </span></a>    <span class="s1">getLocFromIndex(index) {</span>
+<a name="l688"><span class="ln">688  </span></a>        <span class="s3">if </span><span class="s1">(</span><span class="s3">typeof </span><span class="s1">index !== </span><span class="s2">&quot;number&quot;</span><span class="s1">) {</span>
+<a name="l689"><span class="ln">689  </span></a>            <span class="s3">throw new </span><span class="s1">TypeError(</span><span class="s2">&quot;Expected `index` to be a number.&quot;</span><span class="s1">);</span>
+<a name="l690"><span class="ln">690  </span></a>        <span class="s1">}</span>
+<a name="l691"><span class="ln">691  </span></a>
+<a name="l692"><span class="ln">692  </span></a>        <span class="s3">if </span><span class="s1">(index &lt; </span><span class="s4">0 </span><span class="s1">|| index &gt; </span><span class="s3">this</span><span class="s1">.text.length) {</span>
+<a name="l693"><span class="ln">693  </span></a>            <span class="s3">throw new </span><span class="s1">RangeError(`Index out of range (requested index ${index}, but source text has length ${</span><span class="s3">this</span><span class="s1">.text.length}).`);</span>
+<a name="l694"><span class="ln">694  </span></a>        <span class="s1">}</span>
+<a name="l695"><span class="ln">695  </span></a>
+<a name="l696"><span class="ln">696  </span></a>        <span class="s0">/* 
+<a name="l697"><span class="ln">697  </span></a>         * For an argument of this.text.length, return the location one &quot;spot&quot; past the last character 
+<a name="l698"><span class="ln">698  </span></a>         * of the file. If the last character is a linebreak, the location will be column 0 of the next 
+<a name="l699"><span class="ln">699  </span></a>         * line; otherwise, the location will be in the next column on the same line. 
+<a name="l700"><span class="ln">700  </span></a>         * 
+<a name="l701"><span class="ln">701  </span></a>         * See getIndexFromLoc for the motivation for this special case. 
+<a name="l702"><span class="ln">702  </span></a>         */</span>
+<a name="l703"><span class="ln">703  </span></a>        <span class="s3">if </span><span class="s1">(index === </span><span class="s3">this</span><span class="s1">.text.length) {</span>
+<a name="l704"><span class="ln">704  </span></a>            <span class="s3">return </span><span class="s1">{ line: </span><span class="s3">this</span><span class="s1">.lines.length, column: </span><span class="s3">this</span><span class="s1">.lines[</span><span class="s3">this</span><span class="s1">.lines.length - </span><span class="s4">1</span><span class="s1">].length };</span>
+<a name="l705"><span class="ln">705  </span></a>        <span class="s1">}</span>
+<a name="l706"><span class="ln">706  </span></a>
+<a name="l707"><span class="ln">707  </span></a>        <span class="s0">/* 
+<a name="l708"><span class="ln">708  </span></a>         * To figure out which line index is on, determine the last place at which index could 
+<a name="l709"><span class="ln">709  </span></a>         * be inserted into lineStartIndices to keep the list sorted. 
+<a name="l710"><span class="ln">710  </span></a>         */</span>
+<a name="l711"><span class="ln">711  </span></a>        <span class="s1">const lineNumber = index &gt;= </span><span class="s3">this</span><span class="s1">.lineStartIndices[</span><span class="s3">this</span><span class="s1">.lineStartIndices.length - </span><span class="s4">1</span><span class="s1">]</span>
+<a name="l712"><span class="ln">712  </span></a>            <span class="s1">? </span><span class="s3">this</span><span class="s1">.lineStartIndices.length</span>
+<a name="l713"><span class="ln">713  </span></a>            <span class="s1">: </span><span class="s3">this</span><span class="s1">.lineStartIndices.findIndex(el =&gt; index &lt; el);</span>
+<a name="l714"><span class="ln">714  </span></a>
+<a name="l715"><span class="ln">715  </span></a>        <span class="s3">return </span><span class="s1">{ line: lineNumber, column: index - </span><span class="s3">this</span><span class="s1">.lineStartIndices[lineNumber - </span><span class="s4">1</span><span class="s1">] };</span>
+<a name="l716"><span class="ln">716  </span></a>    <span class="s1">}</span>
+<a name="l717"><span class="ln">717  </span></a>
+<a name="l718"><span class="ln">718  </span></a>    <span class="s0">/** 
+<a name="l719"><span class="ln">719  </span></a>     * Converts a (line, column) pair into a range index. 
+<a name="l720"><span class="ln">720  </span></a>     * @param {Object} loc A line/column location 
+<a name="l721"><span class="ln">721  </span></a>     * @param {number} loc.line The line number of the location (1-indexed) 
+<a name="l722"><span class="ln">722  </span></a>     * @param {number} loc.column The column number of the location (0-indexed) 
+<a name="l723"><span class="ln">723  </span></a>     * @throws {TypeError|RangeError} If `loc` is not an object with a numeric 
+<a name="l724"><span class="ln">724  </span></a>     *   `line` and `column`, if the `line` is less than or equal to zero or 
+<a name="l725"><span class="ln">725  </span></a>     *   the line or column is out of the expected range. 
+<a name="l726"><span class="ln">726  </span></a>     * @returns {number} The range index of the location in the file. 
+<a name="l727"><span class="ln">727  </span></a>     * @public 
+<a name="l728"><span class="ln">728  </span></a>     */</span>
+<a name="l729"><span class="ln">729  </span></a>    <span class="s1">getIndexFromLoc(loc) {</span>
+<a name="l730"><span class="ln">730  </span></a>        <span class="s3">if </span><span class="s1">(</span><span class="s3">typeof </span><span class="s1">loc !== </span><span class="s2">&quot;object&quot; </span><span class="s1">|| </span><span class="s3">typeof </span><span class="s1">loc.line !== </span><span class="s2">&quot;number&quot; </span><span class="s1">|| </span><span class="s3">typeof </span><span class="s1">loc.column !== </span><span class="s2">&quot;number&quot;</span><span class="s1">) {</span>
+<a name="l731"><span class="ln">731  </span></a>            <span class="s3">throw new </span><span class="s1">TypeError(</span><span class="s2">&quot;Expected `loc` to be an object with numeric `line` and `column` properties.&quot;</span><span class="s1">);</span>
+<a name="l732"><span class="ln">732  </span></a>        <span class="s1">}</span>
+<a name="l733"><span class="ln">733  </span></a>
+<a name="l734"><span class="ln">734  </span></a>        <span class="s3">if </span><span class="s1">(loc.line &lt;= </span><span class="s4">0</span><span class="s1">) {</span>
+<a name="l735"><span class="ln">735  </span></a>            <span class="s3">throw new </span><span class="s1">RangeError(`Line number out of range (line ${loc.line} requested). Line numbers should be </span><span class="s4">1</span><span class="s1">-based.`);</span>
+<a name="l736"><span class="ln">736  </span></a>        <span class="s1">}</span>
+<a name="l737"><span class="ln">737  </span></a>
+<a name="l738"><span class="ln">738  </span></a>        <span class="s3">if </span><span class="s1">(loc.line &gt; </span><span class="s3">this</span><span class="s1">.lineStartIndices.length) {</span>
+<a name="l739"><span class="ln">739  </span></a>            <span class="s3">throw new </span><span class="s1">RangeError(`Line number out of range (line ${loc.line} requested, but only ${</span><span class="s3">this</span><span class="s1">.lineStartIndices.length} lines present).`);</span>
+<a name="l740"><span class="ln">740  </span></a>        <span class="s1">}</span>
+<a name="l741"><span class="ln">741  </span></a>
+<a name="l742"><span class="ln">742  </span></a>        <span class="s1">const lineStartIndex = </span><span class="s3">this</span><span class="s1">.lineStartIndices[loc.line - </span><span class="s4">1</span><span class="s1">];</span>
+<a name="l743"><span class="ln">743  </span></a>        <span class="s1">const lineEndIndex = loc.line === </span><span class="s3">this</span><span class="s1">.lineStartIndices.length ? </span><span class="s3">this</span><span class="s1">.text.length : </span><span class="s3">this</span><span class="s1">.lineStartIndices[loc.line];</span>
+<a name="l744"><span class="ln">744  </span></a>        <span class="s1">const positionIndex = lineStartIndex + loc.column;</span>
+<a name="l745"><span class="ln">745  </span></a>
+<a name="l746"><span class="ln">746  </span></a>        <span class="s0">/* 
+<a name="l747"><span class="ln">747  </span></a>         * By design, getIndexFromLoc({ line: lineNum, column: 0 }) should return the start index of 
+<a name="l748"><span class="ln">748  </span></a>         * the given line, provided that the line number is valid element of this.lines. Since the 
+<a name="l749"><span class="ln">749  </span></a>         * last element of this.lines is an empty string for files with trailing newlines, add a 
+<a name="l750"><span class="ln">750  </span></a>         * special case where getting the index for the first location after the end of the file 
+<a name="l751"><span class="ln">751  </span></a>         * will return the length of the file, rather than throwing an error. This allows rules to 
+<a name="l752"><span class="ln">752  </span></a>         * use getIndexFromLoc consistently without worrying about edge cases at the end of a file. 
+<a name="l753"><span class="ln">753  </span></a>         */</span>
+<a name="l754"><span class="ln">754  </span></a>        <span class="s3">if </span><span class="s1">(</span>
+<a name="l755"><span class="ln">755  </span></a>            <span class="s1">loc.line === </span><span class="s3">this</span><span class="s1">.lineStartIndices.length &amp;&amp; positionIndex &gt; lineEndIndex ||</span>
+<a name="l756"><span class="ln">756  </span></a>            <span class="s1">loc.line &lt; </span><span class="s3">this</span><span class="s1">.lineStartIndices.length &amp;&amp; positionIndex &gt;= lineEndIndex</span>
+<a name="l757"><span class="ln">757  </span></a>        <span class="s1">) {</span>
+<a name="l758"><span class="ln">758  </span></a>            <span class="s3">throw new </span><span class="s1">RangeError(`Column number out of range (column ${loc.column} requested, but the length of line ${loc.line} is ${lineEndIndex - lineStartIndex}).`);</span>
+<a name="l759"><span class="ln">759  </span></a>        <span class="s1">}</span>
+<a name="l760"><span class="ln">760  </span></a>
+<a name="l761"><span class="ln">761  </span></a>        <span class="s3">return </span><span class="s1">positionIndex;</span>
+<a name="l762"><span class="ln">762  </span></a>    <span class="s1">}</span>
+<a name="l763"><span class="ln">763  </span></a>
+<a name="l764"><span class="ln">764  </span></a>    <span class="s0">/** 
+<a name="l765"><span class="ln">765  </span></a>     * Gets the scope for the given node 
+<a name="l766"><span class="ln">766  </span></a>     * @param {ASTNode} currentNode The node to get the scope of 
+<a name="l767"><span class="ln">767  </span></a>     * @returns {eslint-scope.Scope} The scope information for this node 
+<a name="l768"><span class="ln">768  </span></a>     * @throws {TypeError} If the `currentNode` argument is missing. 
+<a name="l769"><span class="ln">769  </span></a>     */</span>
+<a name="l770"><span class="ln">770  </span></a>    <span class="s1">getScope(currentNode) {</span>
+<a name="l771"><span class="ln">771  </span></a>
+<a name="l772"><span class="ln">772  </span></a>        <span class="s3">if </span><span class="s1">(!currentNode) {</span>
+<a name="l773"><span class="ln">773  </span></a>            <span class="s3">throw new </span><span class="s1">TypeError(</span><span class="s2">&quot;Missing required argument: node.&quot;</span><span class="s1">);</span>
+<a name="l774"><span class="ln">774  </span></a>        <span class="s1">}</span>
+<a name="l775"><span class="ln">775  </span></a>
+<a name="l776"><span class="ln">776  </span></a>        <span class="s0">// check cache first</span>
+<a name="l777"><span class="ln">777  </span></a>        <span class="s1">const cache = </span><span class="s3">this</span><span class="s1">[caches].get(</span><span class="s2">&quot;scopes&quot;</span><span class="s1">);</span>
+<a name="l778"><span class="ln">778  </span></a>        <span class="s1">const cachedScope = cache.get(currentNode);</span>
+<a name="l779"><span class="ln">779  </span></a>
+<a name="l780"><span class="ln">780  </span></a>        <span class="s3">if </span><span class="s1">(cachedScope) {</span>
+<a name="l781"><span class="ln">781  </span></a>            <span class="s3">return </span><span class="s1">cachedScope;</span>
+<a name="l782"><span class="ln">782  </span></a>        <span class="s1">}</span>
+<a name="l783"><span class="ln">783  </span></a>
+<a name="l784"><span class="ln">784  </span></a>        <span class="s0">// On Program node, get the outermost scope to avoid return Node.js special function scope or ES modules scope.</span>
+<a name="l785"><span class="ln">785  </span></a>        <span class="s1">const inner = currentNode.type !== </span><span class="s2">&quot;Program&quot;</span><span class="s1">;</span>
+<a name="l786"><span class="ln">786  </span></a>
+<a name="l787"><span class="ln">787  </span></a>        <span class="s3">for </span><span class="s1">(let node = currentNode; node; node = node.parent) {</span>
+<a name="l788"><span class="ln">788  </span></a>            <span class="s1">const scope = </span><span class="s3">this</span><span class="s1">.scopeManager.acquire(node, inner);</span>
+<a name="l789"><span class="ln">789  </span></a>
+<a name="l790"><span class="ln">790  </span></a>            <span class="s3">if </span><span class="s1">(scope) {</span>
+<a name="l791"><span class="ln">791  </span></a>                <span class="s3">if </span><span class="s1">(scope.type === </span><span class="s2">&quot;function-expression-name&quot;</span><span class="s1">) {</span>
+<a name="l792"><span class="ln">792  </span></a>                    <span class="s1">cache.set(currentNode, scope.childScopes[</span><span class="s4">0</span><span class="s1">]);</span>
+<a name="l793"><span class="ln">793  </span></a>                    <span class="s3">return </span><span class="s1">scope.childScopes[</span><span class="s4">0</span><span class="s1">];</span>
+<a name="l794"><span class="ln">794  </span></a>                <span class="s1">}</span>
+<a name="l795"><span class="ln">795  </span></a>
+<a name="l796"><span class="ln">796  </span></a>                <span class="s1">cache.set(currentNode, scope);</span>
+<a name="l797"><span class="ln">797  </span></a>                <span class="s3">return </span><span class="s1">scope;</span>
+<a name="l798"><span class="ln">798  </span></a>            <span class="s1">}</span>
+<a name="l799"><span class="ln">799  </span></a>        <span class="s1">}</span>
+<a name="l800"><span class="ln">800  </span></a>
+<a name="l801"><span class="ln">801  </span></a>        <span class="s1">cache.set(currentNode, </span><span class="s3">this</span><span class="s1">.scopeManager.scopes[</span><span class="s4">0</span><span class="s1">]);</span>
+<a name="l802"><span class="ln">802  </span></a>        <span class="s3">return this</span><span class="s1">.scopeManager.scopes[</span><span class="s4">0</span><span class="s1">];</span>
+<a name="l803"><span class="ln">803  </span></a>    <span class="s1">}</span>
+<a name="l804"><span class="ln">804  </span></a>
+<a name="l805"><span class="ln">805  </span></a>    <span class="s0">/** 
+<a name="l806"><span class="ln">806  </span></a>     * Get the variables that `node` defines. 
+<a name="l807"><span class="ln">807  </span></a>     * This is a convenience method that passes through 
+<a name="l808"><span class="ln">808  </span></a>     * to the same method on the `scopeManager`. 
+<a name="l809"><span class="ln">809  </span></a>     * @param {ASTNode} node The node for which the variables are obtained. 
+<a name="l810"><span class="ln">810  </span></a>     * @returns {Array&lt;Variable&gt;} An array of variable nodes representing 
+<a name="l811"><span class="ln">811  </span></a>     *      the variables that `node` defines. 
+<a name="l812"><span class="ln">812  </span></a>     */</span>
+<a name="l813"><span class="ln">813  </span></a>    <span class="s1">getDeclaredVariables(node) {</span>
+<a name="l814"><span class="ln">814  </span></a>        <span class="s3">return this</span><span class="s1">.scopeManager.getDeclaredVariables(node);</span>
+<a name="l815"><span class="ln">815  </span></a>    <span class="s1">}</span>
+<a name="l816"><span class="ln">816  </span></a>
+<a name="l817"><span class="ln">817  </span></a>    <span class="s0">/* eslint-disable class-methods-use-this -- node is owned by SourceCode */</span>
+<a name="l818"><span class="ln">818  </span></a>    <span class="s0">/** 
+<a name="l819"><span class="ln">819  </span></a>     * Gets all the ancestors of a given node 
+<a name="l820"><span class="ln">820  </span></a>     * @param {ASTNode} node The node 
+<a name="l821"><span class="ln">821  </span></a>     * @returns {Array&lt;ASTNode&gt;} All the ancestor nodes in the AST, not including the provided node, starting 
+<a name="l822"><span class="ln">822  </span></a>     * from the root node at index 0 and going inwards to the parent node. 
+<a name="l823"><span class="ln">823  </span></a>     * @throws {TypeError} When `node` is missing. 
+<a name="l824"><span class="ln">824  </span></a>     */</span>
+<a name="l825"><span class="ln">825  </span></a>    <span class="s1">getAncestors(node) {</span>
+<a name="l826"><span class="ln">826  </span></a>
+<a name="l827"><span class="ln">827  </span></a>        <span class="s3">if </span><span class="s1">(!node) {</span>
+<a name="l828"><span class="ln">828  </span></a>            <span class="s3">throw new </span><span class="s1">TypeError(</span><span class="s2">&quot;Missing required argument: node.&quot;</span><span class="s1">);</span>
+<a name="l829"><span class="ln">829  </span></a>        <span class="s1">}</span>
+<a name="l830"><span class="ln">830  </span></a>
+<a name="l831"><span class="ln">831  </span></a>        <span class="s1">const ancestorsStartingAtParent = [];</span>
+<a name="l832"><span class="ln">832  </span></a>
+<a name="l833"><span class="ln">833  </span></a>        <span class="s3">for </span><span class="s1">(let ancestor = node.parent; ancestor; ancestor = ancestor.parent) {</span>
+<a name="l834"><span class="ln">834  </span></a>            <span class="s1">ancestorsStartingAtParent.push(ancestor);</span>
+<a name="l835"><span class="ln">835  </span></a>        <span class="s1">}</span>
+<a name="l836"><span class="ln">836  </span></a>
+<a name="l837"><span class="ln">837  </span></a>        <span class="s3">return </span><span class="s1">ancestorsStartingAtParent.reverse();</span>
+<a name="l838"><span class="ln">838  </span></a>    <span class="s1">}</span>
+<a name="l839"><span class="ln">839  </span></a>    <span class="s0">/* eslint-enable class-methods-use-this -- node is owned by SourceCode */</span>
+<a name="l840"><span class="ln">840  </span></a>
+<a name="l841"><span class="ln">841  </span></a>    <span class="s0">/** 
+<a name="l842"><span class="ln">842  </span></a>     * Marks a variable as used in the current scope 
+<a name="l843"><span class="ln">843  </span></a>     * @param {string} name The name of the variable to mark as used. 
+<a name="l844"><span class="ln">844  </span></a>     * @param {ASTNode} [refNode] The closest node to the variable reference. 
+<a name="l845"><span class="ln">845  </span></a>     * @returns {boolean} True if the variable was found and marked as used, false if not. 
+<a name="l846"><span class="ln">846  </span></a>     */</span>
+<a name="l847"><span class="ln">847  </span></a>    <span class="s1">markVariableAsUsed(name, refNode = </span><span class="s3">this</span><span class="s1">.ast) {</span>
+<a name="l848"><span class="ln">848  </span></a>
+<a name="l849"><span class="ln">849  </span></a>        <span class="s1">const currentScope = </span><span class="s3">this</span><span class="s1">.getScope(refNode);</span>
+<a name="l850"><span class="ln">850  </span></a>        <span class="s1">let initialScope = currentScope;</span>
+<a name="l851"><span class="ln">851  </span></a>
+<a name="l852"><span class="ln">852  </span></a>        <span class="s0">/* 
+<a name="l853"><span class="ln">853  </span></a>         * When we are in an ESM or CommonJS module, we need to start searching 
+<a name="l854"><span class="ln">854  </span></a>         * from the top-level scope, not the global scope. For ESM the top-level 
+<a name="l855"><span class="ln">855  </span></a>         * scope is the module scope; for CommonJS the top-level scope is the 
+<a name="l856"><span class="ln">856  </span></a>         * outer function scope. 
+<a name="l857"><span class="ln">857  </span></a>         * 
+<a name="l858"><span class="ln">858  </span></a>         * Without this check, we might miss a variable declared with `var` at 
+<a name="l859"><span class="ln">859  </span></a>         * the top-level because it won't exist in the global scope. 
+<a name="l860"><span class="ln">860  </span></a>         */</span>
+<a name="l861"><span class="ln">861  </span></a>        <span class="s3">if </span><span class="s1">(</span>
+<a name="l862"><span class="ln">862  </span></a>            <span class="s1">currentScope.type === </span><span class="s2">&quot;global&quot; </span><span class="s1">&amp;&amp;</span>
+<a name="l863"><span class="ln">863  </span></a>            <span class="s1">currentScope.childScopes.length &gt; </span><span class="s4">0 </span><span class="s1">&amp;&amp;</span>
+<a name="l864"><span class="ln">864  </span></a>
+<a name="l865"><span class="ln">865  </span></a>            <span class="s0">// top-level scopes refer to a `Program` node</span>
+<a name="l866"><span class="ln">866  </span></a>            <span class="s1">currentScope.childScopes[</span><span class="s4">0</span><span class="s1">].block === </span><span class="s3">this</span><span class="s1">.ast</span>
+<a name="l867"><span class="ln">867  </span></a>        <span class="s1">) {</span>
+<a name="l868"><span class="ln">868  </span></a>            <span class="s1">initialScope = currentScope.childScopes[</span><span class="s4">0</span><span class="s1">];</span>
+<a name="l869"><span class="ln">869  </span></a>        <span class="s1">}</span>
+<a name="l870"><span class="ln">870  </span></a>
+<a name="l871"><span class="ln">871  </span></a>        <span class="s3">for </span><span class="s1">(let scope = initialScope; scope; scope = scope.upper) {</span>
+<a name="l872"><span class="ln">872  </span></a>            <span class="s1">const variable = scope.variables.find(scopeVar =&gt; scopeVar.name === name);</span>
+<a name="l873"><span class="ln">873  </span></a>
+<a name="l874"><span class="ln">874  </span></a>            <span class="s3">if </span><span class="s1">(variable) {</span>
+<a name="l875"><span class="ln">875  </span></a>                <span class="s1">variable.eslintUsed = </span><span class="s3">true</span><span class="s1">;</span>
+<a name="l876"><span class="ln">876  </span></a>                <span class="s3">return true</span><span class="s1">;</span>
+<a name="l877"><span class="ln">877  </span></a>            <span class="s1">}</span>
+<a name="l878"><span class="ln">878  </span></a>        <span class="s1">}</span>
+<a name="l879"><span class="ln">879  </span></a>
+<a name="l880"><span class="ln">880  </span></a>        <span class="s3">return false</span><span class="s1">;</span>
+<a name="l881"><span class="ln">881  </span></a>    <span class="s1">}</span>
+<a name="l882"><span class="ln">882  </span></a>
+<a name="l883"><span class="ln">883  </span></a>
+<a name="l884"><span class="ln">884  </span></a>    <span class="s0">/** 
+<a name="l885"><span class="ln">885  </span></a>     * Returns an array of all inline configuration nodes found in the 
+<a name="l886"><span class="ln">886  </span></a>     * source code. 
+<a name="l887"><span class="ln">887  </span></a>     * @returns {Array&lt;Token&gt;} An array of all inline configuration nodes. 
+<a name="l888"><span class="ln">888  </span></a>     */</span>
+<a name="l889"><span class="ln">889  </span></a>    <span class="s1">getInlineConfigNodes() {</span>
+<a name="l890"><span class="ln">890  </span></a>
+<a name="l891"><span class="ln">891  </span></a>        <span class="s0">// check the cache first</span>
+<a name="l892"><span class="ln">892  </span></a>        <span class="s1">let configNodes = </span><span class="s3">this</span><span class="s1">[caches].get(</span><span class="s2">&quot;configNodes&quot;</span><span class="s1">);</span>
+<a name="l893"><span class="ln">893  </span></a>
+<a name="l894"><span class="ln">894  </span></a>        <span class="s3">if </span><span class="s1">(configNodes) {</span>
+<a name="l895"><span class="ln">895  </span></a>            <span class="s3">return </span><span class="s1">configNodes;</span>
+<a name="l896"><span class="ln">896  </span></a>        <span class="s1">}</span>
+<a name="l897"><span class="ln">897  </span></a>
+<a name="l898"><span class="ln">898  </span></a>        <span class="s0">// calculate fresh config nodes</span>
+<a name="l899"><span class="ln">899  </span></a>        <span class="s1">configNodes = </span><span class="s3">this</span><span class="s1">.ast.comments.filter(comment =&gt; {</span>
+<a name="l900"><span class="ln">900  </span></a>
+<a name="l901"><span class="ln">901  </span></a>            <span class="s0">// shebang comments are never directives</span>
+<a name="l902"><span class="ln">902  </span></a>            <span class="s3">if </span><span class="s1">(comment.type === </span><span class="s2">&quot;Shebang&quot;</span><span class="s1">) {</span>
+<a name="l903"><span class="ln">903  </span></a>                <span class="s3">return false</span><span class="s1">;</span>
+<a name="l904"><span class="ln">904  </span></a>            <span class="s1">}</span>
+<a name="l905"><span class="ln">905  </span></a>
+<a name="l906"><span class="ln">906  </span></a>            <span class="s1">const { directivePart } = commentParser.extractDirectiveComment(comment.value);</span>
+<a name="l907"><span class="ln">907  </span></a>
+<a name="l908"><span class="ln">908  </span></a>            <span class="s1">const directiveMatch = directivesPattern.exec(directivePart);</span>
+<a name="l909"><span class="ln">909  </span></a>
+<a name="l910"><span class="ln">910  </span></a>            <span class="s3">if </span><span class="s1">(!directiveMatch) {</span>
+<a name="l911"><span class="ln">911  </span></a>                <span class="s3">return false</span><span class="s1">;</span>
+<a name="l912"><span class="ln">912  </span></a>            <span class="s1">}</span>
+<a name="l913"><span class="ln">913  </span></a>
+<a name="l914"><span class="ln">914  </span></a>            <span class="s0">// only certain comment types are supported as line comments</span>
+<a name="l915"><span class="ln">915  </span></a>            <span class="s3">return </span><span class="s1">comment.type !== </span><span class="s2">&quot;Line&quot; </span><span class="s1">|| !!/^eslint-disable-(next-)?line$/u.test(directiveMatch[</span><span class="s4">1</span><span class="s1">]);</span>
+<a name="l916"><span class="ln">916  </span></a>        <span class="s1">});</span>
+<a name="l917"><span class="ln">917  </span></a>
+<a name="l918"><span class="ln">918  </span></a>        <span class="s3">this</span><span class="s1">[caches].set(</span><span class="s2">&quot;configNodes&quot;</span><span class="s1">, configNodes);</span>
+<a name="l919"><span class="ln">919  </span></a>
+<a name="l920"><span class="ln">920  </span></a>        <span class="s3">return </span><span class="s1">configNodes;</span>
+<a name="l921"><span class="ln">921  </span></a>    <span class="s1">}</span>
+<a name="l922"><span class="ln">922  </span></a>
+<a name="l923"><span class="ln">923  </span></a>    <span class="s0">/** 
+<a name="l924"><span class="ln">924  </span></a>     * Applies language options sent in from the core. 
+<a name="l925"><span class="ln">925  </span></a>     * @param {Object} languageOptions The language options for this run. 
+<a name="l926"><span class="ln">926  </span></a>     * @returns {void} 
+<a name="l927"><span class="ln">927  </span></a>     */</span>
+<a name="l928"><span class="ln">928  </span></a>    <span class="s1">applyLanguageOptions(languageOptions) {</span>
+<a name="l929"><span class="ln">929  </span></a>
+<a name="l930"><span class="ln">930  </span></a>        <span class="s0">/* 
+<a name="l931"><span class="ln">931  </span></a>         * Add configured globals and language globals 
+<a name="l932"><span class="ln">932  </span></a>         * 
+<a name="l933"><span class="ln">933  </span></a>         * Using Object.assign instead of object spread for performance reasons 
+<a name="l934"><span class="ln">934  </span></a>         * https://github.com/eslint/eslint/issues/16302 
+<a name="l935"><span class="ln">935  </span></a>         */</span>
+<a name="l936"><span class="ln">936  </span></a>        <span class="s1">const configGlobals = Object.assign(</span>
+<a name="l937"><span class="ln">937  </span></a>            <span class="s1">Object.create(</span><span class="s3">null</span><span class="s1">), </span><span class="s0">// https://github.com/eslint/eslint/issues/18363</span>
+<a name="l938"><span class="ln">938  </span></a>            <span class="s1">getGlobalsForEcmaVersion(languageOptions.ecmaVersion),</span>
+<a name="l939"><span class="ln">939  </span></a>            <span class="s1">languageOptions.sourceType === </span><span class="s2">&quot;commonjs&quot; </span><span class="s1">? globals.commonjs : </span><span class="s3">void </span><span class="s4">0</span><span class="s1">,</span>
+<a name="l940"><span class="ln">940  </span></a>            <span class="s1">languageOptions.globals</span>
+<a name="l941"><span class="ln">941  </span></a>        <span class="s1">);</span>
+<a name="l942"><span class="ln">942  </span></a>        <span class="s1">const varsCache = </span><span class="s3">this</span><span class="s1">[caches].get(</span><span class="s2">&quot;vars&quot;</span><span class="s1">);</span>
+<a name="l943"><span class="ln">943  </span></a>
+<a name="l944"><span class="ln">944  </span></a>        <span class="s1">varsCache.set(</span><span class="s2">&quot;configGlobals&quot;</span><span class="s1">, configGlobals);</span>
+<a name="l945"><span class="ln">945  </span></a>    <span class="s1">}</span>
+<a name="l946"><span class="ln">946  </span></a>
+<a name="l947"><span class="ln">947  </span></a>    <span class="s0">/** 
+<a name="l948"><span class="ln">948  </span></a>     * Applies configuration found inside of the source code. This method is only 
+<a name="l949"><span class="ln">949  </span></a>     * called when ESLint is running with inline configuration allowed. 
+<a name="l950"><span class="ln">950  </span></a>     * @returns {{problems:Array&lt;Problem&gt;,configs:{config:FlatConfigArray,node:ASTNode}}} Information 
+<a name="l951"><span class="ln">951  </span></a>     *      that ESLint needs to further process the inline configuration. 
+<a name="l952"><span class="ln">952  </span></a>     */</span>
+<a name="l953"><span class="ln">953  </span></a>    <span class="s1">applyInlineConfig() {</span>
+<a name="l954"><span class="ln">954  </span></a>
+<a name="l955"><span class="ln">955  </span></a>        <span class="s1">const problems = [];</span>
+<a name="l956"><span class="ln">956  </span></a>        <span class="s1">const configs = [];</span>
+<a name="l957"><span class="ln">957  </span></a>        <span class="s1">const exportedVariables = {};</span>
+<a name="l958"><span class="ln">958  </span></a>        <span class="s1">const inlineGlobals = Object.create(</span><span class="s3">null</span><span class="s1">);</span>
+<a name="l959"><span class="ln">959  </span></a>
+<a name="l960"><span class="ln">960  </span></a>        <span class="s3">this</span><span class="s1">.getInlineConfigNodes().forEach(comment =&gt; {</span>
+<a name="l961"><span class="ln">961  </span></a>
+<a name="l962"><span class="ln">962  </span></a>            <span class="s1">const { directiveText, directiveValue } = commentParser.parseDirective(comment);</span>
+<a name="l963"><span class="ln">963  </span></a>
+<a name="l964"><span class="ln">964  </span></a>            <span class="s3">switch </span><span class="s1">(directiveText) {</span>
+<a name="l965"><span class="ln">965  </span></a>                <span class="s3">case </span><span class="s2">&quot;exported&quot;</span><span class="s1">:</span>
+<a name="l966"><span class="ln">966  </span></a>                    <span class="s1">Object.assign(exportedVariables, commentParser.parseStringConfig(directiveValue, comment));</span>
+<a name="l967"><span class="ln">967  </span></a>                    <span class="s3">break</span><span class="s1">;</span>
+<a name="l968"><span class="ln">968  </span></a>
+<a name="l969"><span class="ln">969  </span></a>                <span class="s3">case </span><span class="s2">&quot;globals&quot;</span><span class="s1">:</span>
+<a name="l970"><span class="ln">970  </span></a>                <span class="s3">case </span><span class="s2">&quot;global&quot;</span><span class="s1">:</span>
+<a name="l971"><span class="ln">971  </span></a>                    <span class="s3">for </span><span class="s1">(const [id, { value }] of Object.entries(commentParser.parseStringConfig(directiveValue, comment))) {</span>
+<a name="l972"><span class="ln">972  </span></a>                        <span class="s1">let normalizedValue;</span>
+<a name="l973"><span class="ln">973  </span></a>
+<a name="l974"><span class="ln">974  </span></a>                        <span class="s3">try </span><span class="s1">{</span>
+<a name="l975"><span class="ln">975  </span></a>                            <span class="s1">normalizedValue = normalizeConfigGlobal(value);</span>
+<a name="l976"><span class="ln">976  </span></a>                        <span class="s1">} </span><span class="s3">catch </span><span class="s1">(err) {</span>
+<a name="l977"><span class="ln">977  </span></a>                            <span class="s1">problems.push({</span>
+<a name="l978"><span class="ln">978  </span></a>                                <span class="s1">ruleId: </span><span class="s3">null</span><span class="s1">,</span>
+<a name="l979"><span class="ln">979  </span></a>                                <span class="s1">loc: comment.loc,</span>
+<a name="l980"><span class="ln">980  </span></a>                                <span class="s1">message: err.message</span>
+<a name="l981"><span class="ln">981  </span></a>                            <span class="s1">});</span>
+<a name="l982"><span class="ln">982  </span></a>                            <span class="s3">continue</span><span class="s1">;</span>
+<a name="l983"><span class="ln">983  </span></a>                        <span class="s1">}</span>
+<a name="l984"><span class="ln">984  </span></a>
+<a name="l985"><span class="ln">985  </span></a>                        <span class="s3">if </span><span class="s1">(inlineGlobals[id]) {</span>
+<a name="l986"><span class="ln">986  </span></a>                            <span class="s1">inlineGlobals[id].comments.push(comment);</span>
+<a name="l987"><span class="ln">987  </span></a>                            <span class="s1">inlineGlobals[id].value = normalizedValue;</span>
+<a name="l988"><span class="ln">988  </span></a>                        <span class="s1">} </span><span class="s3">else </span><span class="s1">{</span>
+<a name="l989"><span class="ln">989  </span></a>                            <span class="s1">inlineGlobals[id] = {</span>
+<a name="l990"><span class="ln">990  </span></a>                                <span class="s1">comments: [comment],</span>
+<a name="l991"><span class="ln">991  </span></a>                                <span class="s1">value: normalizedValue</span>
+<a name="l992"><span class="ln">992  </span></a>                            <span class="s1">};</span>
+<a name="l993"><span class="ln">993  </span></a>                        <span class="s1">}</span>
+<a name="l994"><span class="ln">994  </span></a>                    <span class="s1">}</span>
+<a name="l995"><span class="ln">995  </span></a>                    <span class="s3">break</span><span class="s1">;</span>
+<a name="l996"><span class="ln">996  </span></a>
+<a name="l997"><span class="ln">997  </span></a>                <span class="s3">case </span><span class="s2">&quot;eslint&quot;</span><span class="s1">: {</span>
+<a name="l998"><span class="ln">998  </span></a>                    <span class="s1">const parseResult = commentParser.parseJsonConfig(directiveValue, comment.loc);</span>
+<a name="l999"><span class="ln">999  </span></a>
+<a name="l1000"><span class="ln">1000 </span></a>                    <span class="s3">if </span><span class="s1">(parseResult.success) {</span>
+<a name="l1001"><span class="ln">1001 </span></a>                        <span class="s1">configs.push({</span>
+<a name="l1002"><span class="ln">1002 </span></a>                            <span class="s1">config: {</span>
+<a name="l1003"><span class="ln">1003 </span></a>                                <span class="s1">rules: parseResult.config</span>
+<a name="l1004"><span class="ln">1004 </span></a>                            <span class="s1">},</span>
+<a name="l1005"><span class="ln">1005 </span></a>                            <span class="s1">node: comment</span>
+<a name="l1006"><span class="ln">1006 </span></a>                        <span class="s1">});</span>
+<a name="l1007"><span class="ln">1007 </span></a>                    <span class="s1">} </span><span class="s3">else </span><span class="s1">{</span>
+<a name="l1008"><span class="ln">1008 </span></a>                        <span class="s1">problems.push(parseResult.error);</span>
+<a name="l1009"><span class="ln">1009 </span></a>                    <span class="s1">}</span>
+<a name="l1010"><span class="ln">1010 </span></a>
+<a name="l1011"><span class="ln">1011 </span></a>                    <span class="s3">break</span><span class="s1">;</span>
+<a name="l1012"><span class="ln">1012 </span></a>                <span class="s1">}</span>
+<a name="l1013"><span class="ln">1013 </span></a>
+<a name="l1014"><span class="ln">1014 </span></a>                <span class="s0">// no default</span>
+<a name="l1015"><span class="ln">1015 </span></a>            <span class="s1">}</span>
+<a name="l1016"><span class="ln">1016 </span></a>        <span class="s1">});</span>
+<a name="l1017"><span class="ln">1017 </span></a>
+<a name="l1018"><span class="ln">1018 </span></a>        <span class="s0">// save all the new variables for later</span>
+<a name="l1019"><span class="ln">1019 </span></a>        <span class="s1">const varsCache = </span><span class="s3">this</span><span class="s1">[caches].get(</span><span class="s2">&quot;vars&quot;</span><span class="s1">);</span>
+<a name="l1020"><span class="ln">1020 </span></a>
+<a name="l1021"><span class="ln">1021 </span></a>        <span class="s1">varsCache.set(</span><span class="s2">&quot;inlineGlobals&quot;</span><span class="s1">, inlineGlobals);</span>
+<a name="l1022"><span class="ln">1022 </span></a>        <span class="s1">varsCache.set(</span><span class="s2">&quot;exportedVariables&quot;</span><span class="s1">, exportedVariables);</span>
+<a name="l1023"><span class="ln">1023 </span></a>
+<a name="l1024"><span class="ln">1024 </span></a>        <span class="s3">return </span><span class="s1">{</span>
+<a name="l1025"><span class="ln">1025 </span></a>            <span class="s1">configs,</span>
+<a name="l1026"><span class="ln">1026 </span></a>            <span class="s1">problems</span>
+<a name="l1027"><span class="ln">1027 </span></a>        <span class="s1">};</span>
+<a name="l1028"><span class="ln">1028 </span></a>    <span class="s1">}</span>
+<a name="l1029"><span class="ln">1029 </span></a>
+<a name="l1030"><span class="ln">1030 </span></a>    <span class="s0">/** 
+<a name="l1031"><span class="ln">1031 </span></a>     * Called by ESLint core to indicate that it has finished providing 
+<a name="l1032"><span class="ln">1032 </span></a>     * information. We now add in all the missing variables and ensure that 
+<a name="l1033"><span class="ln">1033 </span></a>     * state-changing methods cannot be called by rules. 
+<a name="l1034"><span class="ln">1034 </span></a>     * @returns {void} 
+<a name="l1035"><span class="ln">1035 </span></a>     */</span>
+<a name="l1036"><span class="ln">1036 </span></a>    <span class="s1">finalize() {</span>
+<a name="l1037"><span class="ln">1037 </span></a>
+<a name="l1038"><span class="ln">1038 </span></a>        <span class="s0">// Step 1: ensure that all of the necessary variables are up to date</span>
+<a name="l1039"><span class="ln">1039 </span></a>        <span class="s1">const varsCache = </span><span class="s3">this</span><span class="s1">[caches].get(</span><span class="s2">&quot;vars&quot;</span><span class="s1">);</span>
+<a name="l1040"><span class="ln">1040 </span></a>        <span class="s1">const globalScope = </span><span class="s3">this</span><span class="s1">.scopeManager.scopes[</span><span class="s4">0</span><span class="s1">];</span>
+<a name="l1041"><span class="ln">1041 </span></a>        <span class="s1">const configGlobals = varsCache.get(</span><span class="s2">&quot;configGlobals&quot;</span><span class="s1">);</span>
+<a name="l1042"><span class="ln">1042 </span></a>        <span class="s1">const inlineGlobals = varsCache.get(</span><span class="s2">&quot;inlineGlobals&quot;</span><span class="s1">);</span>
+<a name="l1043"><span class="ln">1043 </span></a>        <span class="s1">const exportedVariables = varsCache.get(</span><span class="s2">&quot;exportedVariables&quot;</span><span class="s1">);</span>
+<a name="l1044"><span class="ln">1044 </span></a>
+<a name="l1045"><span class="ln">1045 </span></a>        <span class="s1">addDeclaredGlobals(globalScope, configGlobals, inlineGlobals);</span>
+<a name="l1046"><span class="ln">1046 </span></a>
+<a name="l1047"><span class="ln">1047 </span></a>        <span class="s3">if </span><span class="s1">(exportedVariables) {</span>
+<a name="l1048"><span class="ln">1048 </span></a>            <span class="s1">markExportedVariables(globalScope, exportedVariables);</span>
+<a name="l1049"><span class="ln">1049 </span></a>        <span class="s1">}</span>
+<a name="l1050"><span class="ln">1050 </span></a>
+<a name="l1051"><span class="ln">1051 </span></a>    <span class="s1">}</span>
+<a name="l1052"><span class="ln">1052 </span></a>
+<a name="l1053"><span class="ln">1053 </span></a><span class="s1">}</span>
+<a name="l1054"><span class="ln">1054 </span></a>
+<a name="l1055"><span class="ln">1055 </span></a><span class="s1">module.exports = SourceCode;</span>
+<a name="l1056"><span class="ln">1056 </span></a></pre>
+</body>
+</html>

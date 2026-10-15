@@ -1,0 +1,21 @@
+<html>
+<head>
+<title>isNativeReflectConstruct.js.map</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4;}
+.s1 { color: #2aacb8; font-style: italic;}
+.s2 { color: #6aab73;}
+.s3 { color: #cf8e6d; font-style: italic;}
+.ln { color: #4b5059; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+isNativeReflectConstruct.js.map</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">{&quot;version&quot;:</span><span class="s1">3</span><span class="s0">,&quot;names&quot;:[&quot;</span><span class="s2">_isNativeReflectConstruct</span><span class="s0">&quot;,&quot;</span><span class="s2">result</span><span class="s0">&quot;,&quot;</span><span class="s2">Boolean</span><span class="s0">&quot;,&quot;</span><span class="s2">prototype</span><span class="s0">&quot;,&quot;</span><span class="s2">valueOf</span><span class="s0">&quot;,&quot;</span><span class="s2">call</span><span class="s0">&quot;,&quot;</span><span class="s2">Reflect</span><span class="s0">&quot;,&quot;</span><span class="s2">construct</span><span class="s0">&quot;,&quot;</span><span class="s2">_</span><span class="s0">&quot;,&quot;</span><span class="s2">exports</span><span class="s0">&quot;,&quot;</span><span class="s2">default</span><span class="s0">&quot;],&quot;sources&quot;:[&quot;</span><span class="s2">../../src/helpers/isNativeReflectConstruct.ts</span><span class="s0">&quot;],&quot;sourcesContent&quot;:[&quot;</span><span class="s2">/* @minVersion 7.9.0 */</span><span class="s3">\n\n</span><span class="s2">export default function _isNativeReflectConstruct() {</span><span class="s3">\n  </span><span class="s2">// Since Reflect.construct can't be properly polyfilled, some</span><span class="s3">\n  </span><span class="s2">// implementations (e.g. core-js@2) don't set the correct internal slots.</span><span class="s3">\n  </span><span class="s2">// Those polyfills don't allow us to subclass built-ins, so we need to</span><span class="s3">\n  </span><span class="s2">// use our fallback implementation.</span><span class="s3">\n  </span><span class="s2">try {</span><span class="s3">\n    </span><span class="s2">// If the internal slots aren't set, this throws an error similar to</span><span class="s3">\n    </span><span class="s2">//   TypeError: this is not a Boolean object.</span><span class="s3">\n    </span><span class="s2">var result = !Boolean.prototype.valueOf.call(</span><span class="s3">\n      </span><span class="s2">Reflect.construct(Boolean, [], function () {}),</span><span class="s3">\n    </span><span class="s2">);</span><span class="s3">\n  </span><span class="s2">} catch (_) {}</span><span class="s3">\n  </span><span class="s2">// @ts-expect-error assign to function</span><span class="s3">\n  </span><span class="s2">return (_isNativeReflectConstruct = function () {</span><span class="s3">\n    </span><span class="s2">return !!result;</span><span class="s3">\n  </span><span class="s2">})();</span><span class="s3">\n</span><span class="s2">}</span><span class="s3">\n</span><span class="s0">&quot;],&quot;mappings&quot;:&quot;</span><span class="s2">;;;;;;AAEe,SAASA,yBAAyBA,CAAA,EAAG;EAKlD,IAAI;IAGF,IAAIC,MAAM,GAAG,CAACC,OAAO,CAACC,SAAS,CAACC,OAAO,CAACC,IAAI,CAC1CC,OAAO,CAACC,SAAS,CAACL,OAAO,EAAE,EAAE,EAAE,YAAY,CAAC,CAAC,CAC/C,CAAC;EACH,CAAC,CAAC,OAAOM,CAAC,EAAE,CAAC;EAEb,OAAO,CAAAC,OAAA,CAAAC,OAAA,GAACV,yBAAyB,GAAG,SAAAA,CAAA,EAAY;IAC9C,OAAO,CAAC,CAACC,MAAM;EACjB,CAAC,EAAE,CAAC;AACN</span><span class="s0">&quot;,&quot;ignoreList&quot;:[]}</span></pre>
+</body>
+</html>
