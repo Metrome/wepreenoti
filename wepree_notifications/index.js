@@ -2,28 +2,29 @@ const express = require("express");
 const admin = require("firebase-admin");
 
 const app = express();
-app.use(express.json());
+app.use(express.json({ limit: "100kb" }));
 
-// Initialize Firebase Admin using Render's environment variable.
+// Initialize Firebase Admin from Render's environment variable.
 try {
-  const credentials = JSON.parse(
-    process.env.FIREBASE_SERVICE_ACCOUNT
-  );
+  const rawCredentials = process.env.FIREBASE_SERVICE_ACCOUNT;
+
+  if (!rawCredentials) {
+    throw new Error("FIREBASE_SERVICE_ACCOUNT is missing.");
+  }
 
   admin.initializeApp({
-    credential: admin.credential.cert(credentials),
+    credential: admin.credential.cert(JSON.parse(rawCredentials)),
   });
 
-  console.log("Firebase Admin initialized successfully.");
+  console.log("Firebase Admin initialized.");
 } catch (error) {
-  console.error(
-    "Firebase Admin initialization failed:",
-    error.message
-  );
+  console.error("Firebase initialization failed:", error.message);
   process.exit(1);
 }
 
-// Health check.
+const db = admin.firestore();
+const messaging = admin.messaging();
+
 app.get("/", (req, res) => {
   res.status(200).json({
     status: "ok",
@@ -31,44 +32,214 @@ app.get("/", (req, res) => {
   });
 });
 
-// Authenticated endpoint for testing Firebase Authentication.
-// This does not send notifications yet.
 app.post("/send-notification", async (req, res) => {
   try {
-    const authHeader = req.headers.authorization || "";
+    // Authenticate the caller.
+    const authorization = req.headers.authorization || "";
 
-    if (!authHeader.startsWith("Bearer ")) {
+    if (!authorization.startsWith("Bearer ")) {
       return res.status(401).json({
         error: "Missing Firebase ID token",
       });
     }
 
-    const idToken = authHeader.substring(7);
-    const decodedToken =
-      await admin.auth().verifyIdToken(idToken);
+    const idToken = authorization.substring(7);
+    const decoded = await admin.auth().verifyIdToken(idToken);
+    const senderId = decoded.uid;
 
-    return res.status(501).json({
-      error: "Notification delivery is not implemented yet.",
-      authenticated: true,
-      uid: decodedToken.uid,
-    });
-  } catch (error) {
-    console.error(
-      "Authentication error:",
-      error.message
+    const { chatId, messageId } = req.body || {};
+
+    if (
+      typeof chatId !== "string" ||
+      typeof messageId !== "string" ||
+      !chatId.trim() ||
+      !messageId.trim() ||
+      chatId.length > 200 ||
+      messageId.length > 200
+    ) {
+      return res.status(400).json({
+        error: "A valid chatId and messageId are required.",
+      });
+    }
+
+    // Confirm that the chat exists and the sender is a participant.
+    const chatRef = db.collection("chats").doc(chatId);
+    const chatDoc = await chatRef.get();
+
+    if (!chatDoc.exists) {
+      return res.status(404).json({ error: "Chat not found." });
+    }
+
+    const users = chatDoc.get("users");
+
+    if (
+      !Array.isArray(users) ||
+      !users.includes(senderId) ||
+      users.length !== 2 ||
+      users[0] === users[1]
+    ) {
+      return res.status(403).json({
+        error: "You are not authorized to notify this chat.",
+      });
+    }
+
+    const recipientId = users.find((uid) => uid !== senderId);
+
+    if (!recipientId) {
+      return res.status(400).json({ error: "Invalid chat participants." });
+    }
+
+    // Verify the message exists and was sent by the authenticated user.
+    const messageDoc = await chatRef
+      .collection("messages")
+      .doc(messageId)
+      .get();
+
+    if (!messageDoc.exists) {
+      return res.status(404).json({ error: "Message not found." });
+    }
+
+    const message = messageDoc.data();
+
+    if (message.senderId !== senderId) {
+      return res.status(403).json({
+        error: "You did not send this message.",
+      });
+    }
+
+    // Retrieve recipient tokens from the existing Firestore structure.
+    const tokensSnapshot = await db
+      .collection("users")
+      .doc(recipientId)
+      .collection("tokens")
+      .get();
+
+    const tokens = [
+      ...new Set(
+        tokensSnapshot.docs
+          .map((doc) => doc.get("token") || doc.id)
+          .filter(
+            (token) => typeof token === "string" && token.length > 0
+          )
+      ),
+    ];
+
+    if (tokens.length === 0) {
+      return res.status(200).json({
+        success: true,
+        sent: 0,
+        reason: "Recipient has no registered device tokens.",
+      });
+    }
+
+    // Build a preview for text, image, voice and sticker messages.
+    let preview = "";
+
+    if (message.text && message.text.trim()) {
+      preview = message.text.trim();
+    } else if (message.imageUrl) {
+      preview = "📷 Image";
+    } else if (message.voiceUrl) {
+      preview = "🎤 Voice Message";
+    } else if (message.stickerUrl) {
+      preview = "🎨 Sticker";
+    } else {
+      preview = "New message";
+    }
+
+    // Use the sender's profile for the notification title.
+    const senderDoc = await db.collection("users").doc(senderId).get();
+    const sender = senderDoc.data() || {};
+    const senderName = sender.fullName || sender.handle || "New message";
+
+    let sent = 0;
+    let failed = 0;
+
+    // FCM multicast supports up to 500 tokens per request.
+    for (let i = 0; i < tokens.length; i += 500) {
+      const batch = tokens.slice(i, i + 500);
+
+      const result = await messaging.sendEachForMulticast({
+        tokens: batch,
+        notification: {
+          title: senderName,
+          body: preview.length > 180
+            ? `${preview.substring(0, 177)}...`
+            : preview,
+        },
+        data: {
+          type: "user_chat",
+          chatId: chatId,
+          senderId: senderId,
+        },
+        android: {
+          priority: "high",
+          notification: {
+            channelId: "high_importance_channel",
+          },
+        },
+      });
+
+      sent += result.successCount;
+      failed += result.failureCount;
+
+      // Remove tokens that Firebase confirms are no longer valid.
+      const cleanup = [];
+
+      result.responses.forEach((response, index) => {
+        const code = response.error?.code;
+
+        if (
+          code === "messaging/registration-token-not-registered" ||
+          code === "messaging/invalid-registration-token"
+        ) {
+          cleanup.push(
+            db.collection("users")
+              .doc(recipientId)
+              .collection("tokens")
+              .doc(batch[index])
+              .delete()
+              .catch((error) => {
+                console.error("Token cleanup failed:", error.message);
+              })
+          );
+        }
+      });
+
+      await Promise.all(cleanup);
+    }
+
+    console.log(
+      `Chat notification processed. Sent: ${sent}, failed: ${failed}`
     );
 
-    return res.status(401).json({
-      error: "Authentication failed",
+    return res.status(200).json({
+      success: true,
+      sent,
+      failed,
+    });
+  } catch (error) {
+    console.error("Notification request failed:", error.message);
+
+    if (
+      error.code === "auth/argument-error" ||
+      error.code === "auth/invalid-id-token" ||
+      error.code === "auth/id-token-expired" ||
+      error.code === "auth/id-token-revoked"
+    ) {
+      return res.status(401).json({
+        error: "Invalid or expired Firebase ID token.",
+      });
+    }
+
+    return res.status(500).json({
+      error: "Unable to process notification.",
     });
   }
 });
 
-// Start the server.
 const PORT = process.env.PORT || 10000;
 
 app.listen(PORT, "0.0.0.0", () => {
-  console.log(
-    `Wepree backend listening on port ${PORT}`
-  );
+  console.log(`Wepree backend listening on port ${PORT}`);
 });
