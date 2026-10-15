@@ -6,21 +6,24 @@ app.use(express.json());
 
 // Initialize Firebase Admin using Render's environment variable.
 try {
-  const serviceAccount = JSON.parse(
+  const credentials = JSON.parse(
     process.env.FIREBASE_SERVICE_ACCOUNT
   );
 
   admin.initializeApp({
-    credential: admin.credential.cert(serviceAccount),
+    credential: admin.credential.cert(credentials),
   });
 
   console.log("Firebase Admin initialized successfully.");
 } catch (error) {
-  console.error("Firebase Admin initialization failed:", error.message);
+  console.error(
+    "Firebase Admin initialization failed:",
+    error.message
+  );
   process.exit(1);
 }
 
-// Health-check endpoint.
+// Health check.
 app.get("/", (req, res) => {
   res.status(200).json({
     status: "ok",
@@ -28,34 +31,32 @@ app.get("/", (req, res) => {
   });
 });
 
-// Temporary notification endpoint.
-// Authentication and chat authorization must be implemented
-// before accepting notification requests from your Flutter app.
+// Authenticated endpoint for testing Firebase Authentication.
+// This does not send notifications yet.
 app.post("/send-notification", async (req, res) => {
   try {
     const authHeader = req.headers.authorization || "";
-    const idToken = authHeader.startsWith("Bearer ")
-      ? authHeader.substring(7)
-      : "";
 
-    if (!idToken) {
+    if (!authHeader.startsWith("Bearer ")) {
       return res.status(401).json({
         error: "Missing Firebase ID token",
       });
     }
 
-    // Verify the signed-in Firebase user.
-    const decodedToken = await admin.auth().verifyIdToken(idToken);
+    const idToken = authHeader.substring(7);
+    const decodedToken =
+      await admin.auth().verifyIdToken(idToken);
 
-    // Do not send notifications until the endpoint also verifies
-    // the message, recipient, and sender's permission in Firestore.
     return res.status(501).json({
       error: "Notification delivery is not implemented yet.",
       authenticated: true,
       uid: decodedToken.uid,
     });
   } catch (error) {
-    console.error("Notification request failed:", error.message);
+    console.error(
+      "Authentication error:",
+      error.message
+    );
 
     return res.status(401).json({
       error: "Authentication failed",
@@ -63,10 +64,11 @@ app.post("/send-notification", async (req, res) => {
   }
 });
 
-// Start the web server on Render's assigned port.
+// Start the server.
 const PORT = process.env.PORT || 10000;
 
 app.listen(PORT, "0.0.0.0", () => {
-app.listen(PORT, "0.0.0.0", () => {
-  console.log(`Wepree backend listening on port ${PORT}`);
+  console.log(
+    `Wepree backend listening on port ${PORT}`
+  );
 });
