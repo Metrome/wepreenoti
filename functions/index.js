@@ -235,3 +235,126 @@ exports.onCallCreated = functions.firestore
         ...payload,
       });
     });
+
+/**
+     * DELETE GROUP
+     *
+     * Only the group's admin can delete it.
+     * Uses the Admin SDK to bypass client Firestore rules safely.
+     */
+exports.deleteGroup = functions.https.onCall(async (data, context) => {
+  // 1. Require an authenticated caller.
+  if (!context.auth) {
+    throw new functions.https.HttpsError(
+        "unauthenticated",
+        "You must be signed in to delete a group.",
+    );
+  }
+
+  const groupId = data && data.groupId;
+
+  if (typeof groupId !== "string" || !groupId.trim()) {
+    throw new functions.https.HttpsError(
+        "invalid-argument",
+        "A valid group ID is required.",
+    );
+  }
+
+  const uid = context.auth.uid;
+  const db = admin.firestore();
+  const groupRef = db.collection("groups").doc(groupId);
+
+  try {
+    // 2. Verify that the group exists and the caller is its admin.
+    const groupSnap = await groupRef.get();
+
+    if (!groupSnap.exists) {
+      throw new functions.https.HttpsError(
+          "not-found",
+          "This group no longer exists.",
+      );
+    }
+
+    const groupData = groupSnap.data();
+
+    if (groupData.adminId !== uid) {
+      throw new functions.https.HttpsError(
+          "permission-denied",
+          "Only this group's admin can delete it.",
+      );
+    }
+
+    // 3. Remove the group from member profiles.
+    const members = Array.isArray(groupData.members) ?
+            [...new Set(groupData.members.filter(
+                (memberId) => typeof memberId === "string",
+            ))] :
+            [];
+
+    for (let i = 0; i < members.length; i += 50) {
+      const memberBatch = members.slice(i, i + 50);
+
+      await Promise.all(memberBatch.map(async (memberId) => {
+        const userRef = db.collection("users").doc(memberId);
+        const userSnap = await userRef.get();
+
+        if (!userSnap.exists) return;
+
+        await userRef.update(
+            "groups",
+            admin.firestore.FieldValue.arrayRemove(groupId),
+            new admin.firestore.FieldPath(
+                "groupNotifications",
+                groupId,
+            ),
+            admin.firestore.FieldValue.delete(),
+        );
+      }));
+    }
+
+    // 4. Delete the group's posts, loops and quotes.
+    // recursiveDelete also removes their nested subcollections.
+    const contentCollections = ["posts", "loops", "quotes"];
+
+    for (const collectionName of contentCollections) {
+      const contentSnap = await db
+          .collection(collectionName)
+          .where("groupId", "==", groupId)
+          .get();
+
+      for (let i = 0; i < contentSnap.docs.length; i += 20) {
+        const docs = contentSnap.docs.slice(i, i + 20);
+
+        await Promise.all(
+            docs.map((doc) => db.recursiveDelete(doc.ref)),
+        );
+      }
+    }
+
+    // 5. Delete the group and its nested messages, joinRequests,
+    // and any other subcollections.
+    await db.recursiveDelete(groupRef);
+
+    return {
+      success: true,
+      message: "Group deleted successfully.",
+      groupId: groupId,
+    };
+  } catch (error) {
+    console.error("deleteGroup failed:", {
+      groupId: groupId,
+      uid: uid,
+      error: error.message,
+    });
+
+    // Preserve meaningful errors returned above.
+    if (error instanceof functions.https.HttpsError) {
+      throw error;
+    }
+
+    throw new functions.https.HttpsError(
+        "internal",
+        "The group could not be fully deleted. Please try again.",
+    );
+  }
+});

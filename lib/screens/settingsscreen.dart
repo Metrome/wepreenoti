@@ -10,6 +10,8 @@ import 'package:wepree_beta_3/helper/helperfunctions.dart';
 import 'package:wepree_beta_3/providers/theme_provider.dart';
 import 'package:wepree_beta_3/screens/blocked_users_screen.dart';
 import 'package:wepree_beta_3/screens/loginscreen.dart';
+import 'package:wepree_beta_3/screens/switch_accounts_screen.dart';
+import 'package:wepree_beta_3/services/account_storage.dart';
 import 'package:wepree_beta_3/services/PostService.dart'
     show PostService;
 import '../widgets/postcard.dart';
@@ -43,8 +45,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Color get _secondaryText =>
       _isDark ? Colors.white60 : const Color(0xFF858585);
 
-  Color get _accentColor =>
-      _isDark ? ThemeProvider.peach : ThemeProvider.greenSage;
+  Color get _accentColor => ThemeProvider.peach;
 
   @override
   Widget build(BuildContext context) {
@@ -153,12 +154,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     textColor: _primaryText,
                     subtitleColor: _secondaryText,
                     onTap: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text(
-                            'Account switching is coming soon.',
-                          ),
-                          behavior: SnackBarBehavior.floating,
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const SwitchAccountsScreen(),
                         ),
                       );
                     },
@@ -596,6 +595,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
     setState(() => _isLoggingOut = true);
 
     try {
+      final currentUid = FirebaseAuth.instance.currentUser?.uid;
+      if (currentUid != null) {
+        await AccountStorage.removeAccount(currentUid);
+      }
       await FirebaseAuth.instance.signOut();
       await HelperFunctions.saveUserLoggedInSharedPreference(false);
 
@@ -604,7 +607,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       Navigator.pushAndRemoveUntil(
         context,
         MaterialPageRoute(
-          builder: (_) => const LoginPage(),
+          builder: (_) => const SwitchAccountsScreen(),
         ),
             (route) => false,
       );

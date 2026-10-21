@@ -996,76 +996,192 @@ class HomeScreenState extends State<HomeScreen>
                             margin: const EdgeInsets.symmetric(
                                 horizontal: 16, vertical: 6),
                             child: ListTile(
-                              leading: Icon(
+
+                              leading: data['type'] == 'join_request'
+                                  ? CircleAvatar(
+                                backgroundImage:
+                                (data['requesterPic'] ?? '').toString().isNotEmpty
+                                    ? NetworkImage(data['requesterPic'])
+                                    : null,
+                                child: (data['requesterPic'] ?? '').toString().isEmpty
+                                    ? const Icon(Icons.person)
+                                    : null,
+                              )
+                                  : Icon(
                                 _getNotificationIcon(data['type']),
                                 color: isDark ? peach : Colors.orange,
                               ),
+
                               title: Text(
-                                data['message'] ?? '',
+                                data['type'] == 'join_request'
+                                    ? (data['requesterName'] ?? data['message'] ?? '')
+                                    .toString()
+                                    : (data['message'] ?? '').toString(),
                                 style: TextStyle(
-                                    color: textColor,
-                                    fontWeight: isRead
-                                        ? FontWeight.normal
-                                        : FontWeight.bold),
+                                  color: textColor,
+                                  fontWeight:
+                                  isRead ? FontWeight.normal : FontWeight.bold,
+                                ),
                               ),
+
                               subtitle: Text(
-                                _formatTimestamp(data['timestamp']),
+                                data['type'] == 'join_request'
+                                    ? [
+                                  if ((data['requesterHandle'] ?? '')
+                                      .toString()
+                                      .isNotEmpty)
+                                    '@${data['requesterHandle']}',
+                                  (data['status'] == 'approved')
+                                      ? 'Approved'
+                                      : (data['status'] == 'rejected')
+                                      ? 'Declined'
+                                      : 'Wants to join • ${_formatTimestamp(data['timestamp'])}',
+                                ].join(' • ')
+                                    : _formatTimestamp(data['timestamp']),
                                 style: TextStyle(
-                                    color: subtitleColor, fontSize: 12),
+                                  color: subtitleColor,
+                                  fontSize: 12,
+                                ),
                               ),
-                              trailing: (data['type'] == 'poll_approval' ||
-                                      data['type'] == 'join_request')
+
+
+                              trailing: data['type'] == 'join_request'
+                                  ? (data['status'] == 'approved' ||
+                                  data['status'] == 'rejected')
+                                  ? Icon(
+                                data['status'] == 'approved'
+                                    ? Icons.check_circle
+                                    : Icons.cancel,
+                                color: data['status'] == 'approved'
+                                    ? Colors.green
+                                    : Colors.red,
+                              )
+                                  : Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  IconButton(
+                                    tooltip: 'Approve request',
+                                    icon: const Icon(
+                                      Icons.check_circle_outline,
+                                      color: Colors.green,
+                                    ),
+                                    onPressed: () async {
+                                      try {
+                                        await GroupService().approveJoinRequest(
+                                          data['groupId'],
+                                          data['requesterId'],
+                                          notificationId: doc.id,
+                                        );
+                                      } catch (e) {
+                                        if (!mounted) return;
+                                        ScaffoldMessenger.of(this.context).showSnackBar(
+                                          SnackBar(
+                                            content: Text(
+                                              'Could not approve request: $e',
+                                            ),
+                                          ),
+                                        );
+                                      }
+                                    },
+                                  ),
+                                  IconButton(
+                                    tooltip: 'Decline request',
+                                    icon: const Icon(
+                                      Icons.cancel_outlined,
+                                      color: Colors.red,
+                                    ),
+                                    onPressed: () async {
+                                      try {
+                                        await GroupService().rejectJoinRequest(
+                                          data['groupId'],
+                                          data['requesterId'],
+                                          notificationId: doc.id,
+                                        );
+                                      } catch (e) {
+                                        if (!mounted) return;
+                                        ScaffoldMessenger.of(this.context).showSnackBar(
+                                          SnackBar(
+                                            content: Text(
+                                              'Could not decline request: $e',
+                                            ),
+                                          ),
+                                        );
+                                      }
+                                    },
+                                  ),
+                                ],
+                              )
+                                  : data['type'] == 'poll_approval'
                                   ? Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        IconButton(
-                                          icon: const Icon(Icons.check,
-                                              color: Colors.green),
-                                          onPressed: () async {
-                                            if (data['type'] ==
-                                                'poll_approval') {
-                                              await GroupService()
-                                                  .approveAndUpload(
-                                                data['groupId'],
-                                                data['pollId'],
-                                                Map<String, dynamic>.from(
-                                                    data['contentData']),
-                                              );
-                                            } else {
-                                              await GroupService()
-                                                  .approveJoinRequest(
-                                                data['groupId'],
-                                                data['requesterId'],
-                                              );
-                                            }
-                                          },
-                                        ),
-                                        IconButton(
-                                          icon: const Icon(Icons.close,
-                                              color: Colors.red),
-                                          onPressed: () async {
-                                            if (data['type'] ==
-                                                'poll_approval') {
-                                              await GroupService().denyPost(
-                                                data['groupId'],
-                                                data['pollId'],
-                                              );
-                                            } else {
-                                              await FirebaseFirestore.instance
-                                                  .collection('users')
-                                                  .doc(currentUser!.uid)
-                                                  .collection('notifications')
-                                                  .doc(doc.id)
-                                                  .delete();
-                                            }
-                                          },
-                                        ),
-                                      ],
-                                    )
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  IconButton(
+                                    icon: const Icon(
+                                      Icons.check,
+                                      color: Colors.green,
+                                    ),
+                                    onPressed: () async {
+                                      try {
+                                        await GroupService().approveAndUpload(
+                                          data['groupId'],
+                                          data['pollId'],
+                                          Map<String, dynamic>.from(
+                                            data['contentData'],
+                                          ),
+                                        );
+
+                                        await doc.reference.update({
+                                          'status': 'approved',
+                                          'isRead': true,
+                                          'message': 'Post approved and uploaded.',
+                                        });
+                                      } catch (e) {
+                                        if (!mounted) return;
+                                        ScaffoldMessenger.of(this.context).showSnackBar(
+                                          SnackBar(
+                                            content: Text('Could not approve post: $e'),
+                                          ),
+                                        );
+                                      }
+                                    },
+                                  ),
+                                  IconButton(
+                                    icon: const Icon(
+                                      Icons.close,
+                                      color: Colors.red,
+                                    ),
+                                    onPressed: () async {
+                                      try {
+                                        await GroupService().denyPost(
+                                          data['groupId'],
+                                          data['pollId'],
+                                        );
+
+                                        await doc.reference.update({
+                                          'status': 'rejected',
+                                          'isRead': true,
+                                          'message': 'Post approval declined.',
+                                        });
+                                      } catch (e) {
+                                        if (!mounted) return;
+                                        ScaffoldMessenger.of(this.context).showSnackBar(
+                                          SnackBar(
+                                            content: Text('Could not decline post: $e'),
+                                          ),
+                                        );
+                                      }
+                                    },
+                                  ),
+                                ],
+                              )
                                   : (isRead
-                                      ? null
-                                      : const Icon(Icons.circle,
-                                          size: 10, color: Colors.orange)),
+                                  ? null
+                                  : const Icon(
+                                Icons.circle,
+                                size: 10,
+                                color: Colors.orange,
+                              )),
+
                             ),
                           ),
                         );

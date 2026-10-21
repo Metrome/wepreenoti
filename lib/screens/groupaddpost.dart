@@ -13,1676 +13,1728 @@ import 'grouplist.dart';
 import 'groupchat.dart';
 
 class GroupAddPost extends StatefulWidget {
-final String postType;
-final String? postId;
-final String? targetGroupId;
-final Map<String, dynamic>? existingData;
+  final String postType;
+  final String? postId;
+  final String? targetGroupId;
+  final Map<String, dynamic>? existingData;
 
-const GroupAddPost({
-super.key,
-required this.postType,
-this.postId,
-this.targetGroupId,
-this.existingData,
-});
+  const GroupAddPost({
+    super.key,
+    required this.postType,
+    this.postId,
+    this.targetGroupId,
+    this.existingData,
+  });
 
-@override
-State<GroupAddPost> createState() => _GroupAddPostState();
+  @override
+  State<GroupAddPost> createState() => _GroupAddPostState();
 }
 
 class _GroupAddPostState extends State<GroupAddPost> {
-final TextEditingController _descriptionController = TextEditingController();
+  final TextEditingController _descriptionController = TextEditingController();
 
-final TextEditingController _titleController = TextEditingController();
+  final TextEditingController _titleController = TextEditingController();
 
-final TextEditingController _quoteController = TextEditingController();
+  final TextEditingController _quoteController = TextEditingController();
 
-File? _mediaFile;
+  File? _mediaFile;
 
-String _existingMediaUrl = '';
+  String _existingMediaUrl = '';
 
-bool _isLoading = false;
-bool _showHandle = false;
+  bool _isLoading = false;
+  bool _showHandle = false;
 
-double _timerSeconds = 60;
+  double _timerSeconds = 60;
 
-final String cloudName = "dgawxp9ce";
-final String uploadPreset = "y_pree_upload";
+  final String cloudName = "dgawxp9ce";
+  final String uploadPreset = "y_pree_upload";
 
-@override
-void initState() {
-super.initState();
+  @override
+  void initState() {
+    super.initState();
 
-if (widget.existingData != null) {
-_showHandle = widget.existingData!['showHandle'] ?? true;
+    if (widget.existingData != null) {
+      _showHandle = widget.existingData!['showHandle'] ?? true;
 
-if (widget.postType == 'Posts') {
-_descriptionController.text = widget.existingData!['description'] ?? '';
+      if (widget.postType == 'Posts') {
+        _descriptionController.text = widget.existingData!['description'] ?? '';
 
-_existingMediaUrl = widget.existingData!['imageUrl'] ?? '';
-} else if (widget.postType == 'Loops') {
-_titleController.text = widget.existingData!['title'] ?? '';
+        _existingMediaUrl = widget.existingData!['imageUrl'] ?? '';
+      } else if (widget.postType == 'Loops') {
+        _titleController.text = widget.existingData!['title'] ?? '';
 
-_existingMediaUrl = widget.existingData!['videoUrl'] ?? '';
-} else if (widget.postType == 'Quotes') {
-_titleController.text = widget.existingData!['title'] ?? '';
+        _existingMediaUrl = widget.existingData!['videoUrl'] ?? '';
+      } else if (widget.postType == 'Quotes') {
+        _titleController.text = widget.existingData!['title'] ?? '';
 
-_quoteController.text = widget.existingData!['text'] ?? '';
-}
-}
-}
+        _quoteController.text = widget.existingData!['text'] ?? '';
+      }
+    }
+  }
 
-Future<void> _pickImage(ImageSource source) async {
-final picker = ImagePicker();
+  Future<void> _pickImage(ImageSource source) async {
+    final picker = ImagePicker();
 
-final picked = await picker.pickImage(
-source: source,
-imageQuality: 90,
-);
+    final picked = await picker.pickImage(
+      source: source,
+      imageQuality: 90,
+    );
 
-if (picked != null) {
-setState(() {
-_mediaFile = File(picked.path);
-});
-}
-}
+    if (picked != null) {
+      setState(() {
+        _mediaFile = File(picked.path);
+      });
+    }
+  }
 
-Future<void> _pickVideo(ImageSource source) async {
-final picker = ImagePicker();
+  Future<void> _pickVideo(ImageSource source) async {
+    final picker = ImagePicker();
 
-final picked = await picker.pickVideo(
-source: source,
-);
+    final picked = await picker.pickVideo(
+      source: source,
+    );
 
-if (picked != null) {
-final controller = VideoPlayerController.file(File(picked.path));
+    if (picked != null) {
+      final controller = VideoPlayerController.file(File(picked.path));
 
-await controller.initialize();
+      await controller.initialize();
 
-if (controller.value.duration > const Duration(minutes: 5)) {
-_showError(
-'Video must be no more than 5 minutes.',
-);
+      if (controller.value.duration > const Duration(minutes: 5)) {
+        _showError(
+          'Video must be no more than 5 minutes.',
+        );
 
-controller.dispose();
-return;
-}
+        controller.dispose();
+        return;
+      }
 
-controller.dispose();
+      controller.dispose();
 
-setState(() {
-_mediaFile = File(picked.path);
-});
-}
-}
+      setState(() {
+        _mediaFile = File(picked.path);
+      });
+    }
+  }
 
-Future<String> _uploadMediaFile() async {
-if (_mediaFile == null) return '';
+  Future<String> _uploadMediaFile() async {
+    if (_mediaFile == null) return '';
 
-final uri = Uri.parse(
-"https://api.cloudinary.com/v1_1/$cloudName/upload",
-);
+    final uri = Uri.parse(
+      "https://api.cloudinary.com/v1_1/$cloudName/upload",
+    );
 
-final request = http.MultipartRequest(
-"POST",
-uri,
-)
-..fields['upload_preset'] = uploadPreset
-..files.add(
-await http.MultipartFile.fromPath(
-"file",
-_mediaFile!.path,
-),
-);
-
-final response = await request.send();
-
-final resBody = await response.stream.bytesToString();
-
-final jsonData = json.decode(resBody);
-
-return jsonData["secure_url"] ?? '';
-}
-
-void _showError(String msg) {
-ScaffoldMessenger.of(context).showSnackBar(
-SnackBar(
-behavior: SnackBarBehavior.floating,
-margin: const EdgeInsets.all(16),
-shape: RoundedRectangleBorder(
-borderRadius: BorderRadius.circular(14),
-),
-content: Text(msg),
-),
-);
-}
-
-Future<void> _submitPost() async {
-FocusScope.of(context).unfocus();
-
-setState(() => _isLoading = true);
-
-try {
-String? newMediaUrl;
-
-if (_mediaFile != null) {
-newMediaUrl = await _uploadMediaFile();
-}
-
-final user = FirebaseAuth.instance.currentUser;
-
-final userDoc = await FirebaseFirestore.instance
-    .collection('users')
-    .doc(user?.uid)
-    .get();
-
-final userHandle = userDoc.data()?['handle'] ?? '';
-
-final userEmail = user?.email ?? 'user';
-
-final userName = user?.displayName ?? userEmail.split('@')[0];
-
-final userPic = user?.photoURL ?? '';
-
-String groupName = 'Wepree Group';
-String groupCategory = 'General';
-String groupType = 'public';
-String groupPic = '';
-
-if (widget.targetGroupId != null) {
-final gDoc = await FirebaseFirestore.instance
-    .collection('groups')
-    .doc(widget.targetGroupId)
-    .get();
-
-if (gDoc.exists) {
-final gData = gDoc.data()!;
-
-groupName = gData['groupName'] ?? groupName;
-
-groupCategory = gData['category'] ?? groupCategory;
-
-groupType = gData['type'] ?? groupType;
-
-groupPic = gData['groupPic'] ?? '';
-}
-}
-
-final data = <String, dynamic>{
-'user': userName,
-'userHandle': userHandle,
-'userEmail': userEmail,
-'userId': user?.uid ?? '',
-'showHandle': _showHandle,
-'senderPic': userPic,
-'likes': [],
-'commentCount': 0,
-'timestamp': FieldValue.serverTimestamp(),
-'expiresAt': Timestamp.fromDate(
-DateTime.now().add(
-Duration(
-seconds: _timerSeconds.toInt(),
-),
-),
-),
-'groupId': widget.targetGroupId ?? '',
-'groupName': groupName,
-'groupCategory': groupCategory,
-'groupType': groupType,
-'groupPic': groupPic,
-};
-
-if (widget.postType == 'Posts') {
-data['description'] = _descriptionController.text.trim();
-
-data['imageUrl'] = newMediaUrl ?? _existingMediaUrl;
-
-if (data['imageUrl'] == '') {
-_showError(
-'Please upload an image.',
-);
-
-setState(() => _isLoading = false);
-return;
-}
-} else if (widget.postType == 'Loops') {
-final title = _titleController.text.trim();
-
-if (title.isEmpty) {
-_showError(
-'Title is required.',
-);
-
-setState(() => _isLoading = false);
-return;
-}
-
-data['title'] = title;
-
-data['videoUrl'] = newMediaUrl ?? _existingMediaUrl;
-
-if (data['videoUrl'] == '') {
-_showError(
-'Please upload a video.',
-);
-
-setState(() => _isLoading = false);
-return;
-}
-} else if (widget.postType == 'Quotes') {
-final title = _titleController.text.trim();
-
-final quote = _quoteController.text.trim();
-
-if (title.isEmpty || quote.isEmpty) {
-_showError(
-'Title and quote are required.',
-);
-
-setState(() => _isLoading = false);
-return;
-}
-
-data['title'] = title;
-data['text'] = quote;
-}
-
-data['type'] = widget.postType;
-
-if (widget.postId != null) {
-final collection = widget.postType == 'Posts'
-? 'posts'
-    : widget.postType.toLowerCase();
-
-await FirebaseFirestore.instance
-    .collection(collection)
-    .doc(widget.postId)
-    .update(data);
-
-Navigator.pop(context);
-} else if (widget.targetGroupId != null) {
-await GroupService().sendPoll(
-widget.targetGroupId!,
-data['type'] == 'Quotes'
-? 'Approve this quote?'
-    : data['type'] == 'Loops'
-? 'Approve this loop?'
-    : 'Approve this post?',
-[
-{
-'id': 'yes',
-'text': 'Yes',
-},
-{
-'id': 'no',
-'text': 'No',
-},
-],
-data['description'] ?? data['title'] ?? 'Group Message Poll',
-data,
-userName,
-userPic,
-);
-
-Navigator.pop(context);
-} else {
-final selectedGroup = await Navigator.push(
-context,
-MaterialPageRoute(
-builder: (context) => GroupList(
-postData: data,
-),
-),
-);
-
-if (selectedGroup != null) {
-Navigator.pushReplacement(
-context,
-MaterialPageRoute(
-builder: (_) => GroupChatScreen(
-groupId: selectedGroup['groupId'],
-groupName: selectedGroup['groupName'],
-userName: userName,
-groupPic: (selectedGroup['groupPic'] ?? '').toString(),
-groupType: selectedGroup['groupType'] ?? 'public',
-groupCategory: selectedGroup['groupCategory'] ?? 'General',
-),
-),
-);
-}
-}
-} catch (e) {
-_showError('Error: $e');
-} finally {
-if (mounted) {
-setState(() => _isLoading = false);
-}
-}
-}
-
-String _getAppBarTitle() {
-final action = widget.postId != null ? 'Edit' : 'Create';
-
-switch (widget.postType) {
-case 'Posts':
-return '$action Photo Post';
-
-case 'Loops':
-return '$action Loop';
-
-case 'Quotes':
-return '$action Quote';
-
-default:
-return '$action ${widget.postType}';
-}
-}
-
-String _getPostTypeLabel() {
-switch (widget.postType) {
-case 'Posts':
-return 'PHOTO POST';
-
-case 'Loops':
-return 'LOOP';
-
-case 'Quotes':
-return 'QUOTE';
-
-default:
-return widget.postType.toUpperCase();
-}
-}
-
-IconData _getPostTypeIcon() {
-switch (widget.postType) {
-case 'Posts':
-return Icons.image_rounded;
-
-case 'Loops':
-return Icons.play_circle_rounded;
-
-case 'Quotes':
-return Icons.format_quote_rounded;
-
-default:
-return Icons.edit_rounded;
-}
-}
-
-Color _cardColor(bool isDark) {
-return isDark ? const Color(0xFF181818) : Colors.white.withOpacity(0.88);
-}
-
-Color _borderColor(bool isDark) {
-return isDark
-? Colors.white.withOpacity(0.07)
-    : Colors.black.withOpacity(0.07);
-}
-
-Widget _sectionCard({
-required bool isDark,
-required Widget child,
-}) {
-return Container(
-width: double.infinity,
-padding: const EdgeInsets.all(18),
-decoration: BoxDecoration(
-color: _cardColor(isDark),
-borderRadius: BorderRadius.circular(22),
-border: Border.all(
-color: _borderColor(isDark),
-),
-boxShadow: [
-BoxShadow(
-color: Colors.black.withOpacity(
-isDark ? 0.18 : 0.05,
-),
-blurRadius: 18,
-offset: const Offset(0, 6),
-),
-],
-),
-child: child,
-);
-}
-
-Widget _sectionHeader({
-required bool isDark,
-required IconData icon,
-required String title,
-required String subtitle,
-}) {
-final textColor = isDark ? Colors.white : Colors.black;
-
-return Row(
-crossAxisAlignment: CrossAxisAlignment.start,
-children: [
-Container(
-width: 42,
-height: 42,
-decoration: BoxDecoration(
-color: isDark
-? ThemeProvider.peach.withOpacity(0.12)
-    : ThemeProvider.peach.withOpacity(0.18),
-borderRadius: BorderRadius.circular(13),
-),
-child: Icon(
-icon,
-color: isDark ? Colors.white : Colors.black,
-size: 21,
-),
-),
-const SizedBox(width: 12),
-Expanded(
-child: Column(
-crossAxisAlignment: CrossAxisAlignment.start,
-children: [
-Text(
-title,
-style: TextStyle(
-color: textColor,
-fontSize: 16,
-fontWeight: FontWeight.w700,
-),
-),
-const SizedBox(height: 3),
-Text(
-subtitle,
-style: TextStyle(
-color: isDark ? Colors.white54 : Colors.black54,
-fontSize: 12.5,
-),
-),
-],
-),
-),
-],
-);
-}
-
-InputDecoration _inputDecoration({
-required bool isDark,
-required String label,
-required String hint,
-}) {
-return InputDecoration(
-labelText: label,
-hintText: hint,
-floatingLabelBehavior: FloatingLabelBehavior.auto,
-labelStyle: TextStyle(
-color: isDark ? Colors.white60 : Colors.black54,
-),
-hintStyle: TextStyle(
-color: isDark ? Colors.white30 : Colors.black38,
-),
-filled: true,
-fillColor: isDark
-? Colors.white.withOpacity(0.045)
-    : Colors.black.withOpacity(0.035),
-contentPadding: const EdgeInsets.symmetric(
-horizontal: 16,
-vertical: 15,
-),
-border: OutlineInputBorder(
-borderRadius: BorderRadius.circular(15),
-borderSide: BorderSide.none,
-),
-enabledBorder: OutlineInputBorder(
-borderRadius: BorderRadius.circular(15),
-borderSide: BorderSide(
-color: _borderColor(isDark),
-),
-),
-focusedBorder: OutlineInputBorder(
-borderRadius: BorderRadius.circular(15),
-borderSide: BorderSide(
-color: ThemeProvider.peach,
-width: 1.3,
-),
-),
-);
-}
-
-Widget _mediaPreview(bool isDark) {
-if (widget.postType == 'Posts') {
-if (_mediaFile == null && _existingMediaUrl.isEmpty) {
-return _emptyMediaPreview(
-isDark,
-Icons.image_outlined,
-'Add a photo',
-'Choose from your gallery or camera',
-);
-}
-
-return ClipRRect(
-borderRadius: BorderRadius.circular(18),
-child: Stack(
-children: [
-SizedBox(
-width: double.infinity,
-height: 250,
-child: _mediaFile != null
-? Image.file(
-_mediaFile!,
-fit: BoxFit.cover,
-)
-    : Image.network(
-_existingMediaUrl,
-fit: BoxFit.cover,
-),
-),
-Positioned(
-top: 12,
-right: 12,
-child: _changeMediaButton(
-isDark,
-onTap: () => _showImagePicker(),
-),
-),
-],
-),
-);
-}
-
-if (widget.postType == 'Loops') {
-if (_mediaFile == null && _existingMediaUrl.isEmpty) {
-return _emptyMediaPreview(
-isDark,
-Icons.video_library_outlined,
-'Add a loop',
-'Choose a video up to 5 minutes',
-);
-}
-
-return ClipRRect(
-borderRadius: BorderRadius.circular(18),
-child: Stack(
-alignment: Alignment.center,
-children: [
-Container(
-width: double.infinity,
-height: 250,
-color: isDark ? Colors.black : Colors.black12,
-child: const Icon(
-Icons.play_circle_fill_rounded,
-color: Colors.white,
-size: 64,
-),
-),
-Positioned(
-top: 12,
-right: 12,
-child: _changeMediaButton(
-isDark,
-onTap: () => _showVideoPicker(),
-),
-),
-],
-),
-);
-}
-
-return const SizedBox.shrink();
-}
-
-Widget _emptyMediaPreview(
-bool isDark,
-IconData icon,
-String title,
-String subtitle,
-) {
-return GestureDetector(
-onTap: widget.postType == 'Posts' ? _showImagePicker : _showVideoPicker,
-child: Container(
-width: double.infinity,
-height: 220,
-decoration: BoxDecoration(
-color: isDark
-? Colors.white.withOpacity(0.035)
-    : Colors.black.withOpacity(0.025),
-borderRadius: BorderRadius.circular(18),
-border: Border.all(
-color: isDark ? Colors.white12 : Colors.black12,
-),
-),
-child: Column(
-mainAxisAlignment: MainAxisAlignment.center,
-children: [
-Container(
-width: 64,
-height: 64,
-decoration: BoxDecoration(
-color: ThemeProvider.peach.withOpacity(0.13),
-shape: BoxShape.circle,
-),
-child: Icon(
-icon,
-color: ThemeProvider.peach,
-size: 30,
-),
-),
-const SizedBox(height: 14),
-Text(
-title,
-style: TextStyle(
-color: isDark ? Colors.white : Colors.black,
-fontSize: 16,
-fontWeight: FontWeight.w700,
-),
-),
-const SizedBox(height: 5),
-Text(
-subtitle,
-textAlign: TextAlign.center,
-style: TextStyle(
-color: isDark ? Colors.white54 : Colors.black54,
-fontSize: 12.5,
-),
-),
-],
-),
-),
-);
-}
-
-Widget _changeMediaButton(
-bool isDark, {
-required VoidCallback onTap,
-}) {
-return GestureDetector(
-onTap: onTap,
-child: Container(
-padding: const EdgeInsets.all(9),
-decoration: BoxDecoration(
-color: Colors.black.withOpacity(0.65),
-shape: BoxShape.circle,
-),
-child: const Icon(
-Icons.edit_rounded,
-color: Colors.white,
-size: 18,
-),
-),
-);
-}
-
-void _showImagePicker() {
-showModalBottomSheet(
-context: context,
-backgroundColor: Colors.transparent,
-useSafeArea: true,
-builder: (context) {
-final isDark = Theme.of(context).brightness == Brightness.dark;
-
-return Container(
-padding: EdgeInsets.fromLTRB(
-20,
-14,
-20,
-20 + MediaQuery.of(context).viewPadding.bottom,
-),
-decoration: BoxDecoration(
-color: isDark ? const Color(0xFF181818) : Colors.white,
-borderRadius: const BorderRadius.vertical(
-top: Radius.circular(26),
-),
-),
-child: Column(
-mainAxisSize: MainAxisSize.min,
-children: [
-Container(
-width: 42,
-height: 4,
-decoration: BoxDecoration(
-color: isDark ? Colors.white24 : Colors.black12,
-borderRadius: BorderRadius.circular(10),
-),
-),
-const SizedBox(height: 20),
-Text(
-'Add photo',
-style: TextStyle(
-color: isDark ? Colors.white : Colors.black,
-fontSize: 20,
-fontWeight: FontWeight.bold,
-),
-),
-const SizedBox(height: 18),
-Row(
-children: [
-Expanded(
-child: _pickerOption(
-isDark: isDark,
-icon: Icons.photo_library_rounded,
-title: 'Gallery',
-onTap: () {
-Navigator.pop(context);
-_pickImage(
-ImageSource.gallery,
-);
-},
-),
-),
-const SizedBox(width: 12),
-Expanded(
-child: _pickerOption(
-isDark: isDark,
-icon: Icons.camera_alt_rounded,
-title: 'Camera',
-onTap: () {
-Navigator.pop(context);
-_pickImage(
-ImageSource.camera,
-);
-},
-),
-),
-],
-),
-],
-),
-);
-},
-);
-}
-
-void _showVideoPicker() {
-showModalBottomSheet(
-context: context,
-backgroundColor: Colors.transparent,
-useSafeArea: true,
-builder: (context) {
-final isDark = Theme.of(context).brightness == Brightness.dark;
-
-return Container(
-padding: EdgeInsets.fromLTRB(
-20,
-14,
-20,
-20 + MediaQuery.of(context).viewPadding.bottom,
-),
-decoration: BoxDecoration(
-color: isDark ? const Color(0xFF181818) : Colors.white,
-borderRadius: const BorderRadius.vertical(
-top: Radius.circular(26),
-),
-),
-child: Column(
-mainAxisSize: MainAxisSize.min,
-children: [
-Container(
-width: 42,
-height: 4,
-decoration: BoxDecoration(
-color: isDark ? Colors.white24 : Colors.black12,
-borderRadius: BorderRadius.circular(10),
-),
-),
-const SizedBox(height: 20),
-Text(
-'Add loop',
-style: TextStyle(
-color: isDark ? Colors.white : Colors.black,
-fontSize: 20,
-fontWeight: FontWeight.bold,
-),
-),
-const SizedBox(height: 18),
-Row(
-children: [
-Expanded(
-child: _pickerOption(
-isDark: isDark,
-icon: Icons.video_library_rounded,
-title: 'Gallery',
-onTap: () {
-Navigator.pop(context);
-_pickVideo(
-ImageSource.gallery,
-);
-},
-),
-),
-const SizedBox(width: 12),
-Expanded(
-child: _pickerOption(
-isDark: isDark,
-icon: Icons.videocam_rounded,
-title: 'Camera',
-onTap: () {
-Navigator.pop(context);
-_pickVideo(
-ImageSource.camera,
-);
-},
-),
-),
-],
-),
-],
-),
-);
-},
-);
-}
-
-Widget _pickerOption({
-required bool isDark,
-required IconData icon,
-required String title,
-required VoidCallback onTap,
-}) {
-return GestureDetector(
-onTap: onTap,
-child: Container(
-padding: const EdgeInsets.symmetric(
-vertical: 20,
-),
-decoration: BoxDecoration(
-color: isDark
-? Colors.white.withOpacity(0.05)
-    : Colors.black.withOpacity(0.04),
-borderRadius: BorderRadius.circular(18),
-),
-child: Column(
-children: [
-Icon(
-icon,
-color: isDark ? Colors.white : Colors.black,
-size: 30,
-),
-const SizedBox(height: 8),
-Text(
-title,
-style: TextStyle(
-color: isDark ? Colors.white : Colors.black,
-fontWeight: FontWeight.w600,
-),
-),
-],
-),
-),
-);
-}
-
-Widget _timerSection(bool isDark) {
+    final request = http.MultipartRequest(
+      "POST",
+      uri,
+    )
+      ..fields['upload_preset'] = uploadPreset
+      ..files.add(
+        await http.MultipartFile.fromPath(
+          "file",
+          _mediaFile!.path,
+        ),
+      );
+
+    final response = await request.send();
+
+    final resBody = await response.stream.bytesToString();
+
+    final jsonData = json.decode(resBody);
+
+    return jsonData["secure_url"] ?? '';
+  }
+
+  void _showError(String msg) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        behavior: SnackBarBehavior.floating,
+        margin: const EdgeInsets.all(16),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+        ),
+        content: Text(msg),
+      ),
+    );
+  }
+
+  Future<bool> _isUserRestrictedFromPosting(
+      String uid, {
+        String? groupId,
+      }) async {
+    final db = FirebaseFirestore.instance;
+
+    // Check global posting restrictions.
+    final userDoc = await db.collection('users').doc(uid).get();
+
+    if (!userDoc.exists) {
+      throw Exception('Your user profile could not be found.');
+    }
+
+    final userData = userDoc.data() ?? {};
+
+    final globallyRestricted =
+        userData['isRestrictedFromPosting'] == true ||
+            userData['postingRestricted'] == true ||
+            userData['canPost'] == false;
+
+    if (globallyRestricted) return true;
+
+    final restrictionUntil = userData['postingRestrictionUntil'];
+
+    if (restrictionUntil is Timestamp &&
+        restrictionUntil.toDate().isAfter(DateTime.now())) {
+      return true;
+    }
+
+    // Check restrictions specific to this group.
+    if (groupId != null && groupId.isNotEmpty) {
+      final groupDoc = await db.collection('groups').doc(groupId).get();
+
+      if (!groupDoc.exists) {
+        throw Exception('This group could not be found.');
+      }
+
+      final groupData = groupDoc.data() ?? {};
+
+      final restrictedMembers = List<String>.from(
+        groupData['postingRestrictedMembers'] ?? [],
+      );
+
+      if (restrictedMembers.contains(uid)) {
+        return true;
+      }
+
+      // Also block posting while the member's group-message timeout is active.
+      final timeouts = Map<String, dynamic>.from(
+        groupData['messageTimeouts'] ?? {},
+      );
+
+      final timeoutExpiry = timeouts[uid];
+
+      if (timeoutExpiry is Timestamp &&
+          timeoutExpiry.toDate().isAfter(DateTime.now())) {
+        return true;
+      }
+    }
+
+    return false;
+  }
+
+  Future<void> _submitPost() async {
+    if (_isLoading) return;
+
+    FocusScope.of(context).unfocus();
+
+    final user = FirebaseAuth.instance.currentUser;
+
+    if (user == null) {
+      _showError('Please sign in before creating a post.');
+      return;
+    }
+
+    setState(() => _isLoading = true);
+
+    try {
+      // Check restrictions BEFORE uploading media or creating anything.
+      final restricted = await _isUserRestrictedFromPosting(
+        user.uid,
+        groupId: widget.targetGroupId,
+      );
+
+      if (restricted) {
+        if (mounted) {
+          _showError(
+            'You are currently restricted from posting. You cannot create or edit posts.',
+          );
+        }
+        return;
+      }
+
+      String? newMediaUrl;
+
+      if (_mediaFile != null) {
+        newMediaUrl = await _uploadMediaFile();
+
+        if (newMediaUrl == null || newMediaUrl.isEmpty) {
+          throw Exception('Media upload failed. Please try again.');
+        }
+      }
+
+      final userDoc = await FirebaseFirestore.instance
+          .collection('users')
+          .doc(user.uid)
+          .get();
+
+      final userData = userDoc.data() ?? {};
+      final userHandle = userData['handle'] ?? '';
+      final userEmail = user.email ?? 'user';
+      final userName =
+          userData['fullName'] ?? userData['name'] ?? user.displayName ??
+              userEmail.split('@')[0];
+      final userPic = userData['profilePic'] ?? user.photoURL ?? '';
+
+      String groupName = 'Wepree Group';
+      String groupCategory = 'General';
+      String groupType = 'public';
+      String groupPic = '';
+
+      if (widget.targetGroupId != null) {
+        final gDoc = await FirebaseFirestore.instance
+            .collection('groups')
+            .doc(widget.targetGroupId)
+            .get();
+
+        if (gDoc.exists) {
+          final gData = gDoc.data()!;
+          groupName = gData['groupName'] ?? groupName;
+          groupCategory = gData['category'] ?? groupCategory;
+          groupType = gData['type'] ?? groupType;
+          groupPic = gData['groupPic'] ?? '';
+        }
+      }
+
+      final data = <String, dynamic>{
+        'user': userName,
+        'userHandle': userHandle,
+        'userEmail': userEmail,
+        'userId': user.uid,
+        'showHandle': _showHandle,
+        'senderPic': userPic,
+        'likes': [],
+        'commentCount': 0,
+        'timestamp': FieldValue.serverTimestamp(),
+        'expiresAt': Timestamp.fromDate(
+          DateTime.now().add(
+            Duration(seconds: _timerSeconds.toInt()),
+          ),
+        ),
+        'groupId': widget.targetGroupId ?? '',
+        'groupName': groupName,
+        'groupCategory': groupCategory,
+        'groupType': groupType,
+        'groupPic': groupPic,
+      };
+
+      if (widget.postType == 'Posts') {
+        data['description'] = _descriptionController.text.trim();
+        data['imageUrl'] = newMediaUrl ?? _existingMediaUrl;
+
+        if ((data['imageUrl'] as String).isEmpty) {
+          _showError('Please upload an image.');
+          return;
+        }
+      } else if (widget.postType == 'Loops') {
+        final title = _titleController.text.trim();
+
+        if (title.isEmpty) {
+          _showError('Title is required.');
+          return;
+        }
+
+        data['title'] = title;
+        data['videoUrl'] = newMediaUrl ?? _existingMediaUrl;
+
+        if ((data['videoUrl'] as String).isEmpty) {
+          _showError('Please upload a video.');
+          return;
+        }
+      } else if (widget.postType == 'Quotes') {
+        final title = _titleController.text.trim();
+        final quote = _quoteController.text.trim();
+
+        if (title.isEmpty || quote.isEmpty) {
+          _showError('Title and quote are required.');
+          return;
+        }
+
+        data['title'] = title;
+        data['text'] = quote;
+      }
+
+      data['type'] = widget.postType;
+
+      if (widget.postId != null) {
+        final collection = widget.postType == 'Posts'
+            ? 'posts'
+            : widget.postType.toLowerCase();
+
+        await FirebaseFirestore.instance
+            .collection(collection)
+            .doc(widget.postId)
+            .update(data);
+
+        if (mounted) Navigator.pop(context);
+      } else if (widget.targetGroupId != null) {
+        await GroupService().sendPoll(
+          widget.targetGroupId!,
+          widget.postType == 'Quotes'
+              ? 'Approve this quote?'
+              : widget.postType == 'Loops'
+              ? 'Approve this loop?'
+              : 'Approve this post?',
+          [
+            {'id': 'yes', 'text': 'Yes'},
+            {'id': 'no', 'text': 'No'},
+          ],
+          data['description'] ?? data['title'] ?? 'Group Message Poll',
+          data,
+          userName.toString(),
+          userPic.toString(),
+        );
+
+        if (mounted) Navigator.pop(context);
+      } else {
+        final selectedGroup = await Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => GroupList(postData: data),
+          ),
+        );
+
+        if (selectedGroup != null && mounted) {
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(
+              builder: (_) => GroupChatScreen(
+                groupId: selectedGroup['groupId'],
+                groupName: selectedGroup['groupName'],
+                userName: userName.toString(),
+                groupPic: (selectedGroup['groupPic'] ?? '').toString(),
+                groupType: selectedGroup['groupType'] ?? 'public',
+                groupCategory:
+                selectedGroup['groupCategory'] ?? 'General',
+              ),
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      if (mounted) _showError('Error: $e');
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+  String _getAppBarTitle() {
+    final action = widget.postId != null ? 'Edit' : 'Create';
+
+    switch (widget.postType) {
+      case 'Posts':
+        return '$action Photo Post';
+
+      case 'Loops':
+        return '$action Loop';
+
+      case 'Quotes':
+        return '$action Quote';
+
+      default:
+        return '$action ${widget.postType}';
+    }
+  }
+
+  String _getPostTypeLabel() {
+    switch (widget.postType) {
+      case 'Posts':
+        return 'PHOTO POST';
+
+      case 'Loops':
+        return 'LOOP';
+
+      case 'Quotes':
+        return 'QUOTE';
+
+      default:
+        return widget.postType.toUpperCase();
+    }
+  }
+
+  IconData _getPostTypeIcon() {
+    switch (widget.postType) {
+      case 'Posts':
+        return Icons.image_rounded;
+
+      case 'Loops':
+        return Icons.play_circle_rounded;
+
+      case 'Quotes':
+        return Icons.format_quote_rounded;
+
+      default:
+        return Icons.edit_rounded;
+    }
+  }
+
+  Color _cardColor(bool isDark) {
+    return isDark ? const Color(0xFF181818) : Colors.white.withOpacity(0.88);
+  }
+
+  Color _borderColor(bool isDark) {
+    return isDark
+        ? Colors.white.withOpacity(0.07)
+        : Colors.black.withOpacity(0.07);
+  }
+
+  Widget _sectionCard({
+    required bool isDark,
+    required Widget child,
+  }) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: _cardColor(isDark),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(
+          color: _borderColor(isDark),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(
+              isDark ? 0.18 : 0.05,
+            ),
+            blurRadius: 18,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: child,
+    );
+  }
+
+  Widget _sectionHeader({
+    required bool isDark,
+    required IconData icon,
+    required String title,
+    required String subtitle,
+  }) {
+    final textColor = isDark ? Colors.white : Colors.black;
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: 42,
+          height: 42,
+          decoration: BoxDecoration(
+            color: isDark
+                ? ThemeProvider.peach.withOpacity(0.12)
+                : ThemeProvider.peach.withOpacity(0.18),
+            borderRadius: BorderRadius.circular(13),
+          ),
+          child: Icon(
+            icon,
+            color: isDark ? Colors.white : Colors.black,
+            size: 21,
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: TextStyle(
+                  color: textColor,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                subtitle,
+                style: TextStyle(
+                  color: isDark ? Colors.white54 : Colors.black54,
+                  fontSize: 12.5,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  InputDecoration _inputDecoration({
+    required bool isDark,
+    required String label,
+    required String hint,
+  }) {
+    return InputDecoration(
+      labelText: label,
+      hintText: hint,
+      floatingLabelBehavior: FloatingLabelBehavior.auto,
+      labelStyle: TextStyle(
+        color: isDark ? Colors.white60 : Colors.black54,
+      ),
+      hintStyle: TextStyle(
+        color: isDark ? Colors.white30 : Colors.black38,
+      ),
+      filled: true,
+      fillColor: isDark
+          ? Colors.white.withOpacity(0.045)
+          : Colors.black.withOpacity(0.035),
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: 16,
+        vertical: 15,
+      ),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(15),
+        borderSide: BorderSide.none,
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(15),
+        borderSide: BorderSide(
+          color: _borderColor(isDark),
+        ),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(15),
+        borderSide: BorderSide(
+          color: ThemeProvider.peach,
+          width: 1.3,
+        ),
+      ),
+    );
+  }
+
+  Widget _mediaPreview(bool isDark) {
+    if (widget.postType == 'Posts') {
+      if (_mediaFile == null && _existingMediaUrl.isEmpty) {
+        return _emptyMediaPreview(
+          isDark,
+          Icons.image_outlined,
+          'Add a photo',
+          'Choose from your gallery or camera',
+        );
+      }
+
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(18),
+        child: Stack(
+          children: [
+            SizedBox(
+              width: double.infinity,
+              height: 250,
+              child: _mediaFile != null
+                  ? Image.file(
+                      _mediaFile!,
+                      fit: BoxFit.cover,
+                    )
+                  : Image.network(
+                      _existingMediaUrl,
+                      fit: BoxFit.cover,
+                    ),
+            ),
+            Positioned(
+              top: 12,
+              right: 12,
+              child: _changeMediaButton(
+                isDark,
+                onTap: () => _showImagePicker(),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (widget.postType == 'Loops') {
+      if (_mediaFile == null && _existingMediaUrl.isEmpty) {
+        return _emptyMediaPreview(
+          isDark,
+          Icons.video_library_outlined,
+          'Add a loop',
+          'Choose a video up to 5 minutes',
+        );
+      }
+
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(18),
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            Container(
+              width: double.infinity,
+              height: 250,
+              color: isDark ? Colors.black : Colors.black12,
+              child: const Icon(
+                Icons.play_circle_fill_rounded,
+                color: Colors.white,
+                size: 64,
+              ),
+            ),
+            Positioned(
+              top: 12,
+              right: 12,
+              child: _changeMediaButton(
+                isDark,
+                onTap: () => _showVideoPicker(),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return const SizedBox.shrink();
+  }
+
+  Widget _emptyMediaPreview(
+    bool isDark,
+    IconData icon,
+    String title,
+    String subtitle,
+  ) {
+    return GestureDetector(
+      onTap: widget.postType == 'Posts' ? _showImagePicker : _showVideoPicker,
+      child: Container(
+        width: double.infinity,
+        height: 220,
+        decoration: BoxDecoration(
+          color: isDark
+              ? Colors.white.withOpacity(0.035)
+              : Colors.black.withOpacity(0.025),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(
+            color: isDark ? Colors.white12 : Colors.black12,
+          ),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              width: 64,
+              height: 64,
+              decoration: BoxDecoration(
+                color: ThemeProvider.peach.withOpacity(0.13),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                icon,
+                color: ThemeProvider.peach,
+                size: 30,
+              ),
+            ),
+            const SizedBox(height: 14),
+            Text(
+              title,
+              style: TextStyle(
+                color: isDark ? Colors.white : Colors.black,
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 5),
+            Text(
+              subtitle,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: isDark ? Colors.white54 : Colors.black54,
+                fontSize: 12.5,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _changeMediaButton(
+    bool isDark, {
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(9),
+        decoration: BoxDecoration(
+          color: Colors.black.withOpacity(0.65),
+          shape: BoxShape.circle,
+        ),
+        child: const Icon(
+          Icons.edit_rounded,
+          color: Colors.white,
+          size: 18,
+        ),
+      ),
+    );
+  }
+
+  void _showImagePicker() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      useSafeArea: true,
+      builder: (context) {
+        final isDark = Theme.of(context).brightness == Brightness.dark;
+
+        return Container(
+          padding: EdgeInsets.fromLTRB(
+            20,
+            14,
+            20,
+            20 + MediaQuery.of(context).viewPadding.bottom,
+          ),
+          decoration: BoxDecoration(
+            color: isDark ? const Color(0xFF181818) : Colors.white,
+            borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(26),
+            ),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 42,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: isDark ? Colors.white24 : Colors.black12,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+              const SizedBox(height: 20),
+              Text(
+                'Add photo',
+                style: TextStyle(
+                  color: isDark ? Colors.white : Colors.black,
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 18),
+              Row(
+                children: [
+                  Expanded(
+                    child: _pickerOption(
+                      isDark: isDark,
+                      icon: Icons.photo_library_rounded,
+                      title: 'Gallery',
+                      onTap: () {
+                        Navigator.pop(context);
+                        _pickImage(
+                          ImageSource.gallery,
+                        );
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _pickerOption(
+                      isDark: isDark,
+                      icon: Icons.camera_alt_rounded,
+                      title: 'Camera',
+                      onTap: () {
+                        Navigator.pop(context);
+                        _pickImage(
+                          ImageSource.camera,
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  void _showVideoPicker() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      useSafeArea: true,
+      builder: (context) {
+        final isDark = Theme.of(context).brightness == Brightness.dark;
+
+        return Container(
+          padding: EdgeInsets.fromLTRB(
+            20,
+            14,
+            20,
+            20 + MediaQuery.of(context).viewPadding.bottom,
+          ),
+          decoration: BoxDecoration(
+            color: isDark ? const Color(0xFF181818) : Colors.white,
+            borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(26),
+            ),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 42,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: isDark ? Colors.white24 : Colors.black12,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+              const SizedBox(height: 20),
+              Text(
+                'Add loop',
+                style: TextStyle(
+                  color: isDark ? Colors.white : Colors.black,
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 18),
+              Row(
+                children: [
+                  Expanded(
+                    child: _pickerOption(
+                      isDark: isDark,
+                      icon: Icons.video_library_rounded,
+                      title: 'Gallery',
+                      onTap: () {
+                        Navigator.pop(context);
+                        _pickVideo(
+                          ImageSource.gallery,
+                        );
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _pickerOption(
+                      isDark: isDark,
+                      icon: Icons.videocam_rounded,
+                      title: 'Camera',
+                      onTap: () {
+                        Navigator.pop(context);
+                        _pickVideo(
+                          ImageSource.camera,
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _pickerOption({
+    required bool isDark,
+    required IconData icon,
+    required String title,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(
+          vertical: 20,
+        ),
+        decoration: BoxDecoration(
+          color: isDark
+              ? Colors.white.withOpacity(0.05)
+              : Colors.black.withOpacity(0.04),
+          borderRadius: BorderRadius.circular(18),
+        ),
+        child: Column(
+          children: [
+            Icon(
+              icon,
+              color: isDark ? Colors.white : Colors.black,
+              size: 30,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              title,
+              style: TextStyle(
+                color: isDark ? Colors.white : Colors.black,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _timerSection(bool isDark) {
 // Common approval windows. The knob snaps to these notches so the
 // user can select a useful time quickly instead of dragging freely.
-const timerStops = <double>[
-15,
-30,
-60,
-120,
-300,
-600,
-900,
-1200,
-1800,
-2400,
-3000,
-3600,
-];
+    const timerStops = <double>[
+      15,
+      30,
+      60,
+      120,
+      300,
+      600,
+      900,
+      1200,
+      1800,
+      2400,
+      3000,
+      3600,
+    ];
 
-int closestStopIndex(double seconds) {
-var closestIndex = 0;
-var closestDistance = double.infinity;
+    int closestStopIndex(double seconds) {
+      var closestIndex = 0;
+      var closestDistance = double.infinity;
 
-for (var i = 0; i < timerStops.length; i++) {
-final distance = (timerStops[i] - seconds).abs();
-if (distance < closestDistance) {
-closestDistance = distance;
-closestIndex = i;
-}
-}
+      for (var i = 0; i < timerStops.length; i++) {
+        final distance = (timerStops[i] - seconds).abs();
+        if (distance < closestDistance) {
+          closestDistance = distance;
+          closestIndex = i;
+        }
+      }
 
-return closestIndex;
-}
+      return closestIndex;
+    }
 
-void selectTimerFromPosition(Offset position) {
-const center = Offset(95, 95);
-final dx = position.dx - center.dx;
-final dy = position.dy - center.dy;
+    void selectTimerFromPosition(Offset position) {
+      const center = Offset(95, 95);
+      final dx = position.dx - center.dx;
+      final dy = position.dy - center.dy;
 
-var angle = math.atan2(dy, dx) + math.pi / 2;
-if (angle < 0) angle += 2 * math.pi;
+      var angle = math.atan2(dy, dx) + math.pi / 2;
+      if (angle < 0) angle += 2 * math.pi;
 
-final progress = (angle / (2 * math.pi)).clamp(0.0, 0.999999);
-final index =
-(progress * timerStops.length).round().clamp(0, timerStops.length - 1);
+      final progress = (angle / (2 * math.pi)).clamp(0.0, 0.999999);
+      final index = (progress * timerStops.length)
+          .round()
+          .clamp(0, timerStops.length - 1);
 
-setState(() {
-_timerSeconds = timerStops[index];
-});
-}
+      setState(() {
+        _timerSeconds = timerStops[index];
+      });
+    }
 
-final selectedIndex = closestStopIndex(_timerSeconds);
-final progress = selectedIndex / (timerStops.length - 1);
+    final selectedIndex = closestStopIndex(_timerSeconds);
+    final progress = selectedIndex / (timerStops.length - 1);
 
-return _sectionCard(
-isDark: isDark,
-child: Column(
-crossAxisAlignment: CrossAxisAlignment.start,
-children: [
-_sectionHeader(
-isDark: isDark,
-icon: Icons.timer_outlined,
-title: 'Approval timer',
-subtitle: 'Choose how long the group has to approve',
-),
-const SizedBox(height: 24),
-Center(
-child: GestureDetector(
-behavior: HitTestBehavior.opaque,
-onPanStart: (details) {
-selectTimerFromPosition(details.localPosition);
-},
-onPanUpdate: (details) {
-selectTimerFromPosition(details.localPosition);
-},
-onTapUp: (details) {
-selectTimerFromPosition(details.localPosition);
-},
-child: SizedBox(
-width: 190,
-height: 190,
-child: Stack(
-alignment: Alignment.center,
-children: [
-CustomPaint(
-size: const Size(190, 190),
-painter: _TimerKnobPainter(
-progress: progress,
-notchCount: timerStops.length,
-isDark: isDark,
-),
-),
-Container(
-width: 126,
-height: 126,
-decoration: BoxDecoration(
-color: isDark
-? const Color(0xFF202020)
-    : Colors.white,
-shape: BoxShape.circle,
-boxShadow: [
-BoxShadow(
-color: Colors.black.withOpacity(
-isDark ? 0.25 : 0.10,
-),
-blurRadius: 18,
-spreadRadius: 1,
-),
-],
-),
-child: Column(
-mainAxisAlignment: MainAxisAlignment.center,
-children: [
-Icon(
-Icons.timer_outlined,
-color: isDark ? Colors.white : Colors.black,
-size: 27,
-),
-const SizedBox(height: 6),
-Text(
-_formatTimerLabel(_timerSeconds),
-style: TextStyle(
-color: isDark ? Colors.white : Colors.black,
-fontSize: 21,
-fontWeight: FontWeight.w800,
-),
-),
-const SizedBox(height: 2),
-Text(
-'${selectedIndex + 1} of ${timerStops.length}',
-style: TextStyle(
-color: isDark ? Colors.white54 : Colors.black54,
-fontSize: 11,
-),
-),
-],
-),
-),
-],
-),
-),
-),
-),
-const SizedBox(height: 12),
-Center(
-child: Text(
-'Drag around the circle or tap a notch',
-style: TextStyle(
-color: isDark ? Colors.white54 : Colors.black54,
-fontSize: 11.5,
-fontWeight: FontWeight.w500,
-),
-),
-),
-const SizedBox(height: 14),
-Row(
-mainAxisAlignment: MainAxisAlignment.spaceBetween,
-children: [
-Text(
-'15s',
-style: TextStyle(
-color: isDark ? Colors.white38 : Colors.black38,
-fontSize: 11,
-),
-),
-Text(
-'1 hour',
-style: TextStyle(
-color: isDark ? Colors.white38 : Colors.black38,
-fontSize: 11,
-),
-),
-],
-),
-],
-),
-);
-}
+    return _sectionCard(
+      isDark: isDark,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _sectionHeader(
+            isDark: isDark,
+            icon: Icons.timer_outlined,
+            title: 'Approval timer',
+            subtitle: 'Choose how long the group has to approve',
+          ),
+          const SizedBox(height: 24),
+          Center(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onPanStart: (details) {
+                selectTimerFromPosition(details.localPosition);
+              },
+              onPanUpdate: (details) {
+                selectTimerFromPosition(details.localPosition);
+              },
+              onTapUp: (details) {
+                selectTimerFromPosition(details.localPosition);
+              },
+              child: SizedBox(
+                width: 190,
+                height: 190,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    CustomPaint(
+                      size: const Size(190, 190),
+                      painter: _TimerKnobPainter(
+                        progress: progress,
+                        notchCount: timerStops.length,
+                        isDark: isDark,
+                      ),
+                    ),
+                    Container(
+                      width: 126,
+                      height: 126,
+                      decoration: BoxDecoration(
+                        color: isDark ? const Color(0xFF202020) : Colors.white,
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(
+                              isDark ? 0.25 : 0.10,
+                            ),
+                            blurRadius: 18,
+                            spreadRadius: 1,
+                          ),
+                        ],
+                      ),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            Icons.timer_outlined,
+                            color: isDark ? Colors.white : Colors.black,
+                            size: 27,
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            _formatTimerLabel(_timerSeconds),
+                            style: TextStyle(
+                              color: isDark ? Colors.white : Colors.black,
+                              fontSize: 21,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            '${selectedIndex + 1} of ${timerStops.length}',
+                            style: TextStyle(
+                              color: isDark ? Colors.white54 : Colors.black54,
+                              fontSize: 11,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Center(
+            child: Text(
+              'Drag around the circle or tap a notch',
+              style: TextStyle(
+                color: isDark ? Colors.white54 : Colors.black54,
+                fontSize: 11.5,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                '15s',
+                style: TextStyle(
+                  color: isDark ? Colors.white38 : Colors.black38,
+                  fontSize: 11,
+                ),
+              ),
+              Text(
+                '1 hour',
+                style: TextStyle(
+                  color: isDark ? Colors.white38 : Colors.black38,
+                  fontSize: 11,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 
-Widget _visibilitySection(bool isDark) {
-return _sectionCard(
-isDark: isDark,
-child: Row(
-children: [
-Container(
-width: 44,
-height: 44,
-decoration: BoxDecoration(
-color: _showHandle
-? ThemeProvider.peach.withOpacity(0.13)
-    : isDark
-? Colors.white10
-    : Colors.black.withOpacity(0.05),
-borderRadius: BorderRadius.circular(14),
-),
-child: Icon(
-_showHandle
-? Icons.alternate_email_rounded
-    : Icons.visibility_off_outlined,
-color: isDark ? Colors.white : Colors.black,
-),
-),
-const SizedBox(width: 13),
-Expanded(
-child: Column(
-crossAxisAlignment: CrossAxisAlignment.start,
-children: [
-Text(
-'Show my handle',
-style: TextStyle(
-color: isDark ? Colors.white : Colors.black,
-fontWeight: FontWeight.w700,
-fontSize: 15,
-),
-),
-const SizedBox(height: 3),
-Text(
-_showHandle
-? 'Your username will be visible'
-    : 'Post anonymously',
-style: TextStyle(
-color: isDark ? Colors.white54 : Colors.black54,
-fontSize: 12,
-),
-),
-],
-),
-),
-Switch.adaptive(
-value: _showHandle,
-activeColor: ThemeProvider.peach,
-onChanged: (value) {
-setState(() {
-_showHandle = value;
-});
-},
-),
-],
-),
-);
-}
+  Widget _visibilitySection(bool isDark) {
+    return _sectionCard(
+      isDark: isDark,
+      child: Row(
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: _showHandle
+                  ? ThemeProvider.peach.withOpacity(0.13)
+                  : isDark
+                      ? Colors.white10
+                      : Colors.black.withOpacity(0.05),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Icon(
+              _showHandle
+                  ? Icons.alternate_email_rounded
+                  : Icons.visibility_off_outlined,
+              color: isDark ? Colors.white : Colors.black,
+            ),
+          ),
+          const SizedBox(width: 13),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Show my handle',
+                  style: TextStyle(
+                    color: isDark ? Colors.white : Colors.black,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 15,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  _showHandle
+                      ? 'Your username will be visible'
+                      : 'Post anonymously',
+                  style: TextStyle(
+                    color: isDark ? Colors.white54 : Colors.black54,
+                    fontSize: 12,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Switch.adaptive(
+            value: _showHandle,
+            activeColor: ThemeProvider.peach,
+            onChanged: (value) {
+              setState(() {
+                _showHandle = value;
+              });
+            },
+          ),
+        ],
+      ),
+    );
+  }
 
-String _formatTimerLabel(double seconds) {
-if (seconds < 60) {
-return "${seconds.toInt()}s";
-}
+  String _formatTimerLabel(double seconds) {
+    if (seconds < 60) {
+      return "${seconds.toInt()}s";
+    }
 
-final minutes = (seconds / 60).floor();
+    final minutes = (seconds / 60).floor();
 
-final remainingSeconds = seconds.toInt() % 60;
+    final remainingSeconds = seconds.toInt() % 60;
 
-if (remainingSeconds == 0) {
-return "${minutes}m";
-}
+    if (remainingSeconds == 0) {
+      return "${minutes}m";
+    }
 
-return "${minutes}m ${remainingSeconds}s";
-}
+    return "${minutes}m ${remainingSeconds}s";
+  }
 
-@override
-void dispose() {
-_descriptionController.dispose();
-_titleController.dispose();
-_quoteController.dispose();
-super.dispose();
-}
+  @override
+  void dispose() {
+    _descriptionController.dispose();
+    _titleController.dispose();
+    _quoteController.dispose();
+    super.dispose();
+  }
 
-@override
-Widget build(BuildContext context) {
-final isDark = Theme.of(context).brightness == Brightness.dark;
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
-final textColor = isDark ? Colors.white : Colors.black;
+    final textColor = isDark ? Colors.white : Colors.black;
 
-final gradient = isDark ? null : ThemeProvider.lightGradient;
+    final gradient = isDark ? null : ThemeProvider.lightGradient;
 
-return Container(
-decoration: BoxDecoration(
-gradient: gradient,
-color: isDark ? Colors.black : null,
-),
-child: Scaffold(
-backgroundColor: Colors.transparent,
-appBar: AppBar(
-backgroundColor: Colors.transparent,
-elevation: 0,
-centerTitle: false,
-leading: IconButton(
-onPressed: () => Navigator.pop(context),
-icon: Icon(
-Icons.arrow_back_rounded,
-color: textColor,
-),
-),
-title: Text(
-_getAppBarTitle(),
-style: TextStyle(
-color: textColor,
-fontSize: 20,
-fontWeight: FontWeight.w700,
-),
-),
-),
-body: SafeArea(
-child: Column(
-children: [
-Expanded(
-child: SingleChildScrollView(
-physics: const BouncingScrollPhysics(),
-padding: const EdgeInsets.fromLTRB(
-16,
-8,
-16,
-24,
-),
-child: Column(
-crossAxisAlignment: CrossAxisAlignment.start,
-children: [
+    return Container(
+      decoration: BoxDecoration(
+        gradient: gradient,
+        color: isDark ? Colors.black : null,
+      ),
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          centerTitle: false,
+          leading: IconButton(
+            onPressed: () => Navigator.pop(context),
+            icon: Icon(
+              Icons.arrow_back_rounded,
+              color: textColor,
+            ),
+          ),
+          title: Text(
+            _getAppBarTitle(),
+            style: TextStyle(
+              color: textColor,
+              fontSize: 20,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+        body: SafeArea(
+          child: Column(
+            children: [
+              Expanded(
+                child: SingleChildScrollView(
+                  physics: const BouncingScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(
+                    16,
+                    8,
+                    16,
+                    24,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
 // POST TYPE HEADER
-Container(
-width: double.infinity,
-padding: const EdgeInsets.all(
-18,
-),
-decoration: BoxDecoration(
-color: _cardColor(
-isDark,
-),
-borderRadius: BorderRadius.circular(
-22,
-),
-border: Border.all(
-color: _borderColor(
-isDark,
-),
-),
-),
-child: Row(
-children: [
-Container(
-width: 52,
-height: 52,
-decoration: BoxDecoration(
-color: ThemeProvider.peach.withOpacity(
-0.14,
-),
-borderRadius: BorderRadius.circular(
-16,
-),
-),
-child: Icon(
-_getPostTypeIcon(),
-color: isDark ? Colors.white : Colors.black,
-size: 26,
-),
-),
-const SizedBox(
-width: 14,
-),
-Expanded(
-child: Column(
-crossAxisAlignment: CrossAxisAlignment.start,
-children: [
-Text(
-_getPostTypeLabel(),
-style: TextStyle(
-color: ThemeProvider.peach,
-fontSize: 11,
-fontWeight: FontWeight.w800,
-letterSpacing: 1.1,
-),
-),
-const SizedBox(
-height: 4,
-),
-Text(
-widget.postId != null
-? 'Update your post'
-    : 'Create something to share',
-style: TextStyle(
-color: textColor,
-fontSize: 16,
-fontWeight: FontWeight.w700,
-),
-),
-],
-),
-),
-],
-),
-),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(
+                          18,
+                        ),
+                        decoration: BoxDecoration(
+                          color: _cardColor(
+                            isDark,
+                          ),
+                          borderRadius: BorderRadius.circular(
+                            22,
+                          ),
+                          border: Border.all(
+                            color: _borderColor(
+                              isDark,
+                            ),
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 52,
+                              height: 52,
+                              decoration: BoxDecoration(
+                                color: ThemeProvider.peach.withOpacity(
+                                  0.14,
+                                ),
+                                borderRadius: BorderRadius.circular(
+                                  16,
+                                ),
+                              ),
+                              child: Icon(
+                                _getPostTypeIcon(),
+                                color: isDark ? Colors.white : Colors.black,
+                                size: 26,
+                              ),
+                            ),
+                            const SizedBox(
+                              width: 14,
+                            ),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    _getPostTypeLabel(),
+                                    style: TextStyle(
+                                      color: ThemeProvider.peach,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: 1.1,
+                                    ),
+                                  ),
+                                  const SizedBox(
+                                    height: 4,
+                                  ),
+                                  Text(
+                                    widget.postId != null
+                                        ? 'Update your post'
+                                        : 'Create something to share',
+                                    style: TextStyle(
+                                      color: textColor,
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
 
-const SizedBox(height: 16),
+                      const SizedBox(height: 16),
 
 // CONTENT
-if (widget.postType == 'Posts') ...[
-_sectionCard(
-isDark: isDark,
-child: Column(
-crossAxisAlignment: CrossAxisAlignment.start,
-children: [
-_sectionHeader(
-isDark: isDark,
-icon: Icons.edit_note_rounded,
-title: 'Your post',
-subtitle: 'Add a description and photo',
-),
-const SizedBox(
-height: 18,
-),
-TextField(
-controller: _descriptionController,
-maxLines: 4,
-style: TextStyle(
-color: textColor,
-),
-decoration: _inputDecoration(
-isDark: isDark,
-label: 'Description',
-hint: 'What do you want to share?',
-),
-),
-const SizedBox(
-height: 16,
-),
-_mediaPreview(
-isDark,
-),
-const SizedBox(
-height: 12,
-),
-SizedBox(
-width: double.infinity,
-child: OutlinedButton.icon(
-onPressed: _showImagePicker,
-icon: Icon(
-Icons.add_photo_alternate_outlined,
-color: isDark ? Colors.white : Colors.black,
-),
-label: Text(
-_mediaFile != null ||
-_existingMediaUrl.isNotEmpty
-? 'Change photo'
-    : 'Add photo',
-),
-style: OutlinedButton.styleFrom(
-foregroundColor: textColor,
-side: BorderSide(
-color: _borderColor(
-isDark,
-),
-),
-padding: const EdgeInsets.symmetric(
-vertical: 13,
-),
-shape: RoundedRectangleBorder(
-borderRadius: BorderRadius.circular(
-14,
-),
-),
-),
-),
-),
-],
-),
-),
-],
+                      if (widget.postType == 'Posts') ...[
+                        _sectionCard(
+                          isDark: isDark,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              _sectionHeader(
+                                isDark: isDark,
+                                icon: Icons.edit_note_rounded,
+                                title: 'Your post',
+                                subtitle: 'Add a description and photo',
+                              ),
+                              const SizedBox(
+                                height: 18,
+                              ),
+                              TextField(
+                                controller: _descriptionController,
+                                maxLines: 4,
+                                style: TextStyle(
+                                  color: textColor,
+                                ),
+                                decoration: _inputDecoration(
+                                  isDark: isDark,
+                                  label: 'Description',
+                                  hint: 'What do you want to share?',
+                                ),
+                              ),
+                              const SizedBox(
+                                height: 16,
+                              ),
+                              _mediaPreview(
+                                isDark,
+                              ),
+                              const SizedBox(
+                                height: 12,
+                              ),
+                              SizedBox(
+                                width: double.infinity,
+                                child: OutlinedButton.icon(
+                                  onPressed: _showImagePicker,
+                                  icon: Icon(
+                                    Icons.add_photo_alternate_outlined,
+                                    color: isDark ? Colors.white : Colors.black,
+                                  ),
+                                  label: Text(
+                                    _mediaFile != null ||
+                                            _existingMediaUrl.isNotEmpty
+                                        ? 'Change photo'
+                                        : 'Add photo',
+                                  ),
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: textColor,
+                                    side: BorderSide(
+                                      color: _borderColor(
+                                        isDark,
+                                      ),
+                                    ),
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 13,
+                                    ),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(
+                                        14,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
 
-if (widget.postType == 'Loops') ...[
-_sectionCard(
-isDark: isDark,
-child: Column(
-crossAxisAlignment: CrossAxisAlignment.start,
-children: [
-_sectionHeader(
-isDark: isDark,
-icon: Icons.play_circle_outline_rounded,
-title: 'Your loop',
-subtitle: 'Add a title and video',
-),
-const SizedBox(
-height: 18,
-),
-TextField(
-controller: _titleController,
-style: TextStyle(
-color: textColor,
-),
-decoration: _inputDecoration(
-isDark: isDark,
-label: 'Title',
-hint: 'Give your loop a title',
-),
-),
-const SizedBox(
-height: 16,
-),
-_mediaPreview(
-isDark,
-),
-const SizedBox(
-height: 12,
-),
-SizedBox(
-width: double.infinity,
-child: OutlinedButton.icon(
-onPressed: _showVideoPicker,
-icon: Icon(
-Icons.video_call_outlined,
-color: isDark ? Colors.white : Colors.black,
-),
-label: Text(
-_mediaFile != null ||
-_existingMediaUrl.isNotEmpty
-? 'Change video'
-    : 'Add video',
-),
-style: OutlinedButton.styleFrom(
-foregroundColor: textColor,
-side: BorderSide(
-color: _borderColor(
-isDark,
-),
-),
-padding: const EdgeInsets.symmetric(
-vertical: 13,
-),
-shape: RoundedRectangleBorder(
-borderRadius: BorderRadius.circular(
-14,
-),
-),
-),
-),
-),
-],
-),
-),
-],
+                      if (widget.postType == 'Loops') ...[
+                        _sectionCard(
+                          isDark: isDark,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              _sectionHeader(
+                                isDark: isDark,
+                                icon: Icons.play_circle_outline_rounded,
+                                title: 'Your loop',
+                                subtitle: 'Add a title and video',
+                              ),
+                              const SizedBox(
+                                height: 18,
+                              ),
+                              TextField(
+                                controller: _titleController,
+                                style: TextStyle(
+                                  color: textColor,
+                                ),
+                                decoration: _inputDecoration(
+                                  isDark: isDark,
+                                  label: 'Title',
+                                  hint: 'Give your loop a title',
+                                ),
+                              ),
+                              const SizedBox(
+                                height: 16,
+                              ),
+                              _mediaPreview(
+                                isDark,
+                              ),
+                              const SizedBox(
+                                height: 12,
+                              ),
+                              SizedBox(
+                                width: double.infinity,
+                                child: OutlinedButton.icon(
+                                  onPressed: _showVideoPicker,
+                                  icon: Icon(
+                                    Icons.video_call_outlined,
+                                    color: isDark ? Colors.white : Colors.black,
+                                  ),
+                                  label: Text(
+                                    _mediaFile != null ||
+                                            _existingMediaUrl.isNotEmpty
+                                        ? 'Change video'
+                                        : 'Add video',
+                                  ),
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: textColor,
+                                    side: BorderSide(
+                                      color: _borderColor(
+                                        isDark,
+                                      ),
+                                    ),
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 13,
+                                    ),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(
+                                        14,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
 
-if (widget.postType == 'Quotes') ...[
-_sectionCard(
-isDark: isDark,
-child: Column(
-crossAxisAlignment: CrossAxisAlignment.start,
-children: [
-_sectionHeader(
-isDark: isDark,
-icon: Icons.format_quote_rounded,
-title: 'Your quote',
-subtitle:
-'Share your thoughts or an inspiring quote',
-),
-const SizedBox(
-height: 18,
-),
-TextField(
-controller: _titleController,
-style: TextStyle(
-color: textColor,
-),
-decoration: _inputDecoration(
-isDark: isDark,
-label: 'Title',
-hint: 'Give your quote a title',
-),
-),
-const SizedBox(
-height: 14,
-),
-TextField(
-controller: _quoteController,
-maxLines: 7,
-style: TextStyle(
-color: textColor,
-fontSize: 16,
-height: 1.5,
-),
-decoration: _inputDecoration(
-isDark: isDark,
-label: 'Quote',
-hint: 'Write something meaningful...',
-),
-),
-],
-),
-),
-],
+                      if (widget.postType == 'Quotes') ...[
+                        _sectionCard(
+                          isDark: isDark,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              _sectionHeader(
+                                isDark: isDark,
+                                icon: Icons.format_quote_rounded,
+                                title: 'Your quote',
+                                subtitle:
+                                    'Share your thoughts or an inspiring quote',
+                              ),
+                              const SizedBox(
+                                height: 18,
+                              ),
+                              TextField(
+                                controller: _titleController,
+                                style: TextStyle(
+                                  color: textColor,
+                                ),
+                                decoration: _inputDecoration(
+                                  isDark: isDark,
+                                  label: 'Title',
+                                  hint: 'Give your quote a title',
+                                ),
+                              ),
+                              const SizedBox(
+                                height: 14,
+                              ),
+                              TextField(
+                                controller: _quoteController,
+                                maxLines: 7,
+                                style: TextStyle(
+                                  color: textColor,
+                                  fontSize: 16,
+                                  height: 1.5,
+                                ),
+                                decoration: _inputDecoration(
+                                  isDark: isDark,
+                                  label: 'Quote',
+                                  hint: 'Write something meaningful...',
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
 
-const SizedBox(height: 16),
+                      const SizedBox(height: 16),
 
 // TIMER
-_timerSection(isDark),
+                      _timerSection(isDark),
 
-const SizedBox(height: 16),
+                      const SizedBox(height: 16),
 
 // VISIBILITY
-_visibilitySection(
-isDark,
-),
-],
-),
-),
-),
+                      _visibilitySection(
+                        isDark,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
 
 // BOTTOM ACTION
-Container(
-padding: EdgeInsets.fromLTRB(
-16,
-12,
-16,
-12 + MediaQuery.of(context).viewPadding.bottom,
-),
-decoration: BoxDecoration(
-color: isDark ? Colors.black : Colors.white.withOpacity(0.94),
-border: Border(
-top: BorderSide(
-color: _borderColor(isDark),
-),
-),
-),
-child: SizedBox(
-width: double.infinity,
-height: 54,
-child: ElevatedButton(
-onPressed: _isLoading ? null : _submitPost,
-style: ElevatedButton.styleFrom(
-backgroundColor: ThemeProvider.peach,
-foregroundColor: Colors.black,
-elevation: 0,
-shape: RoundedRectangleBorder(
-borderRadius: BorderRadius.circular(
-17,
-),
-),
-),
-child: _isLoading
-? const SizedBox(
-width: 23,
-height: 23,
-child: CircularProgressIndicator(
-strokeWidth: 2.5,
-color: Colors.black,
-),
-)
-    : Row(
-mainAxisAlignment: MainAxisAlignment.center,
-children: [
-Icon(
-widget.postId != null
-? Icons.check_rounded
-    : Icons.arrow_forward_rounded,
-size: 21,
-),
-const SizedBox(
-width: 8,
-),
-Text(
-widget.postId != null
-? 'Save Changes'
-    : 'Continue',
-style: const TextStyle(
-fontSize: 15,
-fontWeight: FontWeight.w800,
-),
-),
-],
-),
-),
-),
-),
-],
-),
-),
-),
-);
-}
+              Container(
+                padding: EdgeInsets.fromLTRB(
+                  16,
+                  12,
+                  16,
+                  12 + MediaQuery.of(context).viewPadding.bottom,
+                ),
+                decoration: BoxDecoration(
+                  color: isDark ? Colors.black : Colors.white.withOpacity(0.94),
+                  border: Border(
+                    top: BorderSide(
+                      color: _borderColor(isDark),
+                    ),
+                  ),
+                ),
+                child: SizedBox(
+                  width: double.infinity,
+                  height: 54,
+                  child: ElevatedButton(
+                    onPressed: _isLoading ? null : _submitPost,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: ThemeProvider.peach,
+                      foregroundColor: Colors.black,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(
+                          17,
+                        ),
+                      ),
+                    ),
+                    child: _isLoading
+                        ? const SizedBox(
+                            width: 23,
+                            height: 23,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2.5,
+                              color: Colors.black,
+                            ),
+                          )
+                        : Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                widget.postId != null
+                                    ? Icons.check_rounded
+                                    : Icons.arrow_forward_rounded,
+                                size: 21,
+                              ),
+                              const SizedBox(
+                                width: 8,
+                              ),
+                              Text(
+                                widget.postId != null
+                                    ? 'Save Changes'
+                                    : 'Continue',
+                                style: const TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ],
+                          ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _TimerKnobPainter extends CustomPainter {
-final double progress;
-final int notchCount;
-final bool isDark;
+  final double progress;
+  final int notchCount;
+  final bool isDark;
 
-_TimerKnobPainter({
-required this.progress,
-required this.notchCount,
-required this.isDark,
-});
+  _TimerKnobPainter({
+    required this.progress,
+    required this.notchCount,
+    required this.isDark,
+  });
 
-@override
-void paint(Canvas canvas, Size size) {
-final center = Offset(size.width / 2, size.height / 2);
-final radius = size.width / 2 - 14;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = size.width / 2 - 14;
 
-final backgroundPaint = Paint()
-..style = PaintingStyle.stroke
-..strokeWidth = 10
-..strokeCap = StrokeCap.round
-..color = isDark ? Colors.white12 : Colors.black12;
+    final backgroundPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 10
+      ..strokeCap = StrokeCap.round
+      ..color = isDark ? Colors.white12 : Colors.black12;
 
-canvas.drawCircle(center, radius, backgroundPaint);
+    canvas.drawCircle(center, radius, backgroundPaint);
 
-final progressPaint = Paint()
-..style = PaintingStyle.stroke
-..strokeWidth = 10
-..strokeCap = StrokeCap.round
-..color = ThemeProvider.peach;
+    final progressPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 10
+      ..strokeCap = StrokeCap.round
+      ..color = ThemeProvider.peach;
 
-const startAngle = -math.pi / 2;
+    const startAngle = -math.pi / 2;
 
-canvas.drawArc(
-Rect.fromCircle(center: center, radius: radius),
-startAngle,
-2 * math.pi * progress,
-false,
-progressPaint,
-);
+    canvas.drawArc(
+      Rect.fromCircle(center: center, radius: radius),
+      startAngle,
+      2 * math.pi * progress,
+      false,
+      progressPaint,
+    );
 
 // Draw evenly spaced notches around the timer.
-final notchPaint = Paint()
-..style = PaintingStyle.stroke
-..strokeWidth = 2.5
-..strokeCap = StrokeCap.round
-..color = isDark ? Colors.white38 : Colors.black26;
+    final notchPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.5
+      ..strokeCap = StrokeCap.round
+      ..color = isDark ? Colors.white38 : Colors.black26;
 
-final activeNotchPaint = Paint()
-..style = PaintingStyle.stroke
-..strokeWidth = 3.5
-..strokeCap = StrokeCap.round
-..color = ThemeProvider.peach;
+    final activeNotchPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3.5
+      ..strokeCap = StrokeCap.round
+      ..color = ThemeProvider.peach;
 
-for (var i = 0; i < notchCount; i++) {
-final notchProgress =
-notchCount <= 1 ? 0.0 : i / (notchCount - 1);
-final angle = startAngle + (2 * math.pi * notchProgress);
+    for (var i = 0; i < notchCount; i++) {
+      final notchProgress = notchCount <= 1 ? 0.0 : i / (notchCount - 1);
+      final angle = startAngle + (2 * math.pi * notchProgress);
 
-final isActive = i <= (progress * (notchCount - 1)).round();
+      final isActive = i <= (progress * (notchCount - 1)).round();
 
-final outerRadius = radius + 8;
-final innerRadius = radius - 2;
+      final outerRadius = radius + 8;
+      final innerRadius = radius - 2;
 
-final outer = Offset(
-center.dx + outerRadius * math.cos(angle),
-center.dy + outerRadius * math.sin(angle),
-);
+      final outer = Offset(
+        center.dx + outerRadius * math.cos(angle),
+        center.dy + outerRadius * math.sin(angle),
+      );
 
-final inner = Offset(
-center.dx + innerRadius * math.cos(angle),
-center.dy + innerRadius * math.sin(angle),
-);
+      final inner = Offset(
+        center.dx + innerRadius * math.cos(angle),
+        center.dy + innerRadius * math.sin(angle),
+      );
 
-canvas.drawLine(
-inner,
-outer,
-isActive ? activeNotchPaint : notchPaint,
-);
-}
+      canvas.drawLine(
+        inner,
+        outer,
+        isActive ? activeNotchPaint : notchPaint,
+      );
+    }
 
-final knobAngle = startAngle + (2 * math.pi * progress);
-final knobCenter = Offset(
-center.dx + radius * math.cos(knobAngle),
-center.dy + radius * math.sin(knobAngle),
-);
+    final knobAngle = startAngle + (2 * math.pi * progress);
+    final knobCenter = Offset(
+      center.dx + radius * math.cos(knobAngle),
+      center.dy + radius * math.sin(knobAngle),
+    );
 
-final knobPaint = Paint()..color = ThemeProvider.peach;
-canvas.drawCircle(knobCenter, 13, knobPaint);
+    final knobPaint = Paint()..color = ThemeProvider.peach;
+    canvas.drawCircle(knobCenter, 13, knobPaint);
 
-final knobBorderPaint = Paint()
-..style = PaintingStyle.stroke
-..strokeWidth = 3
-..color = isDark ? Colors.white : Colors.black;
+    final knobBorderPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3
+      ..color = isDark ? Colors.white : Colors.black;
 
-canvas.drawCircle(knobCenter, 13, knobBorderPaint);
-}
+    canvas.drawCircle(knobCenter, 13, knobBorderPaint);
+  }
 
-@override
-bool shouldRepaint(covariant _TimerKnobPainter oldDelegate) {
-return oldDelegate.progress != progress ||
-oldDelegate.notchCount != notchCount ||
-oldDelegate.isDark != isDark;
-}
+  @override
+  bool shouldRepaint(covariant _TimerKnobPainter oldDelegate) {
+    return oldDelegate.progress != progress ||
+        oldDelegate.notchCount != notchCount ||
+        oldDelegate.isDark != isDark;
+  }
 }

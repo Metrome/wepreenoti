@@ -852,6 +852,7 @@ class _GroupSearchTabState
 
   final List<String> categories = [
     'All',
+    'Club/Society',
     'Design',
     'Tech',
     'Food',

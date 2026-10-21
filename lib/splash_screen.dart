@@ -1,12 +1,13 @@
+
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wepree_beta_3/screens/homescreen.dart';
 import 'package:wepree_beta_3/screens/onboardingscreen.dart';
 
-
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key, required this.title});
+
   final String title;
 
   @override
@@ -23,24 +24,28 @@ class _SplashScreenState extends State<SplashScreen> {
 
   Future<void> _navigateToNext() async {
     await Future.delayed(const Duration(seconds: 5));
-    SharedPreferences prefs = await SharedPreferences.getInstance();
-    bool isLoggedIn = prefs.getBool("ISLOGGEDIN") ?? false;
+
+    if (!mounted) return;
+
+    // Firebase restores its persisted default session automatically.
+    final user = FirebaseAuth.instance.currentUser;
 
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(
-        builder: (_) =>
-        isLoggedIn ? const HomeScreen(title: '') : const OnboardingScreen(),
+        builder: (_) => user != null
+            ? const HomeScreen(title: '')
+            : const OnboardingScreen(),
       ),
     );
   }
 
   @override
   void dispose() {
-    super.dispose();
     SystemChrome.setEnabledSystemUIMode(
       SystemUiMode.manual,
       overlays: SystemUiOverlay.values,
     );
+    super.dispose();
   }
 
   @override
@@ -57,7 +62,7 @@ class _SplashScreenState extends State<SplashScreen> {
         ),
         child: const Center(
           child: Image(
-            image: AssetImage('assets/ypreesplash.jpg'), // Replace with your asset path
+            image: AssetImage('assets/ypreesplash.jpg'),
             height: 500,
             width: 500,
           ),

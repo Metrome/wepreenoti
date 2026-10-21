@@ -1,3 +1,4 @@
+
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -9,12 +10,12 @@ import 'package:wepree_beta_3/services/groupservice.dart';
 import 'package:wepree_beta_3/widgets/polloptiontile.dart';
 import 'package:wepree_beta_3/widgets/postcard.dart';
 
-typedef OnVoteCallback = Future<void> Function(List<String> selectedOptionIds);
+typedef OnVoteCallback = Future<void> Function(
+    List<String> selectedOptionIds,
+    );
 
 class PollMessage extends StatefulWidget {
   final String groupId;
-  final String? publishedPostId;
-  final String? publishedCollection;
   final String question;
   final List<PollOption> options;
   final bool allowsMultiple;
@@ -29,11 +30,13 @@ class PollMessage extends StatefulWidget {
   final Timestamp? expiresAt;
   final String pollId;
 
+  // Information about content published from this poll.
+  final String? publishedPostId;
+  final String? publishedCollection;
+
   const PollMessage({
     super.key,
     required this.groupId,
-    this.publishedPostId,
-    this.publishedCollection,
     required this.question,
     required this.options,
     this.allowsMultiple = false,
@@ -47,6 +50,8 @@ class PollMessage extends StatefulWidget {
     this.contentData,
     this.expiresAt,
     required this.pollId,
+    this.publishedPostId,
+    this.publishedCollection,
   });
 
   @override
@@ -83,7 +88,9 @@ class _PollMessageState extends State<PollMessage> {
   void initState() {
     super.initState();
 
-    _options = widget.options.map((option) => option.copyWith()).toList();
+    _options = widget.options
+        .map((option) => option.copyWith())
+        .toList();
 
     _syncVoteState();
     _startTimer();
@@ -93,12 +100,22 @@ class _PollMessageState extends State<PollMessage> {
   void didUpdateWidget(covariant PollMessage oldWidget) {
     super.didUpdateWidget(oldWidget);
 
-    _options = widget.options.map((option) => option.copyWith()).toList();
+    _options = widget.options
+        .map((option) => option.copyWith())
+        .toList();
 
     _syncVoteState();
 
     if (oldWidget.expiresAt != widget.expiresAt) {
       _startTimer();
+    }
+
+    // Recheck when the poll status changes, such as after approval.
+    if (oldWidget.uploaded != widget.uploaded ||
+        oldWidget.pollId != widget.pollId ||
+        oldWidget.groupId != widget.groupId) {
+      _notified = false;
+      _updateTime();
     }
   }
 
@@ -110,7 +127,8 @@ class _PollMessageState extends State<PollMessage> {
       _selected = {existingVote};
     }
 
-    _showResults = widget.showResultsInitially || _voted || _showResults;
+    _showResults =
+        widget.showResultsInitially || _voted || _showResults;
   }
 
   void _startTimer() {
@@ -128,7 +146,7 @@ class _PollMessageState extends State<PollMessage> {
     if (expiry.toDate().isAfter(DateTime.now())) {
       _timer = Timer.periodic(
         const Duration(seconds: 1),
-        (_) => _updateTime(),
+            (_) => _updateTime(),
       );
     }
   }
@@ -151,7 +169,7 @@ class _PollMessageState extends State<PollMessage> {
         });
       }
 
-      _notifyAdminIfNeeded();
+      unawaited(_notifyAdminIfNeeded());
       return;
     }
 
@@ -160,21 +178,81 @@ class _PollMessageState extends State<PollMessage> {
     });
   }
 
-  void _notifyAdminIfNeeded() {
-    if (_notified || widget.uploaded != false) return;
+  Future<void> _notifyAdminIfNeeded() async {
+    // Only expired polls awaiting approval should trigger a notification.
+    if (_notified || widget.uploaded != false || !_isExpired) {
+      return;
+    }
 
+    // Prevent this widget instance from starting the operation twice.
     _notified = true;
 
-    _groupService
-        .notifyAdmin(
-      widget.groupId,
-      'Timer ran out! Admin approval required for requested content.',
-      pollId: widget.pollId,
-      contentData: widget.contentData ?? {},
-    )
-        .catchError((Object error) {
-      debugPrint('Poll admin notification failed: $error');
-    });
+    final db = FirebaseFirestore.instance;
+
+    final notificationLock = db
+        .collection('groups')
+        .doc(widget.groupId)
+        .collection('pollTimeoutNotifications')
+        .doc(widget.pollId);
+
+    try {
+      // This transaction ensures that only one widget/device claims
+      // the timeout notification for this poll.
+      final shouldNotify = await db.runTransaction<bool>(
+            (transaction) async {
+          final lockSnapshot =
+          await transaction.get(notificationLock);
+
+          if (lockSnapshot.exists) {
+            return false;
+          }
+
+          transaction.set(notificationLock, {
+            'pollId': widget.pollId,
+            'groupId': widget.groupId,
+            'status': 'pending',
+            'createdAt': FieldValue.serverTimestamp(),
+          });
+
+          return true;
+        },
+      );
+
+      if (!shouldNotify) return;
+
+      try {
+        await _groupService.notifyAdmin(
+          widget.groupId,
+          'Timer ran out! Admin approval required for requested content.',
+          pollId: widget.pollId,
+          contentData: widget.contentData ?? <String, dynamic>{},
+          type: 'poll_approval',
+        );
+
+        await notificationLock.update({
+          'status': 'sent',
+          'sentAt': FieldValue.serverTimestamp(),
+        });
+      } catch (error) {
+        debugPrint('Poll timeout notification failed: $error');
+
+        // Keep the lock so another widget instance does not create
+        // a duplicate notification after a failure.
+        try {
+          await notificationLock.update({
+            'status': 'failed',
+            'error': error.toString(),
+            'failedAt': FieldValue.serverTimestamp(),
+          });
+        } catch (lockError) {
+          debugPrint(
+            'Could not update poll notification lock: $lockError',
+          );
+        }
+      }
+    } catch (error) {
+      debugPrint('Could not claim poll timeout notification: $error');
+    }
   }
 
   @override
@@ -188,7 +266,8 @@ class _PollMessageState extends State<PollMessage> {
       return '00:00:00';
     }
 
-    String twoDigits(int number) => number.toString().padLeft(2, '0');
+    String twoDigits(int number) =>
+        number.toString().padLeft(2, '0');
 
     final hours = twoDigits(duration.inHours);
     final minutes = twoDigits(duration.inMinutes.remainder(60));
@@ -197,142 +276,20 @@ class _PollMessageState extends State<PollMessage> {
     return '$hours:$minutes:$seconds';
   }
 
-
-  Future<void> _viewPreview() async {
+  void _viewPreview() {
     if (widget.contentData == null) return;
 
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final textColor = isDark ? ThemeProvider.peach : Colors.black;
-
-    final publishedId = widget.publishedPostId;
-    final publishedCollection = widget.publishedCollection;
-
-    // Only enable interactions when the published post reference exists.
-    final isPublished = widget.uploaded == true &&
-        publishedId != null &&
-        publishedId.isNotEmpty &&
-        publishedCollection != null &&
-        publishedCollection.isNotEmpty;
-
-    if (isPublished) {
-      try {
-        final postRef = FirebaseFirestore.instance
-            .collection(publishedCollection)
-            .doc(publishedId);
-
-        final postSnapshot = await postRef.get();
-
-        if (!mounted) return;
-
-        if (!postSnapshot.exists) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('The published post could not be found.'),
-            ),
-          );
-          return;
-        }
-
-        await Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (previewContext) => Container(
-              decoration: BoxDecoration(
-                gradient: isDark ? null : ThemeProvider.lightGradient,
-                color: isDark ? Colors.black : null,
-              ),
-              child: Scaffold(
-                backgroundColor: Colors.transparent,
-                appBar: AppBar(
-                  title: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Published Post',
-                        style: TextStyle(
-                          color: textColor,
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      if (widget.userName != null)
-                        Text(
-                          'Posted by @${widget.userName}',
-                          style: TextStyle(
-                            color: textColor.withOpacity(0.7),
-                            fontSize: 12,
-                          ),
-                        ),
-                    ],
-                  ),
-                  backgroundColor: Colors.transparent,
-                  elevation: 0,
-                  iconTheme: IconThemeData(color: textColor),
-                ),
-
-                body: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-                  stream: postRef.snapshots(),
-                  builder: (context, snapshot) {
-                    if (snapshot.hasError) {
-                      return const Center(
-                        child: Text('Unable to load post updates.'),
-                      );
-                    }
-
-                    if (!snapshot.hasData) {
-                      return const Center(
-                        child: CircularProgressIndicator(),
-                      );
-                    }
-
-                    final livePost = snapshot.data!;
-
-                    if (!livePost.exists) {
-                      return const Center(
-                        child: Text('This post is no longer available.'),
-                      );
-                    }
-
-                    return SingleChildScrollView(
-                      padding: const EdgeInsets.symmetric(vertical: 20),
-                      child: PostCard(
-                        key: ValueKey(livePost.id),
-                        post: livePost,
-                        postService: PostService(),
-                        collection: publishedCollection,
-                        enableInteractions: true,
-                      ),
-                    );
-                  },
-                ),
-
-              ),
-            ),
-          ),
-        );
-
-        return;
-      } catch (error) {
-        debugPrint('Unable to load published post: $error');
-
-        if (!mounted) return;
-
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Unable to load the published post.'),
-          ),
-        );
-        return;
-      }
-    }
-
-    // Not published yet: display a non-interactive preview.
     final mockDoc = MockDocument(widget.contentData!);
+    final isDark =
+        Theme.of(context).brightness == Brightness.dark;
 
-    await Navigator.push(
+    final textColor =
+    isDark ? ThemeProvider.peach : Colors.black;
+
+    Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (previewContext) => Container(
+        builder: (context) => Container(
           decoration: BoxDecoration(
             gradient: isDark ? null : ThemeProvider.lightGradient,
             color: isDark ? Colors.black : null,
@@ -384,7 +341,6 @@ class _PollMessageState extends State<PollMessage> {
       ),
     );
   }
-
 
   void _onTapOption(String id) {
     if (_voted ||
@@ -454,14 +410,17 @@ class _PollMessageState extends State<PollMessage> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final peach = theme.colorScheme.secondary;
+    final peach = ThemeProvider.peach;
 
     final expired = _isExpired;
     final isDenied = widget.uploaded == 'denied';
     final isUploaded = widget.uploaded == true;
 
-    final votingDisabled =
-        _voted || _submitting || expired || isUploaded || isDenied;
+    final votingDisabled = _voted ||
+        _submitting ||
+        expired ||
+        isUploaded ||
+        isDenied;
 
     return SizedBox(
       width: double.infinity,
@@ -509,10 +468,10 @@ class _PollMessageState extends State<PollMessage> {
                         vertical: 2,
                       ),
                       decoration: BoxDecoration(
-                        color:
-                            _timeLeft.inMinutes < 1 && _timeLeft.inSeconds > 0
-                                ? Colors.red
-                                : Colors.black87,
+                        color: _timeLeft.inMinutes < 1 &&
+                            _timeLeft.inSeconds > 0
+                            ? Colors.red
+                            : Colors.black87,
                         borderRadius: BorderRadius.circular(4),
                       ),
                       child: Text(
@@ -571,8 +530,9 @@ class _PollMessageState extends State<PollMessage> {
               ),
               const SizedBox(height: 10),
               ..._options.map((option) {
-                final percent =
-                    _totalVotes == 0 ? 0.0 : option.votes / _totalVotes;
+                final percent = _totalVotes == 0
+                    ? 0.0
+                    : option.votes / _totalVotes;
 
                 return PollOptionTile(
                   option: option,
@@ -593,7 +553,8 @@ class _PollMessageState extends State<PollMessage> {
                   ),
                   if (!votingDisabled)
                     ElevatedButton(
-                      onPressed: _selected.isEmpty ? null : _submitVote,
+                      onPressed:
+                      _selected.isEmpty ? null : _submitVote,
                       style: ElevatedButton.styleFrom(
                         backgroundColor: ThemeProvider.peach,
                         padding: const EdgeInsets.symmetric(
@@ -604,19 +565,19 @@ class _PollMessageState extends State<PollMessage> {
                       ),
                       child: _submitting
                           ? const SizedBox(
-                              width: 14,
-                              height: 14,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                              ),
-                            )
+                        width: 14,
+                        height: 14,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                        ),
+                      )
                           : const Text(
-                              'Vote',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: Colors.black,
-                              ),
-                            ),
+                        'Vote',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Colors.black,
+                        ),
+                      ),
                     ),
                 ],
               ),

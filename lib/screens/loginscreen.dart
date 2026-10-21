@@ -5,10 +5,14 @@ import 'package:wepree_beta_3/helper/helperfunctions.dart';
 import 'package:wepree_beta_3/screens/homescreen.dart';
 import 'package:wepree_beta_3/screens/signupscreen.dart';
 import 'package:wepree_beta_3/services/databaseservice.dart';
+import 'package:wepree_beta_3/services/account_storage.dart';
+import 'package:wepree_beta_3/screens/switch_accounts_screen.dart';
 
 
 class LoginPage extends StatefulWidget {
-  const LoginPage({super.key});
+  final String? initialEmail;
+
+  const LoginPage({super.key, this.initialEmail});
 
   @override
   LoginPageState createState() => LoginPageState();
@@ -20,6 +24,19 @@ class LoginPageState extends State<LoginPage> {
   final TextEditingController emailController = TextEditingController();
   final TextEditingController passwordController = TextEditingController();
   bool isPasswordVisible = false;
+
+  @override
+  void initState() {
+    super.initState();
+    emailController.text = widget.initialEmail ?? '';
+  }
+
+  @override
+  void dispose() {
+    emailController.dispose();
+    passwordController.dispose();
+    super.dispose();
+  }
 
   Future<void> userLogin() async {
     if (_formKey.currentState!.validate()) {
@@ -33,7 +50,16 @@ class LoginPageState extends State<LoginPage> {
         QuerySnapshot querySnapshot = await DatabaseService().getUserByEmail(emailController.text.trim());
 
         if (querySnapshot.docs.isNotEmpty) {
-          name = querySnapshot.docs[0]['fullName'];
+          final userData = querySnapshot.docs[0].data() as Map<String, dynamic>;
+          name = (userData['fullName'] ?? userData['name'] ?? emailController.text.trim()).toString();
+
+          await AccountStorage.saveAccount(
+            uid: userCredential.user!.uid,
+            email: userCredential.user!.email ?? emailController.text.trim(),
+            name: name,
+            handle: (userData['userHandle'] ?? userData['handle'] ?? userData['username'] ?? '').toString(),
+            profilePic: (userData['profilePic'] ?? userData['profilePicture'] ?? userData['photoURL'] ?? '').toString(),
+          );
 
           await HelperFunctions.saveUserLoggedInSharedPreference(true);
           await HelperFunctions.saveUserEmailSharedPreference(emailController.text.trim());
@@ -49,7 +75,7 @@ class LoginPageState extends State<LoginPage> {
             Navigator.pushAndRemoveUntil(
               context,
               MaterialPageRoute(builder: (context) => const HomeScreen(title: '')),
-              (route) => false,
+                  (route) => false,
             );
           }
         } else {
@@ -190,25 +216,41 @@ class LoginPageState extends State<LoginPage> {
                           ),
                           const SizedBox(height: 30),
 
-                          _isLoading 
-                            ? const CircularProgressIndicator()
-                            : ElevatedButton(
-                                onPressed: userLogin,
-                                style: ElevatedButton.styleFrom(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 30, vertical: 12),
-                                  backgroundColor: Colors.black,
-                                ),
-                                child: const Text(
-                                  "LOG-IN",
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
+                          _isLoading
+                              ? const CircularProgressIndicator()
+                              : ElevatedButton(
+                            onPressed: userLogin,
+                            style: ElevatedButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 30, vertical: 12),
+                              backgroundColor: Colors.black,
+                            ),
+                            child: const Text(
+                              "LOG-IN",
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 18,
+                                fontWeight: FontWeight.w600,
                               ),
-                          const SizedBox(height: 10),
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          TextButton.icon(
+                            onPressed: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => const SwitchAccountsScreen(),
+                                ),
+                              );
+                            },
+                            icon: const Icon(Icons.switch_account_rounded, size: 18),
+                            label: const Text('Switch to a saved account'),
+                            style: TextButton.styleFrom(
+                              foregroundColor: const Color(0xFFCB8068),
+                            ),
+                          ),
+                          const SizedBox(height: 6),
 
                           Align(
                             alignment: Alignment.bottomCenter,

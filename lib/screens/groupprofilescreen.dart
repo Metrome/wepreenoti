@@ -1,3 +1,4 @@
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -5,6 +6,7 @@ import 'package:video_player/video_player.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:wepree_beta_3/providers/theme_provider.dart';
 import 'package:wepree_beta_3/screens/creategroup.dart';
+import 'package:wepree_beta_3/screens/groupmembersscreen.dart';
 import 'package:wepree_beta_3/widgets/postfullscreen.dart';
 
 class GroupProfileScreen extends StatefulWidget {
@@ -16,15 +18,20 @@ class GroupProfileScreen extends StatefulWidget {
   });
 
   @override
-  State<GroupProfileScreen> createState() => _GroupProfileScreenState();
+  State<GroupProfileScreen> createState() =>
+      _GroupProfileScreenState();
 }
 
 class _GroupProfileScreenState extends State<GroupProfileScreen> {
   final User? currentUser = FirebaseAuth.instance.currentUser;
 
   Map<String, dynamic>? groupData;
+
   bool isMember = false;
   bool isLoading = true;
+
+  bool isGroupNotificationsEnabled = false;
+  bool isTogglingNotifications = false;
 
   @override
   void initState() {
@@ -43,16 +50,14 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
         if (mounted) {
           setState(() {
             isLoading = false;
+            groupData = null;
           });
         }
         return;
       }
 
       final data = doc.data() ?? {};
-
-      final members = List<String>.from(
-        data['members'] ?? [],
-      );
+      final members = List<String>.from(data['members'] ?? []);
 
       final postsSnap = await FirebaseFirestore.instance
           .collection('posts')
@@ -76,19 +81,40 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
       final memberStatus =
           currentUser != null && members.contains(currentUser!.uid);
 
-      final groupName = data['groupName']?.toString().trim().isNotEmpty == true
+      final groupName =
+      data['groupName']?.toString().trim().isNotEmpty == true
           ? data['groupName'].toString()
           : 'No Name';
 
-      final storedHandle = data['groupHandle']?.toString().trim() ?? '';
+      final storedHandle =
+          data['groupHandle']?.toString().trim() ?? '';
 
-      final groupHandle =
-          storedHandle.isNotEmpty ? storedHandle : _makeGroupHandle(groupName);
+      final groupHandle = storedHandle.isNotEmpty
+          ? storedHandle
+          : _makeGroupHandle(groupName);
+
+      bool notificationsEnabled = false;
+
+      if (currentUser != null) {
+        final userDoc = await FirebaseFirestore.instance
+            .collection('users')
+            .doc(currentUser!.uid)
+            .get();
+
+        final userData = userDoc.data() ?? {};
+        final rawNotifications = userData['groupNotifications'];
+
+        if (rawNotifications is Map) {
+          notificationsEnabled =
+              rawNotifications[widget.groupId] == true;
+        }
+      }
 
       if (!mounted) return;
 
       setState(() {
         isMember = memberStatus;
+        isGroupNotificationsEnabled = notificationsEnabled;
 
         groupData = {
           'groupName': groupName,
@@ -118,36 +144,30 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
   Future<void> _toggleJoin() async {
     if (currentUser == null) return;
 
-    final userRef =
-        FirebaseFirestore.instance.collection('users').doc(currentUser!.uid);
+    final userRef = FirebaseFirestore.instance
+        .collection('users')
+        .doc(currentUser!.uid);
 
-    final groupRef =
-        FirebaseFirestore.instance.collection('groups').doc(widget.groupId);
+    final groupRef = FirebaseFirestore.instance
+        .collection('groups')
+        .doc(widget.groupId);
 
     try {
       if (isMember) {
         await groupRef.update({
-          'members': FieldValue.arrayRemove([
-            currentUser!.uid,
-          ]),
+          'members': FieldValue.arrayRemove([currentUser!.uid]),
         });
 
         await userRef.update({
-          'groups': FieldValue.arrayRemove([
-            widget.groupId,
-          ]),
+          'groups': FieldValue.arrayRemove([widget.groupId]),
         });
       } else {
         await groupRef.update({
-          'members': FieldValue.arrayUnion([
-            currentUser!.uid,
-          ]),
+          'members': FieldValue.arrayUnion([currentUser!.uid]),
         });
 
         await userRef.update({
-          'groups': FieldValue.arrayUnion([
-            widget.groupId,
-          ]),
+          'groups': FieldValue.arrayUnion([widget.groupId]),
         });
       }
 
@@ -167,33 +187,245 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
     }
   }
 
+  Future<void> _toggleGroupNotifications() async {
+    if (currentUser == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Sign in to manage group notifications.'),
+        ),
+      );
+      return;
+    }
+
+    if (!isMember && !isAdmin) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Join this group to enable notifications.'),
+        ),
+      );
+      return;
+    }
+
+    if (isTogglingNotifications) return;
+
+    final newValue = !isGroupNotificationsEnabled;
+
+    setState(() {
+      isTogglingNotifications = true;
+    });
+
+    try {
+      final userRef = FirebaseFirestore.instance
+          .collection('users')
+          .doc(currentUser!.uid);
+
+      await userRef.update({
+        FieldPath.fromString(
+          'groupNotifications.${widget.groupId}',
+        ): newValue,
+      });
+
+      if (!mounted) return;
+
+      setState(() {
+        isGroupNotificationsEnabled = newValue;
+        isTogglingNotifications = false;
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            newValue
+                ? 'Group notifications enabled.'
+                : 'Group notifications disabled.',
+          ),
+          duration: const Duration(seconds: 2),
+        ),
+      );
+    } catch (e) {
+      debugPrint('Error updating group notifications: $e');
+
+      if (!mounted) return;
+
+      setState(() {
+        isTogglingNotifications = false;
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Unable to update notifications. Please try again.',
+          ),
+        ),
+      );
+    }
+  }
+
   bool get isAdmin {
     return groupData?['adminId'] == currentUser?.uid;
   }
 
+  Future<void> _deleteGroup() async {
+    if (!isAdmin) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Only the group admin can delete this group.'),
+        ),
+      );
+      return;
+    }
+
+    // Ask for confirmation.
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('Delete Group'),
+          content: const Text(
+            'Are you sure you want to permanently delete this group? '
+                'Its posts, loops, quotes, messages and membership data '
+                'will be deleted. This action cannot be undone.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text(
+                'Delete',
+                style: TextStyle(color: Colors.red),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (confirm != true || !mounted) return;
+
+    bool loadingDialogOpen = false;
+
+    try {
+      // Show loading indicator.
+      showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => const Center(
+          child: CircularProgressIndicator(),
+        ),
+      );
+
+      loadingDialogOpen = true;
+
+      // Ask the trusted Cloud Function to perform the deletion.
+      final callable =
+      FirebaseFunctions.instance.httpsCallable('deleteGroup');
+
+      await callable.call(<String, dynamic>{
+        'groupId': widget.groupId,
+      });
+
+      if (!mounted) return;
+
+      // Close the loading dialog.
+      Navigator.of(context, rootNavigator: true).pop();
+      loadingDialogOpen = false;
+
+      // Show success and return to the previous screen.
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Group deleted successfully.'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+
+      Navigator.of(context).pop();
+    } on FirebaseFunctionsException catch (e) {
+      if (!mounted) return;
+
+      if (loadingDialogOpen) {
+        Navigator.of(context, rootNavigator: true).pop();
+        loadingDialogOpen = false;
+      }
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            e.message ?? 'Could not delete the group. Please try again.',
+          ),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      if (loadingDialogOpen) {
+        Navigator.of(context, rootNavigator: true).pop();
+        loadingDialogOpen = false;
+      }
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not delete the group. Please try again.'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+
+      debugPrint('Group deletion error: $e');
+    }
+  }
+
+  Future<void> _openEditGroup() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => CreateGroupScreen(
+          groupId: widget.groupId,
+        ),
+      ),
+    );
+
+    if (mounted) {
+      await _fetchGroupData();
+    }
+  }
+
+  void _openGroupMembers() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => GroupMembersScreen(
+          groupId: widget.groupId,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isDark =
+        Theme.of(context).brightness == Brightness.dark;
 
-// PEACH IS THE ACCENT IN BOTH LIGHT AND DARK MODE.
     final accentColor = ThemeProvider.peach;
 
     if (isLoading) {
       return Scaffold(
-        backgroundColor:
-            isDark ? const Color(0xFF0D0D0D) : const Color(0xFFF7F7F5),
+        backgroundColor: isDark
+            ? const Color(0xFF0D0D0D)
+            : const Color(0xFFF7F7F5),
         body: Center(
-          child: CircularProgressIndicator(
-            color: accentColor,
-          ),
+          child: CircularProgressIndicator(color: accentColor),
         ),
       );
     }
 
     if (groupData == null) {
       return Scaffold(
-        backgroundColor:
-            isDark ? const Color(0xFF0D0D0D) : const Color(0xFFF7F7F5),
+        backgroundColor: isDark
+            ? const Color(0xFF0D0D0D)
+            : const Color(0xFFF7F7F5),
         appBar: AppBar(
           backgroundColor: Colors.transparent,
           elevation: 0,
@@ -205,10 +437,12 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
       );
     }
 
-    final backgroundColor =
-        isDark ? const Color(0xFF0D0D0D) : const Color(0xFFF7F7F5);
+    final backgroundColor = isDark
+        ? const Color(0xFF0D0D0D)
+        : const Color(0xFFF7F7F5);
 
-    final cardColor = isDark ? const Color(0xFF171717) : Colors.white;
+    final cardColor =
+    isDark ? const Color(0xFF171717) : Colors.white;
 
     return DefaultTabController(
       length: 3,
@@ -231,26 +465,32 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
             ),
           ),
           actions: [
-            if (isAdmin)
+            if (isAdmin) ...[
+              IconButton(
+                tooltip: 'Manage members',
+                icon: Icon(
+                  Icons.groups_2_rounded,
+                  color: isDark ? Colors.white : Colors.black,
+                ),
+                onPressed: _openGroupMembers,
+              ),
+              IconButton(
+                tooltip: 'Delete group',
+                icon: const Icon(
+                  Icons.delete_forever_rounded,
+                  color: Colors.red,
+                ),
+                onPressed: _deleteGroup,
+              ),
               IconButton(
                 tooltip: 'Edit group',
                 icon: Icon(
                   Icons.more_horiz_rounded,
                   color: isDark ? Colors.white : Colors.black,
                 ),
-                onPressed: () async {
-                  await Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => CreateGroupScreen(
-                        groupId: widget.groupId,
-                      ),
-                    ),
-                  );
-
-                  _fetchGroupData();
-                },
+                onPressed: _openEditGroup,
               ),
+            ],
             const SizedBox(width: 6),
           ],
         ),
@@ -258,12 +498,7 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
           children: [
             Expanded(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(
-                  16,
-                  4,
-                  16,
-                  18,
-                ),
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 18),
                 child: Column(
                   children: [
                     _buildProfileHeader(
@@ -272,10 +507,7 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
                       accentColor,
                     ),
                     const SizedBox(height: 18),
-                    _buildGroupDescription(
-                      context,
-                      isDark,
-                    ),
+                    _buildGroupDescription(context, isDark),
                     const SizedBox(height: 18),
                     _buildActionButtons(
                       context,
@@ -307,9 +539,7 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
                     groupId: widget.groupId,
                     collection: 'loops',
                   ),
-                  _GroupQuoteList(
-                    groupId: widget.groupId,
-                  ),
+                  _GroupQuoteList(groupId: widget.groupId),
                 ],
               ),
             ),
@@ -320,26 +550,21 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
   }
 
   Widget _buildProfileHeader(
-    BuildContext context,
-    bool isDark,
-    Color accentColor,
-  ) {
+      BuildContext context,
+      bool isDark,
+      Color accentColor,
+      ) {
     final groupPic = groupData!['groupPic']?.toString() ?? '';
-
     final groupName = groupData!['groupName']?.toString() ?? 'No Name';
-
-    final groupHandle = groupData!['groupHandle']?.toString() ?? 'group';
+    final groupHandle =
+        groupData!['groupHandle']?.toString() ?? 'group';
 
     return Column(
       children: [
         Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            _buildGroupAvatar(
-              groupPic,
-              isDark,
-              accentColor,
-            ),
+            _buildGroupAvatar(groupPic, isDark, accentColor),
             const SizedBox(width: 22),
             Expanded(
               child: Row(
@@ -388,18 +613,10 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  _buildPrivacyBadge(
-                    isDark,
-                    accentColor,
-                  ),
+                  _buildPrivacyBadge(isDark, accentColor),
                 ],
               ),
-
               const SizedBox(height: 7),
-
-// ==========================================
-// GROUP HANDLE
-// ==========================================
               Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 10,
@@ -443,10 +660,10 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
   }
 
   Widget _buildGroupAvatar(
-    String groupPic,
-    bool isDark,
-    Color accentColor,
-  ) {
+      String groupPic,
+      bool isDark,
+      Color accentColor,
+      ) {
     return Container(
       width: 94,
       height: 94,
@@ -464,17 +681,21 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
         padding: const EdgeInsets.all(2),
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: isDark ? const Color(0xFF0D0D0D) : const Color(0xFFF7F7F5),
+          color: isDark
+              ? const Color(0xFF0D0D0D)
+              : const Color(0xFFF7F7F5),
         ),
         child: CircleAvatar(
-          backgroundColor: isDark ? Colors.grey.shade900 : Colors.grey.shade200,
-          backgroundImage: groupPic.isNotEmpty ? NetworkImage(groupPic) : null,
+          backgroundColor:
+          isDark ? Colors.grey.shade900 : Colors.grey.shade200,
+          backgroundImage:
+          groupPic.isNotEmpty ? NetworkImage(groupPic) : null,
           child: groupPic.isEmpty
               ? Icon(
-                  Icons.groups_rounded,
-                  size: 42,
-                  color: accentColor,
-                )
+            Icons.groups_rounded,
+            size: 42,
+            color: accentColor,
+          )
               : null,
         ),
       ),
@@ -482,11 +703,11 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
   }
 
   Widget _modernStat(
-    dynamic value,
-    String label,
-    bool isDark, {
-    bool isTextValue = false,
-  }) {
+      dynamic value,
+      String label,
+      bool isDark, {
+        bool isTextValue = false,
+      }) {
     return Expanded(
       child: Column(
         children: [
@@ -516,10 +737,11 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
   }
 
   Widget _buildPrivacyBadge(
-    bool isDark,
-    Color accentColor,
-  ) {
-    final isPrivate = groupData!['type'].toString().toLowerCase() == 'private';
+      bool isDark,
+      Color accentColor,
+      ) {
+    final isPrivate =
+        groupData!['type'].toString().toLowerCase() == 'private';
 
     return Container(
       padding: const EdgeInsets.symmetric(
@@ -534,7 +756,9 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(
-            isPrivate ? Icons.lock_outline_rounded : Icons.public_rounded,
+            isPrivate
+                ? Icons.lock_outline_rounded
+                : Icons.public_rounded,
             size: 12,
             color: accentColor,
           ),
@@ -554,11 +778,10 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
   }
 
   Widget _buildGroupDescription(
-    BuildContext context,
-    bool isDark,
-  ) {
+      BuildContext context,
+      bool isDark,
+      ) {
     final description = groupData!['description'].toString();
-
     final accentColor = ThemeProvider.peach;
 
     return Container(
@@ -628,10 +851,10 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
   }
 
   Widget _buildActionButtons(
-    BuildContext context,
-    bool isDark,
-    Color accentColor,
-  ) {
+      BuildContext context,
+      bool isDark,
+      Color accentColor,
+      ) {
     if (isAdmin) {
       return Row(
         children: [
@@ -640,18 +863,7 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
               context,
               icon: Icons.edit_rounded,
               label: 'Edit',
-              onPressed: () async {
-                await Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => CreateGroupScreen(
-                      groupId: widget.groupId,
-                    ),
-                  ),
-                );
-
-                _fetchGroupData();
-              },
+              onPressed: _openEditGroup,
               isPrimary: true,
             ),
           ),
@@ -666,10 +878,9 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
             ),
           ),
           const SizedBox(width: 8),
-          _shareButton(
-            context,
-            isDark,
-          ),
+          _notificationButton(isDark),
+          const SizedBox(width: 8),
+          _shareButton(context, isDark),
         ],
       );
     }
@@ -679,30 +890,90 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
         Expanded(
           child: _modernButton(
             context,
-            icon: isMember ? Icons.logout_rounded : Icons.group_add_rounded,
+            icon: isMember
+                ? Icons.logout_rounded
+                : Icons.group_add_rounded,
             label: isMember ? 'Leave' : 'Join',
             onPressed: _toggleJoin,
             isPrimary: true,
           ),
         ),
         const SizedBox(width: 8),
-        _shareButton(
-          context,
-          isDark,
-        ),
+        _notificationButton(isDark),
+        const SizedBox(width: 8),
+        _shareButton(context, isDark),
       ],
     );
   }
 
-  Widget _modernButton(
-    BuildContext context, {
-    required IconData icon,
-    required String label,
-    required VoidCallback onPressed,
-    required bool isPrimary,
-  }) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+  Widget _notificationButton(bool isDark) {
+    final accentColor = ThemeProvider.peach;
+    final canToggle = currentUser != null && (isMember || isAdmin);
 
+    return Tooltip(
+      message: isGroupNotificationsEnabled
+          ? 'Turn off group notifications'
+          : 'Turn on group notifications',
+      child: SizedBox(
+        width: 48,
+        height: 44,
+        child: Material(
+          color: isDark ? const Color(0xFF1A1A1A) : Colors.white,
+          borderRadius: BorderRadius.circular(13),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(13),
+            onTap: isTogglingNotifications || !canToggle
+                ? null
+                : _toggleGroupNotifications,
+            child: Container(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(13),
+                border: Border.all(
+                  color: isGroupNotificationsEnabled
+                      ? accentColor.withOpacity(0.65)
+                      : isDark
+                      ? Colors.white.withOpacity(0.08)
+                      : Colors.black.withOpacity(0.07),
+                ),
+              ),
+              child: Center(
+                child: isTogglingNotifications
+                    ? SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: accentColor,
+                  ),
+                )
+                    : Icon(
+                  isGroupNotificationsEnabled
+                      ? Icons.notifications_active_rounded
+                      : Icons.notifications_none_rounded,
+                  size: 20,
+                  color: isGroupNotificationsEnabled
+                      ? accentColor
+                      : isDark
+                      ? Colors.white
+                      : Colors.black,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _modernButton(
+      BuildContext context, {
+        required IconData icon,
+        required String label,
+        required VoidCallback onPressed,
+        required bool isPrimary,
+      }) {
+    final isDark =
+        Theme.of(context).brightness == Brightness.dark;
     final accentColor = ThemeProvider.peach;
 
     return SizedBox(
@@ -710,7 +981,9 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
       child: Material(
         color: isPrimary
             ? accentColor
-            : (isDark ? const Color(0xFF1A1A1A) : Colors.white),
+            : isDark
+            ? const Color(0xFF1A1A1A)
+            : Colors.white,
         borderRadius: BorderRadius.circular(13),
         child: InkWell(
           onTap: onPressed,
@@ -721,9 +994,9 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
               border: Border.all(
                 color: isPrimary
                     ? Colors.transparent
-                    : (isDark
-                        ? Colors.white.withOpacity(0.08)
-                        : Colors.black.withOpacity(0.07)),
+                    : isDark
+                    ? Colors.white.withOpacity(0.08)
+                    : Colors.black.withOpacity(0.07),
               ),
             ),
             child: Row(
@@ -734,7 +1007,9 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
                   size: 17,
                   color: isPrimary
                       ? Colors.black
-                      : (isDark ? Colors.white : Colors.black),
+                      : isDark
+                      ? Colors.white
+                      : Colors.black,
                 ),
                 const SizedBox(width: 6),
                 Flexible(
@@ -747,7 +1022,9 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
                       fontWeight: FontWeight.w700,
                       color: isPrimary
                           ? Colors.black
-                          : (isDark ? Colors.white : Colors.black),
+                          : isDark
+                          ? Colors.white
+                          : Colors.black,
                     ),
                   ),
                 ),
@@ -759,7 +1036,6 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
     );
   }
 
-
   Widget _shareButton(
       BuildContext context,
       bool isDark,
@@ -768,20 +1044,16 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
       width: 48,
       height: 44,
       child: Material(
-        color: isDark
-            ? const Color(0xFF1A1A1A)
-            : Colors.white,
+        color: isDark ? const Color(0xFF1A1A1A) : Colors.white,
         borderRadius: BorderRadius.circular(13),
         child: InkWell(
           borderRadius: BorderRadius.circular(13),
           onTap: () async {
             final groupName =
-                groupData?['groupName']?.toString() ??
-                    'WePree Group';
+                groupData?['groupName']?.toString() ?? 'WePree Group';
 
             final groupHandle =
-                groupData?['groupHandle']?.toString() ??
-                    '';
+                groupData?['groupHandle']?.toString() ?? '';
 
             final description =
                 groupData?['description']?.toString() ??
@@ -842,18 +1114,19 @@ Group ID: ${widget.groupId}
     );
   }
 
-
   Widget _buildTabs(
-    BuildContext context,
-    bool isDark,
-    Color accentColor,
-    Color cardColor,
-  ) {
+      BuildContext context,
+      bool isDark,
+      Color accentColor,
+      Color cardColor,
+      ) {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF171717) : const Color(0xFFEDEDEB),
+        color: isDark
+            ? const Color(0xFF171717)
+            : const Color(0xFFEDEDEB),
         borderRadius: BorderRadius.circular(15),
       ),
       child: TabBar(
@@ -864,16 +1137,15 @@ Group ID: ${widget.groupId}
           borderRadius: BorderRadius.circular(11),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(
-                isDark ? 0.25 : 0.06,
-              ),
+              color: Colors.black.withOpacity(isDark ? 0.25 : 0.06),
               blurRadius: 6,
               offset: const Offset(0, 2),
             ),
           ],
         ),
         labelColor: accentColor,
-        unselectedLabelColor: isDark ? Colors.white54 : Colors.black45,
+        unselectedLabelColor:
+        isDark ? Colors.white54 : Colors.black45,
         labelStyle: const TextStyle(
           fontSize: 11,
           fontWeight: FontWeight.w700,
@@ -883,31 +1155,21 @@ Group ID: ${widget.groupId}
           fontWeight: FontWeight.w600,
         ),
         splashFactory: NoSplash.splashFactory,
-        overlayColor: WidgetStateProperty.all(
-          Colors.transparent,
-        ),
+        overlayColor:
+        WidgetStateProperty.all(Colors.transparent),
         tabs: const [
           Tab(
-            icon: Icon(
-              Icons.grid_view_rounded,
-              size: 18,
-            ),
+            icon: Icon(Icons.grid_view_rounded, size: 18),
             text: 'Images',
             height: 54,
           ),
           Tab(
-            icon: Icon(
-              Icons.play_circle_outline_rounded,
-              size: 18,
-            ),
+            icon: Icon(Icons.play_circle_outline_rounded, size: 18),
             text: 'Loops',
             height: 54,
           ),
           Tab(
-            icon: Icon(
-              Icons.format_quote_rounded,
-              size: 18,
-            ),
+            icon: Icon(Icons.format_quote_rounded, size: 18),
             text: 'Quotes',
             height: 54,
           ),
@@ -919,14 +1181,8 @@ Group ID: ${widget.groupId}
   String _makeGroupHandle(String name) {
     final cleaned = name
         .toLowerCase()
-        .replaceAll(
-          RegExp(r'[^a-z0-9]+'),
-          '_',
-        )
-        .replaceAll(
-          RegExp(r'^_+|_+$'),
-          '',
-        );
+        .replaceAll(RegExp(r'[^a-z0-9]+'), '_')
+        .replaceAll(RegExp(r'^_+|_+$'), '');
 
     return cleaned.isEmpty ? 'group' : cleaned;
   }
@@ -945,25 +1201,29 @@ class _GroupMediaGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
+    final isDark =
+        Theme.of(context).brightness == Brightness.dark;
     final accentColor = ThemeProvider.peach;
 
     return StreamBuilder<QuerySnapshot>(
       stream: FirebaseFirestore.instance
           .collection(collection)
-          .where(
-            'groupId',
-            isEqualTo: groupId,
-          )
+          .where('groupId', isEqualTo: groupId)
           .snapshots(),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting &&
             !snapshot.hasData) {
           return Center(
-            child: CircularProgressIndicator(
-              color: accentColor,
-            ),
+            child: CircularProgressIndicator(color: accentColor),
+          );
+        }
+
+        if (snapshot.hasError) {
+          return _emptyGrid(
+            context,
+            icon: Icons.error_outline_rounded,
+            title: 'Unable to load content',
+            subtitle: 'Please try again later.',
           );
         }
 
@@ -984,26 +1244,25 @@ class _GroupMediaGrid extends StatelessWidget {
             icon: collection == 'posts'
                 ? Icons.photo_library_outlined
                 : Icons.play_circle_outline_rounded,
-            title: collection == 'posts' ? 'No images yet' : 'No loops yet',
+            title: collection == 'posts'
+                ? 'No images yet'
+                : 'No loops yet',
             subtitle: 'Content shared in this group will appear here.',
           );
         }
 
         return GridView.builder(
-          padding: const EdgeInsets.fromLTRB(
-            8,
-            8,
-            8,
-            18,
-          ),
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+          padding: const EdgeInsets.fromLTRB(8, 8, 8, 18),
+          gridDelegate:
+          const SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: 3,
             mainAxisSpacing: 7,
             crossAxisSpacing: 7,
           ),
           itemCount: docs.length,
           itemBuilder: (context, index) {
-            final data = docs[index].data() as Map<String, dynamic>;
+            final data =
+            docs[index].data() as Map<String, dynamic>;
 
             String url = '';
 
@@ -1019,8 +1278,9 @@ class _GroupMediaGrid extends StatelessWidget {
             return ClipRRect(
               borderRadius: BorderRadius.circular(9),
               child: Material(
-                color:
-                    isDark ? const Color(0xFF191919) : const Color(0xFFEAEAE8),
+                color: isDark
+                    ? const Color(0xFF191919)
+                    : const Color(0xFFEAEAE8),
                 child: InkWell(
                   onTap: () {
                     Navigator.push(
@@ -1038,19 +1298,23 @@ class _GroupMediaGrid extends StatelessWidget {
                     );
                   },
                   child: collection == 'posts'
-                      ? Image.network(
-                          url,
-                          fit: BoxFit.cover,
-                          errorBuilder: (context, error, stackTrace) {
-                            return _mediaError(
-                              context,
-                              Icons.broken_image_outlined,
-                            );
-                          },
-                        )
-                      : _VideoThumbnail(
-                          url: url,
-                        ),
+                      ? (url.isEmpty
+                      ? _mediaError(
+                    context,
+                    Icons.broken_image_outlined,
+                  )
+                      : Image.network(
+                    url,
+                    fit: BoxFit.cover,
+                    errorBuilder:
+                        (context, error, stackTrace) {
+                      return _mediaError(
+                        context,
+                        Icons.broken_image_outlined,
+                      );
+                    },
+                  ))
+                      : _VideoThumbnail(url: url),
                 ),
               ),
             );
@@ -1061,13 +1325,13 @@ class _GroupMediaGrid extends StatelessWidget {
   }
 
   Widget _emptyGrid(
-    BuildContext context, {
-    required IconData icon,
-    required String title,
-    required String subtitle,
-  }) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
+      BuildContext context, {
+        required IconData icon,
+        required String title,
+        required String subtitle,
+      }) {
+    final isDark =
+        Theme.of(context).brightness == Brightness.dark;
     final accentColor = ThemeProvider.peach;
 
     return Center(
@@ -1083,11 +1347,7 @@ class _GroupMediaGrid extends StatelessWidget {
                 color: accentColor.withOpacity(0.10),
                 shape: BoxShape.circle,
               ),
-              child: Icon(
-                icon,
-                color: accentColor,
-                size: 27,
-              ),
+              child: Icon(icon, color: accentColor, size: 27),
             ),
             const SizedBox(height: 14),
             Text(
@@ -1116,13 +1376,16 @@ class _GroupMediaGrid extends StatelessWidget {
   }
 
   Widget _mediaError(
-    BuildContext context,
-    IconData icon,
-  ) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+      BuildContext context,
+      IconData icon,
+      ) {
+    final isDark =
+        Theme.of(context).brightness == Brightness.dark;
 
     return Container(
-      color: isDark ? const Color(0xFF191919) : const Color(0xFFEAEAE8),
+      color: isDark
+          ? const Color(0xFF191919)
+          : const Color(0xFFEAEAE8),
       child: Icon(
         icon,
         color: isDark ? Colors.white30 : Colors.black26,
@@ -1140,24 +1403,30 @@ class _GroupQuoteList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
+    final isDark =
+        Theme.of(context).brightness == Brightness.dark;
     final accentColor = ThemeProvider.peach;
 
     return StreamBuilder<QuerySnapshot>(
       stream: FirebaseFirestore.instance
           .collection('quotes')
-          .where(
-            'groupId',
-            isEqualTo: groupId,
-          )
+          .where('groupId', isEqualTo: groupId)
           .snapshots(),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting &&
             !snapshot.hasData) {
           return Center(
-            child: CircularProgressIndicator(
-              color: accentColor,
+            child: CircularProgressIndicator(color: accentColor),
+          );
+        }
+
+        if (snapshot.hasError) {
+          return Center(
+            child: Text(
+              'Unable to load quotes.',
+              style: TextStyle(
+                color: isDark ? Colors.white70 : Colors.black54,
+              ),
             ),
           );
         }
@@ -1209,24 +1478,19 @@ class _GroupQuoteList extends StatelessWidget {
         final docs = snapshot.data!.docs;
 
         return ListView.builder(
-          padding: const EdgeInsets.fromLTRB(
-            16,
-            12,
-            16,
-            24,
-          ),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
           itemCount: docs.length,
           itemBuilder: (context, index) {
-            final data = docs[index].data() as Map<String, dynamic>;
-
+            final data =
+            docs[index].data() as Map<String, dynamic>;
             final text = data['text']?.toString() ?? '';
 
             return Padding(
-              padding: const EdgeInsets.only(
-                bottom: 12,
-              ),
+              padding: const EdgeInsets.only(bottom: 12),
               child: Material(
-                color: isDark ? const Color(0xFF171717) : Colors.white,
+                color: isDark
+                    ? const Color(0xFF171717)
+                    : Colors.white,
                 borderRadius: BorderRadius.circular(20),
                 child: InkWell(
                   borderRadius: BorderRadius.circular(20),
@@ -1259,9 +1523,8 @@ class _GroupQuoteList extends StatelessWidget {
                       children: [
                         Container(
                           width: 4,
-                          constraints: const BoxConstraints(
-                            minHeight: 45,
-                          ),
+                          constraints:
+                          const BoxConstraints(minHeight: 45),
                           decoration: BoxDecoration(
                             color: accentColor,
                             borderRadius: BorderRadius.circular(20),
@@ -1275,7 +1538,9 @@ class _GroupQuoteList extends StatelessWidget {
                               fontSize: 16,
                               height: 1.5,
                               fontWeight: FontWeight.w500,
-                              color: isDark ? Colors.white : Colors.black87,
+                              color: isDark
+                                  ? Colors.white
+                                  : Colors.black87,
                             ),
                           ),
                         ),
@@ -1306,7 +1571,8 @@ class _VideoThumbnail extends StatefulWidget {
   });
 
   @override
-  State<_VideoThumbnail> createState() => _VideoThumbnailState();
+  State<_VideoThumbnail> createState() =>
+      _VideoThumbnailState();
 }
 
 class _VideoThumbnailState extends State<_VideoThumbnail> {
@@ -1315,37 +1581,59 @@ class _VideoThumbnailState extends State<_VideoThumbnail> {
   @override
   void initState() {
     super.initState();
+    _initializeVideo();
+  }
 
+  @override
+  void didUpdateWidget(covariant _VideoThumbnail oldWidget) {
+    super.didUpdateWidget(oldWidget);
+
+    if (oldWidget.url != widget.url) {
+      _disposeController();
+      _initializeVideo();
+    }
+  }
+
+  void _initializeVideo() {
     if (widget.url.isEmpty) return;
 
-    _controller = VideoPlayerController.networkUrl(
+    final controller = VideoPlayerController.networkUrl(
       Uri.parse(widget.url),
     );
 
-    _controller!.initialize().then((_) {
-      if (mounted) {
-        setState(() {});
-      }
+    _controller = controller;
+
+    controller.initialize().then((_) {
+      if (!mounted || _controller != controller) return;
+      setState(() {});
     }).catchError((error) {
-      debugPrint(
-        'Video thumbnail error: $error',
-      );
+      debugPrint('Video thumbnail error: $error');
     });
+  }
+
+  void _disposeController() {
+    final controller = _controller;
+    _controller = null;
+    controller?.dispose();
   }
 
   @override
   void dispose() {
-    _controller?.dispose();
+    _disposeController();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isDark =
+        Theme.of(context).brightness == Brightness.dark;
 
-    if (_controller == null || !_controller!.value.isInitialized) {
+    if (_controller == null ||
+        !_controller!.value.isInitialized) {
       return Container(
-        color: isDark ? const Color(0xFF191919) : const Color(0xFFEAEAE8),
+        color: isDark
+            ? const Color(0xFF191919)
+            : const Color(0xFFEAEAE8),
         child: Center(
           child: Icon(
             Icons.play_circle_outline_rounded,
