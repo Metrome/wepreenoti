@@ -44,8 +44,10 @@ workflows:
 
       - name: Build unsigned iOS app
         script: |
-          cd ..
+          set -e
           flutter build ios --release --no-codesign
+          test -d build/ios/iphoneos/Runner.app
+          echo "Unsigned iOS app created successfully."
 
     artifacts:
       - build/ios/iphoneos/*.app
