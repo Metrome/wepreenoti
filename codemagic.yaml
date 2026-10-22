@@ -13,14 +13,22 @@ workflows:
         - wepree-secrets
 
     scripts:
+      - name: Confirm active workflow
+        script: |
+          set -e
+          echo "CONFIG CHECK: WEPREE_IOS_UNSIGNED_V2"
+          echo "Commit: ${CM_COMMIT:-unknown}"
+          echo "Branch: ${CM_BRANCH:-unknown}"
+          pwd
+
       - name: Get Flutter dependencies
         script: |
+          set -e
           flutter pub get
 
       - name: Create environment file
         script: |
           set -e
-
           : "${CLOUDINARY_CLOUD_NAME:?Missing CLOUDINARY_CLOUD_NAME in Codemagic}"
           : "${AGORA_APP_ID:?Missing AGORA_APP_ID in Codemagic}"
 
@@ -31,39 +39,38 @@ workflows:
 
       - name: Check iOS project
         script: |
-          if [ ! -f ios/Podfile ]; then
-            echo "ERROR: ios/Podfile is missing."
-            echo "Ensure iOS platform files are committed to GitHub."
-            exit 1
-          fi
+          set -e
+          test -f ios/Podfile
+          test -f ios/Runner.xcodeproj/project.pbxproj
 
       - name: Install CocoaPods
         script: |
+          set -e
           cd ios
           pod install
-
+          cd ..
 
       - name: Build unsigned iOS app
         script: |
           set -e
-          
-          # Build Flutter's iOS release artifacts without signing.
-          flutter build ios --release --no-codesign
-          
-          # Explicitly build the Xcode target without code signing.
+
           xcodebuild \
             -workspace ios/Runner.xcworkspace \
             -scheme Runner \
             -configuration Release \
             -sdk iphoneos \
             -destination 'generic/platform=iOS' \
+            -derivedDataPath build/ios/DerivedData \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             build
-          
-          echo "Unsigned iOS build completed."
-    
+
+          APP_PATH="build/ios/DerivedData/Build/Products/Release-iphoneos/Runner.app"
+          test -d "$APP_PATH"
+          mkdir -p build/ios/iphoneos
+          cp -R "$APP_PATH" build/ios/iphoneos/Runner.app
+          echo "Unsigned iOS app created at build/ios/iphoneos/Runner.app"
 
     artifacts:
-      - build/ios/iphoneos/*.app
+      - build/ios/iphoneos/Runner.app
       - /tmp/xcodebuild_logs/*.log
