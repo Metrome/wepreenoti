@@ -9,16 +9,30 @@ workflows:
       flutter: stable
       xcode: latest
       cocoapods: default
+      groups:
+        - wepree-secrets
 
     scripts:
       - name: Get Flutter dependencies
         script: |
           flutter pub get
 
+      - name: Create environment file
+        script: |
+          set -e
+
+          : "${CLOUDINARY_CLOUD_NAME:?Missing CLOUDINARY_CLOUD_NAME in Codemagic}"
+          : "${AGORA_APP_ID:?Missing AGORA_APP_ID in Codemagic}"
+
+          printf '%s\n' \
+            "CLOUDINARY_CLOUD_NAME=${CLOUDINARY_CLOUD_NAME}" \
+            "AGORA_APP_ID=${AGORA_APP_ID}" \
+            > .env
+
       - name: Check iOS project
         script: |
           if [ ! -f ios/Podfile ]; then
-            echo "ERROR: ios/Podfile not found."
+            echo "ERROR: ios/Podfile is missing."
             echo "Ensure iOS platform files are committed to GitHub."
             exit 1
           fi
@@ -27,13 +41,12 @@ workflows:
         script: |
           cd ios
           pod install
-          cd ..
 
       - name: Build unsigned iOS app
         script: |
+          cd ..
           flutter build ios --release --no-codesign
 
     artifacts:
       - build/ios/iphoneos/*.app
-      - build/ios/iphoneos/*.dSYM
       - /tmp/xcodebuild_logs/*.log
