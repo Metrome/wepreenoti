@@ -1,18 +1,14 @@
 
 workflows:
   wepree-ios:
-    name: Wepree iOS Build
+    name: Wepree iOS Unsigned Build
     max_build_duration: 120
-
     instance_type: mac_mini_m2
 
     environment:
       flutter: stable
       xcode: latest
       cocoapods: default
-      ios_signing:
-        distribution_type: development
-        bundle_identifier: com.example.y_pree_beta_3
 
     scripts:
       - name: Get Flutter dependencies
@@ -22,22 +18,22 @@ workflows:
       - name: Check iOS project
         script: |
           if [ ! -f ios/Podfile ]; then
-            echo "ERROR: ios/Podfile is missing."
-            echo "Generate the iOS platform files before building."
+            echo "ERROR: ios/Podfile not found."
+            echo "Ensure iOS platform files are committed to GitHub."
             exit 1
           fi
 
-      - name: Install pods
+      - name: Install CocoaPods
         script: |
           cd ios
           pod install
+          cd ..
 
-      - name: Build iOS app
+      - name: Build unsigned iOS app
         script: |
           flutter build ios --release --no-codesign
 
     artifacts:
       - build/ios/iphoneos/*.app
+      - build/ios/iphoneos/*.dSYM
       - /tmp/xcodebuild_logs/*.log
-
-
