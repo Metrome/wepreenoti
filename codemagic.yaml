@@ -40,6 +40,7 @@ workflows:
       - build/ios/iphoneos/*.app
       - /tmp/xcodebuild_logs/*.log
 
-    publishing:
-      email:
-        recipients: []
+  publishing:
+    email:
+      recipients:
+        - k3ynot6@gmail.com
