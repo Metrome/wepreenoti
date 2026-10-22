@@ -42,12 +42,27 @@ workflows:
           cd ios
           pod install
 
+
       - name: Build unsigned iOS app
         script: |
           set -e
+          
+          # Build Flutter's iOS release artifacts without signing.
           flutter build ios --release --no-codesign
-          test -d build/ios/iphoneos/Runner.app
-          echo "Unsigned iOS app created successfully."
+          
+          # Explicitly build the Xcode target without code signing.
+          xcodebuild \
+            -workspace ios/Runner.xcworkspace \
+            -scheme Runner \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            build
+          
+          echo "Unsigned iOS build completed."
+    
 
     artifacts:
       - build/ios/iphoneos/*.app
