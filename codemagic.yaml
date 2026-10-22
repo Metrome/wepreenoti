@@ -1,7 +1,7 @@
 
 workflows:
   wepree-ios:
-    name: Wepree iOS Unsigned Build
+    name: Wepree iOS Simulator Build
     max_build_duration: 120
     instance_type: mac_mini_m2
 
@@ -16,7 +16,7 @@ workflows:
       - name: Confirm active workflow
         script: |
           set -e
-          echo "CONFIG CHECK: WEPREE_IOS_UNSIGNED_V2"
+          echo "CONFIG CHECK: WEPREE_IOS_SIMULATOR_V1"
           echo "Commit: ${CM_COMMIT:-unknown}"
           echo "Branch: ${CM_BRANCH:-unknown}"
           pwd
@@ -50,27 +50,16 @@ workflows:
           pod install
           cd ..
 
-      - name: Build unsigned iOS app
+      - name: Build Wepree for iOS Simulator
         script: |
           set -e
+          flutter build ios --debug --simulator
 
-          xcodebuild \
-            -workspace ios/Runner.xcworkspace \
-            -scheme Runner \
-            -configuration Release \
-            -sdk iphoneos \
-            -destination 'generic/platform=iOS' \
-            -derivedDataPath build/ios/DerivedData \
-            CODE_SIGNING_ALLOWED=NO \
-            CODE_SIGNING_REQUIRED=NO \
-            build
-
-          APP_PATH="build/ios/DerivedData/Build/Products/Release-iphoneos/Runner.app"
+          APP_PATH="build/ios/iphonesimulator/Runner.app"
           test -d "$APP_PATH"
-          mkdir -p build/ios/iphoneos
-          cp -R "$APP_PATH" build/ios/iphoneos/Runner.app
-          echo "Unsigned iOS app created at build/ios/iphoneos/Runner.app"
+
+          echo "Simulator app created at $APP_PATH"
 
     artifacts:
-      - build/ios/iphoneos/Runner.app
+      - build/ios/iphonesimulator/**/*.app
       - /tmp/xcodebuild_logs/*.log
