@@ -42,6 +42,7 @@ workflows:
           set -e
           test -f ios/Podfile
           test -f ios/Runner.xcodeproj/project.pbxproj
+          flutter doctor -v
 
       - name: Install CocoaPods
         script: |
@@ -53,13 +54,31 @@ workflows:
       - name: Build Wepree for iOS Simulator
         script: |
           set -e
-          flutter build ios --debug --simulator
+
+          flutter build ios --debug --simulator --no-codesign
 
           APP_PATH="build/ios/iphonesimulator/Runner.app"
           test -d "$APP_PATH"
+          test -f "$APP_PATH/Info.plist"
 
           echo "Simulator app created at $APP_PATH"
+          /usr/libexec/PlistBuddy \
+            -c "Print :CFBundleIdentifier" \
+            "$APP_PATH/Info.plist"
+
+      - name: Package simulator app
+        script: |
+          set -e
+
+          mkdir -p artifacts
+          ditto -c -k --sequesterRsrc --keepParent \
+            build/ios/iphonesimulator/Runner.app \
+            artifacts/Wepree-iOS-Simulator.zip
+
+          test -f artifacts/Wepree-iOS-Simulator.zip
+          ls -lh artifacts/Wepree-iOS-Simulator.zip
 
     artifacts:
-      - build/ios/iphonesimulator/**/*.app
+      - artifacts/Wepree-iOS-Simulator.zip
+      - build/ios/iphonesimulator/Runner.app
       - /tmp/xcodebuild_logs/*.log
