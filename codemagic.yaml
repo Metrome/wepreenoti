@@ -16,9 +16,10 @@ workflows:
       - name: Confirm active workflow
         script: |
           set -e
-          echo "CONFIG CHECK: WEPREE_IOS_SIMULATOR_V1"
+          echo "CONFIG CHECK: WEPREE_IOS_SIMULATOR_V2_XCODE_NO_SIGN"
           echo "Commit: ${CM_COMMIT:-unknown}"
           echo "Branch: ${CM_BRANCH:-unknown}"
+          echo "Build directory: ${CM_BUILD_DIR:-unknown}"
           pwd
 
       - name: Get Flutter dependencies
@@ -29,6 +30,7 @@ workflows:
       - name: Create environment file
         script: |
           set -e
+
           : "${CLOUDINARY_CLOUD_NAME:?Missing CLOUDINARY_CLOUD_NAME in Codemagic}"
           : "${AGORA_APP_ID:?Missing AGORA_APP_ID in Codemagic}"
 
@@ -37,31 +39,63 @@ workflows:
             "AGORA_APP_ID=${AGORA_APP_ID}" \
             > .env
 
+          echo ".env created successfully"
+
       - name: Check iOS project
         script: |
           set -e
+
           test -f ios/Podfile
           test -f ios/Runner.xcodeproj/project.pbxproj
+          test -f ios/Runner.xcworkspace/contents.xcworkspacedata
+
           flutter doctor -v
+
+          echo "iOS project files verified"
 
       - name: Install CocoaPods
         script: |
           set -e
+
           cd ios
           pod install
           cd ..
+
+      - name: Verify Xcode simulator destination
+        script: |
+          set -e
+
+          xcodebuild -version
+          xcodebuild \
+            -showdestinations \
+            -workspace ios/Runner.xcworkspace \
+            -scheme Runner
 
       - name: Build Wepree for iOS Simulator
         script: |
           set -e
 
-          flutter build ios --debug --simulator --no-codesign
+          DERIVED_DATA="$CM_BUILD_DIR/build/ios/DerivedData"
+          APP_PATH="$DERIVED_DATA/Build/Products/Debug-iphonesimulator/Runner.app"
 
-          APP_PATH="build/ios/iphonesimulator/Runner.app"
+          mkdir -p "$CM_BUILD_DIR/build/ios"
+
+          xcodebuild build \
+            -workspace "$CM_BUILD_DIR/ios/Runner.xcworkspace" \
+            -scheme Runner \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -configuration Debug \
+            -derivedDataPath "$DERIVED_DATA" \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO
+
           test -d "$APP_PATH"
           test -f "$APP_PATH/Info.plist"
 
           echo "Simulator app created at $APP_PATH"
+
           /usr/libexec/PlistBuddy \
             -c "Print :CFBundleIdentifier" \
             "$APP_PATH/Info.plist"
@@ -70,15 +104,23 @@ workflows:
         script: |
           set -e
 
-          mkdir -p artifacts
-          ditto -c -k --sequesterRsrc --keepParent \
-            build/ios/iphonesimulator/Runner.app \
-            artifacts/Wepree-iOS-Simulator.zip
+          DERIVED_DATA="$CM_BUILD_DIR/build/ios/DerivedData"
+          APP_PATH="$DERIVED_DATA/Build/Products/Debug-iphonesimulator/Runner.app"
 
-          test -f artifacts/Wepree-iOS-Simulator.zip
-          ls -lh artifacts/Wepree-iOS-Simulator.zip
+          mkdir -p "$CM_BUILD_DIR/artifacts"
+
+          test -d "$APP_PATH"
+
+          ditto -c -k --sequesterRsrc --keepParent \
+            "$APP_PATH" \
+            "$CM_BUILD_DIR/artifacts/Wepree-iOS-Simulator.zip"
+
+          test -f "$CM_BUILD_DIR/artifacts/Wepree-iOS-Simulator.zip"
+
+          echo "Simulator artifact packaged successfully"
+          ls -lh "$CM_BUILD_DIR/artifacts/Wepree-iOS-Simulator.zip"
 
     artifacts:
       - artifacts/Wepree-iOS-Simulator.zip
-      - build/ios/iphonesimulator/Runner.app
+      - build/ios/DerivedData/Build/Products/Debug-iphonesimulator/Runner.app
       - /tmp/xcodebuild_logs/*.log
