@@ -76,6 +76,7 @@
             
             echo "===== Check Agora in lockfile ====="
             grep -in -C 3 "agora" ios/Podfile.lock || true
+            grep -in -C 3 "agora" ios/Podfile.lock || true
             
             echo "===== Check Agora in installed pods ====="
             find ios/Pods -iname '*agora*' -print || true
@@ -84,41 +85,45 @@
             ls -la ios/.symlinks/plugins/agora_rtc_engine || true
             echo "CocoaPods installation completed successfully"
 
-        - name: Verify Agora iOS dependency
+
+        - name: Diagnose Agora iOS integration
           script: |
             set -e
-            
-            echo "===== Agora entries in Podfile.lock ====="
-            grep -in -C 2 "agora" ios/Podfile.lock || true
-            
-            echo "===== Agora entries in Pods manifest ====="
-            if [ -f ios/Pods/Manifest.lock ]; then
-              grep -in -C 2 "agora" ios/Pods/Manifest.lock || true
-            else
-              echo "Pods/Manifest.lock is missing"
-            fi
-            
-            echo "===== Agora files installed by CocoaPods ====="
-            if [ -d ios/Pods ]; then
-              find ios/Pods -iname '*agora*' -print || true
-            else
-              echo "ios/Pods directory is missing"
-            fi
-            
-            echo "===== Flutter Agora plugin iOS files ====="
-            if [ -d ios/.symlinks/plugins/agora_rtc_engine ]; then
-              find ios/.symlinks/plugins/agora_rtc_engine \
-                -maxdepth 3 -type f -print || true
-            else
-              echo "Agora plugin symlink directory is missing"
-            fi
-            
-            echo "===== Flutter plugin registrant ====="
-            if [ -f ios/Runner/GeneratedPluginRegistrant.m ]; then
-              grep -in -C 2 "agora" \
-                ios/Runner/GeneratedPluginRegistrant.m || true
-            fi
 
+            echo "===== Flutter version ====="
+            flutter --version
+
+            echo "===== Agora package metadata ====="
+            grep -n -A 25 -B 5 "agora_rtc_engine" .flutter-plugins-dependencies || true
+
+            echo "===== Agora iOS directory ====="
+            ls -la "$HOME/.pub-cache/hosted/pub.dev/agora_rtc_engine-6.6.4/ios" || true
+
+            echo "===== Agora podspec files ====="
+            find "$HOME/.pub-cache/hosted/pub.dev/agora_rtc_engine-6.6.4" \
+              -maxdepth 4 -name '*.podspec' -print || true
+
+            echo "===== Swift package files ====="
+            find ios -type f \
+              \( -name 'Package.swift' -o -name 'Package.resolved' \) \
+              -print 2>/dev/null || true
+
+            echo "===== Agora Xcode references ====="
+            grep -RniE \
+              'agora_rtc_engine|iris_method_channel|FlutterGeneratedPluginSwiftPackage' \
+              ios/Runner.xcodeproj ios/Flutter \
+              --include='*.pbxproj' \
+              --include='*.swift' \
+              --include='*.xcconfig' \
+              2>/dev/null || true
+
+            echo "===== CocoaPods lockfile ====="
+            cat ios/Podfile.lock
+
+            echo "===== Installed Pods ====="
+            find ios/Pods -maxdepth 3 -iname '*agora*' -print 2>/dev/null || true
+        
+        
         - name: Verify Xcode simulator destination
           script: |
             set -e
