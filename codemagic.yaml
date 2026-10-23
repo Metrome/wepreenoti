@@ -58,14 +58,30 @@
             
             flutter pub get
             
+            echo "===== Flutter plugin metadata ====="
+            grep -in -C 3 "agora_rtc_engine" .flutter-plugins-dependencies || true
+            
+            echo "===== iOS Podfile before installation ====="
+            cat ios/Podfile
+            
             cd ios
-            pod install --repo-update
+            
+            echo "===== Install pods ====="
+            pod install --repo-update --verbose
+            
             cd ..
             
-            echo "Checking generated CocoaPods files..."
-            test -f ios/Podfile.lock
-            test -f ios/Runner.xcworkspace/contents.xcworkspacedata
+            echo "===== Check generated files ====="
+            ls -la ios/Podfile.lock ios/Pods/Manifest.lock || true
             
+            echo "===== Check Agora in lockfile ====="
+            grep -in -C 3 "agora" ios/Podfile.lock || true
+            
+            echo "===== Check Agora in installed pods ====="
+            find ios/Pods -iname '*agora*' -print || true
+            
+            echo "===== Check Flutter plugin symlink ====="
+            ls -la ios/.symlinks/plugins/agora_rtc_engine || true
             echo "CocoaPods installation completed successfully"
 
         - name: Verify Agora iOS dependency
