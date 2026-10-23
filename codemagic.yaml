@@ -1,126 +1,169 @@
+  workflows:
+    wepree-ios:
+      name: Wepree iOS Simulator Build
+      max_build_duration: 120
+      instance_type: mac_mini_m2
 
-workflows:
-  wepree-ios:
-    name: Wepree iOS Simulator Build
-    max_build_duration: 120
-    instance_type: mac_mini_m2
+      environment:
+        flutter: stable
+        xcode: latest
+        cocoapods: default
+        groups:
+          - wepree-secrets
 
-    environment:
-      flutter: stable
-      xcode: latest
-      cocoapods: default
-      groups:
-        - wepree-secrets
+      scripts:
+        - name: Confirm active workflow
+          script: |
+            set -e
+            echo "CONFIG CHECK: WEPREE_IOS_SIMULATOR_V3_AGORA_DIAGNOSTICS"
+            echo "Commit: ${CM_COMMIT:-unknown}"
+            echo "Branch: ${CM_BRANCH:-unknown}"
+            echo "Build directory: ${CM_BUILD_DIR:-unknown}"
+            pwd
 
-    scripts:
-      - name: Confirm active workflow
-        script: |
-          set -e
-          echo "CONFIG CHECK: WEPREE_IOS_SIMULATOR_V2_XCODE_NO_SIGN"
-          echo "Commit: ${CM_COMMIT:-unknown}"
-          echo "Branch: ${CM_BRANCH:-unknown}"
-          echo "Build directory: ${CM_BUILD_DIR:-unknown}"
-          pwd
+        - name: Get Flutter dependencies
+          script: |
+            set -e
+            flutter pub get
 
-      - name: Get Flutter dependencies
-        script: |
-          set -e
-          flutter pub get
+        - name: Create environment file
+          script: |
+            set -e
+            
+            : "${CLOUDINARY_CLOUD_NAME:?Missing CLOUDINARY_CLOUD_NAME in Codemagic}"
+            : "${AGORA_APP_ID:?Missing AGORA_APP_ID in Codemagic}"
+            
+            printf '%s\n' \
+              "CLOUDINARY_CLOUD_NAME=${CLOUDINARY_CLOUD_NAME}" \
+              "AGORA_APP_ID=${AGORA_APP_ID}" \
+              > .env
+            
+            echo ".env created successfully"
 
-      - name: Create environment file
-        script: |
-          set -e
+        - name: Check iOS project
+          script: |
+            set -e
+            
+            test -f ios/Podfile
+            test -f ios/Runner.xcodeproj/project.pbxproj
+            
+            echo "Podfile found"
+            echo "Xcode project found"
+            
+            flutter doctor -v
 
-          : "${CLOUDINARY_CLOUD_NAME:?Missing CLOUDINARY_CLOUD_NAME in Codemagic}"
-          : "${AGORA_APP_ID:?Missing AGORA_APP_ID in Codemagic}"
+        - name: Install CocoaPods
+          script: |
+            set -e
+            
+            flutter pub get
+            
+            cd ios
+            pod install --repo-update
+            cd ..
+            
+            echo "Checking generated CocoaPods files..."
+            test -f ios/Podfile.lock
+            test -f ios/Runner.xcworkspace/contents.xcworkspacedata
+            
+            echo "CocoaPods installation completed successfully"
 
-          printf '%s\n' \
-            "CLOUDINARY_CLOUD_NAME=${CLOUDINARY_CLOUD_NAME}" \
-            "AGORA_APP_ID=${AGORA_APP_ID}" \
-            > .env
+        - name: Verify Agora iOS dependency
+          script: |
+            set -e
+            
+            echo "===== Agora entries in Podfile.lock ====="
+            grep -in -C 2 "agora" ios/Podfile.lock || true
+            
+            echo "===== Agora entries in Pods manifest ====="
+            if [ -f ios/Pods/Manifest.lock ]; then
+              grep -in -C 2 "agora" ios/Pods/Manifest.lock || true
+            else
+              echo "Pods/Manifest.lock is missing"
+            fi
+            
+            echo "===== Agora files installed by CocoaPods ====="
+            if [ -d ios/Pods ]; then
+              find ios/Pods -iname '*agora*' -print || true
+            else
+              echo "ios/Pods directory is missing"
+            fi
+            
+            echo "===== Flutter Agora plugin iOS files ====="
+            if [ -d ios/.symlinks/plugins/agora_rtc_engine ]; then
+              find ios/.symlinks/plugins/agora_rtc_engine \
+                -maxdepth 3 -type f -print || true
+            else
+              echo "Agora plugin symlink directory is missing"
+            fi
+            
+            echo "===== Flutter plugin registrant ====="
+            if [ -f ios/Runner/GeneratedPluginRegistrant.m ]; then
+              grep -in -C 2 "agora" \
+                ios/Runner/GeneratedPluginRegistrant.m || true
+            fi
 
-          echo ".env created successfully"
+        - name: Verify Xcode simulator destination
+          script: |
+            set -e
+            
+            xcodebuild -version
+            
+            xcodebuild \
+              -showdestinations \
+              -workspace ios/Runner.xcworkspace \
+              -scheme Runner
 
-      - name: Check iOS project
-        script: |
-          set -e
+        - name: Build Wepree for iOS Simulator
+          script: |
+            set -e
+            
+            DERIVED_DATA="$CM_BUILD_DIR/build/ios/DerivedData"
+            APP_PATH="$DERIVED_DATA/Build/Products/Debug-iphonesimulator/Runner.app"
+            
+            mkdir -p "$CM_BUILD_DIR/build/ios"
+            
+            xcodebuild build \
+              -workspace "$CM_BUILD_DIR/ios/Runner.xcworkspace" \
+              -scheme Runner \
+              -sdk iphonesimulator \
+              -destination 'generic/platform=iOS Simulator' \
+              -configuration Debug \
+              -derivedDataPath "$DERIVED_DATA" \
+              CODE_SIGN_IDENTITY="" \
+              CODE_SIGNING_REQUIRED=NO \
+              CODE_SIGNING_ALLOWED=NO
+            
+            test -d "$APP_PATH"
+            test -f "$APP_PATH/Info.plist"
+            
+            echo "Simulator app created at $APP_PATH"
+            
+            /usr/libexec/PlistBuddy \
+              -c "Print :CFBundleIdentifier" \
+              "$APP_PATH/Info.plist"
 
-          test -f ios/Podfile
-          test -f ios/Runner.xcodeproj/project.pbxproj
-          test -f ios/Runner.xcworkspace/contents.xcworkspacedata
+        - name: Package simulator app
+          script: |
+            set -e
+            
+            DERIVED_DATA="$CM_BUILD_DIR/build/ios/DerivedData"
+            APP_PATH="$DERIVED_DATA/Build/Products/Debug-iphonesimulator/Runner.app"
+            
+            mkdir -p "$CM_BUILD_DIR/artifacts"
+            
+            test -d "$APP_PATH"
+            
+            ditto -c -k --sequesterRsrc --keepParent \
+              "$APP_PATH" \
+              "$CM_BUILD_DIR/artifacts/Wepree-iOS-Simulator.zip"
+            
+            test -f "$CM_BUILD_DIR/artifacts/Wepree-iOS-Simulator.zip"
+            
+            echo "Simulator artifact packaged successfully"
+            ls -lh "$CM_BUILD_DIR/artifacts/Wepree-iOS-Simulator.zip"
 
-          flutter doctor -v
-
-          echo "iOS project files verified"
-
-      - name: Install CocoaPods
-        script: |
-          set -e
-
-          cd ios
-          pod install
-          cd ..
-
-      - name: Verify Xcode simulator destination
-        script: |
-          set -e
-
-          xcodebuild -version
-          xcodebuild \
-            -showdestinations \
-            -workspace ios/Runner.xcworkspace \
-            -scheme Runner
-
-      - name: Build Wepree for iOS Simulator
-        script: |
-          set -e
-
-          DERIVED_DATA="$CM_BUILD_DIR/build/ios/DerivedData"
-          APP_PATH="$DERIVED_DATA/Build/Products/Debug-iphonesimulator/Runner.app"
-
-          mkdir -p "$CM_BUILD_DIR/build/ios"
-
-          xcodebuild build \
-            -workspace "$CM_BUILD_DIR/ios/Runner.xcworkspace" \
-            -scheme Runner \
-            -sdk iphonesimulator \
-            -destination 'generic/platform=iOS Simulator' \
-            -configuration Debug \
-            -derivedDataPath "$DERIVED_DATA" \
-            CODE_SIGN_IDENTITY="" \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGNING_ALLOWED=NO
-
-          test -d "$APP_PATH"
-          test -f "$APP_PATH/Info.plist"
-
-          echo "Simulator app created at $APP_PATH"
-
-          /usr/libexec/PlistBuddy \
-            -c "Print :CFBundleIdentifier" \
-            "$APP_PATH/Info.plist"
-
-      - name: Package simulator app
-        script: |
-          set -e
-
-          DERIVED_DATA="$CM_BUILD_DIR/build/ios/DerivedData"
-          APP_PATH="$DERIVED_DATA/Build/Products/Debug-iphonesimulator/Runner.app"
-
-          mkdir -p "$CM_BUILD_DIR/artifacts"
-
-          test -d "$APP_PATH"
-
-          ditto -c -k --sequesterRsrc --keepParent \
-            "$APP_PATH" \
-            "$CM_BUILD_DIR/artifacts/Wepree-iOS-Simulator.zip"
-
-          test -f "$CM_BUILD_DIR/artifacts/Wepree-iOS-Simulator.zip"
-
-          echo "Simulator artifact packaged successfully"
-          ls -lh "$CM_BUILD_DIR/artifacts/Wepree-iOS-Simulator.zip"
-
-    artifacts:
-      - artifacts/Wepree-iOS-Simulator.zip
-      - build/ios/DerivedData/Build/Products/Debug-iphonesimulator/Runner.app
-      - /tmp/xcodebuild_logs/*.log
+      artifacts:
+        - artifacts/Wepree-iOS-Simulator.zip
+        - build/ios/DerivedData/Build/Products/Debug-iphonesimulator/Runner.app
+        - /tmp/xcodebuild_logs/*.log
