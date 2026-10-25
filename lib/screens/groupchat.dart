@@ -77,26 +77,24 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
 
     try {
       final doc =
-      await FirebaseFirestore.instance.collection('users').doc(uid).get();
+          await FirebaseFirestore.instance.collection('users').doc(uid).get();
       final data = doc.data();
-      final photo = (data?['profilePic'] ??
-          data?['photoURL'] ??
-          data?['photoUrl'] ??
-          '')
-          .toString();
+      final photo =
+          (data?['profilePic'] ?? data?['photoURL'] ?? data?['photoUrl'] ?? '')
+              .toString();
 
       if (!mounted) return;
       setState(() {
         _currentUserProfilePic = photo;
       });
-    }  catch (e) {
+    } catch (e) {
       debugPrint('Could not load current user\'s profile picture: $e');
     }
-      }
+  }
 
-  // Returns true only when the current member is allowed to perform the
-  // requested action. Admins are exempt from member timeouts/restrictions.
-  // The same checks should also be enforced in Firestore security rules.
+// Returns true only when the current member is allowed to perform the
+// requested action. Admins are exempt from member timeouts/restrictions.
+// The same checks should also be enforced in Firestore security rules.
   Future<bool> _canPerformGroupAction({bool isPost = false}) async {
     final uid = FirebaseAuth.instance.currentUser?.uid;
     if (uid == null) return false;
@@ -131,7 +129,7 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
           final seconds = remaining.inSeconds % 60;
           _showActionMessage(
             'You are timed out from messaging for '
-                '${minutes > 0 ? '$minutes min ' : ''}$seconds sec.',
+            '${minutes > 0 ? '$minutes min ' : ''}$seconds sec.',
           );
           return false;
         }
@@ -251,8 +249,8 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
         'type': imageUrl != null
             ? 'image'
             : (stickerUrl != null
-            ? 'sticker'
-            : (voiceUrl != null ? 'voice' : 'text')),
+                ? 'sticker'
+                : (voiceUrl != null ? 'voice' : 'text')),
         'imageUrl': imageUrl,
         'stickerUrl': stickerUrl,
         'voiceUrl': voiceUrl,
@@ -340,10 +338,10 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
 // ---------------------------------------------------------------------------
 
   void _showOptions(
-      Map<String, dynamic> m,
-      String msgId,
-      bool fromMe,
-      ) {
+    Map<String, dynamic> m,
+    String msgId,
+    bool fromMe,
+  ) {
     final isText = m['type'] == null || m['type'] == 'text';
 
     _showSafeBottomSheet(
@@ -619,8 +617,8 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
       'senderId': uid,
       'sender': widget.userName,
       'senderName': widget.userName,
-      // _buildMessageRow uses senderPic to render the sender avatar beside
-      // the poll, just as it does for ordinary group messages.
+// _buildMessageRow uses senderPic to render the sender avatar beside
+// the poll, just as it does for ordinary group messages.
       'senderPic': _currentUserProfilePic ?? '',
       'groupId': widget.groupId,
       'timestamp': FieldValue.serverTimestamp(),
@@ -656,10 +654,10 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
           ListTile(
             leading: const Icon(Icons.image),
             title: const Text("Image Post"),
-            onTap: () {
+            onTap: () async {
               Navigator.pop(context);
 
-              Navigator.push(
+              await Navigator.push<bool>(
                 context,
                 MaterialPageRoute(
                   builder: (_) => GroupAddPost(
@@ -673,10 +671,10 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
           ListTile(
             leading: const Icon(Icons.loop),
             title: const Text("Loop Video"),
-            onTap: () {
+            onTap: () async {
               Navigator.pop(context);
 
-              Navigator.push(
+              await Navigator.push<bool>(
                 context,
                 MaterialPageRoute(
                   builder: (_) => GroupAddPost(
@@ -690,10 +688,10 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
           ListTile(
             leading: const Icon(Icons.format_quote),
             title: const Text("Quote Post"),
-            onTap: () {
+            onTap: () async {
               Navigator.pop(context);
 
-              Navigator.push(
+              await Navigator.push<bool>(
                 context,
                 MaterialPageRoute(
                   builder: (_) => GroupAddPost(
@@ -715,16 +713,16 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
 // ---------------------------------------------------------------------------
 
   Future<void> _checkAndUpload(
-      String messageId,
-      Map<String, dynamic> m,
-      ) async {
+    String messageId,
+    Map<String, dynamic> m,
+  ) async {
     final groupRef =
-    FirebaseFirestore.instance.collection('groups').doc(widget.groupId);
+        FirebaseFirestore.instance.collection('groups').doc(widget.groupId);
 
     final msgRef = groupRef.collection('messages').doc(messageId);
 
     final result = await FirebaseFirestore.instance.runTransaction(
-          (tx) async {
+      (tx) async {
         final snap = await tx.get(msgRef);
 
         if (!snap.exists) return null;
@@ -821,7 +819,7 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
       final collection = (content['type'] ?? 'posts').toString().toLowerCase();
 
       final publishedPostRef =
-      await FirebaseFirestore.instance.collection(collection).add(content);
+          await FirebaseFirestore.instance.collection(collection).add(content);
 
 // Save the real post reference on the poll message.
       await msgRef.update({
@@ -882,15 +880,15 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
                   radius: 18,
                   backgroundImage: widget.groupPic.isNotEmpty
                       ? NetworkImage(
-                    widget.groupPic,
-                  )
+                          widget.groupPic,
+                        )
                       : null,
                   backgroundColor: Colors.white24,
                   child: widget.groupPic.isEmpty
                       ? Icon(
-                    Icons.groups,
-                    color: iconColor,
-                  )
+                          Icons.groups,
+                          color: iconColor,
+                        )
                       : null,
                 ),
               ),
@@ -976,7 +974,7 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
 // -------------------------------------------------------------------
 
         floatingActionButton: Padding(
-          padding: const EdgeInsets.only(bottom: 70.0),
+          padding: const EdgeInsets.only(bottom: 50.0),
           child: FloatingActionButton(
             mini: true,
             backgroundColor: iconColor,
@@ -1030,7 +1028,7 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
                       Expanded(
                         child: Text(
                           "Replying to ${_replyingTo!['senderName']}: "
-                              "${_replyingTo!['message'] ?? '[Media]'}",
+                          "${_replyingTo!['message'] ?? '[Media]'}",
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
@@ -1113,7 +1111,7 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
                     }
 
                     final docs = snap.data!.docs.where(
-                          (doc) {
+                      (doc) {
                         final m = doc.data() as Map<String, dynamic>;
 
                         final hiddenBy = List<String>.from(
@@ -1398,12 +1396,12 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
 // ---------------------------------------------------------------------------
 
   Widget _buildMessageRow(
-      Map<String, dynamic> m,
-      bool fromMe,
-      bool isDark,
-      Color iconColor,
-      String msgId,
-      ) {
+    Map<String, dynamic> m,
+    bool fromMe,
+    bool isDark,
+    Color iconColor,
+    String msgId,
+  ) {
     final type = m['type'] ?? 'text';
 
     final pic = (m['senderPic'] ?? '').toString();
@@ -1412,14 +1410,13 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
 
     final avatar = CircleAvatar(
       radius: 15,
-      backgroundImage: (!isAnonymous && pic.isNotEmpty)
-          ? NetworkImage(pic)
-          : null,
+      backgroundImage:
+          (!isAnonymous && pic.isNotEmpty) ? NetworkImage(pic) : null,
       child: (isAnonymous || pic.isEmpty)
           ? const Icon(
-        Icons.person,
-        size: 15,
-      )
+              Icons.person,
+              size: 15,
+            )
           : null,
     );
 
@@ -1445,12 +1442,12 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
             color:
-            fromMe ? iconColor : (isDark ? Colors.grey[800] : Colors.white),
+                fromMe ? iconColor : (isDark ? Colors.grey[800] : Colors.white),
             borderRadius: BorderRadius.circular(15),
           ),
           child: Column(
             crossAxisAlignment:
-            fromMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+                fromMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
             children: [
               if (!fromMe && !isAnonymous)
                 Text(
@@ -1475,7 +1472,7 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
                   ),
                   child: Text(
                     "${isAnonymous ? 'User' : m['replyTo']['senderName']}: "
-                        "${m['replyTo']['message'] ?? '[Media]'}",
+                    "${m['replyTo']['message'] ?? '[Media]'}",
                     style: const TextStyle(
                       fontSize: 10,
                       fontStyle: FontStyle.italic,
@@ -1552,10 +1549,10 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
                   child: Wrap(
                     spacing: 4,
                     children: reactions.values.map(
-                          (emojiOrUrl) {
+                      (emojiOrUrl) {
                         if (emojiOrUrl.toString().startsWith(
-                          'http',
-                        )) {
+                              'http',
+                            )) {
                           return Image.network(
                             emojiOrUrl,
                             width: 16,
@@ -1585,7 +1582,7 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
       ),
       child: Row(
         mainAxisAlignment:
-        fromMe ? MainAxisAlignment.end : MainAxisAlignment.start,
+            fromMe ? MainAxisAlignment.end : MainAxisAlignment.start,
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           if (!fromMe) avatar,
@@ -1612,9 +1609,9 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
 // ---------------------------------------------------------------------------
 
   Widget _buildPoll(
-      Map<String, dynamic> m,
-      String msgId,
-      ) {
+    Map<String, dynamic> m,
+    String msgId,
+  ) {
     final optionsData = m['options'] as List<dynamic>? ?? [];
 
     final votesMap = m['votes'] as Map<String, dynamic>? ?? {};

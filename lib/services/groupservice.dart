@@ -612,6 +612,7 @@ class GroupService {
       'sender': userName,
       'message': previewText,
       'createdAt': now,
+      'timestamp': FieldValue.serverTimestamp(),
       'expiresAt': expiresAt,
     };
 

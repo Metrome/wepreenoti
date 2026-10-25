@@ -382,7 +382,7 @@ class _GroupAddPostState extends State<GroupAddPost> {
           userPic.toString(),
         );
 
-        if (mounted) Navigator.pop(context);
+        if (mounted) Navigator.pop(context, true);
       } else {
         final selectedGroup = await Navigator.push(
           context,
@@ -618,13 +618,13 @@ class _GroupAddPostState extends State<GroupAddPost> {
               height: 250,
               child: _mediaFile != null
                   ? Image.file(
-                      _mediaFile!,
-                      fit: BoxFit.cover,
-                    )
+                _mediaFile!,
+                fit: BoxFit.cover,
+              )
                   : Image.network(
-                      _existingMediaUrl,
-                      fit: BoxFit.cover,
-                    ),
+                _existingMediaUrl,
+                fit: BoxFit.cover,
+              ),
             ),
             Positioned(
               top: 12,
@@ -681,11 +681,11 @@ class _GroupAddPostState extends State<GroupAddPost> {
   }
 
   Widget _emptyMediaPreview(
-    bool isDark,
-    IconData icon,
-    String title,
-    String subtitle,
-  ) {
+      bool isDark,
+      IconData icon,
+      String title,
+      String subtitle,
+      ) {
     return GestureDetector(
       onTap: widget.postType == 'Posts' ? _showImagePicker : _showVideoPicker,
       child: Container(
@@ -741,9 +741,9 @@ class _GroupAddPostState extends State<GroupAddPost> {
   }
 
   Widget _changeMediaButton(
-    bool isDark, {
-    required VoidCallback onTap,
-  }) {
+      bool isDark, {
+        required VoidCallback onTap,
+      }) {
     return GestureDetector(
       onTap: onTap,
       child: Container(
@@ -1149,8 +1149,8 @@ class _GroupAddPostState extends State<GroupAddPost> {
               color: _showHandle
                   ? ThemeProvider.peach.withOpacity(0.13)
                   : isDark
-                      ? Colors.white10
-                      : Colors.black.withOpacity(0.05),
+                  ? Colors.white10
+                  : Colors.black.withOpacity(0.05),
               borderRadius: BorderRadius.circular(14),
             ),
             child: Icon(
@@ -1397,7 +1397,7 @@ class _GroupAddPostState extends State<GroupAddPost> {
                                   ),
                                   label: Text(
                                     _mediaFile != null ||
-                                            _existingMediaUrl.isNotEmpty
+                                        _existingMediaUrl.isNotEmpty
                                         ? 'Change photo'
                                         : 'Add photo',
                                   ),
@@ -1469,7 +1469,7 @@ class _GroupAddPostState extends State<GroupAddPost> {
                                   ),
                                   label: Text(
                                     _mediaFile != null ||
-                                            _existingMediaUrl.isNotEmpty
+                                        _existingMediaUrl.isNotEmpty
                                         ? 'Change video'
                                         : 'Add video',
                                   ),
@@ -1507,7 +1507,7 @@ class _GroupAddPostState extends State<GroupAddPost> {
                                 icon: Icons.format_quote_rounded,
                                 title: 'Your quote',
                                 subtitle:
-                                    'Share your thoughts or an inspiring quote',
+                                'Share your thoughts or an inspiring quote',
                               ),
                               const SizedBox(
                                 height: 18,
@@ -1594,36 +1594,36 @@ class _GroupAddPostState extends State<GroupAddPost> {
                     ),
                     child: _isLoading
                         ? const SizedBox(
-                            width: 23,
-                            height: 23,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2.5,
-                              color: Colors.black,
-                            ),
-                          )
+                      width: 23,
+                      height: 23,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.5,
+                        color: Colors.black,
+                      ),
+                    )
                         : Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                widget.postId != null
-                                    ? Icons.check_rounded
-                                    : Icons.arrow_forward_rounded,
-                                size: 21,
-                              ),
-                              const SizedBox(
-                                width: 8,
-                              ),
-                              Text(
-                                widget.postId != null
-                                    ? 'Save Changes'
-                                    : 'Continue',
-                                style: const TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                            ],
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          widget.postId != null
+                              ? Icons.check_rounded
+                              : Icons.arrow_forward_rounded,
+                          size: 21,
+                        ),
+                        const SizedBox(
+                          width: 8,
+                        ),
+                        Text(
+                          widget.postId != null
+                              ? 'Save Changes'
+                              : 'Continue',
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
                           ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
