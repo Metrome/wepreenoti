@@ -3,75 +3,92 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:provider/provider.dart';
+
 import 'package:wepree_beta_3/firebase_options.dart';
 import 'package:wepree_beta_3/providers/theme_provider.dart';
 import 'package:wepree_beta_3/services/navigationservice.dart';
 import 'package:wepree_beta_3/services/notificationservice.dart';
 import 'package:wepree_beta_3/splash_screen.dart';
-import 'package:flutter/services.dart';
 
 @pragma('vm:entry-point')
 Future<void> backgroundHandler(RemoteMessage message) async {
-  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+await Firebase.initializeApp(
+options: DefaultFirebaseOptions.currentPlatform,
+);
 
-  // If it's a data-only message, show local notification
-  if (message.notification == null && message.data.isNotEmpty) {
-    await NotificationService().showLocalNotification(message.data);
-  }
 
-  // Optional: Log or handle other logic
-  print('Background message: ${message.messageId}');
+if (kDebugMode) {
+print('Background message: ${message.messageId}');
+print('Background message data: ${message.data}');
+}
 }
 
 Future<void> main() async {
-  
-  WidgetsFlutterBinding.ensureInitialized();
-  await SystemChrome.setPreferredOrientations([
-    DeviceOrientation.portraitUp,
-  ]);
+WidgetsFlutterBinding.ensureInitialized();
 
-  await dotenv.load(fileName: '.env');
+await SystemChrome.setPreferredOrientations([
+DeviceOrientation.portraitUp,
+]);
 
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
+await dotenv.load(fileName: '.env');
 
-  await FirebaseAppCheck.instance.activate(
-    androidProvider: kDebugMode
-        ? AndroidProvider.debug
-        : AndroidProvider.playIntegrity,
-          appleProvider: !kDebugMode
-        ? AppleProvider.appAttest:
-        AppleProvider.debug,
-  );
+await Firebase.initializeApp(
+options: DefaultFirebaseOptions.currentPlatform,
+);
 
-  FirebaseMessaging.onBackgroundMessage(backgroundHandler);
+await FirebaseAppCheck.instance.activate(
+androidProvider: kDebugMode
+? AndroidProvider.debug
+    : AndroidProvider.playIntegrity,
+appleProvider: kDebugMode
+? AppleProvider.debug
+    : AppleProvider.appAttest,
+);
 
-  await NotificationService().init();
+FirebaseMessaging.onBackgroundMessage(backgroundHandler);
 
-  runApp(
-    MultiProvider(
-      providers: [
-        ChangeNotifierProvider(create: (_) => ThemeProvider()),
-      ],
-      child: const MyApp(),
-    ),
-  );
+runApp(
+MultiProvider(
+providers: [
+ChangeNotifierProvider(
+create: (_) => ThemeProvider(),
+),
+],
+child: const MyApp(),
+),
+);
 }
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+class MyApp extends StatefulWidget {
+const MyApp({super.key});
 
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      navigatorKey: NavigationService.navigatorKey,
-      debugShowCheckedModeBanner: false,
-      title: 'Wepree',
-      theme: Provider.of<ThemeProvider>(context).themeData,
-      home: const SplashScreen(title: 'Wepree'),
-    );
-  }
+@override
+State<MyApp> createState() => _MyAppState();
+}
+
+class _MyAppState extends State<MyApp> {
+@override
+void initState() {
+super.initState();
+
+// Start notification setup after the first frame, when the navigator
+// has had an opportunity to mount.
+WidgetsBinding.instance.addPostFrameCallback((_) {
+NotificationService().init();
+});
+}
+
+@override
+Widget build(BuildContext context) {
+return MaterialApp(
+navigatorKey: NavigationService.navigatorKey,
+debugShowCheckedModeBanner: false,
+title: 'Wepree',
+theme: Provider.of<ThemeProvider>(context).themeData,
+home: const SplashScreen(title: 'Wepree'),
+);
+}
 }

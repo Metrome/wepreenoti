@@ -1,146 +1,483 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'package:wepree_beta_3/screens/homescreen.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+
 import 'package:wepree_beta_3/screens/callscreen.dart';
 import 'package:wepree_beta_3/screens/chatscreen.dart';
 import 'package:wepree_beta_3/services/navigationservice.dart';
 
-
 class NotificationService {
   static final NotificationService _instance = NotificationService._internal();
+
   factory NotificationService() => _instance;
+
   NotificationService._internal();
 
   final FirebaseMessaging _messaging = FirebaseMessaging.instance;
+
   final FlutterLocalNotificationsPlugin _localNotifications =
   FlutterLocalNotificationsPlugin();
 
-  // Notification Receiver Stream
-  final _notificationController = StreamController<Map<String, dynamic>>.broadcast();
-  Stream<Map<String, dynamic>> get notificationStream => _notificationController.stream;
+// Stream for notification data received by the app.
+  final StreamController<Map<String, dynamic>> _notificationController =
+  StreamController<Map<String, dynamic>>.broadcast();
 
-  get senderData => null;
+  Stream<Map<String, dynamic>> get notificationStream =>
+      _notificationController.stream;
+
+  bool _isInitialized = false;
+
+// Prevent repeated taps from opening multiple screens during navigation.
+  bool _isHandlingNotification = false;
+
+  // Cold-start notification taps must wait until SplashScreen has installed
+  // the authenticated HomeScreen. Otherwise its delayed navigation can win.
+  bool _homeIsReady = false;
+  Map<String, dynamic>? _pendingNotification;
+
+  void onInitialScreenReady({required bool isSignedIn}) {
+    _homeIsReady = true;
+    final pending = _pendingNotification;
+    _pendingNotification = null;
+    if (isSignedIn && pending != null) {
+      _openNotificationDestination(pending);
+    }
+  }
 
   Future<void> init() async {
-    // 1️⃣ Request permission
-    NotificationSettings settings = await _messaging.requestPermission(
-      alert: true,
-      badge: true,
-      sound: true,
-    );
+    if (_isInitialized) return;
 
-    if (settings.authorizationStatus == AuthorizationStatus.authorized) {
-      if (kDebugMode) print('User granted permission');
-    }
+// Set this before awaiting initialization to prevent duplicate listeners.
+    _isInitialized = true;
 
-    // 2️⃣ Initialize local notifications
-    const AndroidInitializationSettings androidInit =
-    AndroidInitializationSettings('@mipmap/ic_launcher');
+    try {
+// 1. Request notification permission.
+      final NotificationSettings settings = await _messaging.requestPermission(
+        alert: true,
+        badge: true,
+        sound: true,
+      );
 
-    const InitializationSettings initSettings =
-    InitializationSettings(android: androidInit);
+      if (kDebugMode) {
+        print(
+          'Notification permission: ${settings.authorizationStatus}',
+        );
+      }
 
-    await _localNotifications.initialize(
-      initSettings,
-      onDidReceiveNotificationResponse: (response) {
-        final payload = response.payload;
-        if (payload != null) {
+// 2. Initialize local notifications for Android and iOS.
+      const AndroidInitializationSettings androidInit =
+      AndroidInitializationSettings('@mipmap/ic_launcher');
+
+      const DarwinInitializationSettings iosInit = DarwinInitializationSettings(
+        requestAlertPermission: false,
+        requestBadgePermission: false,
+        requestSoundPermission: false,
+      );
+
+      const InitializationSettings initSettings = InitializationSettings(
+        android: androidInit,
+        iOS: iosInit,
+      );
+
+      await _localNotifications.initialize(
+        initSettings,
+        onDidReceiveNotificationResponse: (response) {
+          final String? payload = response.payload;
+
+          if (payload == null || payload.isEmpty) return;
+
           try {
-            final Map<String, dynamic> data = jsonDecode(payload);
-            _handleNotificationClick(data);
+            final decoded = jsonDecode(payload);
+
+            if (decoded is Map) {
+              final data = Map<String, dynamic>.from(decoded);
+              _openNotificationDestination(data);
+            }
           } catch (e) {
-            if (kDebugMode) print('Error decoding notification payload: $e');
+            if (kDebugMode) {
+              print('Error decoding local notification payload: $e');
+            }
+          }
+        },
+      );
+
+// 3. Create the Android notification channel.
+      const AndroidNotificationChannel channel = AndroidNotificationChannel(
+        'high_importance_channel',
+        'High Importance Notifications',
+        description: 'Notifications for Wepree messages and activity.',
+        importance: Importance.max,
+        playSound: true,
+      );
+
+      final androidPlugin =
+      _localNotifications.resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin>();
+
+      await androidPlugin?.createNotificationChannel(channel);
+
+// 4. Save the current FCM token.
+      try {
+        final String? token = await _messaging.getToken();
+
+        if (token != null) {
+          await _saveTokenToFirestore(token);
+        }
+      } catch (e) {
+        if (kDebugMode) {
+          print('FCM token error: $e');
+        }
+      }
+
+// 5. Save refreshed FCM tokens.
+      _messaging.onTokenRefresh.listen((token) async {
+        await _saveTokenToFirestore(token);
+      });
+
+// 6. Handle notifications received while the app is open.
+      FirebaseMessaging.onMessage.listen(_handleForegroundMessage);
+
+// 7. Handle notification taps when the app is in the background.
+      FirebaseMessaging.onMessageOpenedApp.listen((message) {
+        _openNotificationDestination(message.data);
+      });
+
+// 8. Handle notification taps that launch a terminated app.
+      final RemoteMessage? initialMessage =
+      await _messaging.getInitialMessage();
+
+      if (initialMessage != null) {
+        await _openNotificationDestination(initialMessage.data);
+      }
+
+// 9. Handle a local notification that launched the app.
+      final NotificationAppLaunchDetails? launchDetails =
+      await _localNotifications.getNotificationAppLaunchDetails();
+
+      if (initialMessage == null &&
+          launchDetails?.didNotificationLaunchApp == true) {
+        final String? payload = launchDetails?.notificationResponse?.payload;
+
+        if (payload != null && payload.isNotEmpty) {
+          try {
+            final decoded = jsonDecode(payload);
+
+            if (decoded is Map) {
+              await _openNotificationDestination(
+                Map<String, dynamic>.from(decoded),
+              );
+            }
+          } catch (e) {
+            if (kDebugMode) {
+              print('Error reading notification launch payload: $e');
+            }
           }
         }
-      },
+      }
+    } catch (e, stackTrace) {
+// Permit a later retry if initialization failed.
+      _isInitialized = false;
+
+      if (kDebugMode) {
+        print('NotificationService initialization failed: $e');
+        print(stackTrace);
+      }
+    }
+  }
+
+  /// Queue cold-start taps until SplashScreen has finished its routing.
+  Future<void> _openNotificationDestination(Map<String, dynamic> data) async {
+    if (data.isEmpty) return;
+
+    if (!_homeIsReady) {
+      _pendingNotification = Map<String, dynamic>.from(data);
+      return;
+    }
+
+    final navigator = NavigationService.navigatorKey.currentState;
+    if (navigator == null || !navigator.mounted) {
+      _pendingNotification = Map<String, dynamic>.from(data);
+      return;
+    }
+
+    await _handleNotificationClick(data);
+  }
+
+  /// Also used by the foreground in-app notification action.
+  Future<void> openFromNotification(Map<String, dynamic> data) =>
+      _openNotificationDestination(data);
+
+  /// Opens the destination described by a notification's data payload.
+  Future<void> _handleNotificationClick(
+      Map<String, dynamic> data,
+
+      ) async {
+    debugPrint('🔔 NAVIGATING FROM NOTIFICATION: $data');
+    if (_isHandlingNotification) return;
+
+    _isHandlingNotification = true;
+
+    try {
+      final String type = (data['type'] ?? '').toString();
+
+      if (data['source'] != 'notification_panel' &&
+          (type == 'user_chat' ||
+              type == 'wepree_request' ||
+              type == 'wepree_back')) {
+// chatId must be the actual chat document ID.
+        final String chatId =
+        (data['chatId'] ?? data['groupId'] ?? '').toString();
+
+// For a direct-message notification, senderId identifies the
+// other user whose chat should be opened.
+        final String senderId = (data['senderId'] ?? '').toString();
+
+        if (chatId.isEmpty || senderId.isEmpty) {
+          if (kDebugMode) {
+            print(
+              'Cannot open chat notification: '
+                  'chatId or senderId is missing. Data: $data',
+            );
+          }
+          return;
+        }
+
+        final String? currentUserId = FirebaseAuth.instance.currentUser?.uid;
+
+        if (currentUserId == null) {
+          if (kDebugMode) {
+            print('Cannot open chat: no authenticated user.');
+          }
+          return;
+        }
+
+// Do not open a chat addressed to the currently signed-in user
+// as though that user were the recipient.
+        if (senderId == currentUserId) {
+          if (kDebugMode) {
+            print('Ignoring chat notification sent by the current user.');
+          }
+          return;
+        }
+
+// Load the other user's profile for the chat header.
+        final DocumentSnapshot<Map<String, dynamic>> userDocument =
+        await FirebaseFirestore.instance
+            .collection('users')
+            .doc(senderId)
+            .get();
+
+        final Map<String, dynamic> senderData =
+            userDocument.data() ?? <String, dynamic>{};
+
+        final String name = (senderData['fullName'] ?? 'User').toString();
+
+        final String handleValue = (senderData['handle'] ?? '').toString();
+
+        final String? handle = handleValue.isNotEmpty ? '@$handleValue' : null;
+
+        final String photo = (senderData['profilePic'] ?? '').toString();
+
+// The navigator may have changed while the profile was loading.
+        final navigator = NavigationService.navigatorKey.currentState;
+
+        if (navigator == null || !navigator.mounted) {
+          if (kDebugMode) {
+            print('Cannot open chat: navigator is unavailable.');
+          }
+          return;
+        }
+
+
+        // Install Home as the only root route, then place the chat on top.
+        // Back from the chat therefore always returns to Home.
+        navigator.pushAndRemoveUntil<void>(
+          MaterialPageRoute<void>(
+            builder: (_) => const HomeScreen(title: ''),
+            settings: const RouteSettings(name: '/home'),
+          ),
+              (route) => false,
+        );
+
+        navigator.push<void>(
+          MaterialPageRoute<void>(
+            builder: (_) => UserChatScreen(
+              chatId: chatId,
+              recipientId: senderId,
+              recipientName: name,
+              recipientPhoto: photo,
+              recipientHandle: handle,
+            ),
+            settings: RouteSettings(name: '/chat/$chatId'),
+          ),
+        );
+
+      } else if (data['source'] == 'notification_panel' || type != 'call') {
+        // Wepree activity notifications (likes, comments, follows,
+        // join requests, approvals, etc.) open the existing in-app panel.
+        // Rebuild Home as root so the user always has a way back.
+        final navigator = NavigationService.navigatorKey.currentState;
+        if (navigator == null || !navigator.mounted) return;
+
+        navigator.pushAndRemoveUntil<void>(
+          MaterialPageRoute<void>(
+            builder: (_) => const HomeScreen(
+              title: '',
+              openNotifications: true,
+            ),
+            settings: const RouteSettings(name: '/notifications'),
+          ),
+              (route) => false,
+        );
+      } else if (type == 'call') {
+        final String callId = (data['callId'] ?? '').toString();
+
+        final String callerName = (data['callerName'] ?? 'Someone').toString();
+
+        final String callerPic = (data['callerPic'] ?? '').toString();
+
+        final String videoValue =
+        (data['isVideo'] ?? 'false').toString().toLowerCase();
+
+        final bool isVideo = videoValue == 'true' || videoValue == '1';
+
+        if (callId.isEmpty) {
+          if (kDebugMode) {
+            print('Cannot open call notification: callId is missing.');
+          }
+          return;
+        }
+
+        final navigator = NavigationService.navigatorKey.currentState;
+
+        if (navigator == null || !navigator.mounted) return;
+
+        await navigator.push<void>(
+          MaterialPageRoute<void>(
+            builder: (_) => CallScreen(
+              callId: callId,
+              name: callerName,
+              photo: callerPic,
+              isVideo: isVideo,
+              isIncoming: true,
+            ),
+          ),
+        );
+      } else {
+        if (kDebugMode) {
+          print('No navigation destination for notification type: $type');
+        }
+      }
+    } catch (e, stackTrace) {
+      if (kDebugMode) {
+        print('Error handling notification tap: $e');
+        print(stackTrace);
+      }
+    } finally {
+      _isHandlingNotification = false;
+    }
+  }
+
+  /// Handles a message received while the app is already open.
+  Future<void> _handleForegroundMessage(RemoteMessage message) async {
+// Notify any widgets listening to the notification stream.
+    _notificationController.add(message.data);
+
+    final RemoteNotification? notification = message.notification;
+
+// Use data fields as a fallback for data-only notifications.
+    final String? title =
+        notification?.title ?? message.data['title']?.toString();
+
+    final String? body = notification?.body ?? message.data['body']?.toString();
+
+    if ((title == null || title.isEmpty) && (body == null || body.isEmpty)) {
+// No visible notification text was provided.
+      return;
+    }
+
+    const AndroidNotificationDetails androidDetails =
+    AndroidNotificationDetails(
+      'high_importance_channel',
+      'High Importance Notifications',
+      channelDescription: 'Notifications for Wepree messages and activity.',
+      importance: Importance.max,
+      priority: Priority.high,
+      playSound: true,
     );
 
-    // 3️⃣ Get FCM token & save immediately
-    try {
-      String? token = await _messaging.getToken();
-      if (token != null) {
-        await _saveTokenToFirestore(token);
-      }
-    } catch (e) {
-      if (kDebugMode) print("FCM Token error: $e");
-    }
+    const DarwinNotificationDetails iosDetails = DarwinNotificationDetails(
+      presentAlert: true,
+      presentBadge: true,
+      presentSound: true,
+    );
 
-    // 4️⃣ Listen for token refresh
-    _messaging.onTokenRefresh.listen(_saveTokenToFirestore);
+    const NotificationDetails notificationDetails = NotificationDetails(
+      android: androidDetails,
+      iOS: iosDetails,
+    );
 
-    // 5️⃣ Foreground message handler
-    FirebaseMessaging.onMessage.listen(_handleForegroundMessage);
-
-    // 6️⃣ App opened from background
-    FirebaseMessaging.onMessageOpenedApp.listen(_navigateToScreen);
-
-    // 7️⃣ App opened from terminated state
-    final initialMessage = await _messaging.getInitialMessage();
-    if (initialMessage != null) {
-      _navigateToScreen(initialMessage);
-    }
+    await _localNotifications.show(
+      notification.hashCode != 0
+          ? notification.hashCode
+          : DateTime.now().millisecondsSinceEpoch.remainder(2147483647),
+      title ?? 'Wepree',
+      body ?? 'You have a new notification.',
+      notificationDetails,
+      payload: jsonEncode(message.data),
+    );
   }
 
-  void _navigateToScreen(RemoteMessage message) {
-    _handleNotificationClick(message.data);
+  /// Displays a local notification from supplied notification data.
+  Future<void> showLocalNotification(
+      Map<String, dynamic> data,
+      ) async {
+    final String title = (data['title'] ?? 'Wepree').toString();
+
+    final String body =
+    (data['body'] ?? 'You have a new notification.').toString();
+
+    const AndroidNotificationDetails androidDetails =
+    AndroidNotificationDetails(
+      'high_importance_channel',
+      'High Importance Notifications',
+      channelDescription: 'Notifications for Wepree messages and activity.',
+      importance: Importance.max,
+      priority: Priority.high,
+      playSound: true,
+    );
+
+    const DarwinNotificationDetails iosDetails = DarwinNotificationDetails(
+      presentAlert: true,
+      presentBadge: true,
+      presentSound: true,
+    );
+
+    const NotificationDetails details = NotificationDetails(
+      android: androidDetails,
+      iOS: iosDetails,
+    );
+
+    await _localNotifications.show(
+      DateTime.now().millisecondsSinceEpoch.remainder(2147483647),
+      title,
+      body,
+      details,
+      payload: jsonEncode(data),
+    );
   }
 
-
-  void _handleNotificationClick(Map<String, dynamic> data) async {
-    final navigator = NavigationService.navigatorKey.currentState;
-    if (navigator == null) return;
-
-    final String? type = data['type'];
-    if (type == 'user_chat' || type == 'wepree_request' || type == 'wepree_back') {
-      final String? chatId = data['chatId'] ?? data['groupId']; 
-      final String? senderId = data['senderId'];
-
-      if (chatId != null && senderId != null) {
-        // Fetch sender data to get correct name and handle
-        final doc = await FirebaseFirestore.instance.collection('users').doc(senderId).get();
-        final senderData = doc.data() ?? {};
-        final name = senderData['fullName'] ?? 'User';
-        final handle = senderData['handle'] != null ? '@${senderData['handle']}' : null;
-        final photo = senderData['profilePic'] ?? '';
-
-        navigator.push(MaterialPageRoute(
-          builder: (_) => UserChatScreen(
-            chatId: chatId,
-            recipientId: senderId,
-            recipientName: name,
-            recipientPhoto: photo,
-            recipientHandle: handle,
-          ),
-        ));
-      }
-    } else if (type == 'call') {
-      final String? callId = data['callId'];
-      final String? callerName = data['callerName'];
-      final String? callerPic = data['callerPic'];
-      final bool isVideo = data['isVideo'] == 'true';
-
-      if (callId != null) {
-        navigator.push(MaterialPageRoute(
-          builder: (_) => CallScreen(
-            callId: callId,
-            name: callerName ?? 'Someone',
-            photo: callerPic ?? '',
-            isVideo: isVideo,
-            isIncoming: true,
-          ),
-        ));
-      }
-    }
-  }
-
+  /// Stores the device's FCM token under the authenticated user's account.
   Future<void> _saveTokenToFirestore(String token) async {
-    final uid = FirebaseAuth.instance.currentUser?.uid;
+    final String? uid = FirebaseAuth.instance.currentUser?.uid;
+
     if (uid == null) return;
 
     try {
@@ -153,37 +490,11 @@ class NotificationService {
         'token': token,
         'platform': Platform.operatingSystem,
         'updatedAt': FieldValue.serverTimestamp(),
-      });
+      }, SetOptions(merge: true));
     } catch (e) {
-      if (kDebugMode) print('❌ Failed to save FCM token: $e');
+      if (kDebugMode) {
+        print('Failed to save FCM token: $e');
+      }
     }
   }
-
-  Future<void> _handleForegroundMessage(RemoteMessage message) async {
-    RemoteNotification? notification = message.notification;
-    AndroidNotification? android = message.notification?.android;
-
-    if (notification != null) {
-      const AndroidNotificationDetails androidDetails = AndroidNotificationDetails(
-        'high_importance_channel',
-        'High Importance Notifications',
-        importance: Importance.max,
-        priority: Priority.high,
-        playSound: true,
-      );
-
-      // Broadcast the data to listeners
-      _notificationController.add(message.data);
-
-      await _localNotifications.show(
-        notification.hashCode,
-        notification.title,
-        notification.body,
-        const NotificationDetails(android: androidDetails),
-        payload: jsonEncode(message.data),
-      );
-    }
-  }
-
-  Future<void> showLocalNotification(Map<String, dynamic> data) async {}
 }

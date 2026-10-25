@@ -32,13 +32,15 @@ class DefaultFirebaseOptions {
     storageBucket: 'ypree3-606c1.firebasestorage.app',
   );
 
-  /// 🔹 iOS (from GoogleService-Info.plist)
+
+  // 🔹 iOS (from GoogleService-Info.plist)
   static const FirebaseOptions ios = FirebaseOptions(
     apiKey: 'AIzaSyBJY-YESfTh7YTxTsZVefZq_h8yk8pA2xA',
-    appId: '1:456113672470:ios:48d2ba959f31afb3c34037',
+    appId: '1:456113672470:ios:0487608100f96785c34037',
     messagingSenderId: '456113672470',
     projectId: 'ypree3-606c1',
     storageBucket: 'ypree3-606c1.firebasestorage.app',
     iosBundleId: 'com.example.yPreeBeta3',
   );
+
 }

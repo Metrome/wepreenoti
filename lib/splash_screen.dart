@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:wepree_beta_3/screens/homescreen.dart';
 import 'package:wepree_beta_3/screens/onboardingscreen.dart';
+import 'package:wepree_beta_3/services/notificationservice.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key, required this.title});
@@ -27,7 +28,6 @@ class _SplashScreenState extends State<SplashScreen> {
 
     if (!mounted) return;
 
-    // Firebase restores its persisted default session automatically.
     final user = FirebaseAuth.instance.currentUser;
 
     Navigator.of(context).pushReplacement(
@@ -37,6 +37,12 @@ class _SplashScreenState extends State<SplashScreen> {
             : const OnboardingScreen(),
       ),
     );
+
+    // Defer until the replacement is installed. Any notification tap
+    // received during startup will now open its chat over Home.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      NotificationService().onInitialScreenReady(isSignedIn: user != null);
+    });
   }
 
   @override

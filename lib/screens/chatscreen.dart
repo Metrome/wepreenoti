@@ -496,7 +496,7 @@ class _UserChatScreenState extends State<UserChatScreen> {
           'message': '@$currentHandle wepreed you!',
           'senderId': currentUserId,
           'senderName': currentName,
-          'groupId': widget.chatId,
+          'chatId': widget.chatId,
           'timestamp': FieldValue.serverTimestamp(),
           'isRead': false,
         });
@@ -525,7 +525,7 @@ class _UserChatScreenState extends State<UserChatScreen> {
             'message': '@$currentHandle wepreed you back!',
             'senderId': currentUserId,
             'senderName': currentName,
-            'groupId': widget.chatId,
+            'chatId': widget.chatId,
             'timestamp': FieldValue.serverTimestamp(),
             'isRead': false,
           });

@@ -358,3 +358,68 @@ exports.deleteGroup = functions.https.onCall(async (data, context) => {
     );
   }
 });
+
+
+/**
+ * EVERY notification inserted into the in-app notification panel
+ * also produces a system push. This does NOT send on reads/updates.
+ * The source flag overrides the event type on the Flutter side.
+ */
+exports.pushPanelNotification = functions.firestore
+    .document("users/{userId}/notifications/{notificationId}")
+    .onCreate(async (snap, context) => {
+      const notification = snap.data();
+      if (!notification) return null;
+
+      const userId = context.params.userId;
+      const notificationId = context.params.notificationId;
+      const db = admin.firestore();
+      const tokensSnapshot = await db.collection("users").doc(userId)
+          .collection("tokens").get();
+      const tokens = [...new Set(tokensSnapshot.docs.map((doc) => doc.id))]
+          .filter(Boolean);
+      if (tokens.length === 0) return null;
+
+      const body = String(notification.message ||
+          "You have a new notification.");
+      const type = String(notification.type || "activity");
+      const payload = {
+        notification: {
+          title: "Wepree",
+          body: body,
+        },
+        data: {
+          source: "notification_panel",
+          type: type,
+          notificationId: String(notificationId),
+          message: body,
+        },
+        android: {
+          priority: "high",
+          notification: {
+            channelId: "high_importance_channel",
+          },
+        },
+        apns: {
+          payload: {aps: {sound: "default"}},
+        },
+      };
+
+      for (let i = 0; i < tokens.length; i += 500) {
+        const batch = tokens.slice(i, i + 500);
+        const response = await admin.messaging().sendEachForMulticast({
+          tokens: batch,
+          ...payload,
+        });
+        await Promise.all(response.responses.map(async (result, index) => {
+          const code = result.error && result.error.code;
+          if (!result.success && (
+            code === "messaging/registration-token-not-registered" ||
+            code === "messaging/invalid-registration-token")) {
+            await db.collection("users").doc(userId)
+                .collection("tokens").doc(batch[index]).delete();
+          }
+        }));
+      }
+      return null;
+    });

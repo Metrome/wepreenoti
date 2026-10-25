@@ -25,7 +25,9 @@ import 'package:wepree_beta_3/widgets/quotewidget.dart';
 import 'package:wepree_beta_3/widgets/storyviewer.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key, required this.title});
+  const HomeScreen({super.key, required this.title, this.openNotifications = false});
+
+  final bool openNotifications;
 
   final String title;
 
@@ -89,17 +91,23 @@ class HomeScreenState extends State<HomeScreen>
     _checkActiveStory();
     _fetchUserProfile();
     _initNotificationListener();
+
+    if (widget.openNotifications) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _showNotificationPanel();
+      });
+    }
   }
 
   void _initNotificationListener() {
     _notificationSubscription =
         NotificationService().notificationStream.listen((data) {
-      if (data['type'] == 'call') {
-        _handleIncomingCall(data);
-      } else {
-        _showInAppNotification(data);
-      }
-    });
+          if (data['type'] == 'call') {
+            _handleIncomingCall(data);
+          } else {
+            _showInAppNotification(data);
+          }
+        });
   }
 
   void _handleIncomingCall(Map<String, dynamic> data) {
@@ -125,7 +133,7 @@ class HomeScreenState extends State<HomeScreen>
         action: SnackBarAction(
           label: 'View',
           onPressed: () {
-            // Logic to navigate based on type
+            NotificationService().openFromNotification(data);
           },
         ),
       ),
@@ -695,11 +703,11 @@ class HomeScreenState extends State<HomeScreen>
     return StreamBuilder<List<Story>>(
         stream: currentUser != null
             ? FirebaseFirestore.instance
-                .collection('stories')
-                .where('uid', isEqualTo: currentUser!.uid)
-                .where('expiresAt', isGreaterThan: Timestamp.now())
-                .snapshots()
-                .map((s) => s.docs.map((d) => Story.fromDoc(d)).toList())
+            .collection('stories')
+            .where('uid', isEqualTo: currentUser!.uid)
+            .where('expiresAt', isGreaterThan: Timestamp.now())
+            .snapshots()
+            .map((s) => s.docs.map((d) => Story.fromDoc(d)).toList())
             : Stream.value([]),
         builder: (context, storySnap) {
           final stories = storySnap.data ?? [];
@@ -710,9 +718,9 @@ class HomeScreenState extends State<HomeScreen>
           return FutureBuilder<DocumentSnapshot>(
               future: currentUser != null
                   ? FirebaseFirestore.instance
-                      .collection('users')
-                      .doc(currentUser!.uid)
-                      .get()
+                  .collection('users')
+                  .doc(currentUser!.uid)
+                  .get()
                   : null,
               builder: (context, userSnap) {
                 final userData = userSnap.data?.data() as Map<String, dynamic>?;
@@ -732,28 +740,28 @@ class HomeScreenState extends State<HomeScreen>
                                 shape: BoxShape.circle,
                                 gradient: (hasStories && !allViewed)
                                     ? const LinearGradient(
-                                        colors: [Colors.purple, Colors.orange],
-                                        begin: Alignment.topLeft,
-                                        end: Alignment.bottomRight,
-                                      )
+                                  colors: [Colors.purple, Colors.orange],
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                )
                                     : null,
                                 border: allViewed
                                     ? Border.all(color: Colors.white, width: 2)
                                     : (!hasStories
-                                        ? Border.all(
-                                            color: Colors.grey, width: 2)
-                                        : null),
+                                    ? Border.all(
+                                    color: Colors.grey, width: 2)
+                                    : null),
                               ),
                               child: CircleAvatar(
                                 radius: 30,
                                 backgroundImage: userProfilePic != null &&
-                                        userProfilePic!.isNotEmpty
+                                    userProfilePic!.isNotEmpty
                                     ? NetworkImage(userProfilePic!)
                                     : null,
                                 child: (userProfilePic == null ||
-                                        userProfilePic!.isEmpty)
+                                    userProfilePic!.isEmpty)
                                     ? const Icon(Icons.person,
-                                        size: 30, color: Colors.grey)
+                                    size: 30, color: Colors.grey)
                                     : null,
                               ),
                             ),
@@ -779,11 +787,11 @@ class HomeScreenState extends State<HomeScreen>
                             fontSize: 10,
                             fontWeight: FontWeight.bold,
                             color:
-                                Theme.of(context).brightness == Brightness.dark
-                                    ? (hasStories
-                                        ? ThemeProvider.peach
-                                        : Colors.white70)
-                                    : Colors.black,
+                            Theme.of(context).brightness == Brightness.dark
+                                ? (hasStories
+                                ? ThemeProvider.peach
+                                : Colors.white70)
+                                : Colors.black,
                           ),
                         ),
                       ],
@@ -802,7 +810,7 @@ class HomeScreenState extends State<HomeScreen>
 
     return FutureBuilder<DocumentSnapshot>(
       future:
-          FirebaseFirestore.instance.collection('users').doc(story.uid).get(),
+      FirebaseFirestore.instance.collection('users').doc(story.uid).get(),
       builder: (context, userSnap) {
         final userData = userSnap.data?.data() as Map<String, dynamic>?;
         final profilePic = userData?['profilePic'] ?? '';
@@ -821,10 +829,10 @@ class HomeScreenState extends State<HomeScreen>
                     gradient: isViewed
                         ? null
                         : const LinearGradient(
-                            colors: [Colors.purple, Colors.orange],
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                          ),
+                      colors: [Colors.purple, Colors.orange],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
                     border: isViewed
                         ? Border.all(color: Colors.white, width: 2)
                         : null,
@@ -832,7 +840,7 @@ class HomeScreenState extends State<HomeScreen>
                   child: CircleAvatar(
                     radius: 30,
                     backgroundImage:
-                        profilePic.isNotEmpty ? NetworkImage(profilePic) : null,
+                    profilePic.isNotEmpty ? NetworkImage(profilePic) : null,
                     child: profilePic.isEmpty
                         ? const Icon(Icons.person, size: 30, color: Colors.grey)
                         : null,
@@ -963,13 +971,13 @@ class HomeScreenState extends State<HomeScreen>
                                         chatId: chatId,
                                         recipientId: senderId,
                                         recipientName:
-                                            senderData['fullName'] ?? 'User',
+                                        senderData['fullName'] ?? 'User',
                                         recipientPhoto:
-                                            senderData['profilePic'] ?? '',
+                                        senderData['profilePic'] ?? '',
                                         recipientHandle:
-                                            senderData['handle'] != null
-                                                ? '@${senderData['handle']}'
-                                                : null,
+                                        senderData['handle'] != null
+                                            ? '@${senderData['handle']}'
+                                            : null,
                                       ),
                                     ),
                                   );
@@ -989,8 +997,8 @@ class HomeScreenState extends State<HomeScreen>
                           child: Card(
                             color: isDark
                                 ? (isRead
-                                    ? Colors.white10
-                                    : Colors.white.withOpacity(0.15))
+                                ? Colors.white10
+                                : Colors.white.withOpacity(0.15))
                                 : (isRead ? Colors.grey[50] : Colors.blue[50]),
                             elevation: isRead ? 0 : 2,
                             margin: const EdgeInsets.symmetric(
@@ -1296,12 +1304,12 @@ class HomeScreenState extends State<HomeScreen>
                   borderRadius: BorderRadius.circular(10),
                   boxShadow: selected
                       ? [
-                          BoxShadow(
-                            color: activeColor.withOpacity(0.35),
-                            blurRadius: 6,
-                            spreadRadius: 1,
-                          ),
-                        ]
+                    BoxShadow(
+                      color: activeColor.withOpacity(0.35),
+                      blurRadius: 6,
+                      spreadRadius: 1,
+                    ),
+                  ]
                       : null,
                 ),
               ),
@@ -1325,9 +1333,9 @@ class HomeScreenState extends State<HomeScreen>
                     switchInCurve: Curves.easeOutBack,
                     switchOutCurve: Curves.easeIn,
                     transitionBuilder: (
-                      child,
-                      animation,
-                    ) {
+                        child,
+                        animation,
+                        ) {
                       return FadeTransition(
                         opacity: animation,
                         child: ScaleTransition(
@@ -1875,163 +1883,163 @@ class HomeScreenState extends State<HomeScreen>
         ),
         body: _selectedIndex == 0
             ? NestedScrollView(
-                headerSliverBuilder: (context, innerBoxIsScrolled) => [
-                  SliverAppBar(
-                    expandedHeight: 167,
-                    floating: false,
-                    pinned: true,
-                    backgroundColor: Colors.transparent,
-                    elevation: 0,
-                    flexibleSpace: FlexibleSpaceBar(
-                      background: SafeArea(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisAlignment: MainAxisAlignment.end,
-                          children: [
-                            Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 16.0,
-                                vertical: 1.0,
-                              ),
-                              child: Text(
-                                'Wepree',
-                                style: GoogleFonts.greatVibes(
-                                  fontSize: 23,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: 0.8,
-                                  height: 1,
-                                  color: isDark
-                                      ? ThemeProvider.peach
-                                      : Colors.black,
-                                ),
-                              ),
-                            ),
-                            _buildStoryOvals(),
-                            Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 16.0,
-                                vertical: 8.0,
-                              ),
-                              child: AnimatedSwitcher(
-                                duration: const Duration(milliseconds: 300),
-                                transitionBuilder: (child, animation) {
-                                  return FadeTransition(
-                                    opacity: animation,
-                                    child: child,
-                                  );
-                                },
-                                child: Text(
-                                  currentPostType,
-                                  key: ValueKey<String>(currentPostType),
-                                  style: TextStyle(
-                                    fontSize: 16,
-                                    color: isDark
-                                        ? Colors.white70
-                                        : Colors.black54,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
+          headerSliverBuilder: (context, innerBoxIsScrolled) => [
+            SliverAppBar(
+              expandedHeight: 167,
+              floating: false,
+              pinned: true,
+              backgroundColor: Colors.transparent,
+              elevation: 0,
+              flexibleSpace: FlexibleSpaceBar(
+                background: SafeArea(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16.0,
+                          vertical: 1.0,
+                        ),
+                        child: Text(
+                          'Wepree',
+                          style: GoogleFonts.greatVibes(
+                            fontSize: 23,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.8,
+                            height: 1,
+                            color: isDark
+                                ? ThemeProvider.peach
+                                : Colors.black,
+                          ),
                         ),
                       ),
-                    ),
-                    actions: [
-                      if (currentUser != null)
-                        StreamBuilder<QuerySnapshot>(
-                          stream: FirebaseFirestore.instance
-                              .collection('users')
-                              .doc(currentUser!.uid)
-                              .collection('notifications')
-                              .where(
-                                'isRead',
-                                isEqualTo: false,
-                              )
-                              .snapshots(),
-                          builder: (context, snapshot) {
-                            final unreadCount = snapshot.hasData
-                                ? snapshot.data!.docs.length
-                                : 0;
-
-                            final showBadge = unreadCount > 0;
-
-                            return Transform.translate(
-                              offset: const Offset(6, 0),
-                              child: Stack(
-                                children: [
-                                  IconButton(
-                                    padding: EdgeInsets.zero,
-                                    constraints: const BoxConstraints(
-                                      minWidth: 40,
-                                      minHeight: 48,
-                                    ),
-                                    icon: Icon(
-                                      Icons.notifications,
-                                      color: iconColor,
-                                    ),
-                                    tooltip: 'Notifications',
-                                    onPressed: _showNotificationPanel,
-                                  ),
-                                  if (showBadge)
-                                    Positioned(
-                                      right: 2,
-                                      top: 6,
-                                      child: IgnorePointer(
-                                        child: Container(
-                                          padding: const EdgeInsets.all(2),
-                                          decoration: BoxDecoration(
-                                            color: Colors.orange,
-                                            borderRadius:
-                                                BorderRadius.circular(10),
-                                          ),
-                                          constraints: const BoxConstraints(
-                                            minWidth: 16,
-                                            minHeight: 16,
-                                          ),
-                                          child: Text(
-                                            unreadCount > 99
-                                                ? '99+'
-                                                : '$unreadCount',
-                                            style: const TextStyle(
-                                              color: Colors.white,
-                                              fontSize: 10,
-                                              fontWeight: FontWeight.bold,
-                                            ),
-                                            textAlign: TextAlign.center,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                ],
-                              ),
+                      _buildStoryOvals(),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16.0,
+                          vertical: 8.0,
+                        ),
+                        child: AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 300),
+                          transitionBuilder: (child, animation) {
+                            return FadeTransition(
+                              opacity: animation,
+                              child: child,
                             );
                           },
-                        ),
-                      Transform.translate(
-                        offset: const Offset(-6, 0),
-                        child: Builder(
-                          builder: (context) => IconButton(
-                            padding: EdgeInsets.zero,
-                            constraints: const BoxConstraints(
-                              minWidth: 40,
-                              minHeight: 48,
+                          child: Text(
+                            currentPostType,
+                            key: ValueKey<String>(currentPostType),
+                            style: TextStyle(
+                              fontSize: 16,
+                              color: isDark
+                                  ? Colors.white70
+                                  : Colors.black54,
                             ),
-                            icon: Icon(
-                              Icons.menu,
-                              color: iconColor,
-                            ),
-                            tooltip: 'Menu',
-                            onPressed: () {
-                              Scaffold.of(context).openEndDrawer();
-                            },
                           ),
                         ),
                       ),
                     ],
                   ),
-                ],
-                body: _getScreenContent(),
-              )
+                ),
+              ),
+              actions: [
+                if (currentUser != null)
+                  StreamBuilder<QuerySnapshot>(
+                    stream: FirebaseFirestore.instance
+                        .collection('users')
+                        .doc(currentUser!.uid)
+                        .collection('notifications')
+                        .where(
+                      'isRead',
+                      isEqualTo: false,
+                    )
+                        .snapshots(),
+                    builder: (context, snapshot) {
+                      final unreadCount = snapshot.hasData
+                          ? snapshot.data!.docs.length
+                          : 0;
+
+                      final showBadge = unreadCount > 0;
+
+                      return Transform.translate(
+                        offset: const Offset(6, 0),
+                        child: Stack(
+                          children: [
+                            IconButton(
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(
+                                minWidth: 40,
+                                minHeight: 48,
+                              ),
+                              icon: Icon(
+                                Icons.notifications,
+                                color: iconColor,
+                              ),
+                              tooltip: 'Notifications',
+                              onPressed: _showNotificationPanel,
+                            ),
+                            if (showBadge)
+                              Positioned(
+                                right: 2,
+                                top: 6,
+                                child: IgnorePointer(
+                                  child: Container(
+                                    padding: const EdgeInsets.all(2),
+                                    decoration: BoxDecoration(
+                                      color: Colors.orange,
+                                      borderRadius:
+                                      BorderRadius.circular(10),
+                                    ),
+                                    constraints: const BoxConstraints(
+                                      minWidth: 16,
+                                      minHeight: 16,
+                                    ),
+                                    child: Text(
+                                      unreadCount > 99
+                                          ? '99+'
+                                          : '$unreadCount',
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                      textAlign: TextAlign.center,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                Transform.translate(
+                  offset: const Offset(-6, 0),
+                  child: Builder(
+                    builder: (context) => IconButton(
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(
+                        minWidth: 40,
+                        minHeight: 48,
+                      ),
+                      icon: Icon(
+                        Icons.menu,
+                        color: iconColor,
+                      ),
+                      tooltip: 'Menu',
+                      onPressed: () {
+                        Scaffold.of(context).openEndDrawer();
+                      },
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+          body: _getScreenContent(),
+        )
             : _getScreenContent(),
       ),
     );

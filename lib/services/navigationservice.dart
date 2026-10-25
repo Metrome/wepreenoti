@@ -1,12 +1,12 @@
+
 import 'package:flutter/material.dart';
 
 abstract class NavigationService {
-  static var navigatorKey;
+// Global navigator key used for navigation from anywhere in Wepree.
+static final GlobalKey<NavigatorState> navigatorKey =
+GlobalKey<NavigatorState>();
 
-  // A global key for the navigator state, allowing navigation from anywhere.  static final GlobalKey<NavigatorState> navigatorKey =
-  GlobalKey<NavigatorState>();
-
-  // A convenience getter for the current context.
-  static BuildContext? get currentContext => navigatorKey.currentContext;
+// Convenience getter for the current navigation context.
+static BuildContext? get currentContext =>
+navigatorKey.currentContext;
 }
- 
