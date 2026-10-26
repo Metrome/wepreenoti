@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:wepree_beta_3/providers/theme_provider.dart';
 import 'package:wepree_beta_3/screens/loginscreen.dart';
 import 'package:wepree_beta_3/services/account_storage.dart';
+import 'package:wepree_beta_3/services/account_session_service.dart';
+import 'package:wepree_beta_3/screens/homescreen.dart';
 
 class SwitchAccountsScreen extends StatefulWidget {
   const SwitchAccountsScreen({super.key});
@@ -81,23 +83,40 @@ class _SwitchAccountsScreenState extends State<SwitchAccountsScreen> {
     final uid = (account['uid'] ?? '').toString();
     final currentUid = FirebaseAuth.instance.currentUser?.uid;
     if (uid.isEmpty) return;
-
     if (uid == currentUid) {
       Navigator.pop(context);
       return;
     }
 
-    // FirebaseAuth exposes one active user per app instance. Re-authenticate
-    // the selected account instead of storing its password or refresh token.
-    await Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => LoginPage(
-          initialEmail: (account['email'] ?? '').toString(),
-        ),
-      ),
-    );
-    if (mounted) _loadAccounts();
+    if (mounted) setState(() => _isLoading = true);
+    try {
+      final switched = await AccountSessionService.switchTo(uid);
+      if (!mounted) return;
+      if (!switched) {
+        await Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => LoginPage(
+              initialEmail: (account['email'] ?? '').toString(),
+            ),
+          ),
+        );
+        if (mounted) _loadAccounts();
+        return;
+      }
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(builder: (_) => const HomeScreen(title: '')),
+            (route) => false,
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not switch account: $e')),
+      );
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
   }
 
   Future<void> _removeAccount(Map<String, dynamic> account) async {
@@ -139,6 +158,7 @@ class _SwitchAccountsScreenState extends State<SwitchAccountsScreen> {
       ),
     );
     if (confirmed != true) return;
+    await AccountSessionService.forget(uid);
     await AccountStorage.removeAccount(uid);
     if (mounted) _loadAccounts();
   }
@@ -361,7 +381,7 @@ class _SwitchAccountsScreenState extends State<SwitchAccountsScreen> {
                 ),
                 const SizedBox(height: 14),
                 Text(
-                  'For your security, you’ll enter the password again when switching accounts.',
+                  'Saved accounts can switch without a password while their sessions are valid.',
                   textAlign: TextAlign.center,
                   style: TextStyle(color: _secondaryColor, fontSize: 11, height: 1.5),
                 ),

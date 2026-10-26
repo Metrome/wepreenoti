@@ -1,3 +1,4 @@
+
 const express = require("express");
 const admin = require("firebase-admin");
 
@@ -25,12 +26,20 @@ try {
 const db = admin.firestore();
 const messaging = admin.messaging();
 
+// ==========================================
+// HEALTH CHECK
+// ==========================================
+
 app.get("/", (req, res) => {
   res.status(200).json({
     status: "ok",
     service: "Wepree Notifications Backend",
   });
 });
+
+// ==========================================
+// SEND CHAT NOTIFICATIONS
+// ==========================================
 
 app.post("/send-notification", async (req, res) => {
   try {
@@ -67,7 +76,9 @@ app.post("/send-notification", async (req, res) => {
     const chatDoc = await chatRef.get();
 
     if (!chatDoc.exists) {
-      return res.status(404).json({ error: "Chat not found." });
+      return res.status(404).json({
+        error: "Chat not found.",
+      });
     }
 
     const users = chatDoc.get("users");
@@ -86,7 +97,9 @@ app.post("/send-notification", async (req, res) => {
     const recipientId = users.find((uid) => uid !== senderId);
 
     if (!recipientId) {
-      return res.status(400).json({ error: "Invalid chat participants." });
+      return res.status(400).json({
+        error: "Invalid chat participants.",
+      });
     }
 
     // Verify the message exists and was sent by the authenticated user.
@@ -96,7 +109,9 @@ app.post("/send-notification", async (req, res) => {
       .get();
 
     if (!messageDoc.exists) {
-      return res.status(404).json({ error: "Message not found." });
+      return res.status(404).json({
+        error: "Message not found.",
+      });
     }
 
     const message = messageDoc.data();
@@ -237,6 +252,65 @@ app.post("/send-notification", async (req, res) => {
     });
   }
 });
+
+// ==========================================
+// PASSWORD-FREE ACCOUNT SWITCHING
+// ==========================================
+
+app.post("/switch-account", async (req, res) => {
+  try {
+    const { idToken } = req.body || {};
+
+    if (
+      typeof idToken !== "string" ||
+      !idToken.trim()
+    ) {
+      return res.status(400).json({
+        error: "A valid Firebase ID token is required.",
+      });
+    }
+
+    // Verify the saved session is authentic and has not been revoked.
+    const decoded = await admin.auth().verifyIdToken(idToken, true);
+
+    // Derive the account identity from the verified token.
+    // Never trust a UID sent separately in the request.
+    const uid = decoded.uid;
+
+    // Ensure the user still exists and is enabled.
+    const user = await admin.auth().getUser(uid);
+
+    if (user.disabled) {
+      return res.status(403).json({
+        error: "This account has been disabled.",
+      });
+    }
+
+    // Generate a Firebase custom authentication token
+    // for the verified account.
+    const customToken = await admin.auth().createCustomToken(uid);
+
+    console.log(`Account switching authorized for UID: ${uid}`);
+
+    return res.status(200).json({
+      success: true,
+      customToken,
+    });
+  } catch (error) {
+    console.error(
+      "Account switch failed:",
+      error.code || error.message
+    );
+
+    return res.status(401).json({
+      error: "Session invalid or expired. Please log in again.",
+    });
+  }
+});
+
+// ==========================================
+// START RENDER SERVER
+// ==========================================
 
 const PORT = process.env.PORT || 10000;
 

@@ -6,6 +6,7 @@ import 'package:wepree_beta_3/screens/homescreen.dart';
 import 'package:wepree_beta_3/screens/signupscreen.dart';
 import 'package:wepree_beta_3/services/databaseservice.dart';
 import 'package:wepree_beta_3/services/account_storage.dart';
+import 'package:wepree_beta_3/services/account_session_service.dart';
 import 'package:wepree_beta_3/screens/switch_accounts_screen.dart';
 
 
@@ -46,6 +47,17 @@ class LoginPageState extends State<LoginPage> {
           email: emailController.text.trim(),
           password: passwordController.text.trim(),
         );
+
+        // Save a Firebase-managed session for switching back without a password.
+        try {
+          await AccountSessionService.rememberPasswordLogin(
+            uid: userCredential.user!.uid,
+            email: emailController.text.trim(),
+            password: passwordController.text.trim(),
+          );
+        } catch (e) {
+          debugPrint('Could not save account session: $e');
+        }
 
         QuerySnapshot querySnapshot = await DatabaseService().getUserByEmail(emailController.text.trim());
 
