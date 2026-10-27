@@ -146,7 +146,6 @@ workflows:
 
           if [ ! -d "$APP_PATH" ]; then
             echo "ERROR: Runner.app was not found at $APP_PATH"
-            echo "Searching for Runner.app..."
             find build/ios -maxdepth 6 -name Runner.app -print || true
             exit 1
           fi
@@ -182,3 +181,146 @@ workflows:
       - artifacts/Wepree-iOS-Simulator.zip
       - build/ios/iphonesimulator/Runner.app
       - /tmp/xcodebuild_logs/*.log
+
+
+  # ============================================
+  # SIGNED IPHONE BUILD FOR APPLE TESTFLIGHT
+  # ============================================
+
+  wepree-testflight:
+    name: We Pree TestFlight Build
+    max_build_duration: 120
+    instance_type: mac_mini_m2
+
+    integrations:
+      app_store_connect: Codemagic
+
+    environment:
+      flutter: stable
+      xcode: latest
+      cocoapods: default
+
+      groups:
+        - wepree-secrets
+
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.example.yPreeBeta3
+
+    scripts:
+      - name: Confirm TestFlight workflow
+        script: |
+          set -e
+
+          echo "WEPREE TESTFLIGHT RELEASE BUILD"
+          echo "Commit: ${CM_COMMIT:-unknown}"
+          echo "Branch: ${CM_BRANCH:-unknown}"
+
+          flutter --version
+          xcodebuild -version
+
+          test -f ios/Podfile
+          test -f ios/Runner.xcodeproj/project.pbxproj
+
+          echo "iOS project verified"
+
+      - name: Get Flutter dependencies
+        script: |
+          set -e
+          flutter pub get
+
+      - name: Create environment file
+        script: |
+          set -e
+
+          : "${CLOUDINARY_CLOUD_NAME:?Missing CLOUDINARY_CLOUD_NAME in Codemagic}"
+          : "${AGORA_APP_ID:?Missing AGORA_APP_ID in Codemagic}"
+
+          printf '%s\n' \
+            "CLOUDINARY_CLOUD_NAME=${CLOUDINARY_CLOUD_NAME}" \
+            "AGORA_APP_ID=${AGORA_APP_ID}" \
+            > .env
+
+          echo "Environment file created"
+
+      - name: Install CocoaPods
+        script: |
+          set -e
+
+          cd ios
+
+          pod install --repo-update
+
+          cd ..
+
+          test -f ios/Podfile.lock
+
+          echo "CocoaPods installation completed"
+
+          echo "===== Agora dependencies ====="
+          grep -in -C 3 "agora" ios/Podfile.lock || true
+
+      - name: Verify iOS bundle identifier
+        script: |
+          set -e
+
+          echo "Checking iOS bundle identifiers"
+
+          grep "PRODUCT_BUNDLE_IDENTIFIER" \
+            ios/Runner.xcodeproj/project.pbxproj || true
+
+          DETECTED_BUNDLE_ID="$(xcode-project detect-bundle-id)"
+
+          echo "Detected bundle ID: $DETECTED_BUNDLE_ID"
+
+          if [ "$DETECTED_BUNDLE_ID" != "com.example.yPreeBeta3" ]; then
+            echo "ERROR: iOS bundle identifier mismatch"
+            exit 1
+          fi
+
+          echo "Bundle identifier verified"
+
+      - name: Configure Apple code signing
+        script: |
+          set -e
+
+          echo "Configuring Apple App Store signing"
+
+          xcode-project use-profiles
+
+          test -f /Users/builder/export_options.plist
+
+          echo "Apple code signing configured"
+
+      - name: Build signed TestFlight IPA
+        script: |
+          set -e
+
+          echo "Building We Pree for TestFlight"
+
+          flutter build ipa --release \
+            --build-number="$PROJECT_BUILD_NUMBER" \
+            --export-options-plist=/Users/builder/export_options.plist
+
+          echo "===== Verify IPA ====="
+
+          ls -lh build/ios/ipa/
+
+          if ! find build/ios/ipa -maxdepth 1 \
+            -name '*.ipa' -print -quit | grep -q .; then
+            echo "ERROR: Signed IPA not found"
+            exit 1
+          fi
+
+          echo "Signed IPA created successfully"
+
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - build/ios/archive/*.xcarchive
+      - /tmp/xcodebuild_logs/*.log
+
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: false
+        submit_to_app_store: false
