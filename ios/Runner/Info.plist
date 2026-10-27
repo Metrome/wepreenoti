@@ -19,8 +19,10 @@
 <!-- Location access -->
 <key>NSLocationWhenInUseUsageDescription</key>
 <string>We Pree uses your location while you are using the app to support location-based features.</string>
+
 <key>NSMicrophoneUsageDescription</key>
 <string>We Pree uses your microphone so you can communicate during voice and video calls.</string>
+
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
