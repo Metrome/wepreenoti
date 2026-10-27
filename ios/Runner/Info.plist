@@ -13,6 +13,9 @@
 <key>NSCameraUsageDescription</key>
 <string>We Pree uses your camera to capture photos and videos that you choose to share in posts, groups, and chats.</string>
 
+<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+<string>We Pree uses your location in the background to support location sharing even when you are not actively using the app.</string>
+
 <!-- Location access -->
 <key>NSLocationWhenInUseUsageDescription</key>
 <string>We Pree uses your location while you are using the app to support location-based features.</string>
