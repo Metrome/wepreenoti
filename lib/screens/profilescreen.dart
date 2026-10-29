@@ -1769,87 +1769,72 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
   Future<void> _save() async {
     if (_saving) return;
 
-    setState(() {
-      _saving = true;
-    });
-
     final newHandle = handleController.text.trim();
+    final newName = nameController.text.trim();
 
-    if (newHandle.isEmpty) {
-      if (!mounted) return;
-
+    if (newHandle.isEmpty || newName.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Handle cannot be empty',
-          ),
+        SnackBar(
+          content: Text(newHandle.isEmpty
+              ? 'Username cannot be empty'
+              : 'Name cannot be empty'),
         ),
       );
-
-      setState(() {
-        _saving = false;
-      });
-
       return;
     }
 
-    if (newHandle != widget.userData['handle']) {
-      final query = await FirebaseFirestore.instance
-          .collection('users')
-          .where(
-        'handle',
-        isEqualTo: newHandle,
-      )
-          .get();
+    setState(() => _saving = true);
 
-      if (query.docs.isNotEmpty && query.docs.first.id != widget.userId) {
-        if (!mounted) return;
-
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Handle already taken',
-            ),
-          ),
-        );
-
-        setState(() {
-          _saving = false;
-        });
-
-        return;
+    try {
+      final signedInUser = FirebaseAuth.instance.currentUser;
+      if (signedInUser == null || signedInUser.uid != widget.userId) {
+        throw StateError('Please sign in to update your profile.');
       }
+
+      // No collection-wide lookup here: many Firestore rules intentionally
+      // deny listing all users. Username uniqueness must be enforced by a
+      // dedicated handle-reservation scheme, not by a client-side query.
+
+      String profilePicUrl = (widget.userData['profilePic'] ?? '').toString();
+      if (_imageFile != null) {
+        final bytes = await _imageFile!.readAsBytes();
+        final uploaded = await CloudinaryUploader.uploadMedia(bytes, 'image')
+            .timeout(const Duration(seconds: 40));
+        if (uploaded == null || uploaded.isEmpty) {
+          throw StateError('Photo upload failed. Please try again.');
+        }
+        profilePicUrl = uploaded;
+      }
+
+      debugPrint('Saving profile document for signed-in user');
+      await DatabaseService().updateProfile(
+        uid: widget.userId,
+        fullName: newName,
+        handle: newHandle,
+        bio: bioController.text.trim(),
+        link: linkController.text.trim(),
+        profilePic: profilePicUrl,
+      ).timeout(const Duration(seconds: 25));
+
+      if (!mounted) return;
+      FocusScope.of(context).unfocus();
+      Navigator.of(context).pop(true);
+    } catch (error) {
+      if (!mounted) return;
+      debugPrint('Edit profile failed: $error');
+      final message = error is StateError
+          ? error.message.toString()
+          : error is FirebaseException
+          ? (error.code == 'permission-denied'
+          ? 'Firestore denied this profile update. Check the /users/{userId} update rule for your account.'
+          : 'Could not save profile: ${error.message ?? error.code}')
+          : 'Could not save profile. Check your connection and try again.';
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(message)),
+      );
+    } finally {
+      if (mounted) setState(() => _saving = false);
     }
-
-    String? profilePicUrl = widget.userData['profilePic'];
-
-    if (_imageFile != null) {
-      final bytes = await _imageFile!.readAsBytes();
-
-      profilePicUrl = await CloudinaryUploader.uploadMedia(
-        bytes,
-        'image',
-      ) ??
-          profilePicUrl;
-    }
-
-    await FirebaseFirestore.instance
-        .collection('users')
-        .doc(widget.userId)
-        .update({
-      'fullName': nameController.text.trim(),
-      'handle': newHandle,
-      'bio': bioController.text.trim(),
-      'link': linkController.text.trim(),
-      'profilePic': profilePicUrl,
-    });
-
-    if (!mounted) return;
-
-    Navigator.pop(
-      context,
-      true,
-    );
   }
 
 // ============================================================

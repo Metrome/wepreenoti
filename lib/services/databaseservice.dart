@@ -4,6 +4,24 @@ class DatabaseService {
 
   final FirebaseFirestore _db = FirebaseFirestore.instance;
 
+  /// Persist editable profile fields in the signed-in user's Firestore document.
+  Future<void> updateProfile({
+    required String uid,
+    required String fullName,
+    required String handle,
+    required String bio,
+    required String link,
+    required String profilePic,
+  }) async {
+    await _db.collection('users').doc(uid).update({
+      'fullName': fullName,
+      'handle': handle,
+      'bio': bio,
+      'link': link,
+      'profilePic': profilePic,
+    });
+  }
+
   Future<void> saveUploadFile(String uid, String fileName, String url, int size) async {
     await _db.collection('uploads').doc(uid).collection('userFiles').add({
       'fileName': fileName,

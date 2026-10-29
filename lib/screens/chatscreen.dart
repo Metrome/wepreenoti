@@ -68,6 +68,7 @@ class _UserChatScreenState extends State<UserChatScreen> {
   final String currentUserId =
       FirebaseAuth.instance.currentUser!.uid;
 
+  bool _isSendingMessage = false;
   bool _isUploading = false;
   bool _isRecording = false;
 
@@ -556,14 +557,17 @@ class _UserChatScreenState extends State<UserChatScreen> {
   // SEND MESSAGES
   // ----------------------------------------------------------
 
-  void _sendMessage({
+  Future<void> _sendMessage({
     String? text,
     String? imageUrl,
     String? voiceUrl,
     String? stickerUrl,
     int? voiceDurationSeconds,
   }) async {
-    final msgText = text ?? _messageController.text.trim();
+    if (_isSendingMessage) return;
+
+    final originalDraft = _messageController.text;
+    final msgText = (text ?? originalDraft).trim();
 
     if (msgText.isEmpty &&
         imageUrl == null &&
@@ -572,59 +576,65 @@ class _UserChatScreenState extends State<UserChatScreen> {
       return;
     }
 
-    if (_editingMessageId != null) {
-      await _chatService.editMessage(
-        widget.chatId,
-        _editingMessageId!,
-        msgText,
-      );
+    final editingId = _editingMessageId;
+    final replyTo = _replyingTo;
+    final shouldClearDraft = text == null || editingId != null;
+
+    // Clear immediately rather than waiting for the network request.
+    setState(() {
+      _isSendingMessage = true;
+      if (shouldClearDraft) _messageController.clear();
+      _editingMessageId = null;
+      _replyingTo = null;
+    });
+
+    try {
+      if (editingId != null) {
+        await _chatService.editMessage(widget.chatId, editingId, msgText);
+      } else {
+        await _chatService.sendMessage(
+          chatId: widget.chatId,
+          senderId: currentUserId,
+          text: msgText,
+          imageUrl: imageUrl,
+          voiceUrl: voiceUrl,
+          stickerUrl: stickerUrl,
+          extraData: {
+            'type': 'user_chat',
+            'chatId': widget.chatId,
+            'senderId': currentUserId,
+            'senderName':
+            FirebaseAuth.instance.currentUser!.displayName ?? 'Someone',
+            'receiverId': widget.recipientId,
+            'receiverName': widget.recipientName,
+            if (voiceDurationSeconds != null)
+              'voiceDurationSeconds': voiceDurationSeconds,
+            if (replyTo != null) 'replyTo': replyTo,
+          },
+        );
+      }
 
       if (!mounted) return;
-
-      setState(() {
-        _editingMessageId = null;
-        _messageController.clear();
+      Future.delayed(const Duration(milliseconds: 100), () {
+        if (mounted) _scrollToBottom();
       });
-
-      return;
-    }
-
-    await _chatService.sendMessage(
-      chatId: widget.chatId,
-      senderId: currentUserId,
-      text: msgText,
-      imageUrl: imageUrl,
-      voiceUrl: voiceUrl,
-      stickerUrl: stickerUrl,
-      extraData: {
-        'type': 'user_chat',
-        'chatId': widget.chatId,
-        'senderId': currentUserId,
-        'senderName':
-        FirebaseAuth.instance.currentUser!.displayName ??
-            'Someone',
-        'receiverId': widget.recipientId,
-        'receiverName': widget.recipientName,
-        if (voiceDurationSeconds != null)
-          'voiceDurationSeconds': voiceDurationSeconds,
-        if (_replyingTo != null) 'replyTo': _replyingTo,
-      },
-    );
-
-    if (!mounted) return;
-
-    if (text == null) {
-      _messageController.clear();
-
+    } catch (error) {
+      if (!mounted) return;
       setState(() {
-        _replyingTo = null;
+        // Restore the draft only if the user hasn't typed a new one.
+        if (shouldClearDraft && _messageController.text.isEmpty) {
+          _messageController.text = originalDraft;
+        }
+        _editingMessageId = editingId;
+        _replyingTo = replyTo;
       });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Message could not be sent. Please try again.')),
+      );
+      debugPrint('Chat send failed: $error');
+    } finally {
+      if (mounted) setState(() => _isSendingMessage = false);
     }
-
-    Future.delayed(
-      const Duration(milliseconds: 100),
-      _scrollToBottom,
-    );
   }
 
   // ----------------------------------------------------------
@@ -995,7 +1005,7 @@ class _UserChatScreenState extends State<UserChatScreen> {
               : ThemeProvider.greenSage)
               : (isDark
               ? Colors.grey[800]!.withOpacity(0.9)
-              : Colors.white.withOpacity(0.9)),
+              : const Color(0xFFE6E8EB)),
           borderRadius: BorderRadius.circular(15),
         ),
         child: Column(
@@ -1328,6 +1338,7 @@ class _UserChatScreenState extends State<UserChatScreen> {
                   ),
                   child: TextField(
                     controller: _messageController,
+                    cursorColor: isDark ? Colors.white : Colors.black,
                     minLines: 1,
                     maxLines: 5,
                     textInputAction: TextInputAction.newline,
@@ -1350,7 +1361,7 @@ class _UserChatScreenState extends State<UserChatScreen> {
                 Icons.send_rounded,
                 color: iconColor,
               ),
-              onPressed: () => _sendMessage(),
+              onPressed: _isSendingMessage ? null : () => _sendMessage(),
             ),
           ],
         ),

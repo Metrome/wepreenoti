@@ -8,6 +8,20 @@ import 'package:wepree_beta_3/screens/profilescreen.dart';
 import 'package:wepree_beta_3/services/chatservice.dart';
 import 'package:wepree_beta_3/services/groupservice.dart';
 
+// Hide the teardrop selection handles while retaining the cursor and
+// the standard copy/paste/select-all menu.
+class _NoTeardropSelectionControls extends MaterialTextSelectionControls {
+  @override
+  Widget buildHandle(
+    BuildContext context,
+    TextSelectionHandleType type,
+    double textLineHeight, [
+    VoidCallback? onTap,
+  ]) {
+    return const SizedBox.shrink();
+  }
+}
+
 class Search extends StatefulWidget {
   const Search({super.key});
 
@@ -15,8 +29,7 @@ class Search extends StatefulWidget {
   State<Search> createState() => _SearchState();
 }
 
-class _SearchState extends State<Search>
-    with AutomaticKeepAliveClientMixin {
+class _SearchState extends State<Search> with AutomaticKeepAliveClientMixin {
   @override
   bool get wantKeepAlive => true;
 
@@ -35,27 +48,21 @@ class _SearchState extends State<Search>
         ),
         child: Scaffold(
           backgroundColor: Colors.transparent,
-
           appBar: AppBar(
             automaticallyImplyLeading: false,
             backgroundColor: Colors.transparent,
             elevation: 0,
             scrolledUnderElevation: 0,
-
             titleSpacing: 20,
-
             title: Text(
               'Discover',
               style: TextStyle(
                 fontSize: 25,
                 fontWeight: FontWeight.w800,
                 letterSpacing: -0.5,
-                color: isDark
-                    ? Colors.white
-                    : Colors.black,
+                color: isDark ? Colors.white : Colors.black,
               ),
             ),
-
             bottom: PreferredSize(
               preferredSize: const Size.fromHeight(52),
               child: Padding(
@@ -80,9 +87,8 @@ class _SearchState extends State<Search>
                       borderRadius: BorderRadius.circular(12),
                     ),
                     labelColor: Colors.white,
-                    unselectedLabelColor: isDark
-                        ? Colors.white60
-                        : Colors.black54,
+                    unselectedLabelColor:
+                        isDark ? Colors.white60 : Colors.black54,
                     labelStyle: const TextStyle(
                       fontWeight: FontWeight.w700,
                       fontSize: 13,
@@ -112,7 +118,6 @@ class _SearchState extends State<Search>
               ),
             ),
           ),
-
           body: const TabBarView(
             children: [
               UserSearchTab(),
@@ -141,15 +146,13 @@ class _UserSearchTabState extends State<UserSearchTab>
   @override
   bool get wantKeepAlive => true;
 
-  final TextEditingController _searchController =
-  TextEditingController();
+  final TextEditingController _searchController = TextEditingController();
 
   final ChatService _chatService = ChatService();
 
   String searchQuery = '';
 
-  String? currentUserId =
-      FirebaseAuth.instance.currentUser?.uid;
+  String? currentUserId = FirebaseAuth.instance.currentUser?.uid;
 
   Map<String, dynamic>? currentUserData;
 
@@ -187,14 +190,12 @@ class _UserSearchTabState extends State<UserSearchTab>
   }
 
   Stream<QuerySnapshot> _userStream() {
-    return FirebaseFirestore.instance
-        .collection('users')
-        .snapshots();
+    return FirebaseFirestore.instance.collection('users').snapshots();
   }
 
   List<DocumentSnapshot> filterUsers(
-      List<DocumentSnapshot> docs,
-      ) {
+    List<DocumentSnapshot> docs,
+  ) {
     if (searchQuery.isEmpty) {
       return docs;
     }
@@ -202,8 +203,7 @@ class _UserSearchTabState extends State<UserSearchTab>
     final query = searchQuery.toLowerCase();
 
     return docs.where((doc) {
-      final data =
-      doc.data() as Map<String, dynamic>;
+      final data = doc.data() as Map<String, dynamic>;
 
       final uid = data['uid'] ?? '';
 
@@ -211,46 +211,33 @@ class _UserSearchTabState extends State<UserSearchTab>
         return false;
       }
 
-      final fullName =
-      (data['fullName'] ?? '')
-          .toString()
-          .toLowerCase();
+      final fullName = (data['fullName'] ?? '').toString().toLowerCase();
 
-      final handle =
-      (data['handle'] ?? '')
-          .toString()
-          .toLowerCase();
+      final handle = (data['handle'] ?? '').toString().toLowerCase();
 
-      return fullName.contains(query) ||
-          handle.contains(query);
+      return fullName.contains(query) || handle.contains(query);
     }).toList();
   }
 
   Future<void> followUser(String targetUserId) async {
-    if (currentUserId == null ||
-        targetUserId.isEmpty) {
+    if (currentUserId == null || targetUserId.isEmpty) {
       return;
     }
 
-    final userDoc = FirebaseFirestore.instance
-        .collection('users')
-        .doc(currentUserId);
+    final userDoc =
+        FirebaseFirestore.instance.collection('users').doc(currentUserId);
 
-    final targetDoc = FirebaseFirestore.instance
-        .collection('users')
-        .doc(targetUserId);
+    final targetDoc =
+        FirebaseFirestore.instance.collection('users').doc(targetUserId);
 
     try {
-      await FirebaseFirestore.instance
-          .runTransaction((transaction) async {
+      await FirebaseFirestore.instance.runTransaction((transaction) async {
         transaction.update(userDoc, {
-          'following':
-          FieldValue.arrayUnion([targetUserId]),
+          'following': FieldValue.arrayUnion([targetUserId]),
         });
 
         transaction.update(targetDoc, {
-          'followers':
-          FieldValue.arrayUnion([currentUserId]),
+          'followers': FieldValue.arrayUnion([currentUserId]),
         });
       });
 
@@ -261,30 +248,24 @@ class _UserSearchTabState extends State<UserSearchTab>
   }
 
   Future<void> unfollowUser(String targetUserId) async {
-    if (currentUserId == null ||
-        targetUserId.isEmpty) {
+    if (currentUserId == null || targetUserId.isEmpty) {
       return;
     }
 
-    final userDoc = FirebaseFirestore.instance
-        .collection('users')
-        .doc(currentUserId);
+    final userDoc =
+        FirebaseFirestore.instance.collection('users').doc(currentUserId);
 
-    final targetDoc = FirebaseFirestore.instance
-        .collection('users')
-        .doc(targetUserId);
+    final targetDoc =
+        FirebaseFirestore.instance.collection('users').doc(targetUserId);
 
     try {
-      await FirebaseFirestore.instance
-          .runTransaction((transaction) async {
+      await FirebaseFirestore.instance.runTransaction((transaction) async {
         transaction.update(userDoc, {
-          'following':
-          FieldValue.arrayRemove([targetUserId]),
+          'following': FieldValue.arrayRemove([targetUserId]),
         });
 
         transaction.update(targetDoc, {
-          'followers':
-          FieldValue.arrayRemove([currentUserId]),
+          'followers': FieldValue.arrayRemove([currentUserId]),
         });
       });
 
@@ -295,18 +276,16 @@ class _UserSearchTabState extends State<UserSearchTab>
   }
 
   void _showUnfollowDialog(
-      String targetUserId,
-      String name,
-      ) {
-    final isDark =
-        Theme.of(context).brightness == Brightness.dark;
+    String targetUserId,
+    String name,
+  ) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     showDialog(
       context: context,
       builder: (context) {
         return AlertDialog(
-          backgroundColor:
-          isDark ? const Color(0xFF1A1A1A) : Colors.white,
+          backgroundColor: isDark ? const Color(0xFF1A1A1A) : Colors.white,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(22),
           ),
@@ -338,34 +317,30 @@ class _UserSearchTabState extends State<UserSearchTab>
   }
 
   List<DocumentSnapshot> recommendUsers(
-      List<DocumentSnapshot> allUsers,
-      ) {
+    List<DocumentSnapshot> allUsers,
+  ) {
     if (currentUserData == null) {
       return allUsers
           .where((doc) {
-        final data =
-        doc.data() as Map<String, dynamic>;
-        return data['uid'] != currentUserId;
-      })
+            final data = doc.data() as Map<String, dynamic>;
+            return data['uid'] != currentUserId;
+          })
           .take(10)
           .toList();
     }
 
-    final currentFollowing =
-    List<String>.from(
+    final currentFollowing = List<String>.from(
       currentUserData?['following'] ?? [],
     );
 
-    final currentGroups =
-    List<String>.from(
+    final currentGroups = List<String>.from(
       currentUserData?['groups'] ?? [],
     );
 
     List<Map<String, dynamic>> scoredUsers = [];
 
     for (final doc in allUsers) {
-      final data =
-      doc.data() as Map<String, dynamic>;
+      final data = doc.data() as Map<String, dynamic>;
 
       final uid = data['uid'] ?? '';
 
@@ -373,37 +348,29 @@ class _UserSearchTabState extends State<UserSearchTab>
         continue;
       }
 
-      final followers =
-      List<String>.from(
+      final followers = List<String>.from(
         data['followers'] ?? [],
       );
 
-      final groups =
-      List<String>.from(
+      final groups = List<String>.from(
         data['groups'] ?? [],
       );
 
-      final mutualFollowers =
-          followers
-              .where(
-                (f) => currentFollowing.contains(f),
+      final mutualFollowers = followers
+          .where(
+            (f) => currentFollowing.contains(f),
           )
-              .length;
+          .length;
 
-      final sharedGroups =
-          groups
-              .where(
-                (g) => currentGroups.contains(g),
+      final sharedGroups = groups
+          .where(
+            (g) => currentGroups.contains(g),
           )
-              .length;
+          .length;
 
-      final followersCount =
-          followers.length;
+      final followersCount = followers.length;
 
-      int score =
-          mutualFollowers * 3 +
-              sharedGroups * 2 +
-              followersCount;
+      int score = mutualFollowers * 3 + sharedGroups * 2 + followersCount;
 
       if (currentFollowing.contains(uid)) {
         score -= 5;
@@ -416,16 +383,14 @@ class _UserSearchTabState extends State<UserSearchTab>
     }
 
     scoredUsers.sort(
-          (a, b) =>
-          (b['score'] as int)
-              .compareTo(a['score'] as int),
+      (a, b) => (b['score'] as int).compareTo(a['score'] as int),
     );
 
     return scoredUsers
         .take(10)
         .map(
           (e) => e['doc'] as DocumentSnapshot,
-    )
+        )
         .toList();
   }
 
@@ -450,6 +415,8 @@ class _UserSearchTabState extends State<UserSearchTab>
           ),
         ),
         child: TextField(
+          selectionControls: _NoTeardropSelectionControls(),
+          cursorColor: isDark ? Colors.white : Colors.black,
           controller: _searchController,
           onChanged: (value) {
             setState(() {
@@ -457,43 +424,34 @@ class _UserSearchTabState extends State<UserSearchTab>
             });
           },
           style: TextStyle(
-            color: isDark
-                ? Colors.white
-                : Colors.black,
+            color: isDark ? Colors.white : Colors.black,
           ),
           decoration: InputDecoration(
             hintText: 'Search people...',
             hintStyle: TextStyle(
-              color: isDark
-                  ? Colors.white38
-                  : Colors.black45,
+              color: isDark ? Colors.white38 : Colors.black45,
             ),
             prefixIcon: Icon(
               Icons.search_rounded,
-              color: isDark
-                  ? Colors.white70
-                  : Colors.black54,
+              color: isDark ? Colors.white70 : Colors.black54,
             ),
             suffixIcon: searchQuery.isNotEmpty
                 ? IconButton(
-              icon: Icon(
-                Icons.close_rounded,
-                color: isDark
-                    ? Colors.white60
-                    : Colors.black54,
-              ),
-              onPressed: () {
-                _searchController.clear();
+                    icon: Icon(
+                      Icons.close_rounded,
+                      color: isDark ? Colors.white60 : Colors.black54,
+                    ),
+                    onPressed: () {
+                      _searchController.clear();
 
-                setState(() {
-                  searchQuery = '';
-                });
-              },
-            )
+                      setState(() {
+                        searchQuery = '';
+                      });
+                    },
+                  )
                 : null,
             border: InputBorder.none,
-            contentPadding:
-            const EdgeInsets.symmetric(
+            contentPadding: const EdgeInsets.symmetric(
               horizontal: 16,
               vertical: 16,
             ),
@@ -504,41 +462,29 @@ class _UserSearchTabState extends State<UserSearchTab>
   }
 
   Widget _buildUserCard(
-      BuildContext context,
-      DocumentSnapshot document,
-      ) {
-    final isDark =
-        Theme.of(context).brightness ==
-            Brightness.dark;
+    BuildContext context,
+    DocumentSnapshot document,
+  ) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    final data =
-    document.data() as Map<String, dynamic>;
+    final data = document.data() as Map<String, dynamic>;
 
     final uid = data['uid'] ?? '';
 
-    final fullName =
-        data['fullName'] ?? 'Unknown';
+    final fullName = data['fullName'] ?? 'Unknown';
 
-    final handle =
-        data['handle'] ?? '';
+    final handle = data['handle'] ?? '';
 
-    final photo =
-    (data['profilePic'] ??
-        data['Photo'] ??
-        '')
-        .toString();
+    final photo = (data['profilePic'] ?? data['Photo'] ?? '').toString();
 
-    final isFollowing =
-        currentUserData != null &&
-            List<String>.from(
-              currentUserData?['following'] ?? [],
-            ).contains(uid);
+    final isFollowing = currentUserData != null &&
+        List<String>.from(
+          currentUserData?['following'] ?? [],
+        ).contains(uid);
 
     ImageProvider avatar;
 
-    if (photo.isNotEmpty &&
-        Uri.tryParse(photo)?.hasAbsolutePath ==
-            true) {
+    if (photo.isNotEmpty && Uri.tryParse(photo)?.hasAbsolutePath == true) {
       avatar = NetworkImage(photo);
     } else {
       avatar = const AssetImage(
@@ -548,11 +494,9 @@ class _UserSearchTabState extends State<UserSearchTab>
 
     return Container(
       decoration: BoxDecoration(
-        color: isDark
-            ? const Color(0xFF151515)
-            : Colors.white.withOpacity(0.88),
-        borderRadius:
-        BorderRadius.circular(20),
+        color:
+            isDark ? const Color(0xFF151515) : Colors.white.withOpacity(0.88),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(
           color: isDark
               ? Colors.white.withOpacity(0.06)
@@ -576,10 +520,9 @@ class _UserSearchTabState extends State<UserSearchTab>
                 Navigator.push(
                   context,
                   MaterialPageRoute(
-                    builder: (_) =>
-                        ProfileScreen(
-                          userId: uid,
-                        ),
+                    builder: (_) => ProfileScreen(
+                      userId: uid,
+                    ),
                   ),
                 );
               },
@@ -587,8 +530,7 @@ class _UserSearchTabState extends State<UserSearchTab>
                 fit: StackFit.expand,
                 children: [
                   ClipRRect(
-                    borderRadius:
-                    const BorderRadius.vertical(
+                    borderRadius: const BorderRadius.vertical(
                       top: Radius.circular(20),
                     ),
                     child: Image(
@@ -596,33 +538,26 @@ class _UserSearchTabState extends State<UserSearchTab>
                       fit: BoxFit.cover,
                     ),
                   ),
-
                   Positioned(
                     left: 9,
                     bottom: 9,
                     child: Container(
-                      padding:
-                      const EdgeInsets.symmetric(
+                      padding: const EdgeInsets.symmetric(
                         horizontal: 8,
                         vertical: 4,
                       ),
                       decoration: BoxDecoration(
-                        color: Colors.black
-                            .withOpacity(0.55),
-                        borderRadius:
-                        BorderRadius.circular(8),
+                        color: Colors.black.withOpacity(0.55),
+                        borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
                         '@$handle',
-                        style:
-                        const TextStyle(
+                        style: const TextStyle(
                           color: Colors.white,
                           fontSize: 10,
-                          fontWeight:
-                          FontWeight.w600,
+                          fontWeight: FontWeight.w600,
                         ),
-                        overflow:
-                        TextOverflow.ellipsis,
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
                   ),
@@ -630,10 +565,8 @@ class _UserSearchTabState extends State<UserSearchTab>
               ),
             ),
           ),
-
           Padding(
-            padding:
-            const EdgeInsets.fromLTRB(
+            padding: const EdgeInsets.fromLTRB(
               8,
               8,
               8,
@@ -644,20 +577,14 @@ class _UserSearchTabState extends State<UserSearchTab>
                 Text(
                   fullName,
                   maxLines: 1,
-                  overflow:
-                  TextOverflow.ellipsis,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 13,
-                    fontWeight:
-                    FontWeight.w700,
-                    color: isDark
-                        ? Colors.white
-                        : Colors.black87,
+                    fontWeight: FontWeight.w700,
+                    color: isDark ? Colors.white : Colors.black87,
                   ),
                 ),
-
                 const SizedBox(height: 7),
-
                 SizedBox(
                   width: double.infinity,
                   height: 32,
@@ -676,8 +603,8 @@ class _UserSearchTabState extends State<UserSearchTab>
                       elevation: 0,
                       backgroundColor: isFollowing
                           ? (isDark
-                          ? Colors.green.withOpacity(0.20)
-                          : Colors.green.withOpacity(0.12))
+                              ? Colors.green.withOpacity(0.20)
+                              : Colors.green.withOpacity(0.12))
                           : (isDark ? Colors.white : Colors.black),
                       foregroundColor: isFollowing
                           ? Colors.green
@@ -687,13 +614,10 @@ class _UserSearchTabState extends State<UserSearchTab>
                       ),
                     ),
                     child: Text(
-                      isFollowing
-                          ? 'Following'
-                          : 'Follow',
+                      isFollowing ? 'Following' : 'Follow',
                       style: const TextStyle(
                         fontSize: 11,
-                        fontWeight:
-                        FontWeight.w700,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ),
@@ -710,9 +634,7 @@ class _UserSearchTabState extends State<UserSearchTab>
   Widget build(BuildContext context) {
     super.build(context);
 
-    final isDark =
-        Theme.of(context).brightness ==
-            Brightness.dark;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     if (currentUserId == null) {
       return const Center(
@@ -725,7 +647,6 @@ class _UserSearchTabState extends State<UserSearchTab>
     return Column(
       children: [
         _buildSearchBar(isDark),
-
         Expanded(
           child: StreamBuilder<QuerySnapshot>(
             stream: _userStream(),
@@ -738,32 +659,26 @@ class _UserSearchTabState extends State<UserSearchTab>
                 );
               }
 
-              if (snapshot.connectionState ==
-                  ConnectionState.waiting &&
+              if (snapshot.connectionState == ConnectionState.waiting &&
                   !snapshot.hasData) {
                 return const UserShimmerGrid();
               }
 
-              final allUsers =
-                  snapshot.data?.docs ?? [];
+              final allUsers = snapshot.data?.docs ?? [];
 
-              final displayUsers =
-              searchQuery.isEmpty
+              final displayUsers = searchQuery.isEmpty
                   ? recommendUsers(allUsers)
                   : filterUsers(allUsers);
 
               if (displayUsers.isEmpty) {
                 return Center(
                   child: Column(
-                    mainAxisAlignment:
-                    MainAxisAlignment.center,
+                    mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Icon(
                         Icons.person_search_rounded,
                         size: 55,
-                        color: isDark
-                            ? Colors.white24
-                            : Colors.black26,
+                        color: isDark ? Colors.white24 : Colors.black26,
                       ),
                       const SizedBox(height: 12),
                       Text(
@@ -772,11 +687,8 @@ class _UserSearchTabState extends State<UserSearchTab>
                             : 'No people found',
                         style: TextStyle(
                           fontSize: 15,
-                          fontWeight:
-                          FontWeight.w600,
-                          color: isDark
-                              ? Colors.white60
-                              : Colors.black54,
+                          fontWeight: FontWeight.w600,
+                          color: isDark ? Colors.white60 : Colors.black54,
                         ),
                       ),
                     ],
@@ -788,25 +700,23 @@ class _UserSearchTabState extends State<UserSearchTab>
                 key: const PageStorageKey(
                   'user-search-grid',
                 ),
-                padding:
-                const EdgeInsets.fromLTRB(
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
+                padding: const EdgeInsets.fromLTRB(
                   16,
                   6,
                   16,
                   100,
                 ),
-                physics:
-                const BouncingScrollPhysics(),
-                gridDelegate:
-                const SliverGridDelegateWithFixedCrossAxisCount(
+                physics: const BouncingScrollPhysics(),
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: 2,
                   crossAxisSpacing: 12,
                   mainAxisSpacing: 12,
                   childAspectRatio: 0.67,
                 ),
                 itemCount: displayUsers.length,
-                itemBuilder:
-                    (context, index) {
+                itemBuilder: (context, index) {
                   return _buildUserCard(
                     context,
                     displayUsers[index],
@@ -829,24 +739,20 @@ class GroupSearchTab extends StatefulWidget {
   const GroupSearchTab({super.key});
 
   @override
-  State<GroupSearchTab> createState() =>
-      _GroupSearchTabState();
+  State<GroupSearchTab> createState() => _GroupSearchTabState();
 }
 
-class _GroupSearchTabState
-    extends State<GroupSearchTab>
+class _GroupSearchTabState extends State<GroupSearchTab>
     with AutomaticKeepAliveClientMixin {
   @override
   bool get wantKeepAlive => true;
 
-  final TextEditingController _searchController =
-  TextEditingController();
+  final TextEditingController _searchController = TextEditingController();
 
   String searchQuery = '';
   String selectedCategory = 'All';
 
-  String? currentUserId =
-      FirebaseAuth.instance.currentUser?.uid;
+  String? currentUserId = FirebaseAuth.instance.currentUser?.uid;
 
   Map<String, dynamic>? currentUserData;
 
@@ -897,9 +803,7 @@ class _GroupSearchTabState
   }
 
   Stream<QuerySnapshot> _groupStream() {
-    final collection =
-    FirebaseFirestore.instance
-        .collection('groups');
+    final collection = FirebaseFirestore.instance.collection('groups');
 
     if (selectedCategory == 'All') {
       return collection.snapshots();
@@ -907,64 +811,53 @@ class _GroupSearchTabState
 
     return collection
         .where(
-      'category',
-      isEqualTo: selectedCategory,
-    )
+          'category',
+          isEqualTo: selectedCategory,
+        )
         .snapshots();
   }
 
   List<DocumentSnapshot> filterGroups(
-      List<DocumentSnapshot> docs,
-      ) {
+    List<DocumentSnapshot> docs,
+  ) {
     if (searchQuery.isEmpty) {
       return docs;
     }
 
-    final query =
-    searchQuery.toLowerCase();
+    final query = searchQuery.toLowerCase();
 
     return docs.where((doc) {
-      final data =
-      doc.data() as Map<String, dynamic>;
+      final data = doc.data() as Map<String, dynamic>;
 
-      final name =
-      (data['groupName'] ?? '')
-          .toString()
-          .toLowerCase();
+      final name = (data['groupName'] ?? '').toString().toLowerCase();
 
       return name.contains(query);
     }).toList();
   }
 
   Future<void> joinGroup(
-      String groupId,
-      ) async {
-    if (currentUserId == null ||
-        groupId.isEmpty) {
+    String groupId,
+  ) async {
+    if (currentUserId == null || groupId.isEmpty) {
       return;
     }
 
     try {
-      await GroupService()
-          .joinGroup(groupId);
+      await GroupService().joinGroup(groupId);
 
       await _fetchCurrentUserData();
 
-      final groupDoc =
-      await FirebaseFirestore.instance
+      final groupDoc = await FirebaseFirestore.instance
           .collection('groups')
           .doc(groupId)
           .get();
 
-      final type =
-          groupDoc.data()?['type'] ??
-              'public';
+      final type = groupDoc.data()?['type'] ?? 'public';
 
       if (!mounted) return;
 
       if (type != 'public') {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(
+        ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text(
               'Join request sent to admin',
@@ -976,12 +869,11 @@ class _GroupSearchTabState
       if (!mounted) return;
 
       if (e.toString().contains(
-        'Group limit reached',
-      )) {
+            'Group limit reached',
+          )) {
         _showLimitReachedDialog();
       } else {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(
+        ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
               'Error: $e',
@@ -998,18 +890,15 @@ class _GroupSearchTabState
       builder: (context) {
         return AlertDialog(
           shape: RoundedRectangleBorder(
-            borderRadius:
-            BorderRadius.circular(22),
+            borderRadius: BorderRadius.circular(22),
           ),
-          title:
-          const Text('Limit Reached'),
+          title: const Text('Limit Reached'),
           content: const Text(
             'This group has reached the maximum number of members.',
           ),
           actions: [
             TextButton(
-              onPressed: () =>
-                  Navigator.pop(context),
+              onPressed: () => Navigator.pop(context),
               child: const Text('OK'),
             ),
           ],
@@ -1019,32 +908,25 @@ class _GroupSearchTabState
   }
 
   Future<void> leaveGroup(
-      String groupId,
-      ) async {
-    if (currentUserId == null ||
-        groupId.isEmpty) {
+    String groupId,
+  ) async {
+    if (currentUserId == null || groupId.isEmpty) {
       return;
     }
 
     final userDoc =
-    FirebaseFirestore.instance
-        .collection('users')
-        .doc(currentUserId);
+        FirebaseFirestore.instance.collection('users').doc(currentUserId);
 
     final groupDoc =
-    FirebaseFirestore.instance
-        .collection('groups')
-        .doc(groupId);
+        FirebaseFirestore.instance.collection('groups').doc(groupId);
 
     try {
-      await FirebaseFirestore.instance
-          .runTransaction(
-            (transaction) async {
+      await FirebaseFirestore.instance.runTransaction(
+        (transaction) async {
           transaction.update(
             userDoc,
             {
-              'groups':
-              FieldValue.arrayRemove(
+              'groups': FieldValue.arrayRemove(
                 [groupId],
               ),
             },
@@ -1053,8 +935,7 @@ class _GroupSearchTabState
           transaction.update(
             groupDoc,
             {
-              'members':
-              FieldValue.arrayRemove(
+              'members': FieldValue.arrayRemove(
                 [currentUserId],
               ),
             },
@@ -1071,28 +952,24 @@ class _GroupSearchTabState
   }
 
   void _showLeaveDialog(
-      String groupId,
-      String groupName,
-      ) {
+    String groupId,
+    String groupName,
+  ) {
     showDialog(
       context: context,
       builder: (context) {
         return AlertDialog(
           shape: RoundedRectangleBorder(
-            borderRadius:
-            BorderRadius.circular(22),
+            borderRadius: BorderRadius.circular(22),
           ),
-          title:
-          const Text('Leave Group?'),
+          title: const Text('Leave Group?'),
           content: Text(
             'Are you sure you want to leave $groupName?',
           ),
           actions: [
             TextButton(
-              onPressed: () =>
-                  Navigator.pop(context),
-              child:
-              const Text('Cancel'),
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cancel'),
             ),
             TextButton(
               onPressed: () async {
@@ -1115,8 +992,8 @@ class _GroupSearchTabState
   }
 
   Widget _buildSearchBar(
-      bool isDark,
-      ) {
+    bool isDark,
+  ) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         16,
@@ -1129,47 +1006,38 @@ class _GroupSearchTabState
           color: isDark
               ? Colors.white.withOpacity(0.07)
               : Colors.white.withOpacity(0.8),
-          borderRadius:
-          BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(18),
         ),
         child: TextField(
-          controller:
-          _searchController,
+          selectionControls: _NoTeardropSelectionControls(),
+          cursorColor: isDark ? Colors.white : Colors.black,
+          controller: _searchController,
           onChanged: (value) {
             setState(() {
-              searchQuery =
-                  value.trim();
+              searchQuery = value.trim();
             });
           },
-          decoration:
-          InputDecoration(
-            hintText:
-            'Search groups...',
+          decoration: InputDecoration(
+            hintText: 'Search groups...',
             prefixIcon: const Icon(
               Icons.search_rounded,
             ),
-            suffixIcon:
-            searchQuery.isNotEmpty
+            suffixIcon: searchQuery.isNotEmpty
                 ? IconButton(
-              icon: const Icon(
-                Icons.close_rounded,
-              ),
-              onPressed: () {
-                _searchController
-                    .clear();
+                    icon: const Icon(
+                      Icons.close_rounded,
+                    ),
+                    onPressed: () {
+                      _searchController.clear();
 
-                setState(() {
-                  searchQuery =
-                  '';
-                });
-              },
-            )
+                      setState(() {
+                        searchQuery = '';
+                      });
+                    },
+                  )
                 : null,
-            border:
-            InputBorder.none,
-            contentPadding:
-            const EdgeInsets
-                .symmetric(
+            border: InputBorder.none,
+            contentPadding: const EdgeInsets.symmetric(
               horizontal: 16,
               vertical: 16,
             ),
@@ -1180,61 +1048,43 @@ class _GroupSearchTabState
   }
 
   Widget _buildGroupCard(
-      BuildContext context,
-      DocumentSnapshot document,
-      ) {
-    final isDark =
-        Theme.of(context).brightness ==
-            Brightness.dark;
+    BuildContext context,
+    DocumentSnapshot document,
+  ) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    final group =
-    document.data()
-    as Map<String, dynamic>;
+    final group = document.data() as Map<String, dynamic>;
 
     final groupId = document.id;
 
-    final name =
-        group['groupName'] ??
-            'Unnamed Group';
+    final name = group['groupName'] ?? 'Unnamed Group';
 
-    final description =
-        group['description'] ?? '';
+    final description = group['description'] ?? '';
 
-    final photo =
-    (group['groupPic'] ?? '')
-        .toString();
+    final photo = (group['groupPic'] ?? '').toString();
 
-    final isPublic =
-        group['type'] == 'public';
+    final isPublic = group['type'] == 'public';
 
-    final isJoined =
-        currentUserData != null &&
-            List<String>.from(
-              currentUserData?['groups'] ?? [],
-            ).contains(groupId);
+    final isJoined = currentUserData != null &&
+        List<String>.from(
+          currentUserData?['groups'] ?? [],
+        ).contains(groupId);
 
     ImageProvider groupImage;
 
-    if (photo.isNotEmpty &&
-        Uri.tryParse(photo)
-            ?.hasAbsolutePath ==
-            true) {
-      groupImage =
-          NetworkImage(photo);
+    if (photo.isNotEmpty && Uri.tryParse(photo)?.hasAbsolutePath == true) {
+      groupImage = NetworkImage(photo);
     } else {
-      groupImage =
-      const AssetImage(
+      groupImage = const AssetImage(
         'assets/img.png',
       );
     }
 
     return Container(
       decoration: BoxDecoration(
-        color: isDark
-            ? const Color(0xFF151515)
-            : Colors.white.withOpacity(0.88),
-        borderRadius:
-        BorderRadius.circular(20),
+        color:
+            isDark ? const Color(0xFF151515) : Colors.white.withOpacity(0.88),
+        borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(
@@ -1253,10 +1103,9 @@ class _GroupSearchTabState
                 Navigator.push(
                   context,
                   MaterialPageRoute(
-                    builder: (_) =>
-                        GroupProfileScreen(
-                          groupId: groupId,
-                        ),
+                    builder: (_) => GroupProfileScreen(
+                      groupId: groupId,
+                    ),
                   ),
                 );
               },
@@ -1264,8 +1113,7 @@ class _GroupSearchTabState
                 fit: StackFit.expand,
                 children: [
                   ClipRRect(
-                    borderRadius:
-                    const BorderRadius.vertical(
+                    borderRadius: const BorderRadius.vertical(
                       top: Radius.circular(20),
                     ),
                     child: Image(
@@ -1273,62 +1121,45 @@ class _GroupSearchTabState
                       fit: BoxFit.cover,
                     ),
                   ),
-
                   Positioned(
                     top: 10,
                     right: 10,
                     child: Container(
-                      padding:
-                      const EdgeInsets.all(7),
-                      decoration:
-                      BoxDecoration(
-                        color: Colors.black
-                            .withOpacity(0.55),
-                        shape:
-                        BoxShape.circle,
+                      padding: const EdgeInsets.all(7),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withOpacity(0.55),
+                        shape: BoxShape.circle,
                       ),
                       child: Icon(
-                        isPublic
-                            ? Icons.public_rounded
-                            : Icons.lock_rounded,
+                        isPublic ? Icons.public_rounded : Icons.lock_rounded,
                         size: 15,
-                        color: isPublic
-                            ? Colors.greenAccent
-                            : Colors.orangeAccent,
+                        color:
+                            isPublic ? Colors.greenAccent : Colors.orangeAccent,
                       ),
                     ),
                   ),
-
                   Positioned(
                     left: 10,
                     bottom: 10,
                     right: 10,
                     child: Container(
-                      padding:
-                      const EdgeInsets
-                          .symmetric(
+                      padding: const EdgeInsets.symmetric(
                         horizontal: 8,
                         vertical: 6,
                       ),
-                      decoration:
-                      BoxDecoration(
-                        color: Colors.black
-                            .withOpacity(0.55),
-                        borderRadius:
-                        BorderRadius.circular(
+                      decoration: BoxDecoration(
+                        color: Colors.black.withOpacity(0.55),
+                        borderRadius: BorderRadius.circular(
                           9,
                         ),
                       ),
                       child: Text(
                         name,
                         maxLines: 1,
-                        overflow:
-                        TextOverflow.ellipsis,
-                        style:
-                        const TextStyle(
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
                           color: Colors.white,
-                          fontWeight:
-                          FontWeight.w700,
+                          fontWeight: FontWeight.w700,
                           fontSize: 12,
                         ),
                       ),
@@ -1338,10 +1169,8 @@ class _GroupSearchTabState
               ),
             ),
           ),
-
           Padding(
-            padding:
-            const EdgeInsets.fromLTRB(
+            padding: const EdgeInsets.fromLTRB(
               9,
               8,
               9,
@@ -1350,24 +1179,16 @@ class _GroupSearchTabState
             child: Column(
               children: [
                 Text(
-                  description.isEmpty
-                      ? 'Community'
-                      : description,
+                  description.isEmpty ? 'Community' : description,
                   maxLines: 1,
-                  overflow:
-                  TextOverflow.ellipsis,
-                  textAlign:
-                  TextAlign.center,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 11,
-                    color: isDark
-                        ? Colors.white54
-                        : Colors.black54,
+                    color: isDark ? Colors.white54 : Colors.black54,
                   ),
                 ),
-
                 const SizedBox(height: 8),
-
                 SizedBox(
                   width: double.infinity,
                   height: 32,
@@ -1388,8 +1209,8 @@ class _GroupSearchTabState
                       elevation: 0,
                       backgroundColor: isJoined
                           ? (isDark
-                          ? Colors.green.withOpacity(0.20)
-                          : Colors.green.withOpacity(0.12))
+                              ? Colors.green.withOpacity(0.20)
+                              : Colors.green.withOpacity(0.12))
                           : (isDark ? Colors.white : Colors.black),
                       foregroundColor: isJoined
                           ? Colors.green
@@ -1399,13 +1220,10 @@ class _GroupSearchTabState
                       ),
                     ),
                     child: Text(
-                      isJoined
-                          ? 'Joined'
-                          : 'Join',
+                      isJoined ? 'Joined' : 'Join',
                       style: const TextStyle(
                         fontSize: 11,
-                        fontWeight:
-                        FontWeight.w700,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ),
@@ -1422,78 +1240,55 @@ class _GroupSearchTabState
   Widget build(BuildContext context) {
     super.build(context);
 
-    final isDark =
-        Theme.of(context).brightness ==
-            Brightness.dark;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Column(
       children: [
         _buildSearchBar(isDark),
-
         SizedBox(
           height: 44,
           child: ListView.builder(
-            scrollDirection:
-            Axis.horizontal,
-            padding:
-            const EdgeInsets.symmetric(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(
               horizontal: 12,
             ),
-            itemCount:
-            categories.length,
-            itemBuilder:
-                (context, index) {
-              final category =
-              categories[index];
+            itemCount: categories.length,
+            itemBuilder: (context, index) {
+              final category = categories[index];
 
-              final selected =
-                  category ==
-                      selectedCategory;
+              final selected = category == selectedCategory;
 
               return Padding(
-                padding:
-                const EdgeInsets.symmetric(
+                padding: const EdgeInsets.symmetric(
                   horizontal: 4,
                 ),
                 child: ChoiceChip(
-                  label:
-                  Text(category),
+                  label: Text(category),
                   selected: selected,
                   onSelected: (_) {
                     setState(() {
-                      selectedCategory =
-                          category;
+                      selectedCategory = category;
                     });
                   },
-                  selectedColor:
-                  ThemeProvider.peach,
-                  backgroundColor:
-                  isDark
-                      ? Colors.white
-                      .withOpacity(
-                    0.07,
-                  )
-                      : Colors.white
-                      .withOpacity(
-                    0.75,
-                  ),
-                  labelStyle:
-                  TextStyle(
+                  selectedColor: ThemeProvider.peach,
+                  backgroundColor: isDark
+                      ? Colors.white.withOpacity(
+                          0.07,
+                        )
+                      : Colors.white.withOpacity(
+                          0.75,
+                        ),
+                  labelStyle: TextStyle(
                     color: selected
                         ? Colors.white
                         : isDark
-                        ? Colors.white70
-                        : Colors.black54,
-                    fontWeight:
-                    selected
-                        ? FontWeight.w700
-                        : FontWeight.w500,
+                            ? Colors.white70
+                            : Colors.black54,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                   ),
                   side: BorderSide.none,
-                  shape:
-                  RoundedRectangleBorder(
-                    borderRadius:
-                    BorderRadius.circular(
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(
                       12,
                     ),
                   ),
@@ -1502,9 +1297,7 @@ class _GroupSearchTabState
             },
           ),
         ),
-
         const SizedBox(height: 8),
-
         Expanded(
           child: StreamBuilder<QuerySnapshot>(
             stream: _groupStream(),
@@ -1517,30 +1310,24 @@ class _GroupSearchTabState
                 );
               }
 
-              if (snapshot.connectionState ==
-                  ConnectionState.waiting &&
+              if (snapshot.connectionState == ConnectionState.waiting &&
                   !snapshot.hasData) {
                 return const GroupShimmerGrid();
               }
 
-              final allGroups =
-                  snapshot.data?.docs ?? [];
+              final allGroups = snapshot.data?.docs ?? [];
 
-              final filteredGroups =
-              filterGroups(allGroups);
+              final filteredGroups = filterGroups(allGroups);
 
               if (filteredGroups.isEmpty) {
                 return Center(
                   child: Column(
-                    mainAxisAlignment:
-                    MainAxisAlignment.center,
+                    mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Icon(
                         Icons.groups_rounded,
                         size: 55,
-                        color: isDark
-                            ? Colors.white24
-                            : Colors.black26,
+                        color: isDark ? Colors.white24 : Colors.black26,
                       ),
                       const SizedBox(
                         height: 12,
@@ -1550,11 +1337,8 @@ class _GroupSearchTabState
                             ? 'No groups available'
                             : 'No groups found',
                         style: TextStyle(
-                          fontWeight:
-                          FontWeight.w600,
-                          color: isDark
-                              ? Colors.white60
-                              : Colors.black54,
+                          fontWeight: FontWeight.w600,
+                          color: isDark ? Colors.white60 : Colors.black54,
                         ),
                       ),
                     ],
@@ -1566,26 +1350,23 @@ class _GroupSearchTabState
                 key: const PageStorageKey(
                   'group-search-grid',
                 ),
-                padding:
-                const EdgeInsets.fromLTRB(
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
+                padding: const EdgeInsets.fromLTRB(
                   16,
                   6,
                   16,
                   100,
                 ),
-                physics:
-                const BouncingScrollPhysics(),
-                gridDelegate:
-                const SliverGridDelegateWithFixedCrossAxisCount(
+                physics: const BouncingScrollPhysics(),
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: 2,
                   crossAxisSpacing: 12,
                   mainAxisSpacing: 12,
                   childAspectRatio: 0.72,
                 ),
-                itemCount:
-                filteredGroups.length,
-                itemBuilder:
-                    (context, index) {
+                itemCount: filteredGroups.length,
+                itemBuilder: (context, index) {
                   return _buildGroupCard(
                     context,
                     filteredGroups[index],
@@ -1610,15 +1391,13 @@ class UserShimmerGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GridView.builder(
-      padding:
-      const EdgeInsets.fromLTRB(
+      padding: const EdgeInsets.fromLTRB(
         16,
         6,
         16,
         100,
       ),
-      gridDelegate:
-      const SliverGridDelegateWithFixedCrossAxisCount(
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 2,
         crossAxisSpacing: 12,
         mainAxisSpacing: 12,
@@ -1627,15 +1406,12 @@ class UserShimmerGrid extends StatelessWidget {
       itemCount: 6,
       itemBuilder: (context, index) {
         return Shimmer.fromColors(
-          baseColor:
-          Colors.grey.shade300,
-          highlightColor:
-          Colors.grey.shade100,
+          baseColor: Colors.grey.shade300,
+          highlightColor: Colors.grey.shade100,
           child: Container(
             decoration: BoxDecoration(
               color: Colors.white,
-              borderRadius:
-              BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(20),
             ),
           ),
         );
@@ -1654,15 +1430,13 @@ class GroupShimmerGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GridView.builder(
-      padding:
-      const EdgeInsets.fromLTRB(
+      padding: const EdgeInsets.fromLTRB(
         16,
         6,
         16,
         100,
       ),
-      gridDelegate:
-      const SliverGridDelegateWithFixedCrossAxisCount(
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 2,
         crossAxisSpacing: 12,
         mainAxisSpacing: 12,
@@ -1671,15 +1445,12 @@ class GroupShimmerGrid extends StatelessWidget {
       itemCount: 6,
       itemBuilder: (context, index) {
         return Shimmer.fromColors(
-          baseColor:
-          Colors.grey.shade300,
-          highlightColor:
-          Colors.grey.shade100,
+          baseColor: Colors.grey.shade300,
+          highlightColor: Colors.grey.shade100,
           child: Container(
             decoration: BoxDecoration(
               color: Colors.white,
-              borderRadius:
-              BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(20),
             ),
           ),
         );

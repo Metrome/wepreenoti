@@ -193,10 +193,31 @@ app.post("/send-notification", async (req, res) => {
             channelId: "high_importance_channel",
           },
         },
+        apns: {
+          headers: {
+            "apns-priority": "10",
+            "apns-push-type": "alert",
+          },
+          payload: {
+            aps: {
+              sound: "default",
+            },
+          },
+        },
       });
 
       sent += result.successCount;
       failed += result.failureCount;
+
+      result.responses.forEach((response, index) => {
+        if (!response.success) {
+          console.error(
+            `Push failed for token ${i + index}:`,
+            response.error?.code,
+            response.error?.message
+          );
+        }
+      });
 
       // Remove tokens that Firebase confirms are no longer valid.
       const cleanup = [];

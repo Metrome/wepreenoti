@@ -33,6 +33,11 @@ class NotificationService {
       _notificationController.stream;
 
   bool _isInitialized = false;
+  StreamSubscription<User?>? _authSubscription;
+  bool _registrationInProgress = false;
+  bool _registrationRequestedAgain = false;
+  String? _lastSavedToken;
+  String? _lastSavedUid;
 
 // Prevent repeated taps from opening multiple screens during navigation.
   bool _isHandlingNotification = false;
@@ -48,6 +53,9 @@ class NotificationService {
     _pendingNotification = null;
     if (isSignedIn && pending != null) {
       _openNotificationDestination(pending);
+    }
+    if (isSignedIn) {
+      unawaited(registerDeviceToken());
     }
   }
 
@@ -123,23 +131,34 @@ class NotificationService {
 
       await androidPlugin?.createNotificationChannel(channel);
 
-// 4. Save the current FCM token.
-      try {
-        final String? token = await _messaging.getToken();
-
-        if (token != null) {
-          await _saveTokenToFirestore(token);
-        }
-      } catch (e) {
-        if (kDebugMode) {
-          print('FCM token error: $e');
-        }
+// 4. Make iOS foreground notifications local-only, to avoid duplicates.
+      if (Platform.isIOS) {
+        await _messaging.setForegroundNotificationPresentationOptions(
+          alert: false,
+          badge: false,
+          sound: false,
+        );
       }
 
-// 5. Save refreshed FCM tokens.
+// 5. Watch token changes and login/account switches.
       _messaging.onTokenRefresh.listen((token) async {
         await _saveTokenToFirestore(token);
+      }, onError: (Object error) {
+        debugPrint('FCM token refresh error: $error');
       });
+
+      _authSubscription ??= FirebaseAuth.instance.authStateChanges().listen(
+            (user) {
+          if (user == null) {
+            _lastSavedToken = null;
+            _lastSavedUid = null;
+          } else {
+            unawaited(registerDeviceToken());
+          }
+        },
+      );
+      // Do not block notification listeners while APNs initializes.
+      unawaited(registerDeviceToken());
 
 // 6. Handle notifications received while the app is open.
       FirebaseMessaging.onMessage.listen(_handleForegroundMessage);
@@ -188,6 +207,49 @@ class NotificationService {
       if (kDebugMode) {
         print('NotificationService initialization failed: $e');
         print(stackTrace);
+      }
+    }
+  }
+
+  /// Call after sign-in/account switching too, especially if initialization
+  /// happened before the user was authenticated.
+  Future<void> registerDeviceToken() async {
+    if (_registrationInProgress) {
+      _registrationRequestedAgain = true;
+      return;
+    }
+    _registrationInProgress = true;
+    try {
+      if (Platform.isIOS) {
+        String? apnsToken;
+        for (var attempt = 0; attempt < 10; attempt++) {
+          apnsToken = await _messaging.getAPNSToken();
+          if (apnsToken != null && apnsToken.isNotEmpty) break;
+          await Future<void>.delayed(const Duration(seconds: 2));
+        }
+        if (apnsToken == null || apnsToken.isEmpty) {
+          debugPrint('WEPREE PUSH: APNs token unavailable. Check iOS '
+              'Push Notifications entitlement, provisioning and Firebase APNs key.');
+          return;
+        }
+        debugPrint('WEPREE PUSH: APNs token available.');
+      }
+
+      final token = await _messaging.getToken();
+      if (token == null || token.isEmpty) {
+        debugPrint('WEPREE PUSH: FCM returned no token.');
+        return;
+      }
+      debugPrint('WEPREE PUSH: FCM token obtained (${token.length} chars).');
+      await _saveTokenToFirestore(token);
+    } catch (error, stackTrace) {
+      debugPrint('WEPREE PUSH: Registration failed: $error');
+      if (kDebugMode) debugPrintStack(stackTrace: stackTrace);
+    } finally {
+      _registrationInProgress = false;
+      if (_registrationRequestedAgain) {
+        _registrationRequestedAgain = false;
+        unawaited(registerDeviceToken());
       }
     }
   }
@@ -478,7 +540,11 @@ class NotificationService {
   Future<void> _saveTokenToFirestore(String token) async {
     final String? uid = FirebaseAuth.instance.currentUser?.uid;
 
-    if (uid == null) return;
+    if (uid == null) {
+      debugPrint('WEPREE PUSH: No signed-in user yet; token not saved.');
+      return;
+    }
+    if (_lastSavedToken == token && _lastSavedUid == uid) return;
 
     try {
       await FirebaseFirestore.instance
@@ -491,10 +557,13 @@ class NotificationService {
         'platform': Platform.operatingSystem,
         'updatedAt': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
+      _lastSavedToken = token;
+      _lastSavedUid = uid;
+      debugPrint('WEPREE PUSH: Token saved to users/$uid/tokens.');
     } catch (e) {
-      if (kDebugMode) {
-        print('Failed to save FCM token: $e');
-      }
+      debugPrint('WEPREE PUSH: Firestore token save failed: $e');
     }
   }
 }
+
+

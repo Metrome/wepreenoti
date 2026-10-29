@@ -301,6 +301,7 @@ class LoginPageState extends State<LoginPage> {
     bool obscure = false,
   }) {
     return TextFormField(
+      cursorColor: Colors.black,
       obscureText: obscure && !isPasswordVisible,
       controller: controller,
       validator: validator,
