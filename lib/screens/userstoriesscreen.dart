@@ -527,100 +527,104 @@ class _UserStoriesScreenState extends State<UserStoriesScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('My Stories'),
-        backgroundColor: _peach,
-        foregroundColor: Colors.black,
-        elevation: 0,
-        actions: [
-          IconButton(
-            tooltip: 'Refresh stories',
-            onPressed:
-            _isLoading ? null : _fetchUserStories,
-            icon: const Icon(Icons.refresh),
-          ),
-        ],
-      ),
-      body: _isLoading
-          ? const Center(
-        child: CircularProgressIndicator(
-          color: _peach,
+    return SafeArea(
+      top: true,
+      bottom: false,
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('My Stories'),
+          backgroundColor: _peach,
+          foregroundColor: Colors.black,
+          elevation: 0,
+          actions: [
+            IconButton(
+              tooltip: 'Refresh stories',
+              onPressed:
+              _isLoading ? null : _fetchUserStories,
+              icon: const Icon(Icons.refresh),
+            ),
+          ],
         ),
-      )
-          : _errorMessage != null
-          ? Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(
-                Icons.error_outline,
-                size: 48,
-                color: Colors.redAccent,
-              ),
-              const SizedBox(height: 12),
-              Text(
-                _errorMessage!,
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 16),
-              ElevatedButton(
-                onPressed: _fetchUserStories,
-                child: const Text('Try again'),
-              ),
-            ],
+        body: _isLoading
+            ? const Center(
+          child: CircularProgressIndicator(
+            color: _peach,
           ),
-        ),
-      )
-          : _stories.isEmpty
-          ? Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.auto_stories_outlined,
-                size: 64,
-                color: theme
-                    .colorScheme.onSurface
-                    .withValues(alpha: 0.4),
-              ),
-              const SizedBox(height: 16),
-              const Text(
-                'No stories yet',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w600,
+        )
+            : _errorMessage != null
+            ? Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.error_outline,
+                  size: 48,
+                  color: Colors.redAccent,
                 ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Stories you have posted will appear here.',
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodyMedium,
-              ),
-            ],
+                const SizedBox(height: 12),
+                Text(
+                  _errorMessage!,
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 16),
+                ElevatedButton(
+                  onPressed: _fetchUserStories,
+                  child: const Text('Try again'),
+                ),
+              ],
+            ),
           ),
-        ),
-      )
-          : RefreshIndicator(
-        color: _peach,
-        onRefresh: _fetchUserStories,
-        child: ListView.builder(
-          physics:
-          const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.symmetric(
-            vertical: 8,
+        )
+            : _stories.isEmpty
+            ? Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.auto_stories_outlined,
+                  size: 64,
+                  color: theme
+                      .colorScheme.onSurface
+                      .withValues(alpha: 0.4),
+                ),
+                const SizedBox(height: 16),
+                const Text(
+                  'No stories yet',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Stories you have posted will appear here.',
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodyMedium,
+                ),
+              ],
+            ),
           ),
-          itemCount: _stories.length,
-          itemBuilder: (context, index) {
-            return _buildStoryCard(
-              _stories[index],
-            );
-          },
+        )
+            : RefreshIndicator(
+          color: _peach,
+          onRefresh: _fetchUserStories,
+          child: ListView.builder(
+            physics:
+            const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.symmetric(
+              vertical: 8,
+            ),
+            itemCount: _stories.length,
+            itemBuilder: (context, index) {
+              return _buildStoryCard(
+                _stories[index],
+              );
+            },
+          ),
         ),
       ),
     );

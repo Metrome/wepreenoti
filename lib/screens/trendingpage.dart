@@ -847,147 +847,151 @@ class _TrendingPageState extends State<TrendingPage>
 
     return DefaultTabController(
       length: categories.length,
-      child: Column(
-        children: [
-          // HEADER
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
-            child: Row(
-              children: [
-                AnimatedBuilder(
-                  animation: _fireAnimation,
-                  builder: (context, child) {
-                    return Transform.rotate(
-                      angle: _fireAnimation.value,
-                      child: child,
-                    );
-                  },
-                  child: Container(
-                    width: 43,
-                    height: 43,
-                    decoration: BoxDecoration(
-                      color: ThemeProvider.peach.withOpacity(0.12),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Center(
-                      child: Text(
-                        '🔥',
-                        style: TextStyle(fontSize: 22),
+      child: SafeArea(
+        top: true,
+        bottom: false,
+        child: Column(
+          children: [
+            // HEADER
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
+              child: Row(
+                children: [
+                  AnimatedBuilder(
+                    animation: _fireAnimation,
+                    builder: (context, child) {
+                      return Transform.rotate(
+                        angle: _fireAnimation.value,
+                        child: child,
+                      );
+                    },
+                    child: Container(
+                      width: 43,
+                      height: 43,
+                      decoration: BoxDecoration(
+                        color: ThemeProvider.peach.withOpacity(0.12),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Center(
+                        child: Text(
+                          '🔥',
+                          style: TextStyle(fontSize: 22),
+                        ),
                       ),
                     ),
                   ),
+
+                  const SizedBox(width: 11),
+
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Charts',
+                          style: TextStyle(
+                            color: textColor,
+                            fontSize: 21,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.4,
+                          ),
+                        ),
+
+                        const SizedBox(height: 2),
+
+                        Text(
+                          'See what everyone is talking about',
+                          style: TextStyle(
+                            color: isDark
+                                ? Colors.white54
+                                : Colors.black45,
+                            fontSize: 11.5,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  Container(
+                    width: 38,
+                    height: 38,
+                    decoration: BoxDecoration(
+                      color: isDark
+                          ? Colors.white.withOpacity(0.06)
+                          : Colors.black.withOpacity(0.04),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.insights_rounded,
+                      size: 20,
+                      color: ThemeProvider.peach,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            // CATEGORY TABS
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
+              child: Container(
+                height: 42,
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  color: isDark
+                      ? Colors.white.withOpacity(0.045)
+                      : Colors.black.withOpacity(0.045),
+                  borderRadius: BorderRadius.circular(15),
                 ),
-
-                const SizedBox(width: 11),
-
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Charts',
-                        style: TextStyle(
-                          color: textColor,
-                          fontSize: 21,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: -0.4,
-                        ),
-                      ),
-
-                      const SizedBox(height: 2),
-
-                      Text(
-                        'See what everyone is talking about',
-                        style: TextStyle(
-                          color: isDark
-                              ? Colors.white54
-                              : Colors.black45,
-                          fontSize: 11.5,
-                        ),
+                child: TabBar(
+                  isScrollable: false,
+                  dividerColor: Colors.transparent,
+                  indicatorSize: TabBarIndicatorSize.tab,
+                  indicator: BoxDecoration(
+                    color: ThemeProvider.peach,
+                    borderRadius: BorderRadius.circular(11),
+                    boxShadow: [
+                      BoxShadow(
+                        color: ThemeProvider.peach.withOpacity(0.22),
+                        blurRadius: 8,
+                        offset: const Offset(0, 2),
                       ),
                     ],
                   ),
-                ),
-
-                Container(
-                  width: 38,
-                  height: 38,
-                  decoration: BoxDecoration(
-                    color: isDark
-                        ? Colors.white.withOpacity(0.06)
-                        : Colors.black.withOpacity(0.04),
-                    shape: BoxShape.circle,
+                  labelColor: Colors.white,
+                  unselectedLabelColor:
+                  isDark ? Colors.white54 : Colors.black54,
+                  labelStyle: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
                   ),
-                  child: const Icon(
-                    Icons.insights_rounded,
-                    size: 20,
-                    color: ThemeProvider.peach,
+                  unselectedLabelStyle: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
                   ),
+                  tabs: categories
+                      .map((category) => Tab(text: category))
+                      .toList(),
                 ),
-              ],
-            ),
-          ),
-
-          // CATEGORY TABS
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
-            child: Container(
-              height: 42,
-              padding: const EdgeInsets.all(4),
-              decoration: BoxDecoration(
-                color: isDark
-                    ? Colors.white.withOpacity(0.045)
-                    : Colors.black.withOpacity(0.045),
-                borderRadius: BorderRadius.circular(15),
               ),
-              child: TabBar(
-                isScrollable: false,
-                dividerColor: Colors.transparent,
-                indicatorSize: TabBarIndicatorSize.tab,
-                indicator: BoxDecoration(
-                  color: ThemeProvider.peach,
-                  borderRadius: BorderRadius.circular(11),
-                  boxShadow: [
-                    BoxShadow(
-                      color: ThemeProvider.peach.withOpacity(0.22),
-                      blurRadius: 8,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
-                ),
-                labelColor: Colors.white,
-                unselectedLabelColor:
-                isDark ? Colors.white54 : Colors.black54,
-                labelStyle: const TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                ),
-                unselectedLabelStyle: const TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                ),
-                tabs: categories
-                    .map((category) => Tab(text: category))
+            ),
+
+            // CONTENT
+            Expanded(
+              child: TabBarView(
+                physics: const NeverScrollableScrollPhysics(),
+                children: categories
+                    .map(
+                      (category) => _buildTrendingList(
+                    category,
+                    isDark,
+                  ),
+                )
                     .toList(),
               ),
             ),
-          ),
-
-          // CONTENT
-          Expanded(
-            child: TabBarView(
-              physics: const NeverScrollableScrollPhysics(),
-              children: categories
-                  .map(
-                    (category) => _buildTrendingList(
-                  category,
-                  isDark,
-                ),
-              )
-                  .toList(),
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

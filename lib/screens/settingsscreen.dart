@@ -12,9 +12,9 @@ import 'package:wepree_beta_3/screens/blocked_users_screen.dart';
 import 'package:wepree_beta_3/screens/loginscreen.dart';
 import 'package:wepree_beta_3/screens/switch_accounts_screen.dart';
 import 'package:wepree_beta_3/services/account_storage.dart';
-import 'package:wepree_beta_3/services/PostService.dart'
-    show PostService;
+import 'package:wepree_beta_3/services/PostService.dart' show PostService;
 import '../widgets/postcard.dart';
+import 'package:wepree_beta_3/screens/push_notification_diagnostics_screen.dart';
 
 // ============================================================
 // SETTINGS SCREEN
@@ -30,17 +30,14 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen> {
   bool _isLoggingOut = false;
 
-  bool get _isDark =>
-      Theme.of(context).brightness == Brightness.dark;
+  bool get _isDark => Theme.of(context).brightness == Brightness.dark;
 
   Color get _backgroundColor =>
       _isDark ? const Color(0xFF0D0D0D) : const Color(0xFFF8F6F2);
 
-  Color get _cardColor =>
-      _isDark ? const Color(0xFF191919) : Colors.white;
+  Color get _cardColor => _isDark ? const Color(0xFF191919) : Colors.white;
 
-  Color get _primaryText =>
-      _isDark ? Colors.white : const Color(0xFF242424);
+  Color get _primaryText => _isDark ? Colors.white : const Color(0xFF242424);
 
   Color get _secondaryText =>
       _isDark ? Colors.white60 : const Color(0xFF858585);
@@ -87,13 +84,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 36),
             children: [
               _buildWelcomeHeader(),
-
               const SizedBox(height: 30),
-
               _buildSectionLabel('PREFERENCES'),
-
               const SizedBox(height: 12),
-
               _SettingsCard(
                 backgroundColor: _cardColor,
                 children: [
@@ -102,8 +95,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     title: 'Dark appearance',
                     subtitle: 'Make Wepree easier on your eyes',
                     iconColor: const Color(0xFF9384D9),
-                    iconBackground:
-                    const Color(0xFF9384D9).withOpacity(0.13),
+                    iconBackground: const Color(0xFF9384D9).withOpacity(0.13),
                     textColor: _primaryText,
                     subtitleColor: _secondaryText,
                     trailing: Switch.adaptive(
@@ -115,13 +107,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                 ],
               ),
-
               const SizedBox(height: 28),
-
               _buildSectionLabel('YOUR ACCOUNT'),
-
               const SizedBox(height: 12),
-
               _SettingsCard(
                 backgroundColor: _cardColor,
                 children: [
@@ -130,8 +118,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     title: 'Add account',
                     subtitle: 'Sign in to another account',
                     iconColor: const Color(0xFF5D9C78),
-                    iconBackground:
-                    const Color(0xFF5D9C78).withOpacity(0.13),
+                    iconBackground: const Color(0xFF5D9C78).withOpacity(0.13),
                     textColor: _primaryText,
                     subtitleColor: _secondaryText,
                     onTap: () {
@@ -149,8 +136,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     title: 'Switch account',
                     subtitle: 'Manage your signed-in accounts',
                     iconColor: const Color(0xFF5997D5),
-                    iconBackground:
-                    const Color(0xFF5997D5).withOpacity(0.13),
+                    iconBackground: const Color(0xFF5997D5).withOpacity(0.13),
                     textColor: _primaryText,
                     subtitleColor: _secondaryText,
                     onTap: () {
@@ -164,13 +150,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                 ],
               ),
-
               const SizedBox(height: 28),
-
               _buildSectionLabel('YOUR ACTIVITY'),
-
               const SizedBox(height: 12),
-
               _SettingsCard(
                 backgroundColor: _cardColor,
                 children: [
@@ -179,8 +161,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     title: 'Viewing history',
                     subtitle: 'Revisit content you have viewed',
                     iconColor: const Color(0xFF5997D5),
-                    iconBackground:
-                    const Color(0xFF5997D5).withOpacity(0.13),
+                    iconBackground: const Color(0xFF5997D5).withOpacity(0.13),
                     textColor: _primaryText,
                     subtitleColor: _secondaryText,
                     onTap: () {
@@ -198,8 +179,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     title: 'Liked items',
                     subtitle: 'Posts you have liked',
                     iconColor: const Color(0xFFE77D91),
-                    iconBackground:
-                    const Color(0xFFE77D91).withOpacity(0.13),
+                    iconBackground: const Color(0xFFE77D91).withOpacity(0.13),
                     textColor: _primaryText,
                     subtitleColor: _secondaryText,
                     onTap: () {
@@ -220,8 +200,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     title: 'Saved items',
                     subtitle: 'Your personal collection',
                     iconColor: const Color(0xFFD5A14B),
-                    iconBackground:
-                    const Color(0xFFD5A14B).withOpacity(0.13),
+                    iconBackground: const Color(0xFFD5A14B).withOpacity(0.13),
                     textColor: _primaryText,
                     subtitleColor: _secondaryText,
                     onTap: () {
@@ -238,13 +217,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                 ],
               ),
-
               const SizedBox(height: 28),
-
               _buildSectionLabel('PRIVACY & SECURITY'),
-
               const SizedBox(height: 12),
-
               _SettingsCard(
                 backgroundColor: _cardColor,
                 children: [
@@ -253,8 +228,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     title: 'Privacy settings',
                     subtitle: 'Control your privacy preferences',
                     iconColor: const Color(0xFF8A82CF),
-                    iconBackground:
-                    const Color(0xFF8A82CF).withOpacity(0.13),
+                    iconBackground: const Color(0xFF8A82CF).withOpacity(0.13),
                     textColor: _primaryText,
                     subtitleColor: _secondaryText,
                     onTap: () {
@@ -267,8 +241,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     title: 'Security checkup',
                     subtitle: 'Keep your account secure',
                     iconColor: const Color(0xFF5D9C78),
-                    iconBackground:
-                    const Color(0xFF5D9C78).withOpacity(0.13),
+                    iconBackground: const Color(0xFF5D9C78).withOpacity(0.13),
                     textColor: _primaryText,
                     subtitleColor: _secondaryText,
                     onTap: () {
@@ -281,8 +254,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     title: 'Blocked users',
                     subtitle: 'Manage people you have blocked',
                     iconColor: const Color(0xFFE08B64),
-                    iconBackground:
-                    const Color(0xFFE08B64).withOpacity(0.13),
+                    iconBackground: const Color(0xFFE08B64).withOpacity(0.13),
                     textColor: _primaryText,
                     subtitleColor: _secondaryText,
                     onTap: () {
@@ -296,13 +268,36 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                 ],
               ),
-
               const SizedBox(height: 28),
-
-              _buildSectionLabel('MORE'),
-
+              _buildSectionLabel('NOTIFICATIONS'),
               const SizedBox(height: 12),
-
+              _SettingsCard(
+                backgroundColor: _cardColor,
+                children: [
+                  _SettingsTile(
+                    icon: Icons.notifications_active_outlined,
+                    title: 'Push notification diagnostics',
+                    subtitle:
+                        'Check iPhone registration and Firebase token saving',
+                    iconColor: const Color(0xFF5997D5),
+                    iconBackground: const Color(0xFF5997D5).withOpacity(0.13),
+                    textColor: _primaryText,
+                    subtitleColor: _secondaryText,
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) =>
+                              const PushNotificationDiagnosticsScreen(),
+                        ),
+                      );
+                    },
+                  ),
+                ],
+              ),
+              const SizedBox(height: 28),
+              _buildSectionLabel('MORE'),
+              const SizedBox(height: 12),
               _SettingsCard(
                 backgroundColor: _cardColor,
                 children: [
@@ -311,8 +306,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     title: 'Help & support',
                     subtitle: 'Get help with Wepree',
                     iconColor: const Color(0xFF5997D5),
-                    iconBackground:
-                    const Color(0xFF5997D5).withOpacity(0.13),
+                    iconBackground: const Color(0xFF5997D5).withOpacity(0.13),
                     textColor: _primaryText,
                     subtitleColor: _secondaryText,
                     onTap: () {
@@ -340,7 +334,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         children: const [
                           Text(
                             'A social app for sharing images, '
-                                'loops, quotes, and stories.',
+                            'loops, quotes, and stories.',
                           ),
                         ],
                       );
@@ -348,13 +342,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                 ],
               ),
-
               const SizedBox(height: 28),
-
               _buildSectionLabel('ACCOUNT ACTIONS'),
-
               const SizedBox(height: 12),
-
               _SettingsCard(
                 backgroundColor: _cardColor,
                 children: [
@@ -363,32 +353,28 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     title: 'Log out',
                     subtitle: 'Sign out of your Wepree account',
                     iconColor: const Color(0xFFE06C6C),
-                    iconBackground:
-                    const Color(0xFFE06C6C).withOpacity(0.12),
+                    iconBackground: const Color(0xFFE06C6C).withOpacity(0.12),
                     textColor: const Color(0xFFE06C6C),
                     subtitleColor: _secondaryText,
                     showArrow: false,
                     trailing: _isLoggingOut
                         ? const SizedBox(
-                      height: 20,
-                      width: 20,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                      ),
-                    )
+                            height: 20,
+                            width: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                            ),
+                          )
                         : Icon(
-                      Icons.arrow_forward_rounded,
-                      color: const Color(0xFFE06C6C)
-                          .withOpacity(0.7),
-                      size: 20,
-                    ),
+                            Icons.arrow_forward_rounded,
+                            color: const Color(0xFFE06C6C).withOpacity(0.7),
+                            size: 20,
+                          ),
                     onTap: _isLoggingOut ? null : _confirmLogout,
                   ),
                 ],
               ),
-
               const SizedBox(height: 32),
-
               Center(
                 child: Column(
                   children: [
@@ -435,13 +421,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
         gradient: LinearGradient(
           colors: _isDark
               ? [
-            const Color(0xFF29211F),
-            const Color(0xFF1D2520),
-          ]
+                  const Color(0xFF29211F),
+                  const Color(0xFF1D2520),
+                ]
               : [
-            const Color(0xFFFFE1D3),
-            const Color(0xFFE1EBDD),
-          ],
+                  const Color(0xFFFFE1D3),
+                  const Color(0xFFE1EBDD),
+                ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -489,9 +475,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    color: _isDark
-                        ? Colors.white70
-                        : const Color(0xFF686868),
+                    color: _isDark ? Colors.white70 : const Color(0xFF686868),
                     fontSize: 12,
                     height: 1.4,
                   ),
@@ -609,7 +593,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         MaterialPageRoute(
           builder: (_) => const SwitchAccountsScreen(),
         ),
-            (route) => false,
+        (route) => false,
       );
     } catch (e) {
       if (!mounted) return;
@@ -782,14 +766,11 @@ class _HistoryScreenState extends State<HistoryScreen> {
   List<Map<String, dynamic>> _history = [];
   bool _isLoading = true;
 
-  bool get _isDark =>
-      Theme.of(context).brightness == Brightness.dark;
+  bool get _isDark => Theme.of(context).brightness == Brightness.dark;
 
-  Color get _textColor =>
-      _isDark ? Colors.white : const Color(0xFF242424);
+  Color get _textColor => _isDark ? Colors.white : const Color(0xFF242424);
 
-  Color get _secondaryColor =>
-      _isDark ? Colors.white60 : Colors.black54;
+  Color get _secondaryColor => _isDark ? Colors.white60 : Colors.black54;
 
   @override
   void initState() {
@@ -800,17 +781,14 @@ class _HistoryScreenState extends State<HistoryScreen> {
   Future<void> _loadHistory() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final historyJson =
-          prefs.getString('viewing_history') ?? '[]';
+      final historyJson = prefs.getString('viewing_history') ?? '[]';
 
       final List<dynamic> list = json.decode(historyJson);
 
       if (!mounted) return;
 
       setState(() {
-        _history = list
-            .map((e) => Map<String, dynamic>.from(e))
-            .toList();
+        _history = list.map((e) => Map<String, dynamic>.from(e)).toList();
         _isLoading = false;
       });
     } catch (_) {
@@ -829,59 +807,57 @@ class _HistoryScreenState extends State<HistoryScreen> {
       title: 'Viewing History',
       child: _isLoading
           ? const Center(
-        child: CircularProgressIndicator(),
-      )
+              child: CircularProgressIndicator(),
+            )
           : _history.isEmpty
-          ? _buildEmptyState(
-        icon: Icons.history_rounded,
-        title: 'No history yet',
-        message:
-        'Posts you view will appear here so you '
-            'can easily find them again.',
-      )
-          : ListView.builder(
-        padding: const EdgeInsets.fromLTRB(
-          16,
-          12,
-          16,
-          30,
-        ),
-        itemCount: _history.length,
-        itemBuilder: (context, index) {
-          final item = _history[index];
-
-          return FutureBuilder<DocumentSnapshot>(
-            future: FirebaseFirestore.instance
-                .collection(item['collection'])
-                .doc(item['id'])
-                .get(),
-            builder: (context, snapshot) {
-              if (snapshot.connectionState ==
-                  ConnectionState.waiting) {
-                return const SizedBox(
-                  height: 100,
-                  child: Center(
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                    ),
+              ? _buildEmptyState(
+                  icon: Icons.history_rounded,
+                  title: 'No history yet',
+                  message: 'Posts you view will appear here so you '
+                      'can easily find them again.',
+                )
+              : ListView.builder(
+                  padding: const EdgeInsets.fromLTRB(
+                    16,
+                    12,
+                    16,
+                    30,
                   ),
-                );
-              }
+                  itemCount: _history.length,
+                  itemBuilder: (context, index) {
+                    final item = _history[index];
 
-              if (!snapshot.hasData ||
-                  !snapshot.data!.exists) {
-                return const SizedBox.shrink();
-              }
+                    return FutureBuilder<DocumentSnapshot>(
+                      future: FirebaseFirestore.instance
+                          .collection(item['collection'])
+                          .doc(item['id'])
+                          .get(),
+                      builder: (context, snapshot) {
+                        if (snapshot.connectionState ==
+                            ConnectionState.waiting) {
+                          return const SizedBox(
+                            height: 100,
+                            child: Center(
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                              ),
+                            ),
+                          );
+                        }
 
-              return PostCard(
-                post: snapshot.data!,
-                postService: PostService(),
-                collection: item['collection'],
-              );
-            },
-          );
-        },
-      ),
+                        if (!snapshot.hasData || !snapshot.data!.exists) {
+                          return const SizedBox.shrink();
+                        }
+
+                        return PostCard(
+                          post: snapshot.data!,
+                          postService: PostService(),
+                          collection: item['collection'],
+                        );
+                      },
+                    );
+                  },
+                ),
     );
   }
 
@@ -982,14 +958,11 @@ class ActivityListScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark =
-        Theme.of(context).brightness == Brightness.dark;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    final textColor =
-    isDark ? Colors.white : const Color(0xFF242424);
+    final textColor = isDark ? Colors.white : const Color(0xFF242424);
 
-    final secondaryColor =
-    isDark ? Colors.white60 : Colors.black54;
+    final secondaryColor = isDark ? Colors.white60 : Colors.black54;
 
     final uid = FirebaseAuth.instance.currentUser?.uid;
 
@@ -1017,8 +990,7 @@ class ActivityListScreen extends StatelessWidget {
         body: FutureBuilder<List<DocumentSnapshot>>(
           future: _fetchItems(uid),
           builder: (context, snapshot) {
-            if (snapshot.connectionState ==
-                ConnectionState.waiting) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
               return const Center(
                 child: CircularProgressIndicator(),
               );
@@ -1034,8 +1006,7 @@ class ActivityListScreen extends StatelessWidget {
               );
             }
 
-            if (!snapshot.hasData ||
-                snapshot.data!.isEmpty) {
+            if (!snapshot.hasData || snapshot.data!.isEmpty) {
               return _buildMessage(
                 icon: type == 'likes'
                     ? Icons.favorite_border_rounded
@@ -1128,15 +1099,14 @@ class ActivityListScreen extends StatelessWidget {
   }
 
   Future<List<DocumentSnapshot>> _fetchItems(
-      String? uid,
-      ) async {
+    String? uid,
+  ) async {
     if (uid == null) return [];
 
     if (type == 'bookmarks') {
       final prefs = await SharedPreferences.getInstance();
 
-      final bookmarks =
-          prefs.getStringList('bookmarkedPosts') ?? [];
+      final bookmarks = prefs.getStringList('bookmarkedPosts') ?? [];
 
       final List<DocumentSnapshot> results = [];
 
