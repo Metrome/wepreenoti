@@ -25,7 +25,8 @@ import 'package:wepree_beta_3/widgets/quotewidget.dart';
 import 'package:wepree_beta_3/widgets/storyviewer.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key, required this.title, this.openNotifications = false});
+  const HomeScreen(
+      {super.key, required this.title, this.openNotifications = false});
 
   final bool openNotifications;
 
@@ -102,12 +103,12 @@ class HomeScreenState extends State<HomeScreen>
   void _initNotificationListener() {
     _notificationSubscription =
         NotificationService().notificationStream.listen((data) {
-          if (data['type'] == 'call') {
-            _handleIncomingCall(data);
-          } else {
-            _showInAppNotification(data);
-          }
-        });
+      if (data['type'] == 'call') {
+        _handleIncomingCall(data);
+      } else {
+        _showInAppNotification(data);
+      }
+    });
   }
 
   void _handleIncomingCall(Map<String, dynamic> data) {
@@ -187,8 +188,8 @@ class HomeScreenState extends State<HomeScreen>
       _selectedIndex = index;
     });
 
-    // When returning to Home, make sure the Home PageView
-    // starts on the current post type page.
+// When returning to Home, make sure the Home PageView
+// starts on the current post type page.
     if (index == 0) {
       final pageIndex = postTypes.indexOf(currentPostType);
 
@@ -346,15 +347,11 @@ class HomeScreenState extends State<HomeScreen>
                   ),
                   child: Icon(
                     icon,
-                    color: isDark
-                        ? Colors.white
-                        : Colors.black87,
+                    color: isDark ? Colors.white : Colors.black87,
                     size: 22,
                   ),
                 ),
-
                 const SizedBox(width: 14),
-
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -364,9 +361,7 @@ class HomeScreenState extends State<HomeScreen>
                         style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w700,
-                          color: isDark
-                              ? Colors.white
-                              : Colors.black87,
+                          color: isDark ? Colors.white : Colors.black87,
                         ),
                       ),
                       const SizedBox(height: 3),
@@ -374,21 +369,16 @@ class HomeScreenState extends State<HomeScreen>
                         subtitle,
                         style: TextStyle(
                           fontSize: 11.5,
-                          color: isDark
-                              ? Colors.white54
-                              : Colors.black45,
+                          color: isDark ? Colors.white54 : Colors.black45,
                         ),
                       ),
                     ],
                   ),
                 ),
-
                 Icon(
                   Icons.chevron_right_rounded,
                   size: 21,
-                  color: isDark
-                      ? Colors.white38
-                      : Colors.black38,
+                  color: isDark ? Colors.white38 : Colors.black38,
                 ),
               ],
             ),
@@ -483,8 +473,6 @@ class HomeScreenState extends State<HomeScreen>
     );
   }
 
-
-
   Future<void> _viewOwnStory() async {
     final uid = currentUser?.uid;
 
@@ -522,15 +510,11 @@ class HomeScreenState extends State<HomeScreen>
           storyIds.add(story.id);
 
           mediaTypes.add(
-            i < story.mediaTypes.length
-                ? story.mediaTypes[i]
-                : 'image',
+            i < story.mediaTypes.length ? story.mediaTypes[i] : 'image',
           );
 
           mediaCaptions.add(
-            i < story.mediaCaptions.length
-                ? story.mediaCaptions[i]
-                : '',
+            i < story.mediaCaptions.length ? story.mediaCaptions[i] : '',
           );
         }
       }
@@ -574,12 +558,10 @@ class HomeScreenState extends State<HomeScreen>
     }
   }
 
-
-
   Future<void> _viewOtherStory(
-      String userId,
-      String userName,
-      ) async {
+    String userId,
+    String userName,
+  ) async {
     try {
       final stories = await _storyService.fetchUserActiveStories(userId);
 
@@ -605,15 +587,11 @@ class HomeScreenState extends State<HomeScreen>
           storyIds.add(story.id);
 
           mediaTypes.add(
-            i < story.mediaTypes.length
-                ? story.mediaTypes[i]
-                : 'image',
+            i < story.mediaTypes.length ? story.mediaTypes[i] : 'image',
           );
 
           mediaCaptions.add(
-            i < story.mediaCaptions.length
-                ? story.mediaCaptions[i]
-                : '',
+            i < story.mediaCaptions.length ? story.mediaCaptions[i] : '',
           );
         }
       }
@@ -657,15 +635,15 @@ class HomeScreenState extends State<HomeScreen>
     }
   }
 
-  // Fixed: Build a single horizontal ListView containing "Your Story" and all other stories
+// Fixed: Build a single horizontal ListView containing "Your Story" and all other stories
   Widget _buildStoryOvals() {
     return StreamBuilder<Map<String, List<Story>>>(
       stream: _storyService.fetchActiveStories(),
       builder: (context, snapshot) {
-        // List of story item widgets
+// List of story item widgets
         List<Widget> storyItems = [];
 
-        // Add "Your Story" item first
+// Add "Your Story" item first
         storyItems.add(_buildYourStoryItem());
 
         if (snapshot.connectionState == ConnectionState.waiting) {
@@ -703,11 +681,11 @@ class HomeScreenState extends State<HomeScreen>
     return StreamBuilder<List<Story>>(
         stream: currentUser != null
             ? FirebaseFirestore.instance
-            .collection('stories')
-            .where('uid', isEqualTo: currentUser!.uid)
-            .where('expiresAt', isGreaterThan: Timestamp.now())
-            .snapshots()
-            .map((s) => s.docs.map((d) => Story.fromDoc(d)).toList())
+                .collection('stories')
+                .where('uid', isEqualTo: currentUser!.uid)
+                .where('expiresAt', isGreaterThan: Timestamp.now())
+                .snapshots()
+                .map((s) => s.docs.map((d) => Story.fromDoc(d)).toList())
             : Stream.value([]),
         builder: (context, storySnap) {
           final stories = storySnap.data ?? [];
@@ -718,9 +696,9 @@ class HomeScreenState extends State<HomeScreen>
           return FutureBuilder<DocumentSnapshot>(
               future: currentUser != null
                   ? FirebaseFirestore.instance
-                  .collection('users')
-                  .doc(currentUser!.uid)
-                  .get()
+                      .collection('users')
+                      .doc(currentUser!.uid)
+                      .get()
                   : null,
               builder: (context, userSnap) {
                 final userData = userSnap.data?.data() as Map<String, dynamic>?;
@@ -740,28 +718,28 @@ class HomeScreenState extends State<HomeScreen>
                                 shape: BoxShape.circle,
                                 gradient: (hasStories && !allViewed)
                                     ? const LinearGradient(
-                                  colors: [Colors.purple, Colors.orange],
-                                  begin: Alignment.topLeft,
-                                  end: Alignment.bottomRight,
-                                )
+                                        colors: [Colors.purple, Colors.orange],
+                                        begin: Alignment.topLeft,
+                                        end: Alignment.bottomRight,
+                                      )
                                     : null,
                                 border: allViewed
                                     ? Border.all(color: Colors.white, width: 2)
                                     : (!hasStories
-                                    ? Border.all(
-                                    color: Colors.grey, width: 2)
-                                    : null),
+                                        ? Border.all(
+                                            color: Colors.grey, width: 2)
+                                        : null),
                               ),
                               child: CircleAvatar(
                                 radius: 30,
                                 backgroundImage: userProfilePic != null &&
-                                    userProfilePic!.isNotEmpty
+                                        userProfilePic!.isNotEmpty
                                     ? NetworkImage(userProfilePic!)
                                     : null,
                                 child: (userProfilePic == null ||
-                                    userProfilePic!.isEmpty)
+                                        userProfilePic!.isEmpty)
                                     ? const Icon(Icons.person,
-                                    size: 30, color: Colors.grey)
+                                        size: 30, color: Colors.grey)
                                     : null,
                               ),
                             ),
@@ -787,11 +765,11 @@ class HomeScreenState extends State<HomeScreen>
                             fontSize: 10,
                             fontWeight: FontWeight.bold,
                             color:
-                            Theme.of(context).brightness == Brightness.dark
-                                ? (hasStories
-                                ? ThemeProvider.peach
-                                : Colors.white70)
-                                : Colors.black,
+                                Theme.of(context).brightness == Brightness.dark
+                                    ? (hasStories
+                                        ? ThemeProvider.peach
+                                        : Colors.white70)
+                                    : Colors.black,
                           ),
                         ),
                       ],
@@ -803,14 +781,14 @@ class HomeScreenState extends State<HomeScreen>
   }
 
   Widget _buildOtherStoryItem(Story story) {
-    // Check if the current user has viewed ANY story from this user
-    // In a more complex app, you'd check if ALL stories are viewed.
-    // For now, let's use the viewers list in the story object.
+// Check if the current user has viewed ANY story from this user
+// In a more complex app, you'd check if ALL stories are viewed.
+// For now, let's use the viewers list in the story object.
     final isViewed = story.viewers.contains(currentUser?.uid);
 
     return FutureBuilder<DocumentSnapshot>(
       future:
-      FirebaseFirestore.instance.collection('users').doc(story.uid).get(),
+          FirebaseFirestore.instance.collection('users').doc(story.uid).get(),
       builder: (context, userSnap) {
         final userData = userSnap.data?.data() as Map<String, dynamic>?;
         final profilePic = userData?['profilePic'] ?? '';
@@ -829,10 +807,10 @@ class HomeScreenState extends State<HomeScreen>
                     gradient: isViewed
                         ? null
                         : const LinearGradient(
-                      colors: [Colors.purple, Colors.orange],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
+                            colors: [Colors.purple, Colors.orange],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
                     border: isViewed
                         ? Border.all(color: Colors.white, width: 2)
                         : null,
@@ -840,7 +818,7 @@ class HomeScreenState extends State<HomeScreen>
                   child: CircleAvatar(
                     radius: 30,
                     backgroundImage:
-                    profilePic.isNotEmpty ? NetworkImage(profilePic) : null,
+                        profilePic.isNotEmpty ? NetworkImage(profilePic) : null,
                     child: profilePic.isEmpty
                         ? const Icon(Icons.person, size: 30, color: Colors.grey)
                         : null,
@@ -896,9 +874,9 @@ class HomeScreenState extends State<HomeScreen>
             ),
           ),
           child: Column(
-            // mainAxisSize: MainAxisSize.max,
+// mainAxisSize: MainAxisSize.max,
             children: [
-              // const SizedBox(height: 4),
+// const SizedBox(height: 4),
               Container(
                 width: 40,
                 height: 2,
@@ -971,13 +949,13 @@ class HomeScreenState extends State<HomeScreen>
                                         chatId: chatId,
                                         recipientId: senderId,
                                         recipientName:
-                                        senderData['fullName'] ?? 'User',
+                                            senderData['fullName'] ?? 'User',
                                         recipientPhoto:
-                                        senderData['profilePic'] ?? '',
+                                            senderData['profilePic'] ?? '',
                                         recipientHandle:
-                                        senderData['handle'] != null
-                                            ? '@${senderData['handle']}'
-                                            : null,
+                                            senderData['handle'] != null
+                                                ? '@${senderData['handle']}'
+                                                : null,
                                       ),
                                     ),
                                   );
@@ -997,199 +975,222 @@ class HomeScreenState extends State<HomeScreen>
                           child: Card(
                             color: isDark
                                 ? (isRead
-                                ? Colors.white10
-                                : Colors.white.withOpacity(0.15))
+                                    ? Colors.white10
+                                    : Colors.white.withOpacity(0.15))
                                 : (isRead ? Colors.grey[50] : Colors.blue[50]),
                             elevation: isRead ? 0 : 2,
                             margin: const EdgeInsets.symmetric(
                                 horizontal: 16, vertical: 6),
                             child: ListTile(
-
                               leading: data['type'] == 'join_request'
                                   ? CircleAvatar(
-                                backgroundImage:
-                                (data['requesterPic'] ?? '').toString().isNotEmpty
-                                    ? NetworkImage(data['requesterPic'])
-                                    : null,
-                                child: (data['requesterPic'] ?? '').toString().isEmpty
-                                    ? const Icon(Icons.person)
-                                    : null,
-                              )
+                                      backgroundImage: (data['requesterPic'] ??
+                                                  '')
+                                              .toString()
+                                              .isNotEmpty
+                                          ? NetworkImage(data['requesterPic'])
+                                          : null,
+                                      child: (data['requesterPic'] ?? '')
+                                              .toString()
+                                              .isEmpty
+                                          ? const Icon(Icons.person)
+                                          : null,
+                                    )
                                   : Icon(
-                                _getNotificationIcon(data['type']),
-                                color: isDark ? peach : Colors.orange,
-                              ),
-
+                                      _getNotificationIcon(data['type']),
+                                      color: isDark ? peach : Colors.orange,
+                                    ),
                               title: Text(
                                 data['type'] == 'join_request'
-                                    ? (data['requesterName'] ?? data['message'] ?? '')
-                                    .toString()
+                                    ? [
+                                        (data['requesterName'] ?? 'Someone')
+                                            .toString(),
+                                        if ((data['requesterHandle'] ?? '')
+                                            .toString()
+                                            .isNotEmpty)
+                                          '(@${data['requesterHandle']})',
+                                        (data['status'] == 'approved')
+                                            ? 'was approved to join'
+                                            : (data['status'] == 'rejected')
+                                                ? 'was declined from joining'
+                                                : 'wants to join',
+                                        (data['groupName'] ?? 'this group')
+                                                .toString() +
+                                            ((data['groupHandle'] ?? '')
+                                                    .toString()
+                                                    .trim()
+                                                    .isNotEmpty
+                                                ? ' (@${data['groupHandle']})'
+                                                : ''),
+                                      ].join(' ')
                                     : (data['message'] ?? '').toString(),
                                 style: TextStyle(
                                   color: textColor,
-                                  fontWeight:
-                                  isRead ? FontWeight.normal : FontWeight.bold,
+                                  fontWeight: isRead
+                                      ? FontWeight.normal
+                                      : FontWeight.bold,
                                 ),
                               ),
-
                               subtitle: Text(
                                 data['type'] == 'join_request'
-                                    ? [
-                                  if ((data['requesterHandle'] ?? '')
-                                      .toString()
-                                      .isNotEmpty)
-                                    '@${data['requesterHandle']}',
-                                  (data['status'] == 'approved')
-                                      ? 'Approved'
-                                      : (data['status'] == 'rejected')
-                                      ? 'Declined'
-                                      : 'Wants to join • ${_formatTimestamp(data['timestamp'])}',
-                                ].join(' • ')
+                                    ? '${(data['groupName'] ?? 'Group').toString()}${(data['groupHandle'] ?? '').toString().trim().isNotEmpty ? ' (@${data['groupHandle']})' : ''} • ${_formatTimestamp(data['timestamp'])}'
                                     : _formatTimestamp(data['timestamp']),
                                 style: TextStyle(
                                   color: subtitleColor,
                                   fontSize: 12,
                                 ),
                               ),
-
-
                               trailing: data['type'] == 'join_request'
                                   ? (data['status'] == 'approved' ||
-                                  data['status'] == 'rejected')
-                                  ? Icon(
-                                data['status'] == 'approved'
-                                    ? Icons.check_circle
-                                    : Icons.cancel,
-                                color: data['status'] == 'approved'
-                                    ? Colors.green
-                                    : Colors.red,
-                              )
-                                  : Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  IconButton(
-                                    tooltip: 'Approve request',
-                                    icon: const Icon(
-                                      Icons.check_circle_outline,
-                                      color: Colors.green,
-                                    ),
-                                    onPressed: () async {
-                                      try {
-                                        await GroupService().approveJoinRequest(
-                                          data['groupId'],
-                                          data['requesterId'],
-                                          notificationId: doc.id,
-                                        );
-                                      } catch (e) {
-                                        if (!mounted) return;
-                                        ScaffoldMessenger.of(this.context).showSnackBar(
-                                          SnackBar(
-                                            content: Text(
-                                              'Could not approve request: $e',
+                                          data['status'] == 'rejected')
+                                      ? Icon(
+                                          data['status'] == 'approved'
+                                              ? Icons.check_circle
+                                              : Icons.cancel,
+                                          color: data['status'] == 'approved'
+                                              ? Colors.green
+                                              : Colors.red,
+                                        )
+                                      : Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            IconButton(
+                                              tooltip: 'Approve request',
+                                              icon: const Icon(
+                                                Icons.check_circle_outline,
+                                                color: Colors.green,
+                                              ),
+                                              onPressed: () async {
+                                                try {
+                                                  await GroupService()
+                                                      .approveJoinRequest(
+                                                    data['groupId'],
+                                                    data['requesterId'],
+                                                    notificationId: doc.id,
+                                                  );
+                                                } catch (e) {
+                                                  if (!mounted) return;
+                                                  ScaffoldMessenger.of(
+                                                          this.context)
+                                                      .showSnackBar(
+                                                    SnackBar(
+                                                      content: Text(
+                                                        'Could not approve request: $e',
+                                                      ),
+                                                    ),
+                                                  );
+                                                }
+                                              },
                                             ),
-                                          ),
-                                        );
-                                      }
-                                    },
-                                  ),
-                                  IconButton(
-                                    tooltip: 'Decline request',
-                                    icon: const Icon(
-                                      Icons.cancel_outlined,
-                                      color: Colors.red,
-                                    ),
-                                    onPressed: () async {
-                                      try {
-                                        await GroupService().rejectJoinRequest(
-                                          data['groupId'],
-                                          data['requesterId'],
-                                          notificationId: doc.id,
-                                        );
-                                      } catch (e) {
-                                        if (!mounted) return;
-                                        ScaffoldMessenger.of(this.context).showSnackBar(
-                                          SnackBar(
-                                            content: Text(
-                                              'Could not decline request: $e',
+                                            IconButton(
+                                              tooltip: 'Decline request',
+                                              icon: const Icon(
+                                                Icons.cancel_outlined,
+                                                color: Colors.red,
+                                              ),
+                                              onPressed: () async {
+                                                try {
+                                                  await GroupService()
+                                                      .rejectJoinRequest(
+                                                    data['groupId'],
+                                                    data['requesterId'],
+                                                    notificationId: doc.id,
+                                                  );
+                                                } catch (e) {
+                                                  if (!mounted) return;
+                                                  ScaffoldMessenger.of(
+                                                          this.context)
+                                                      .showSnackBar(
+                                                    SnackBar(
+                                                      content: Text(
+                                                        'Could not decline request: $e',
+                                                      ),
+                                                    ),
+                                                  );
+                                                }
+                                              },
                                             ),
-                                          ),
-                                        );
-                                      }
-                                    },
-                                  ),
-                                ],
-                              )
+                                          ],
+                                        )
                                   : data['type'] == 'poll_approval'
-                                  ? Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  IconButton(
-                                    icon: const Icon(
-                                      Icons.check,
-                                      color: Colors.green,
-                                    ),
-                                    onPressed: () async {
-                                      try {
-                                        await GroupService().approveAndUpload(
-                                          data['groupId'],
-                                          data['pollId'],
-                                          Map<String, dynamic>.from(
-                                            data['contentData'],
-                                          ),
-                                        );
+                                      ? Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            IconButton(
+                                              icon: const Icon(
+                                                Icons.check,
+                                                color: Colors.green,
+                                              ),
+                                              onPressed: () async {
+                                                try {
+                                                  await GroupService()
+                                                      .approveAndUpload(
+                                                    data['groupId'],
+                                                    data['pollId'],
+                                                    Map<String, dynamic>.from(
+                                                      data['contentData'],
+                                                    ),
+                                                  );
 
-                                        await doc.reference.update({
-                                          'status': 'approved',
-                                          'isRead': true,
-                                          'message': 'Post approved and uploaded.',
-                                        });
-                                      } catch (e) {
-                                        if (!mounted) return;
-                                        ScaffoldMessenger.of(this.context).showSnackBar(
-                                          SnackBar(
-                                            content: Text('Could not approve post: $e'),
-                                          ),
-                                        );
-                                      }
-                                    },
-                                  ),
-                                  IconButton(
-                                    icon: const Icon(
-                                      Icons.close,
-                                      color: Colors.red,
-                                    ),
-                                    onPressed: () async {
-                                      try {
-                                        await GroupService().denyPost(
-                                          data['groupId'],
-                                          data['pollId'],
-                                        );
+                                                  await doc.reference.update({
+                                                    'status': 'approved',
+                                                    'isRead': true,
+                                                    'message':
+                                                        'Post approved and uploaded.',
+                                                  });
+                                                } catch (e) {
+                                                  if (!mounted) return;
+                                                  ScaffoldMessenger.of(
+                                                          this.context)
+                                                      .showSnackBar(
+                                                    SnackBar(
+                                                      content: Text(
+                                                          'Could not approve post: $e'),
+                                                    ),
+                                                  );
+                                                }
+                                              },
+                                            ),
+                                            IconButton(
+                                              icon: const Icon(
+                                                Icons.close,
+                                                color: Colors.red,
+                                              ),
+                                              onPressed: () async {
+                                                try {
+                                                  await GroupService().denyPost(
+                                                    data['groupId'],
+                                                    data['pollId'],
+                                                  );
 
-                                        await doc.reference.update({
-                                          'status': 'rejected',
-                                          'isRead': true,
-                                          'message': 'Post approval declined.',
-                                        });
-                                      } catch (e) {
-                                        if (!mounted) return;
-                                        ScaffoldMessenger.of(this.context).showSnackBar(
-                                          SnackBar(
-                                            content: Text('Could not decline post: $e'),
-                                          ),
-                                        );
-                                      }
-                                    },
-                                  ),
-                                ],
-                              )
-                                  : (isRead
-                                  ? null
-                                  : const Icon(
-                                Icons.circle,
-                                size: 10,
-                                color: Colors.orange,
-                              )),
-
+                                                  await doc.reference.update({
+                                                    'status': 'rejected',
+                                                    'isRead': true,
+                                                    'message':
+                                                        'Post approval declined.',
+                                                  });
+                                                } catch (e) {
+                                                  if (!mounted) return;
+                                                  ScaffoldMessenger.of(
+                                                          this.context)
+                                                      .showSnackBar(
+                                                    SnackBar(
+                                                      content: Text(
+                                                          'Could not decline post: $e'),
+                                                    ),
+                                                  );
+                                                }
+                                              },
+                                            ),
+                                          ],
+                                        )
+                                      : (isRead
+                                          ? null
+                                          : const Icon(
+                                              Icons.circle,
+                                              size: 10,
+                                              color: Colors.orange,
+                                            )),
                             ),
                           ),
                         );
@@ -1290,9 +1291,9 @@ class HomeScreenState extends State<HomeScreen>
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              // ==================================================
-              // SELECTED LINE
-              // ==================================================
+// ==================================================
+// SELECTED LINE
+// ==================================================
 
               AnimatedContainer(
                 duration: const Duration(milliseconds: 300),
@@ -1304,21 +1305,21 @@ class HomeScreenState extends State<HomeScreen>
                   borderRadius: BorderRadius.circular(10),
                   boxShadow: selected
                       ? [
-                    BoxShadow(
-                      color: activeColor.withOpacity(0.35),
-                      blurRadius: 6,
-                      spreadRadius: 1,
-                    ),
-                  ]
+                          BoxShadow(
+                            color: activeColor.withOpacity(0.35),
+                            blurRadius: 6,
+                            spreadRadius: 1,
+                          ),
+                        ]
                       : null,
                 ),
               ),
 
               const SizedBox(height: 5),
 
-              // ==================================================
-              // ANIMATED ICON
-              // ==================================================
+// ==================================================
+// ANIMATED ICON
+// ==================================================
 
               AnimatedSlide(
                 duration: const Duration(milliseconds: 250),
@@ -1333,9 +1334,9 @@ class HomeScreenState extends State<HomeScreen>
                     switchInCurve: Curves.easeOutBack,
                     switchOutCurve: Curves.easeIn,
                     transitionBuilder: (
-                        child,
-                        animation,
-                        ) {
+                      child,
+                      animation,
+                    ) {
                       return FadeTransition(
                         opacity: animation,
                         child: ScaleTransition(
@@ -1358,9 +1359,9 @@ class HomeScreenState extends State<HomeScreen>
 
               const SizedBox(height: 2),
 
-              // ==================================================
-              // ANIMATED LABEL
-              // ==================================================
+// ==================================================
+// ANIMATED LABEL
+// ==================================================
 
               AnimatedDefaultTextStyle(
                 duration: const Duration(milliseconds: 220),
@@ -1407,9 +1408,7 @@ class HomeScreenState extends State<HomeScreen>
               child: Container(
                 width: MediaQuery.of(context).size.width * 0.82,
                 decoration: BoxDecoration(
-                  color: isDark
-                      ? const Color(0xFF111111)
-                      : Colors.white,
+                  color: isDark ? const Color(0xFF111111) : Colors.white,
                   borderRadius: const BorderRadius.horizontal(
                     left: Radius.circular(28),
                   ),
@@ -1417,9 +1416,9 @@ class HomeScreenState extends State<HomeScreen>
                 clipBehavior: Clip.antiAlias,
                 child: Column(
                   children: [
-                    // ─────────────────────────────────────────────
-                    // Header
-                    // ─────────────────────────────────────────────
+// ─────────────────────────────────────────────
+// Header
+// ─────────────────────────────────────────────
                     Container(
                       width: double.infinity,
                       padding: const EdgeInsets.fromLTRB(
@@ -1434,13 +1433,13 @@ class HomeScreenState extends State<HomeScreen>
                           end: Alignment.bottomRight,
                           colors: isDark
                               ? [
-                            const Color(0xFF242424),
-                            const Color(0xFF151515),
-                          ]
+                                  const Color(0xFF242424),
+                                  const Color(0xFF151515),
+                                ]
                               : [
-                            ThemeProvider.peach.withOpacity(0.22),
-                            Colors.white,
-                          ],
+                                  ThemeProvider.peach.withOpacity(0.22),
+                                  Colors.white,
+                                ],
                         ),
                         borderRadius: const BorderRadius.only(
                           bottomLeft: Radius.circular(28),
@@ -1450,7 +1449,7 @@ class HomeScreenState extends State<HomeScreen>
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          // Close button
+// Close button
                           Align(
                             alignment: Alignment.topRight,
                             child: Material(
@@ -1460,8 +1459,7 @@ class HomeScreenState extends State<HomeScreen>
                               shape: const CircleBorder(),
                               child: InkWell(
                                 customBorder: const CircleBorder(),
-                                onTap: () =>
-                                    Navigator.of(context).pop(),
+                                onTap: () => Navigator.of(context).pop(),
                                 child: const Padding(
                                   padding: EdgeInsets.all(9),
                                   child: Icon(
@@ -1475,7 +1473,7 @@ class HomeScreenState extends State<HomeScreen>
 
                           const SizedBox(height: 8),
 
-                          // Profile image
+// Profile image
                           Container(
                             width: 68,
                             height: 68,
@@ -1488,37 +1486,36 @@ class HomeScreenState extends State<HomeScreen>
                             ),
                             child: ClipOval(
                               child: userProfilePic != null &&
-                                  userProfilePic!.isNotEmpty
+                                      userProfilePic!.isNotEmpty
                                   ? Image.network(
-                                userProfilePic!,
-                                fit: BoxFit.cover,
-                                errorBuilder: (_, __, ___) {
-                                  return Icon(
-                                    Icons.person_rounded,
-                                    size: 36,
-                                    color: iconColor,
-                                  );
-                                },
-                              )
+                                      userProfilePic!,
+                                      fit: BoxFit.cover,
+                                      errorBuilder: (_, __, ___) {
+                                        return Icon(
+                                          Icons.person_rounded,
+                                          size: 36,
+                                          color: iconColor,
+                                        );
+                                      },
+                                    )
                                   : Icon(
-                                Icons.person_rounded,
-                                size: 36,
-                                color: iconColor,
-                              ),
+                                      Icons.person_rounded,
+                                      size: 36,
+                                      color: iconColor,
+                                    ),
                             ),
                           ),
 
                           const SizedBox(height: 14),
 
-                          // Wepree
+// Wepree
                           Text(
                             'Wepree',
                             style: GoogleFonts.greatVibes(
                               fontSize: 30,
                               fontWeight: FontWeight.w600,
-                              color: isDark
-                                  ? ThemeProvider.peach
-                                  : Colors.black,
+                              color:
+                                  isDark ? ThemeProvider.peach : Colors.black,
                             ),
                           ),
 
@@ -1528,9 +1525,7 @@ class HomeScreenState extends State<HomeScreen>
                             'Your social space',
                             style: TextStyle(
                               fontSize: 13,
-                              color: isDark
-                                  ? Colors.white60
-                                  : Colors.black54,
+                              color: isDark ? Colors.white60 : Colors.black54,
                               letterSpacing: 0.2,
                             ),
                           ),
@@ -1538,9 +1533,9 @@ class HomeScreenState extends State<HomeScreen>
                       ),
                     ),
 
-                    // ─────────────────────────────────────────────
-                    // Menu
-                    // ─────────────────────────────────────────────
+// ─────────────────────────────────────────────
+// Menu
+// ─────────────────────────────────────────────
                     Expanded(
                       child: ListView(
                         padding: const EdgeInsets.fromLTRB(
@@ -1550,7 +1545,7 @@ class HomeScreenState extends State<HomeScreen>
                           12,
                         ),
                         children: [
-                          // ACCOUNT
+// ACCOUNT
                           Padding(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 12,
@@ -1561,9 +1556,7 @@ class HomeScreenState extends State<HomeScreen>
                                 fontSize: 11,
                                 fontWeight: FontWeight.w800,
                                 letterSpacing: 1.4,
-                                color: isDark
-                                    ? Colors.white38
-                                    : Colors.black38,
+                                color: isDark ? Colors.white38 : Colors.black38,
                               ),
                             ),
                           ),
@@ -1579,8 +1572,7 @@ class HomeScreenState extends State<HomeScreen>
                               Navigator.of(context).pop();
                               Navigator.of(context).push(
                                 MaterialPageRoute(
-                                  builder: (context) =>
-                                      ProfileScreen(),
+                                  builder: (context) => ProfileScreen(),
                                 ),
                               );
                             },
@@ -1596,7 +1588,7 @@ class HomeScreenState extends State<HomeScreen>
                               Navigator.of(context).push(
                                 MaterialPageRoute(
                                   builder: (context) =>
-                                  const CreateGroupScreen(),
+                                      const CreateGroupScreen(),
                                 ),
                               );
                             },
@@ -1604,7 +1596,7 @@ class HomeScreenState extends State<HomeScreen>
 
                           const SizedBox(height: 20),
 
-                          // PREFERENCES
+// PREFERENCES
                           Padding(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 12,
@@ -1615,9 +1607,7 @@ class HomeScreenState extends State<HomeScreen>
                                 fontSize: 11,
                                 fontWeight: FontWeight.w800,
                                 letterSpacing: 1.4,
-                                color: isDark
-                                    ? Colors.white38
-                                    : Colors.black38,
+                                color: isDark ? Colors.white38 : Colors.black38,
                               ),
                             ),
                           ),
@@ -1633,8 +1623,7 @@ class HomeScreenState extends State<HomeScreen>
                               Navigator.of(context).pop();
                               Navigator.of(context).push(
                                 MaterialPageRoute(
-                                  builder: (context) =>
-                                  const SettingsScreen(),
+                                  builder: (context) => const SettingsScreen(),
                                 ),
                               );
                             },
@@ -1642,9 +1631,9 @@ class HomeScreenState extends State<HomeScreen>
 
                           const SizedBox(height: 20),
 
-                          // ─────────────────────────────────────
-                          // Logout
-                          // ─────────────────────────────────────
+// ─────────────────────────────────────
+// Logout
+// ─────────────────────────────────────
                           Padding(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 4,
@@ -1671,10 +1660,9 @@ class HomeScreenState extends State<HomeScreen>
                                         width: 42,
                                         height: 42,
                                         decoration: BoxDecoration(
-                                          color:
-                                          Colors.red.withOpacity(0.12),
+                                          color: Colors.red.withOpacity(0.12),
                                           borderRadius:
-                                          BorderRadius.circular(13),
+                                              BorderRadius.circular(13),
                                         ),
                                         child: const Icon(
                                           Icons.logout_rounded,
@@ -1682,21 +1670,18 @@ class HomeScreenState extends State<HomeScreen>
                                           size: 21,
                                         ),
                                       ),
-
                                       const SizedBox(width: 14),
-
                                       const Expanded(
                                         child: Column(
                                           crossAxisAlignment:
-                                          CrossAxisAlignment.start,
+                                              CrossAxisAlignment.start,
                                           children: [
                                             Text(
                                               'Logout',
                                               style: TextStyle(
                                                 color: Colors.red,
                                                 fontSize: 15,
-                                                fontWeight:
-                                                FontWeight.w700,
+                                                fontWeight: FontWeight.w700,
                                               ),
                                             ),
                                             SizedBox(height: 2),
@@ -1710,7 +1695,6 @@ class HomeScreenState extends State<HomeScreen>
                                           ],
                                         ),
                                       ),
-
                                       const Icon(
                                         Icons.chevron_right_rounded,
                                         color: Colors.red,
@@ -1726,9 +1710,9 @@ class HomeScreenState extends State<HomeScreen>
                       ),
                     ),
 
-                    // ─────────────────────────────────────────────
-                    // Bottom branding
-                    // ─────────────────────────────────────────────
+// ─────────────────────────────────────────────
+// Bottom branding
+// ─────────────────────────────────────────────
                     Padding(
                       padding: const EdgeInsets.only(
                         left: 20,
@@ -1746,17 +1730,13 @@ class HomeScreenState extends State<HomeScreen>
                               shape: BoxShape.circle,
                             ),
                           ),
-
                           const SizedBox(width: 7),
-
                           Text(
                             'Wepree',
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
-                              color: isDark
-                                  ? Colors.white38
-                                  : Colors.black38,
+                              color: isDark ? Colors.white38 : Colors.black38,
                             ),
                           ),
                         ],
@@ -1804,9 +1784,9 @@ class HomeScreenState extends State<HomeScreen>
               top: false,
               child: Row(
                 children: [
-                  // ==================================================
-                  // HOME
-                  // ==================================================
+// ==================================================
+// HOME
+// ==================================================
 
                   _buildBottomNavItem(
                     icon: _selectedIndex == 0
@@ -1818,9 +1798,9 @@ class HomeScreenState extends State<HomeScreen>
                     onTap: () => _onItemTapped(0),
                   ),
 
-                  // ==================================================
-                  // SEARCH
-                  // ==================================================
+// ==================================================
+// SEARCH
+// ==================================================
 
                   _buildBottomNavItem(
                     icon: _selectedIndex == 1
@@ -1832,16 +1812,16 @@ class HomeScreenState extends State<HomeScreen>
                     onTap: () => _onItemTapped(1),
                   ),
 
-                  // ==================================================
-                  // POST
-                  // ==================================================
+// ==================================================
+// POST
+// ==================================================
 
                   _buildBottomNavItem(
                     icon: Icons.add_rounded,
 
                     label: 'Post',
 
-                    // Post is an action, not a navigation tab.
+// Post is an action, not a navigation tab.
                     selected: false,
 
                     isDark: isDark,
@@ -1849,9 +1829,9 @@ class HomeScreenState extends State<HomeScreen>
                     onTap: _showPostTypeSelector,
                   ),
 
-                  // ==================================================
-                  // TRENDING
-                  // ==================================================
+// ==================================================
+// TRENDING
+// ==================================================
 
                   _buildBottomNavItem(
                     icon: _selectedIndex == 2
@@ -1863,9 +1843,9 @@ class HomeScreenState extends State<HomeScreen>
                     onTap: () => _onItemTapped(2),
                   ),
 
-                  // ==================================================
-                  // MESSAGES
-                  // ==================================================
+// ==================================================
+// MESSAGES
+// ==================================================
 
                   _buildBottomNavItem(
                     icon: _selectedIndex == 3
@@ -1883,163 +1863,163 @@ class HomeScreenState extends State<HomeScreen>
         ),
         body: _selectedIndex == 0
             ? NestedScrollView(
-          headerSliverBuilder: (context, innerBoxIsScrolled) => [
-            SliverAppBar(
-              expandedHeight: 167,
-              floating: false,
-              pinned: true,
-              backgroundColor: Colors.transparent,
-              elevation: 0,
-              flexibleSpace: FlexibleSpaceBar(
-                background: SafeArea(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16.0,
-                          vertical: 1.0,
-                        ),
-                        child: Text(
-                          'Wepree',
-                          style: GoogleFonts.greatVibes(
-                            fontSize: 23,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 0.8,
-                            height: 1,
-                            color: isDark
-                                ? ThemeProvider.peach
-                                : Colors.black,
-                          ),
+                headerSliverBuilder: (context, innerBoxIsScrolled) => [
+                  SliverAppBar(
+                    expandedHeight: 167,
+                    floating: false,
+                    pinned: true,
+                    backgroundColor: Colors.transparent,
+                    elevation: 0,
+                    flexibleSpace: FlexibleSpaceBar(
+                      background: SafeArea(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16.0,
+                                vertical: 1.0,
+                              ),
+                              child: Text(
+                                'Wepree',
+                                style: GoogleFonts.greatVibes(
+                                  fontSize: 23,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 0.8,
+                                  height: 1,
+                                  color: isDark
+                                      ? ThemeProvider.peach
+                                      : Colors.black,
+                                ),
+                              ),
+                            ),
+                            _buildStoryOvals(),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16.0,
+                                vertical: 8.0,
+                              ),
+                              child: AnimatedSwitcher(
+                                duration: const Duration(milliseconds: 300),
+                                transitionBuilder: (child, animation) {
+                                  return FadeTransition(
+                                    opacity: animation,
+                                    child: child,
+                                  );
+                                },
+                                child: Text(
+                                  currentPostType,
+                                  key: ValueKey<String>(currentPostType),
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    color: isDark
+                                        ? Colors.white70
+                                        : Colors.black54,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                      _buildStoryOvals(),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16.0,
-                          vertical: 8.0,
-                        ),
-                        child: AnimatedSwitcher(
-                          duration: const Duration(milliseconds: 300),
-                          transitionBuilder: (child, animation) {
-                            return FadeTransition(
-                              opacity: animation,
-                              child: child,
+                    ),
+                    actions: [
+                      if (currentUser != null)
+                        StreamBuilder<QuerySnapshot>(
+                          stream: FirebaseFirestore.instance
+                              .collection('users')
+                              .doc(currentUser!.uid)
+                              .collection('notifications')
+                              .where(
+                                'isRead',
+                                isEqualTo: false,
+                              )
+                              .snapshots(),
+                          builder: (context, snapshot) {
+                            final unreadCount = snapshot.hasData
+                                ? snapshot.data!.docs.length
+                                : 0;
+
+                            final showBadge = unreadCount > 0;
+
+                            return Transform.translate(
+                              offset: const Offset(6, 0),
+                              child: Stack(
+                                children: [
+                                  IconButton(
+                                    padding: EdgeInsets.zero,
+                                    constraints: const BoxConstraints(
+                                      minWidth: 40,
+                                      minHeight: 48,
+                                    ),
+                                    icon: Icon(
+                                      Icons.notifications,
+                                      color: iconColor,
+                                    ),
+                                    tooltip: 'Notifications',
+                                    onPressed: _showNotificationPanel,
+                                  ),
+                                  if (showBadge)
+                                    Positioned(
+                                      right: 2,
+                                      top: 6,
+                                      child: IgnorePointer(
+                                        child: Container(
+                                          padding: const EdgeInsets.all(2),
+                                          decoration: BoxDecoration(
+                                            color: Colors.orange,
+                                            borderRadius:
+                                                BorderRadius.circular(10),
+                                          ),
+                                          constraints: const BoxConstraints(
+                                            minWidth: 16,
+                                            minHeight: 16,
+                                          ),
+                                          child: Text(
+                                            unreadCount > 99
+                                                ? '99+'
+                                                : '$unreadCount',
+                                            style: const TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 10,
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                            textAlign: TextAlign.center,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
                             );
                           },
-                          child: Text(
-                            currentPostType,
-                            key: ValueKey<String>(currentPostType),
-                            style: TextStyle(
-                              fontSize: 16,
-                              color: isDark
-                                  ? Colors.white70
-                                  : Colors.black54,
+                        ),
+                      Transform.translate(
+                        offset: const Offset(-6, 0),
+                        child: Builder(
+                          builder: (context) => IconButton(
+                            padding: EdgeInsets.zero,
+                            constraints: const BoxConstraints(
+                              minWidth: 40,
+                              minHeight: 48,
                             ),
+                            icon: Icon(
+                              Icons.menu,
+                              color: iconColor,
+                            ),
+                            tooltip: 'Menu',
+                            onPressed: () {
+                              Scaffold.of(context).openEndDrawer();
+                            },
                           ),
                         ),
                       ),
                     ],
                   ),
-                ),
-              ),
-              actions: [
-                if (currentUser != null)
-                  StreamBuilder<QuerySnapshot>(
-                    stream: FirebaseFirestore.instance
-                        .collection('users')
-                        .doc(currentUser!.uid)
-                        .collection('notifications')
-                        .where(
-                      'isRead',
-                      isEqualTo: false,
-                    )
-                        .snapshots(),
-                    builder: (context, snapshot) {
-                      final unreadCount = snapshot.hasData
-                          ? snapshot.data!.docs.length
-                          : 0;
-
-                      final showBadge = unreadCount > 0;
-
-                      return Transform.translate(
-                        offset: const Offset(6, 0),
-                        child: Stack(
-                          children: [
-                            IconButton(
-                              padding: EdgeInsets.zero,
-                              constraints: const BoxConstraints(
-                                minWidth: 40,
-                                minHeight: 48,
-                              ),
-                              icon: Icon(
-                                Icons.notifications,
-                                color: iconColor,
-                              ),
-                              tooltip: 'Notifications',
-                              onPressed: _showNotificationPanel,
-                            ),
-                            if (showBadge)
-                              Positioned(
-                                right: 2,
-                                top: 6,
-                                child: IgnorePointer(
-                                  child: Container(
-                                    padding: const EdgeInsets.all(2),
-                                    decoration: BoxDecoration(
-                                      color: Colors.orange,
-                                      borderRadius:
-                                      BorderRadius.circular(10),
-                                    ),
-                                    constraints: const BoxConstraints(
-                                      minWidth: 16,
-                                      minHeight: 16,
-                                    ),
-                                    child: Text(
-                                      unreadCount > 99
-                                          ? '99+'
-                                          : '$unreadCount',
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 10,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                      textAlign: TextAlign.center,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
-                      );
-                    },
-                  ),
-                Transform.translate(
-                  offset: const Offset(-6, 0),
-                  child: Builder(
-                    builder: (context) => IconButton(
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(
-                        minWidth: 40,
-                        minHeight: 48,
-                      ),
-                      icon: Icon(
-                        Icons.menu,
-                        color: iconColor,
-                      ),
-                      tooltip: 'Menu',
-                      onPressed: () {
-                        Scaffold.of(context).openEndDrawer();
-                      },
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
-          body: _getScreenContent(),
-        )
+                ],
+                body: _getScreenContent(),
+              )
             : _getScreenContent(),
       ),
     );

@@ -13,11 +13,11 @@ import 'package:wepree_beta_3/services/groupservice.dart';
 class _NoTeardropSelectionControls extends MaterialTextSelectionControls {
   @override
   Widget buildHandle(
-    BuildContext context,
-    TextSelectionHandleType type,
-    double textLineHeight, [
-    VoidCallback? onTap,
-  ]) {
+      BuildContext context,
+      TextSelectionHandleType type,
+      double textLineHeight, [
+        VoidCallback? onTap,
+      ]) {
     return const SizedBox.shrink();
   }
 }
@@ -88,7 +88,7 @@ class _SearchState extends State<Search> with AutomaticKeepAliveClientMixin {
                     ),
                     labelColor: Colors.white,
                     unselectedLabelColor:
-                        isDark ? Colors.white60 : Colors.black54,
+                    isDark ? Colors.white60 : Colors.black54,
                     labelStyle: const TextStyle(
                       fontWeight: FontWeight.w700,
                       fontSize: 13,
@@ -194,18 +194,20 @@ class _UserSearchTabState extends State<UserSearchTab>
   }
 
   List<DocumentSnapshot> filterUsers(
-    List<DocumentSnapshot> docs,
-  ) {
-    if (searchQuery.isEmpty) {
+      List<DocumentSnapshot> docs,
+      ) {
+    if (searchQuery.trim().isEmpty) {
       return docs;
     }
 
-    final query = searchQuery.toLowerCase();
+    final query = searchQuery.trim().toLowerCase().replaceFirst(RegExp(r'^@+'), '');
+
+    if (query.isEmpty) return docs;
 
     return docs.where((doc) {
       final data = doc.data() as Map<String, dynamic>;
 
-      final uid = data['uid'] ?? '';
+      final uid = doc.id;
 
       if (uid == currentUserId) {
         return false;
@@ -225,10 +227,10 @@ class _UserSearchTabState extends State<UserSearchTab>
     }
 
     final userDoc =
-        FirebaseFirestore.instance.collection('users').doc(currentUserId);
+    FirebaseFirestore.instance.collection('users').doc(currentUserId);
 
     final targetDoc =
-        FirebaseFirestore.instance.collection('users').doc(targetUserId);
+    FirebaseFirestore.instance.collection('users').doc(targetUserId);
 
     try {
       await FirebaseFirestore.instance.runTransaction((transaction) async {
@@ -253,10 +255,10 @@ class _UserSearchTabState extends State<UserSearchTab>
     }
 
     final userDoc =
-        FirebaseFirestore.instance.collection('users').doc(currentUserId);
+    FirebaseFirestore.instance.collection('users').doc(currentUserId);
 
     final targetDoc =
-        FirebaseFirestore.instance.collection('users').doc(targetUserId);
+    FirebaseFirestore.instance.collection('users').doc(targetUserId);
 
     try {
       await FirebaseFirestore.instance.runTransaction((transaction) async {
@@ -276,9 +278,9 @@ class _UserSearchTabState extends State<UserSearchTab>
   }
 
   void _showUnfollowDialog(
-    String targetUserId,
-    String name,
-  ) {
+      String targetUserId,
+      String name,
+      ) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     showDialog(
@@ -317,14 +319,14 @@ class _UserSearchTabState extends State<UserSearchTab>
   }
 
   List<DocumentSnapshot> recommendUsers(
-    List<DocumentSnapshot> allUsers,
-  ) {
+      List<DocumentSnapshot> allUsers,
+      ) {
     if (currentUserData == null) {
       return allUsers
           .where((doc) {
-            final data = doc.data() as Map<String, dynamic>;
-            return data['uid'] != currentUserId;
-          })
+        final data = doc.data() as Map<String, dynamic>;
+        return data['uid'] != currentUserId;
+      })
           .take(10)
           .toList();
     }
@@ -359,13 +361,13 @@ class _UserSearchTabState extends State<UserSearchTab>
       final mutualFollowers = followers
           .where(
             (f) => currentFollowing.contains(f),
-          )
+      )
           .length;
 
       final sharedGroups = groups
           .where(
             (g) => currentGroups.contains(g),
-          )
+      )
           .length;
 
       final followersCount = followers.length;
@@ -383,14 +385,14 @@ class _UserSearchTabState extends State<UserSearchTab>
     }
 
     scoredUsers.sort(
-      (a, b) => (b['score'] as int).compareTo(a['score'] as int),
+          (a, b) => (b['score'] as int).compareTo(a['score'] as int),
     );
 
     return scoredUsers
         .take(10)
         .map(
           (e) => e['doc'] as DocumentSnapshot,
-        )
+    )
         .toList();
   }
 
@@ -427,7 +429,7 @@ class _UserSearchTabState extends State<UserSearchTab>
             color: isDark ? Colors.white : Colors.black,
           ),
           decoration: InputDecoration(
-            hintText: 'Search people...',
+            hintText: 'Search names or @handles...',
             hintStyle: TextStyle(
               color: isDark ? Colors.white38 : Colors.black45,
             ),
@@ -437,18 +439,18 @@ class _UserSearchTabState extends State<UserSearchTab>
             ),
             suffixIcon: searchQuery.isNotEmpty
                 ? IconButton(
-                    icon: Icon(
-                      Icons.close_rounded,
-                      color: isDark ? Colors.white60 : Colors.black54,
-                    ),
-                    onPressed: () {
-                      _searchController.clear();
+              icon: Icon(
+                Icons.close_rounded,
+                color: isDark ? Colors.white60 : Colors.black54,
+              ),
+              onPressed: () {
+                _searchController.clear();
 
-                      setState(() {
-                        searchQuery = '';
-                      });
-                    },
-                  )
+                setState(() {
+                  searchQuery = '';
+                });
+              },
+            )
                 : null,
             border: InputBorder.none,
             contentPadding: const EdgeInsets.symmetric(
@@ -462,14 +464,14 @@ class _UserSearchTabState extends State<UserSearchTab>
   }
 
   Widget _buildUserCard(
-    BuildContext context,
-    DocumentSnapshot document,
-  ) {
+      BuildContext context,
+      DocumentSnapshot document,
+      ) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     final data = document.data() as Map<String, dynamic>;
 
-    final uid = data['uid'] ?? '';
+    final uid = document.id;
 
     final fullName = data['fullName'] ?? 'Unknown';
 
@@ -495,7 +497,7 @@ class _UserSearchTabState extends State<UserSearchTab>
     return Container(
       decoration: BoxDecoration(
         color:
-            isDark ? const Color(0xFF151515) : Colors.white.withOpacity(0.88),
+        isDark ? const Color(0xFF151515) : Colors.white.withOpacity(0.88),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
           color: isDark
@@ -603,8 +605,8 @@ class _UserSearchTabState extends State<UserSearchTab>
                       elevation: 0,
                       backgroundColor: isFollowing
                           ? (isDark
-                              ? Colors.green.withOpacity(0.20)
-                              : Colors.green.withOpacity(0.12))
+                          ? Colors.green.withOpacity(0.20)
+                          : Colors.green.withOpacity(0.12))
                           : (isDark ? Colors.white : Colors.black),
                       foregroundColor: isFollowing
                           ? Colors.green
@@ -701,7 +703,7 @@ class _UserSearchTabState extends State<UserSearchTab>
                   'user-search-grid',
                 ),
                 keyboardDismissBehavior:
-                    ScrollViewKeyboardDismissBehavior.onDrag,
+                ScrollViewKeyboardDismissBehavior.onDrag,
                 padding: const EdgeInsets.fromLTRB(
                   16,
                   6,
@@ -811,41 +813,43 @@ class _GroupSearchTabState extends State<GroupSearchTab>
 
     return collection
         .where(
-          'category',
-          isEqualTo: selectedCategory,
-        )
+      'category',
+      isEqualTo: selectedCategory,
+    )
         .snapshots();
   }
 
   List<DocumentSnapshot> filterGroups(
-    List<DocumentSnapshot> docs,
-  ) {
-    if (searchQuery.isEmpty) {
+      List<DocumentSnapshot> docs,
+      ) {
+    if (searchQuery.trim().isEmpty) {
       return docs;
     }
 
-    final query = searchQuery.toLowerCase();
+    final query = searchQuery.trim().toLowerCase().replaceFirst(RegExp(r'^@+'), '');
+
+    if (query.isEmpty) return docs;
 
     return docs.where((doc) {
       final data = doc.data() as Map<String, dynamic>;
 
       final name = (data['groupName'] ?? '').toString().toLowerCase();
+      final handle = (data['groupHandle'] ?? data['handle'] ?? '')
+          .toString().toLowerCase().replaceFirst(RegExp(r'^@+'), '');
 
-      return name.contains(query);
+      return name.contains(query) || handle.contains(query);
     }).toList();
   }
 
   Future<void> joinGroup(
-    String groupId,
-  ) async {
+      String groupId,
+      ) async {
     if (currentUserId == null || groupId.isEmpty) {
       return;
     }
 
     try {
       await GroupService().joinGroup(groupId);
-
-      await _fetchCurrentUserData();
 
       final groupDoc = await FirebaseFirestore.instance
           .collection('groups')
@@ -869,8 +873,8 @@ class _GroupSearchTabState extends State<GroupSearchTab>
       if (!mounted) return;
 
       if (e.toString().contains(
-            'Group limit reached',
-          )) {
+        'Group limit reached',
+      )) {
         _showLimitReachedDialog();
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -907,54 +911,73 @@ class _GroupSearchTabState extends State<GroupSearchTab>
     );
   }
 
-  Future<void> leaveGroup(
-    String groupId,
-  ) async {
-    if (currentUserId == null || groupId.isEmpty) {
-      return;
-    }
+  Future<void> leaveGroup(String groupId) async {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null || groupId.isEmpty) return;
 
-    final userDoc =
-        FirebaseFirestore.instance.collection('users').doc(currentUserId);
-
-    final groupDoc =
-        FirebaseFirestore.instance.collection('groups').doc(groupId);
+    final db = FirebaseFirestore.instance;
+    final groupRef = db.collection('groups').doc(groupId);
+    final userRef = db.collection('users').doc(uid);
 
     try {
-      await FirebaseFirestore.instance.runTransaction(
-        (transaction) async {
-          transaction.update(
-            userDoc,
-            {
-              'groups': FieldValue.arrayRemove(
-                [groupId],
-              ),
-            },
-          );
+      final snapshot = await groupRef.get();
+      if (!snapshot.exists) return;
+      final group = snapshot.data() ?? <String, dynamic>{};
 
-          transaction.update(
-            groupDoc,
-            {
-              'members': FieldValue.arrayRemove(
-                [currentUserId],
-              ),
-            },
+      if (group['adminId'] == uid ||
+          group['admin'] == uid ||
+          (group['admins'] is List &&
+              (group['admins'] as List).contains(uid))) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+                content: Text(
+                    'Group admins cannot leave their own group. Transfer ownership or delete the group first.')),
           );
-        },
-      );
+        }
+        return;
+      }
 
-      await _fetchCurrentUserData();
+// Membership in groups/{groupId}.members is authoritative for the
+// live Join/Joined button, not the sometimes-stale user profile array.
+      await groupRef.update({
+        'members': FieldValue.arrayRemove([uid]),
+      });
+
+// Keep the user's denormalized group list synchronized as well.
+// A profile write failure must not undo an already successful leave.
+      try {
+        await userRef.update({
+          'groups': FieldValue.arrayRemove([groupId]),
+        });
+      } on FirebaseException catch (e) {
+        debugPrint(
+            'Group left, but profile group list failed to sync: ${e.code}: ${e.message}');
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+                content:
+                Text('Left group, but profile synchronization failed.')),
+          );
+        }
+      }
+    } on FirebaseException catch (e) {
+      debugPrint('Leave group failed: ${e.code}: ${e.message}');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+              content: Text('Could not leave group: ${e.message ?? e.code}')),
+        );
+      }
     } catch (e) {
-      debugPrint(
-        'Leave group error: $e',
-      );
+      debugPrint('Leave group failed: $e');
     }
   }
 
   void _showLeaveDialog(
-    String groupId,
-    String groupName,
-  ) {
+      String groupId,
+      String groupName,
+      ) {
     showDialog(
       context: context,
       builder: (context) {
@@ -992,8 +1015,8 @@ class _GroupSearchTabState extends State<GroupSearchTab>
   }
 
   Widget _buildSearchBar(
-    bool isDark,
-  ) {
+      bool isDark,
+      ) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         16,
@@ -1018,23 +1041,23 @@ class _GroupSearchTabState extends State<GroupSearchTab>
             });
           },
           decoration: InputDecoration(
-            hintText: 'Search groups...',
+            hintText: 'Search groups or @handles...',
             prefixIcon: const Icon(
               Icons.search_rounded,
             ),
             suffixIcon: searchQuery.isNotEmpty
                 ? IconButton(
-                    icon: const Icon(
-                      Icons.close_rounded,
-                    ),
-                    onPressed: () {
-                      _searchController.clear();
+              icon: const Icon(
+                Icons.close_rounded,
+              ),
+              onPressed: () {
+                _searchController.clear();
 
-                      setState(() {
-                        searchQuery = '';
-                      });
-                    },
-                  )
+                setState(() {
+                  searchQuery = '';
+                });
+              },
+            )
                 : null,
             border: InputBorder.none,
             contentPadding: const EdgeInsets.symmetric(
@@ -1048,9 +1071,9 @@ class _GroupSearchTabState extends State<GroupSearchTab>
   }
 
   Widget _buildGroupCard(
-    BuildContext context,
-    DocumentSnapshot document,
-  ) {
+      BuildContext context,
+      DocumentSnapshot document,
+      ) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     final group = document.data() as Map<String, dynamic>;
@@ -1058,6 +1081,8 @@ class _GroupSearchTabState extends State<GroupSearchTab>
     final groupId = document.id;
 
     final name = group['groupName'] ?? 'Unnamed Group';
+    final groupHandle = (group['groupHandle'] ?? group['handle'] ?? '')
+        .toString().trim().replaceFirst(RegExp(r'^@+'), '');
 
     final description = group['description'] ?? '';
 
@@ -1065,10 +1090,16 @@ class _GroupSearchTabState extends State<GroupSearchTab>
 
     final isPublic = group['type'] == 'public';
 
-    final isJoined = currentUserData != null &&
-        List<String>.from(
-          currentUserData?['groups'] ?? [],
-        ).contains(groupId);
+// The group stream rebuilds immediately when members changes, including
+// when a group is created, joined, or left on a different screen/device.
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    final members = List<String>.from(group['members'] ?? const <String>[]);
+    final isOwner = uid != null &&
+        (group['adminId'] == uid ||
+            group['admin'] == uid ||
+            (group['admins'] is List &&
+                (group['admins'] as List).contains(uid)));
+    final isJoined = uid != null && (members.contains(uid) || isOwner);
 
     ImageProvider groupImage;
 
@@ -1083,7 +1114,7 @@ class _GroupSearchTabState extends State<GroupSearchTab>
     return Container(
       decoration: BoxDecoration(
         color:
-            isDark ? const Color(0xFF151515) : Colors.white.withOpacity(0.88),
+        isDark ? const Color(0xFF151515) : Colors.white.withOpacity(0.88),
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
@@ -1134,7 +1165,7 @@ class _GroupSearchTabState extends State<GroupSearchTab>
                         isPublic ? Icons.public_rounded : Icons.lock_rounded,
                         size: 15,
                         color:
-                            isPublic ? Colors.greenAccent : Colors.orangeAccent,
+                        isPublic ? Colors.greenAccent : Colors.orangeAccent,
                       ),
                     ),
                   ),
@@ -1188,6 +1219,19 @@ class _GroupSearchTabState extends State<GroupSearchTab>
                     color: isDark ? Colors.white54 : Colors.black54,
                   ),
                 ),
+                if (groupHandle.isNotEmpty) ...[
+                  const SizedBox(height: 3),
+                  Text(
+                    '@$groupHandle',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Colors.blue,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 8),
                 SizedBox(
                   width: double.infinity,
@@ -1209,8 +1253,8 @@ class _GroupSearchTabState extends State<GroupSearchTab>
                       elevation: 0,
                       backgroundColor: isJoined
                           ? (isDark
-                              ? Colors.green.withOpacity(0.20)
-                              : Colors.green.withOpacity(0.12))
+                          ? Colors.green.withOpacity(0.20)
+                          : Colors.green.withOpacity(0.12))
                           : (isDark ? Colors.white : Colors.black),
                       foregroundColor: isJoined
                           ? Colors.green
@@ -1273,17 +1317,17 @@ class _GroupSearchTabState extends State<GroupSearchTab>
                   selectedColor: ThemeProvider.peach,
                   backgroundColor: isDark
                       ? Colors.white.withOpacity(
-                          0.07,
-                        )
+                    0.07,
+                  )
                       : Colors.white.withOpacity(
-                          0.75,
-                        ),
+                    0.75,
+                  ),
                   labelStyle: TextStyle(
                     color: selected
                         ? Colors.white
                         : isDark
-                            ? Colors.white70
-                            : Colors.black54,
+                        ? Colors.white70
+                        : Colors.black54,
                     fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                   ),
                   side: BorderSide.none,
@@ -1351,7 +1395,7 @@ class _GroupSearchTabState extends State<GroupSearchTab>
                   'group-search-grid',
                 ),
                 keyboardDismissBehavior:
-                    ScrollViewKeyboardDismissBehavior.onDrag,
+                ScrollViewKeyboardDismissBehavior.onDrag,
                 padding: const EdgeInsets.fromLTRB(
                   16,
                   6,

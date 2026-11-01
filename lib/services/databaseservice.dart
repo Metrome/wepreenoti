@@ -1,10 +1,15 @@
+
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 
 class DatabaseService {
-
   final FirebaseFirestore _db = FirebaseFirestore.instance;
 
-  /// Persist editable profile fields in the signed-in user's Firestore document.
+  // ============================================================
+  // UPDATE PROFILE
+  // ============================================================
+
   Future<void> updateProfile({
     required String uid,
     required String fullName,
@@ -13,17 +18,78 @@ class DatabaseService {
     required String link,
     required String profilePic,
   }) async {
-    await _db.collection('users').doc(uid).update({
-      'fullName': fullName,
-      'handle': handle,
-      'bio': bio,
-      'link': link,
-      'profilePic': profilePic,
-    });
+    final user = FirebaseAuth.instance.currentUser;
+
+    if (user == null) {
+      throw StateError(
+        'You must be signed in to edit your profile.',
+      );
+    }
+
+    debugPrint('PROFILE UPDATE: Auth UID = ${user.uid}');
+    debugPrint('PROFILE UPDATE: Target UID = $uid');
+    debugPrint(
+      'PROFILE UPDATE: Firebase project = ${_db.app.options.projectId}',
+    );
+
+    if (user.uid != uid) {
+      throw StateError(
+        'You cannot edit another user\'s profile.',
+      );
+    }
+
+    final docRef = _db.collection('users').doc(uid);
+
+    try {
+      final snapshot = await docRef.get();
+
+      if (!snapshot.exists) {
+        throw StateError(
+          'Your user profile document does not exist.',
+        );
+      }
+
+      final updates = <String, dynamic>{
+        'fullName': fullName.trim(),
+        'handle': handle.trim(),
+        'bio': bio.trim(),
+        'link': link.trim(),
+        'profilePic': profilePic.trim(),
+      };
+
+      debugPrint('PROFILE UPDATE: Saving editable fields');
+
+      await docRef.update(updates);
+
+      debugPrint('PROFILE UPDATE SUCCESS');
+    } on FirebaseException catch (e) {
+      debugPrint('PROFILE UPDATE FAILED');
+      debugPrint('Firebase code: ${e.code}');
+      debugPrint('Firebase message: ${e.message}');
+      debugPrint('Firebase plugin: ${e.plugin}');
+
+      rethrow;
+    } catch (e) {
+      debugPrint('PROFILE UPDATE ERROR: $e');
+      rethrow;
+    }
   }
 
-  Future<void> saveUploadFile(String uid, String fileName, String url, int size) async {
-    await _db.collection('uploads').doc(uid).collection('userFiles').add({
+  // ============================================================
+  // UPLOAD FILES
+  // ============================================================
+
+  Future<void> saveUploadFile(
+      String uid,
+      String fileName,
+      String url,
+      int size,
+      ) async {
+    await _db
+        .collection('uploads')
+        .doc(uid)
+        .collection('userFiles')
+        .add({
       'fileName': fileName,
       'url': url,
       'size': size,
@@ -41,65 +107,117 @@ class DatabaseService {
         .snapshots();
   }
 
+  // ============================================================
+  // USER DATA
+  // ============================================================
 
-
-  Future addUserData(Map<String, dynamic> userData, String uid) async {
+  Future<void> addUserData(
+      Map<String, dynamic> userData,
+      String uid,
+      ) async {
     try {
-      await FirebaseFirestore.instance
-          .collection("users")
-          .doc(uid)
-          .set(userData);
-      print("User data saved to Firestore");
+      await _db.collection('users').doc(uid).set(userData);
+
+      debugPrint('User data saved to Firestore');
     } catch (e) {
-      print("Firestore error: $e");
+      debugPrint('Firestore error saving user data: $e');
+      rethrow;
     }
   }
 
   Future<QuerySnapshot> getUserByEmail(String email) async {
-    return await FirebaseFirestore.instance.collection('users').where('email', isEqualTo: email).get();
+    return await _db
+        .collection('users')
+        .where('email', isEqualTo: email)
+        .get();
   }
 
   Future<QuerySnapshot> getUserByUid(String uid) async {
-    return await FirebaseFirestore.instance.collection('users').where('uid', isEqualTo: uid).get();
+    return await _db
+        .collection('users')
+        .where('uid', isEqualTo: uid)
+        .get();
   }
-
 
   Future<QuerySnapshot> searchUsers(String query) async {
-    return await FirebaseFirestore.instance.collection('users').where('fullName', isGreaterThanOrEqualTo: query).get();
+    return await _db
+        .collection('users')
+        .where('fullName', isGreaterThanOrEqualTo: query)
+        .get();
   }
 
-  Future addChatData(Map<String, dynamic> userData, String uid) async {
+  // ============================================================
+  // CHAT DATA
+  // ============================================================
+
+  Future<void> addChatData(
+      Map<String, dynamic> userData,
+      String uid,
+      ) async {
     try {
-      await FirebaseFirestore.instance
-          .collection("chats")
-          .doc(uid)
-          .set(userData);
-      print("User data saved to Firestore");
+      await _db.collection('chats').doc(uid).set(userData);
+
+      debugPrint('Chat data saved to Firestore');
     } catch (e) {
-      print("Firestore error: $e");
+      debugPrint('Firestore error saving chat data: $e');
+      rethrow;
     }
   }
 
   Future<QuerySnapshot> getUserByChatId(String chatId) async {
-    return await FirebaseFirestore.instance.collection('chats').where('chatId', isEqualTo: chatId).get();
+    return await _db
+        .collection('chats')
+        .where('chatId', isEqualTo: chatId)
+        .get();
   }
 
-  Future<void> blockUser(String currentUid, String targetUid) async {
+  // ============================================================
+  // BLOCK USER
+  // ============================================================
+
+  Future<void> blockUser(
+      String currentUid,
+      String targetUid,
+      ) async {
     await _db.collection('users').doc(currentUid).update({
-      'blockedUsers': FieldValue.arrayUnion([targetUid])
+      'blockedUsers': FieldValue.arrayUnion([targetUid]),
     });
+
+    debugPrint('User blocked successfully');
   }
 
-  Future<void> unblockUser(String currentUid, String targetUid) async {
+  // ============================================================
+  // UNBLOCK USER
+  // ============================================================
+
+  Future<void> unblockUser(
+      String currentUid,
+      String targetUid,
+      ) async {
     await _db.collection('users').doc(currentUid).update({
-      'blockedUsers': FieldValue.arrayRemove([targetUid])
+      'blockedUsers': FieldValue.arrayRemove([targetUid]),
     });
+
+    debugPrint('User unblocked successfully');
   }
 
-  Future<bool> isBlocked(String currentUid, String targetUid) async {
-    final doc = await _db.collection('users').doc(currentUid).get();
-    final blocked = List<String>.from(doc.data()?['blockedUsers'] ?? []);
+  // ============================================================
+  // CHECK BLOCK STATUS
+  // ============================================================
+
+  Future<bool> isBlocked(
+      String currentUid,
+      String targetUid,
+      ) async {
+    final doc = await _db
+        .collection('users')
+        .doc(currentUid)
+        .get();
+
+    final blocked = List<String>.from(
+      doc.data()?['blockedUsers'] ?? [],
+    );
+
     return blocked.contains(targetUid);
   }
 }
-

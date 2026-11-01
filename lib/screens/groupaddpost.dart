@@ -158,12 +158,12 @@ class _GroupAddPostState extends State<GroupAddPost> {
   }
 
   Future<bool> _isUserRestrictedFromPosting(
-      String uid, {
-        String? groupId,
-      }) async {
+    String uid, {
+    String? groupId,
+  }) async {
     final db = FirebaseFirestore.instance;
 
-    // Check global posting restrictions.
+// Check global posting restrictions.
     final userDoc = await db.collection('users').doc(uid).get();
 
     if (!userDoc.exists) {
@@ -172,10 +172,9 @@ class _GroupAddPostState extends State<GroupAddPost> {
 
     final userData = userDoc.data() ?? {};
 
-    final globallyRestricted =
-        userData['isRestrictedFromPosting'] == true ||
-            userData['postingRestricted'] == true ||
-            userData['canPost'] == false;
+    final globallyRestricted = userData['isRestrictedFromPosting'] == true ||
+        userData['postingRestricted'] == true ||
+        userData['canPost'] == false;
 
     if (globallyRestricted) return true;
 
@@ -186,7 +185,7 @@ class _GroupAddPostState extends State<GroupAddPost> {
       return true;
     }
 
-    // Check restrictions specific to this group.
+// Check restrictions specific to this group.
     if (groupId != null && groupId.isNotEmpty) {
       final groupDoc = await db.collection('groups').doc(groupId).get();
 
@@ -204,7 +203,7 @@ class _GroupAddPostState extends State<GroupAddPost> {
         return true;
       }
 
-      // Also block posting while the member's group-message timeout is active.
+// Also block posting while the member's group-message timeout is active.
       final timeouts = Map<String, dynamic>.from(
         groupData['messageTimeouts'] ?? {},
       );
@@ -235,7 +234,7 @@ class _GroupAddPostState extends State<GroupAddPost> {
     setState(() => _isLoading = true);
 
     try {
-      // Check restrictions BEFORE uploading media or creating anything.
+// Check restrictions BEFORE uploading media or creating anything.
       final restricted = await _isUserRestrictedFromPosting(
         user.uid,
         groupId: widget.targetGroupId,
@@ -268,9 +267,10 @@ class _GroupAddPostState extends State<GroupAddPost> {
       final userData = userDoc.data() ?? {};
       final userHandle = userData['handle'] ?? '';
       final userEmail = user.email ?? 'user';
-      final userName =
-          userData['fullName'] ?? userData['name'] ?? user.displayName ??
-              userEmail.split('@')[0];
+      final userName = userData['fullName'] ??
+          userData['name'] ??
+          user.displayName ??
+          userEmail.split('@')[0];
       final userPic = userData['profilePic'] ?? user.photoURL ?? '';
 
       String groupName = 'Wepree Group';
@@ -370,8 +370,8 @@ class _GroupAddPostState extends State<GroupAddPost> {
           widget.postType == 'Quotes'
               ? 'Approve this quote?'
               : widget.postType == 'Loops'
-              ? 'Approve this loop?'
-              : 'Approve this post?',
+                  ? 'Approve this loop?'
+                  : 'Approve this post?',
           [
             {'id': 'yes', 'text': 'Yes'},
             {'id': 'no', 'text': 'No'},
@@ -401,8 +401,7 @@ class _GroupAddPostState extends State<GroupAddPost> {
                 userName: userName.toString(),
                 groupPic: (selectedGroup['groupPic'] ?? '').toString(),
                 groupType: selectedGroup['groupType'] ?? 'public',
-                groupCategory:
-                selectedGroup['groupCategory'] ?? 'General',
+                groupCategory: selectedGroup['groupCategory'] ?? 'General',
               ),
             ),
           );
@@ -414,6 +413,7 @@ class _GroupAddPostState extends State<GroupAddPost> {
       if (mounted) setState(() => _isLoading = false);
     }
   }
+
   String _getAppBarTitle() {
     final action = widget.postId != null ? 'Edit' : 'Create';
 
@@ -618,13 +618,13 @@ class _GroupAddPostState extends State<GroupAddPost> {
               height: 250,
               child: _mediaFile != null
                   ? Image.file(
-                _mediaFile!,
-                fit: BoxFit.cover,
-              )
+                      _mediaFile!,
+                      fit: BoxFit.cover,
+                    )
                   : Image.network(
-                _existingMediaUrl,
-                fit: BoxFit.cover,
-              ),
+                      _existingMediaUrl,
+                      fit: BoxFit.cover,
+                    ),
             ),
             Positioned(
               top: 12,
@@ -681,11 +681,11 @@ class _GroupAddPostState extends State<GroupAddPost> {
   }
 
   Widget _emptyMediaPreview(
-      bool isDark,
-      IconData icon,
-      String title,
-      String subtitle,
-      ) {
+    bool isDark,
+    IconData icon,
+    String title,
+    String subtitle,
+  ) {
     return GestureDetector(
       onTap: widget.postType == 'Posts' ? _showImagePicker : _showVideoPicker,
       child: Container(
@@ -741,9 +741,9 @@ class _GroupAddPostState extends State<GroupAddPost> {
   }
 
   Widget _changeMediaButton(
-      bool isDark, {
-        required VoidCallback onTap,
-      }) {
+    bool isDark, {
+    required VoidCallback onTap,
+  }) {
     return GestureDetector(
       onTap: onTap,
       child: Container(
@@ -961,8 +961,6 @@ class _GroupAddPostState extends State<GroupAddPost> {
   }
 
   Widget _timerSection(bool isDark) {
-// Common approval windows. The knob snaps to these notches so the
-// user can select a useful time quickly instead of dragging freely.
     const timerStops = <double>[
       15,
       30,
@@ -979,40 +977,49 @@ class _GroupAddPostState extends State<GroupAddPost> {
     ];
 
     int closestStopIndex(double seconds) {
-      var closestIndex = 0;
-      var closestDistance = double.infinity;
-
-      for (var i = 0; i < timerStops.length; i++) {
-        final distance = (timerStops[i] - seconds).abs();
-        if (distance < closestDistance) {
-          closestDistance = distance;
-          closestIndex = i;
+      int best = 0;
+      for (int i = 1; i < timerStops.length; i++) {
+        if ((timerStops[i] - seconds).abs() <
+            (timerStops[best] - seconds).abs()) {
+          best = i;
         }
       }
-
-      return closestIndex;
+      return best;
     }
 
-    void selectTimerFromPosition(Offset position) {
-      const center = Offset(95, 95);
+    void selectIndex(int index) {
+      final next = timerStops[index.clamp(0, timerStops.length - 1)];
+      if (next != _timerSeconds) {
+        setState(() => _timerSeconds = next);
+      }
+    }
+
+// Use a 270-degree dial instead of a full 360-degree circle. This avoids
+// the sudden jump from 1 hour back to 15 seconds at the top of the dial.
+    void selectFromPosition(Offset position) {
+      const center = Offset(110, 110);
       final dx = position.dx - center.dx;
       final dy = position.dy - center.dy;
+      const startAngle = 3 * math.pi / 4; // bottom-left
+      const sweepAngle = 3 * math.pi / 2;
 
-      var angle = math.atan2(dy, dx) + math.pi / 2;
+// Ignore touches far from the circle's ring (such as the center label).
+      final distance = math.sqrt(dx * dx + dy * dy);
+      if (distance < 54 || distance > 112) return;
+
+      var angle = math.atan2(dy, dx) - startAngle;
       if (angle < 0) angle += 2 * math.pi;
-
-      final progress = (angle / (2 * math.pi)).clamp(0.0, 0.999999);
-      final index = (progress * timerStops.length)
-          .round()
-          .clamp(0, timerStops.length - 1);
-
-      setState(() {
-        _timerSeconds = timerStops[index];
-      });
+// Bottom quarter is an inactive gap. Clamp to its nearest endpoint.
+      if (angle > sweepAngle) {
+        angle = angle < (sweepAngle + math.pi / 4) ? sweepAngle : 0;
+      }
+      final fraction = (angle / sweepAngle).clamp(0.0, 1.0);
+      selectIndex((fraction * (timerStops.length - 1)).round());
     }
 
     final selectedIndex = closestStopIndex(_timerSeconds);
     final progress = selectedIndex / (timerStops.length - 1);
+    final textColor = isDark ? Colors.white : Colors.black;
 
     return _sectionCard(
       isDark: isDark,
@@ -1025,75 +1032,69 @@ class _GroupAddPostState extends State<GroupAddPost> {
             title: 'Approval timer',
             subtitle: 'Choose how long the group has to approve',
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 18),
           Center(
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
-              onPanStart: (details) {
-                selectTimerFromPosition(details.localPosition);
-              },
-              onPanUpdate: (details) {
-                selectTimerFromPosition(details.localPosition);
-              },
-              onTapUp: (details) {
-                selectTimerFromPosition(details.localPosition);
-              },
+              onPanStart: (details) =>
+                  selectFromPosition(details.localPosition),
+              onPanUpdate: (details) =>
+                  selectFromPosition(details.localPosition),
+              onTapUp: (details) => selectFromPosition(details.localPosition),
               child: SizedBox(
-                width: 190,
-                height: 190,
+                width: 220,
+                height: 220,
                 child: Stack(
                   alignment: Alignment.center,
                   children: [
                     CustomPaint(
-                      size: const Size(190, 190),
+                      size: const Size(220, 220),
                       painter: _TimerKnobPainter(
                         progress: progress,
                         notchCount: timerStops.length,
                         isDark: isDark,
                       ),
                     ),
-                    Container(
-                      width: 126,
-                      height: 126,
-                      decoration: BoxDecoration(
-                        color: isDark ? const Color(0xFF202020) : Colors.white,
-                        shape: BoxShape.circle,
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withOpacity(
-                              isDark ? 0.25 : 0.10,
+                    IgnorePointer(
+                      child: Container(
+                        width: 132,
+                        height: 132,
+                        decoration: BoxDecoration(
+                          color:
+                              isDark ? const Color(0xFF202020) : Colors.white,
+                          shape: BoxShape.circle,
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black
+                                  .withOpacity(isDark ? 0.25 : 0.10),
+                              blurRadius: 18,
                             ),
-                            blurRadius: 18,
-                            spreadRadius: 1,
-                          ),
-                        ],
-                      ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            Icons.timer_outlined,
-                            color: isDark ? Colors.white : Colors.black,
-                            size: 27,
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            _formatTimerLabel(_timerSeconds),
-                            style: TextStyle(
-                              color: isDark ? Colors.white : Colors.black,
-                              fontSize: 21,
-                              fontWeight: FontWeight.w800,
+                          ],
+                        ),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.timer_outlined,
+                                color: textColor, size: 27),
+                            const SizedBox(height: 6),
+                            Text(
+                              _formatTimerLabel(_timerSeconds),
+                              style: TextStyle(
+                                color: textColor,
+                                fontSize: 21,
+                                fontWeight: FontWeight.w800,
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            '${selectedIndex + 1} of ${timerStops.length}',
-                            style: TextStyle(
-                              color: isDark ? Colors.white54 : Colors.black54,
-                              fontSize: 11,
+                            const SizedBox(height: 2),
+                            Text(
+                              '${selectedIndex + 1} of ${timerStops.length}',
+                              style: TextStyle(
+                                color: isDark ? Colors.white54 : Colors.black54,
+                                fontSize: 11,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ],
@@ -1101,36 +1102,63 @@ class _GroupAddPostState extends State<GroupAddPost> {
               ),
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 6),
           Center(
             child: Text(
-              'Drag around the circle or tap a notch',
+              'Drag the dial, tap a mark, or use the buttons',
+              textAlign: TextAlign.center,
               style: TextStyle(
                 color: isDark ? Colors.white54 : Colors.black54,
-                fontSize: 11.5,
-                fontWeight: FontWeight.w500,
+                fontSize: 12,
               ),
             ),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                '15s',
-                style: TextStyle(
-                  color: isDark ? Colors.white38 : Colors.black38,
-                  fontSize: 11,
+              IconButton.filledTonal(
+                onPressed: selectedIndex > 0
+                    ? () => selectIndex(selectedIndex - 1)
+                    : null,
+                icon: const Icon(Icons.remove_rounded),
+                tooltip: 'Shorter approval time',
+              ),
+              Expanded(
+                child: Slider(
+                  value: selectedIndex.toDouble(),
+                  min: 0,
+                  max: (timerStops.length - 1).toDouble(),
+                  divisions: timerStops.length - 1,
+                  activeColor: ThemeProvider.peach,
+                  inactiveColor: isDark ? Colors.white24 : Colors.black12,
+                  label: _formatTimerLabel(_timerSeconds),
+                  onChanged: (value) => selectIndex(value.round()),
                 ),
               ),
-              Text(
-                '1 hour',
-                style: TextStyle(
-                  color: isDark ? Colors.white38 : Colors.black38,
-                  fontSize: 11,
-                ),
+              IconButton.filledTonal(
+                onPressed: selectedIndex < timerStops.length - 1
+                    ? () => selectIndex(selectedIndex + 1)
+                    : null,
+                icon: const Icon(Icons.add_rounded),
+                tooltip: 'Longer approval time',
               ),
             ],
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text('15s',
+                    style: TextStyle(
+                        color: isDark ? Colors.white38 : Colors.black38,
+                        fontSize: 11)),
+                Text('1 hour',
+                    style: TextStyle(
+                        color: isDark ? Colors.white38 : Colors.black38,
+                        fontSize: 11)),
+              ],
+            ),
           ),
         ],
       ),
@@ -1149,8 +1177,8 @@ class _GroupAddPostState extends State<GroupAddPost> {
               color: _showHandle
                   ? ThemeProvider.peach.withOpacity(0.13)
                   : isDark
-                  ? Colors.white10
-                  : Colors.black.withOpacity(0.05),
+                      ? Colors.white10
+                      : Colors.black.withOpacity(0.05),
               borderRadius: BorderRadius.circular(14),
             ),
             child: Icon(
@@ -1203,6 +1231,10 @@ class _GroupAddPostState extends State<GroupAddPost> {
   String _formatTimerLabel(double seconds) {
     if (seconds < 60) {
       return "${seconds.toInt()}s";
+    }
+
+    if (seconds >= 3600 && seconds % 3600 == 0) {
+      return "${(seconds / 3600).toInt()}h";
     }
 
     final minutes = (seconds / 60).floor();
@@ -1265,6 +1297,8 @@ class _GroupAddPostState extends State<GroupAddPost> {
               Expanded(
                 child: SingleChildScrollView(
                   physics: const BouncingScrollPhysics(),
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
                   padding: const EdgeInsets.fromLTRB(
                     16,
                     8,
@@ -1369,6 +1403,11 @@ class _GroupAddPostState extends State<GroupAddPost> {
                               TextField(
                                 controller: _descriptionController,
                                 maxLines: 4,
+                                textInputAction: TextInputAction.done,
+                                onSubmitted: (_) =>
+                                    FocusScope.of(context).unfocus(),
+                                onTapOutside: (_) =>
+                                    FocusScope.of(context).unfocus(),
                                 style: TextStyle(
                                   color: textColor,
                                 ),
@@ -1397,7 +1436,7 @@ class _GroupAddPostState extends State<GroupAddPost> {
                                   ),
                                   label: Text(
                                     _mediaFile != null ||
-                                        _existingMediaUrl.isNotEmpty
+                                            _existingMediaUrl.isNotEmpty
                                         ? 'Change photo'
                                         : 'Add photo',
                                   ),
@@ -1441,6 +1480,8 @@ class _GroupAddPostState extends State<GroupAddPost> {
                               ),
                               TextField(
                                 controller: _titleController,
+                                onTapOutside: (_) =>
+                                    FocusScope.of(context).unfocus(),
                                 style: TextStyle(
                                   color: textColor,
                                 ),
@@ -1469,7 +1510,7 @@ class _GroupAddPostState extends State<GroupAddPost> {
                                   ),
                                   label: Text(
                                     _mediaFile != null ||
-                                        _existingMediaUrl.isNotEmpty
+                                            _existingMediaUrl.isNotEmpty
                                         ? 'Change video'
                                         : 'Add video',
                                   ),
@@ -1507,13 +1548,15 @@ class _GroupAddPostState extends State<GroupAddPost> {
                                 icon: Icons.format_quote_rounded,
                                 title: 'Your quote',
                                 subtitle:
-                                'Share your thoughts or an inspiring quote',
+                                    'Share your thoughts or an inspiring quote',
                               ),
                               const SizedBox(
                                 height: 18,
                               ),
                               TextField(
                                 controller: _titleController,
+                                onTapOutside: (_) =>
+                                    FocusScope.of(context).unfocus(),
                                 style: TextStyle(
                                   color: textColor,
                                 ),
@@ -1528,6 +1571,8 @@ class _GroupAddPostState extends State<GroupAddPost> {
                               ),
                               TextField(
                                 controller: _quoteController,
+                                onTapOutside: (_) =>
+                                    FocusScope.of(context).unfocus(),
                                 maxLines: 7,
                                 style: TextStyle(
                                   color: textColor,
@@ -1594,36 +1639,36 @@ class _GroupAddPostState extends State<GroupAddPost> {
                     ),
                     child: _isLoading
                         ? const SizedBox(
-                      width: 23,
-                      height: 23,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2.5,
-                        color: Colors.black,
-                      ),
-                    )
+                            width: 23,
+                            height: 23,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2.5,
+                              color: Colors.black,
+                            ),
+                          )
                         : Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          widget.postId != null
-                              ? Icons.check_rounded
-                              : Icons.arrow_forward_rounded,
-                          size: 21,
-                        ),
-                        const SizedBox(
-                          width: 8,
-                        ),
-                        Text(
-                          widget.postId != null
-                              ? 'Save Changes'
-                              : 'Continue',
-                          style: const TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w800,
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                widget.postId != null
+                                    ? Icons.check_rounded
+                                    : Icons.arrow_forward_rounded,
+                                size: 21,
+                              ),
+                              const SizedBox(
+                                width: 8,
+                              ),
+                              Text(
+                                widget.postId != null
+                                    ? 'Save Changes'
+                                    : 'Continue',
+                                style: const TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ],
                           ),
-                        ),
-                      ],
-                    ),
                   ),
                 ),
               ),
@@ -1649,86 +1694,58 @@ class _TimerKnobPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
-    final radius = size.width / 2 - 14;
+    final radius = size.width / 2 - 21;
+    const startAngle = 3 * math.pi / 4;
+    const sweepAngle = 3 * math.pi / 2;
 
-    final backgroundPaint = Paint()
+    final track = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 10
+      ..strokeWidth = 12
       ..strokeCap = StrokeCap.round
       ..color = isDark ? Colors.white12 : Colors.black12;
-
-    canvas.drawCircle(center, radius, backgroundPaint);
-
-    final progressPaint = Paint()
+    final active = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 10
+      ..strokeWidth = 12
       ..strokeCap = StrokeCap.round
       ..color = ThemeProvider.peach;
 
-    const startAngle = -math.pi / 2;
+    final circle = Rect.fromCircle(center: center, radius: radius);
+    canvas.drawArc(circle, startAngle, sweepAngle, false, track);
+    if (progress > 0) {
+      canvas.drawArc(circle, startAngle, sweepAngle * progress, false, active);
+    }
 
-    canvas.drawArc(
-      Rect.fromCircle(center: center, radius: radius),
-      startAngle,
-      2 * math.pi * progress,
-      false,
-      progressPaint,
-    );
-
-// Draw evenly spaced notches around the timer.
-    final notchPaint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.5
-      ..strokeCap = StrokeCap.round
-      ..color = isDark ? Colors.white38 : Colors.black26;
-
-    final activeNotchPaint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 3.5
-      ..strokeCap = StrokeCap.round
-      ..color = ThemeProvider.peach;
-
-    for (var i = 0; i < notchCount; i++) {
+    for (int i = 0; i < notchCount; i++) {
       final notchProgress = notchCount <= 1 ? 0.0 : i / (notchCount - 1);
-      final angle = startAngle + (2 * math.pi * notchProgress);
-
-      final isActive = i <= (progress * (notchCount - 1)).round();
-
-      final outerRadius = radius + 8;
-      final innerRadius = radius - 2;
-
-      final outer = Offset(
-        center.dx + outerRadius * math.cos(angle),
-        center.dy + outerRadius * math.sin(angle),
-      );
-
-      final inner = Offset(
-        center.dx + innerRadius * math.cos(angle),
-        center.dy + innerRadius * math.sin(angle),
-      );
-
+      final angle = startAngle + sweepAngle * notchProgress;
+      final paint = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = i <= (progress * (notchCount - 1)).round() ? 3.5 : 2.5
+        ..strokeCap = StrokeCap.round
+        ..color = i <= (progress * (notchCount - 1)).round()
+            ? ThemeProvider.peach
+            : (isDark ? Colors.white38 : Colors.black26);
       canvas.drawLine(
-        inner,
-        outer,
-        isActive ? activeNotchPaint : notchPaint,
+        Offset(center.dx + (radius - 4) * math.cos(angle),
+            center.dy + (radius - 4) * math.sin(angle)),
+        Offset(center.dx + (radius + 9) * math.cos(angle),
+            center.dy + (radius + 9) * math.sin(angle)),
+        paint,
       );
     }
 
-    final knobAngle = startAngle + (2 * math.pi * progress);
-    final knobCenter = Offset(
-      center.dx + radius * math.cos(knobAngle),
-      center.dy + radius * math.sin(knobAngle),
+    final angle = startAngle + sweepAngle * progress;
+    final knob = Offset(center.dx + radius * math.cos(angle),
+        center.dy + radius * math.sin(angle));
+    canvas.drawCircle(knob, 16, Paint()..color = ThemeProvider.peach);
+    canvas.drawCircle(
+      knob,
+      16,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3
+        ..color = isDark ? Colors.white : Colors.black,
     );
-
-    final knobPaint = Paint()..color = ThemeProvider.peach;
-    canvas.drawCircle(knobCenter, 13, knobPaint);
-
-    final knobBorderPaint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 3
-      ..color = isDark ? Colors.white : Colors.black;
-
-    canvas.drawCircle(knobCenter, 13, knobBorderPaint);
   }
 
   @override

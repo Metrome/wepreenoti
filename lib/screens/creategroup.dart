@@ -280,22 +280,40 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
       } else {
         final user = FirebaseAuth.instance.currentUser!;
 
-        final groupRef = await FirebaseFirestore.instance
-            .collection('groups')
-            .add({
-          ...data,
-          'adminId': user.uid,
-          'members': [user.uid],
-          'createdAt': Timestamp.now(),
-          'lastMessage': '',
-        });
+        // Diagnostic: run each write separately to identify which rule fails.
+        // If the second write fails, the group already exists. Avoid retrying
+        // creation with the same handle until the permissions are corrected.
+        final db = FirebaseFirestore.instance;
+        final groupRef = db.collection('groups').doc();
+        final userRef = db.collection('users').doc(user.uid);
 
-        await FirebaseFirestore.instance
-            .collection('users')
-            .doc(user.uid)
-            .update({
-          'groups': FieldValue.arrayUnion([groupRef.id]),
-        });
+        debugPrint('GROUP CREATE: starting for UID ${user.uid}, '
+            'group ID ${groupRef.id}');
+        try {
+          await groupRef.set({
+            ...data,
+            'adminId': user.uid,
+            'members': [user.uid],
+            'createdAt': FieldValue.serverTimestamp(),
+            'lastMessage': '',
+          });
+          debugPrint('GROUP CREATE: SUCCESS (${groupRef.id})');
+        } on FirebaseException catch (e) {
+          debugPrint('GROUP CREATE FAILED: ${e.code} ${e.message}');
+          rethrow;
+        }
+
+        try {
+          await userRef.update({
+            'groups': FieldValue.arrayUnion([groupRef.id]),
+          });
+          debugPrint('USER PROFILE UPDATE: SUCCESS (${userRef.path})');
+        } on FirebaseException catch (e) {
+          debugPrint('USER PROFILE UPDATE FAILED: ${e.code} ${e.message} '
+              '(profile: ${userRef.path}, group: ${groupRef.id})');
+          rethrow;
+        }
+
       }
 
       if (!mounted) return;
