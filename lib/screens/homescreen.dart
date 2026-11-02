@@ -49,6 +49,14 @@ class HomeScreenState extends State<HomeScreen>
   String currentPostType = 'Images';
   final List<String> postTypes = ['Images', 'Loops', 'Quotes'];
   final StoryService _storyService = StoryService();
+  late final Stream<Map<String, List<Story>>> _activeStoriesStream =
+  _storyService.fetchActiveStories();
+  final Map<String, Future<DocumentSnapshot<Map<String, dynamic>>>>
+  _storyUserFutures = {};
+
+  Future<DocumentSnapshot<Map<String, dynamic>>> _storyUser(String uid) =>
+      _storyUserFutures.putIfAbsent(uid, () =>
+          FirebaseFirestore.instance.collection('users').doc(uid).get());
   bool hasActiveStory = false;
   String? userProfilePic;
   late StreamSubscription<Map<String, dynamic>> _notificationSubscription;
@@ -72,9 +80,9 @@ class HomeScreenState extends State<HomeScreen>
           });
         },
         children: const [
-          HomeWidget(title: 'Wepree'),
-          LoopWidget(title: 'Wepree'),
-          QuoteWidget(title: 'Wepree'),
+          _KeepAlivePostPage(child: HomeWidget(title: 'Wepree')),
+          _KeepAlivePostPage(child: LoopWidget(title: 'Wepree')),
+          _KeepAlivePostPage(child: QuoteWidget(title: 'Wepree')),
         ],
       ),
     );
@@ -103,12 +111,12 @@ class HomeScreenState extends State<HomeScreen>
   void _initNotificationListener() {
     _notificationSubscription =
         NotificationService().notificationStream.listen((data) {
-      if (data['type'] == 'call') {
-        _handleIncomingCall(data);
-      } else {
-        _showInAppNotification(data);
-      }
-    });
+          if (data['type'] == 'call') {
+            _handleIncomingCall(data);
+          } else {
+            _showInAppNotification(data);
+          }
+        });
   }
 
   void _handleIncomingCall(Map<String, dynamic> data) {
@@ -559,9 +567,9 @@ class HomeScreenState extends State<HomeScreen>
   }
 
   Future<void> _viewOtherStory(
-    String userId,
-    String userName,
-  ) async {
+      String userId,
+      String userName,
+      ) async {
     try {
       final stories = await _storyService.fetchUserActiveStories(userId);
 
@@ -638,13 +646,15 @@ class HomeScreenState extends State<HomeScreen>
 // Fixed: Build a single horizontal ListView containing "Your Story" and all other stories
   Widget _buildStoryOvals() {
     return StreamBuilder<Map<String, List<Story>>>(
-      stream: _storyService.fetchActiveStories(),
+      stream: _activeStoriesStream,
       builder: (context, snapshot) {
 // List of story item widgets
         List<Widget> storyItems = [];
 
 // Add "Your Story" item first
-        storyItems.add(_buildYourStoryItem());
+        storyItems.add(_buildYourStoryItem(
+          snapshot.data?[currentUser?.uid] ?? const <Story>[],
+        ));
 
         if (snapshot.connectionState == ConnectionState.waiting) {
           storyItems.add(const Padding(
@@ -659,9 +669,12 @@ class HomeScreenState extends State<HomeScreen>
           final currentUid = currentUser?.uid;
           for (final entry in groupedStories.entries) {
             if (entry.key == currentUid) continue;
-            for (final story in entry.value) {
-              storyItems.add(_buildOtherStoryItem(story));
-            }
+            if (entry.key.isEmpty || entry.value.isEmpty) continue;
+            final stories = entry.value;
+            storyItems.add(KeyedSubtree(
+              key: ValueKey('story-avatar-${entry.key}'),
+              child: _buildOtherStoryItem(stories),
+            ));
           }
         }
 
@@ -677,120 +690,103 @@ class HomeScreenState extends State<HomeScreen>
     );
   }
 
-  Widget _buildYourStoryItem() {
-    return StreamBuilder<List<Story>>(
-        stream: currentUser != null
-            ? FirebaseFirestore.instance
-                .collection('stories')
-                .where('uid', isEqualTo: currentUser!.uid)
-                .where('expiresAt', isGreaterThan: Timestamp.now())
-                .snapshots()
-                .map((s) => s.docs.map((d) => Story.fromDoc(d)).toList())
-            : Stream.value([]),
-        builder: (context, storySnap) {
-          final stories = storySnap.data ?? [];
-          final hasStories = stories.isNotEmpty;
-          final allViewed = hasStories &&
-              stories.every((s) => s.viewers.contains(currentUser?.uid));
+  Widget _buildYourStoryItem(List<Story> stories) {
+    final hasStories = stories.isNotEmpty;
+    final allViewed = hasStories &&
+        stories.every((s) => s.viewers.contains(currentUser?.uid));
 
-          return FutureBuilder<DocumentSnapshot>(
-              future: currentUser != null
-                  ? FirebaseFirestore.instance
-                      .collection('users')
-                      .doc(currentUser!.uid)
-                      .get()
-                  : null,
-              builder: (context, userSnap) {
-                final userData = userSnap.data?.data() as Map<String, dynamic>?;
-                final handle = userData?['handle'] ?? '';
+    return FutureBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+        future: currentUser == null ? null : _storyUser(currentUser!.uid),
+        builder: (context, userSnap) {
+          final userData = userSnap.data?.data();
+          final handle = userData?['handle'] ?? '';
 
-                return GestureDetector(
-                  onTap: hasStories ? _viewOwnStory : pickAndUploadMedia,
-                  child: Padding(
-                    padding: const EdgeInsets.only(right: 12),
-                    child: Column(
-                      children: [
-                        Stack(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(3),
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                gradient: (hasStories && !allViewed)
-                                    ? const LinearGradient(
-                                        colors: [Colors.purple, Colors.orange],
-                                        begin: Alignment.topLeft,
-                                        end: Alignment.bottomRight,
-                                      )
-                                    : null,
-                                border: allViewed
-                                    ? Border.all(color: Colors.white, width: 2)
-                                    : (!hasStories
-                                        ? Border.all(
-                                            color: Colors.grey, width: 2)
-                                        : null),
-                              ),
-                              child: CircleAvatar(
-                                radius: 30,
-                                backgroundImage: userProfilePic != null &&
-                                        userProfilePic!.isNotEmpty
-                                    ? NetworkImage(userProfilePic!)
-                                    : null,
-                                child: (userProfilePic == null ||
-                                        userProfilePic!.isEmpty)
-                                    ? const Icon(Icons.person,
-                                        size: 30, color: Colors.grey)
-                                    : null,
-                              ),
-                            ),
-                            Positioned(
-                              bottom: 0,
-                              right: 0,
-                              child: GestureDetector(
-                                onTap: pickAndUploadMedia,
-                                child: const CircleAvatar(
-                                  radius: 11,
-                                  backgroundColor: Colors.blue,
-                                  child: Icon(Icons.add,
-                                      size: 14, color: Colors.white),
-                                ),
-                              ),
-                            ),
-                          ],
+          return GestureDetector(
+            onTap: hasStories ? _viewOwnStory : pickAndUploadMedia,
+            child: Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: Column(
+                children: [
+                  Stack(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(3),
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: (hasStories && !allViewed)
+                              ? const LinearGradient(
+                            colors: [Colors.purple, Colors.orange],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          )
+                              : null,
+                          border: allViewed
+                              ? Border.all(color: Colors.white, width: 2)
+                              : (!hasStories
+                              ? Border.all(
+                              color: Colors.grey, width: 2)
+                              : null),
                         ),
-                        const SizedBox(height: 5),
-                        Text(
-                          handle.isNotEmpty ? '@$handle' : 'Your Lifeline',
-                          style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.bold,
-                            color:
-                                Theme.of(context).brightness == Brightness.dark
-                                    ? (hasStories
-                                        ? ThemeProvider.peach
-                                        : Colors.white70)
-                                    : Colors.black,
+                        child: CircleAvatar(
+                          radius: 30,
+                          backgroundImage: userProfilePic != null &&
+                              userProfilePic!.isNotEmpty
+                              ? NetworkImage(userProfilePic!)
+                              : null,
+                          child: (userProfilePic == null ||
+                              userProfilePic!.isEmpty)
+                              ? const Icon(Icons.person,
+                              size: 30, color: Colors.grey)
+                              : null,
+                        ),
+                      ),
+                      Positioned(
+                        bottom: 0,
+                        right: 0,
+                        child: GestureDetector(
+                          onTap: pickAndUploadMedia,
+                          child: const CircleAvatar(
+                            radius: 11,
+                            backgroundColor: Colors.blue,
+                            child: Icon(Icons.add,
+                                size: 14, color: Colors.white),
                           ),
                         ),
-                      ],
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 5),
+                  Text(
+                    handle.isNotEmpty ? '@$handle' : 'Your Lifeline',
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.bold,
+                      color:
+                      Theme.of(context).brightness == Brightness.dark
+                          ? (hasStories
+                          ? ThemeProvider.peach
+                          : Colors.white70)
+                          : Colors.black,
                     ),
                   ),
-                );
-              });
+                ],
+              ),
+            ),
+          );
         });
   }
 
-  Widget _buildOtherStoryItem(Story story) {
-// Check if the current user has viewed ANY story from this user
-// In a more complex app, you'd check if ALL stories are viewed.
-// For now, let's use the viewers list in the story object.
-    final isViewed = story.viewers.contains(currentUser?.uid);
+  Widget _buildOtherStoryItem(List<Story> stories) {
+    final story = stories.first;
+// Only show the viewed ring after all of this user's stories are viewed.
+    final isViewed = stories.every(
+          (item) => item.viewers.contains(currentUser?.uid),
+    );
 
-    return FutureBuilder<DocumentSnapshot>(
-      future:
-          FirebaseFirestore.instance.collection('users').doc(story.uid).get(),
+    return FutureBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+      future: _storyUser(story.uid),
       builder: (context, userSnap) {
-        final userData = userSnap.data?.data() as Map<String, dynamic>?;
+        final userData = userSnap.data?.data();
         final profilePic = userData?['profilePic'] ?? '';
         final handle = userData?['handle'] ?? story.userName;
 
@@ -807,10 +803,10 @@ class HomeScreenState extends State<HomeScreen>
                     gradient: isViewed
                         ? null
                         : const LinearGradient(
-                            colors: [Colors.purple, Colors.orange],
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                          ),
+                      colors: [Colors.purple, Colors.orange],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
                     border: isViewed
                         ? Border.all(color: Colors.white, width: 2)
                         : null,
@@ -818,7 +814,7 @@ class HomeScreenState extends State<HomeScreen>
                   child: CircleAvatar(
                     radius: 30,
                     backgroundImage:
-                        profilePic.isNotEmpty ? NetworkImage(profilePic) : null,
+                    profilePic.isNotEmpty ? NetworkImage(profilePic) : null,
                     child: profilePic.isEmpty
                         ? const Icon(Icons.person, size: 30, color: Colors.grey)
                         : null,
@@ -949,13 +945,13 @@ class HomeScreenState extends State<HomeScreen>
                                         chatId: chatId,
                                         recipientId: senderId,
                                         recipientName:
-                                            senderData['fullName'] ?? 'User',
+                                        senderData['fullName'] ?? 'User',
                                         recipientPhoto:
-                                            senderData['profilePic'] ?? '',
+                                        senderData['profilePic'] ?? '',
                                         recipientHandle:
-                                            senderData['handle'] != null
-                                                ? '@${senderData['handle']}'
-                                                : null,
+                                        senderData['handle'] != null
+                                            ? '@${senderData['handle']}'
+                                            : null,
                                       ),
                                     ),
                                   );
@@ -975,8 +971,8 @@ class HomeScreenState extends State<HomeScreen>
                           child: Card(
                             color: isDark
                                 ? (isRead
-                                    ? Colors.white10
-                                    : Colors.white.withOpacity(0.15))
+                                ? Colors.white10
+                                : Colors.white.withOpacity(0.15))
                                 : (isRead ? Colors.grey[50] : Colors.blue[50]),
                             elevation: isRead ? 0 : 2,
                             margin: const EdgeInsets.symmetric(
@@ -984,45 +980,45 @@ class HomeScreenState extends State<HomeScreen>
                             child: ListTile(
                               leading: data['type'] == 'join_request'
                                   ? CircleAvatar(
-                                      backgroundImage: (data['requesterPic'] ??
-                                                  '')
-                                              .toString()
-                                              .isNotEmpty
-                                          ? NetworkImage(data['requesterPic'])
-                                          : null,
-                                      child: (data['requesterPic'] ?? '')
-                                              .toString()
-                                              .isEmpty
-                                          ? const Icon(Icons.person)
-                                          : null,
-                                    )
+                                backgroundImage: (data['requesterPic'] ??
+                                    '')
+                                    .toString()
+                                    .isNotEmpty
+                                    ? NetworkImage(data['requesterPic'])
+                                    : null,
+                                child: (data['requesterPic'] ?? '')
+                                    .toString()
+                                    .isEmpty
+                                    ? const Icon(Icons.person)
+                                    : null,
+                              )
                                   : Icon(
-                                      _getNotificationIcon(data['type']),
-                                      color: isDark ? peach : Colors.orange,
-                                    ),
+                                _getNotificationIcon(data['type']),
+                                color: isDark ? peach : Colors.orange,
+                              ),
                               title: Text(
                                 data['type'] == 'join_request'
                                     ? [
-                                        (data['requesterName'] ?? 'Someone')
-                                            .toString(),
-                                        if ((data['requesterHandle'] ?? '')
-                                            .toString()
-                                            .isNotEmpty)
-                                          '(@${data['requesterHandle']})',
-                                        (data['status'] == 'approved')
-                                            ? 'was approved to join'
-                                            : (data['status'] == 'rejected')
-                                                ? 'was declined from joining'
-                                                : 'wants to join',
-                                        (data['groupName'] ?? 'this group')
-                                                .toString() +
-                                            ((data['groupHandle'] ?? '')
-                                                    .toString()
-                                                    .trim()
-                                                    .isNotEmpty
-                                                ? ' (@${data['groupHandle']})'
-                                                : ''),
-                                      ].join(' ')
+                                  (data['requesterName'] ?? 'Someone')
+                                      .toString(),
+                                  if ((data['requesterHandle'] ?? '')
+                                      .toString()
+                                      .isNotEmpty)
+                                    '(@${data['requesterHandle']})',
+                                  (data['status'] == 'approved')
+                                      ? 'was approved to join'
+                                      : (data['status'] == 'rejected')
+                                      ? 'was declined from joining'
+                                      : 'wants to join',
+                                  (data['groupName'] ?? 'this group')
+                                      .toString() +
+                                      ((data['groupHandle'] ?? '')
+                                          .toString()
+                                          .trim()
+                                          .isNotEmpty
+                                          ? ' (@${data['groupHandle']})'
+                                          : ''),
+                                ].join(' ')
                                     : (data['message'] ?? '').toString(),
                                 style: TextStyle(
                                   color: textColor,
@@ -1042,155 +1038,155 @@ class HomeScreenState extends State<HomeScreen>
                               ),
                               trailing: data['type'] == 'join_request'
                                   ? (data['status'] == 'approved' ||
-                                          data['status'] == 'rejected')
-                                      ? Icon(
-                                          data['status'] == 'approved'
-                                              ? Icons.check_circle
-                                              : Icons.cancel,
-                                          color: data['status'] == 'approved'
-                                              ? Colors.green
-                                              : Colors.red,
-                                        )
-                                      : Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            IconButton(
-                                              tooltip: 'Approve request',
-                                              icon: const Icon(
-                                                Icons.check_circle_outline,
-                                                color: Colors.green,
-                                              ),
-                                              onPressed: () async {
-                                                try {
-                                                  await GroupService()
-                                                      .approveJoinRequest(
-                                                    data['groupId'],
-                                                    data['requesterId'],
-                                                    notificationId: doc.id,
-                                                  );
-                                                } catch (e) {
-                                                  if (!mounted) return;
-                                                  ScaffoldMessenger.of(
-                                                          this.context)
-                                                      .showSnackBar(
-                                                    SnackBar(
-                                                      content: Text(
-                                                        'Could not approve request: $e',
-                                                      ),
-                                                    ),
-                                                  );
-                                                }
-                                              },
+                                  data['status'] == 'rejected')
+                                  ? Icon(
+                                data['status'] == 'approved'
+                                    ? Icons.check_circle
+                                    : Icons.cancel,
+                                color: data['status'] == 'approved'
+                                    ? Colors.green
+                                    : Colors.red,
+                              )
+                                  : Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  IconButton(
+                                    tooltip: 'Approve request',
+                                    icon: const Icon(
+                                      Icons.check_circle_outline,
+                                      color: Colors.green,
+                                    ),
+                                    onPressed: () async {
+                                      try {
+                                        await GroupService()
+                                            .approveJoinRequest(
+                                          data['groupId'],
+                                          data['requesterId'],
+                                          notificationId: doc.id,
+                                        );
+                                      } catch (e) {
+                                        if (!mounted) return;
+                                        ScaffoldMessenger.of(
+                                            this.context)
+                                            .showSnackBar(
+                                          SnackBar(
+                                            content: Text(
+                                              'Could not approve request: $e',
                                             ),
-                                            IconButton(
-                                              tooltip: 'Decline request',
-                                              icon: const Icon(
-                                                Icons.cancel_outlined,
-                                                color: Colors.red,
-                                              ),
-                                              onPressed: () async {
-                                                try {
-                                                  await GroupService()
-                                                      .rejectJoinRequest(
-                                                    data['groupId'],
-                                                    data['requesterId'],
-                                                    notificationId: doc.id,
-                                                  );
-                                                } catch (e) {
-                                                  if (!mounted) return;
-                                                  ScaffoldMessenger.of(
-                                                          this.context)
-                                                      .showSnackBar(
-                                                    SnackBar(
-                                                      content: Text(
-                                                        'Could not decline request: $e',
-                                                      ),
-                                                    ),
-                                                  );
-                                                }
-                                              },
+                                          ),
+                                        );
+                                      }
+                                    },
+                                  ),
+                                  IconButton(
+                                    tooltip: 'Decline request',
+                                    icon: const Icon(
+                                      Icons.cancel_outlined,
+                                      color: Colors.red,
+                                    ),
+                                    onPressed: () async {
+                                      try {
+                                        await GroupService()
+                                            .rejectJoinRequest(
+                                          data['groupId'],
+                                          data['requesterId'],
+                                          notificationId: doc.id,
+                                        );
+                                      } catch (e) {
+                                        if (!mounted) return;
+                                        ScaffoldMessenger.of(
+                                            this.context)
+                                            .showSnackBar(
+                                          SnackBar(
+                                            content: Text(
+                                              'Could not decline request: $e',
                                             ),
-                                          ],
-                                        )
+                                          ),
+                                        );
+                                      }
+                                    },
+                                  ),
+                                ],
+                              )
                                   : data['type'] == 'poll_approval'
-                                      ? Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            IconButton(
-                                              icon: const Icon(
-                                                Icons.check,
-                                                color: Colors.green,
-                                              ),
-                                              onPressed: () async {
-                                                try {
-                                                  await GroupService()
-                                                      .approveAndUpload(
-                                                    data['groupId'],
-                                                    data['pollId'],
-                                                    Map<String, dynamic>.from(
-                                                      data['contentData'],
-                                                    ),
-                                                  );
+                                  ? Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  IconButton(
+                                    icon: const Icon(
+                                      Icons.check,
+                                      color: Colors.green,
+                                    ),
+                                    onPressed: () async {
+                                      try {
+                                        await GroupService()
+                                            .approveAndUpload(
+                                          data['groupId'],
+                                          data['pollId'],
+                                          Map<String, dynamic>.from(
+                                            data['contentData'],
+                                          ),
+                                        );
 
-                                                  await doc.reference.update({
-                                                    'status': 'approved',
-                                                    'isRead': true,
-                                                    'message':
-                                                        'Post approved and uploaded.',
-                                                  });
-                                                } catch (e) {
-                                                  if (!mounted) return;
-                                                  ScaffoldMessenger.of(
-                                                          this.context)
-                                                      .showSnackBar(
-                                                    SnackBar(
-                                                      content: Text(
-                                                          'Could not approve post: $e'),
-                                                    ),
-                                                  );
-                                                }
-                                              },
-                                            ),
-                                            IconButton(
-                                              icon: const Icon(
-                                                Icons.close,
-                                                color: Colors.red,
-                                              ),
-                                              onPressed: () async {
-                                                try {
-                                                  await GroupService().denyPost(
-                                                    data['groupId'],
-                                                    data['pollId'],
-                                                  );
+                                        await doc.reference.update({
+                                          'status': 'approved',
+                                          'isRead': true,
+                                          'message':
+                                          'Post approved and uploaded.',
+                                        });
+                                      } catch (e) {
+                                        if (!mounted) return;
+                                        ScaffoldMessenger.of(
+                                            this.context)
+                                            .showSnackBar(
+                                          SnackBar(
+                                            content: Text(
+                                                'Could not approve post: $e'),
+                                          ),
+                                        );
+                                      }
+                                    },
+                                  ),
+                                  IconButton(
+                                    icon: const Icon(
+                                      Icons.close,
+                                      color: Colors.red,
+                                    ),
+                                    onPressed: () async {
+                                      try {
+                                        await GroupService().denyPost(
+                                          data['groupId'],
+                                          data['pollId'],
+                                        );
 
-                                                  await doc.reference.update({
-                                                    'status': 'rejected',
-                                                    'isRead': true,
-                                                    'message':
-                                                        'Post approval declined.',
-                                                  });
-                                                } catch (e) {
-                                                  if (!mounted) return;
-                                                  ScaffoldMessenger.of(
-                                                          this.context)
-                                                      .showSnackBar(
-                                                    SnackBar(
-                                                      content: Text(
-                                                          'Could not decline post: $e'),
-                                                    ),
-                                                  );
-                                                }
-                                              },
-                                            ),
-                                          ],
-                                        )
-                                      : (isRead
-                                          ? null
-                                          : const Icon(
-                                              Icons.circle,
-                                              size: 10,
-                                              color: Colors.orange,
-                                            )),
+                                        await doc.reference.update({
+                                          'status': 'rejected',
+                                          'isRead': true,
+                                          'message':
+                                          'Post approval declined.',
+                                        });
+                                      } catch (e) {
+                                        if (!mounted) return;
+                                        ScaffoldMessenger.of(
+                                            this.context)
+                                            .showSnackBar(
+                                          SnackBar(
+                                            content: Text(
+                                                'Could not decline post: $e'),
+                                          ),
+                                        );
+                                      }
+                                    },
+                                  ),
+                                ],
+                              )
+                                  : (isRead
+                                  ? null
+                                  : const Icon(
+                                Icons.circle,
+                                size: 10,
+                                color: Colors.orange,
+                              )),
                             ),
                           ),
                         );
@@ -1305,12 +1301,12 @@ class HomeScreenState extends State<HomeScreen>
                   borderRadius: BorderRadius.circular(10),
                   boxShadow: selected
                       ? [
-                          BoxShadow(
-                            color: activeColor.withOpacity(0.35),
-                            blurRadius: 6,
-                            spreadRadius: 1,
-                          ),
-                        ]
+                    BoxShadow(
+                      color: activeColor.withOpacity(0.35),
+                      blurRadius: 6,
+                      spreadRadius: 1,
+                    ),
+                  ]
                       : null,
                 ),
               ),
@@ -1334,9 +1330,9 @@ class HomeScreenState extends State<HomeScreen>
                     switchInCurve: Curves.easeOutBack,
                     switchOutCurve: Curves.easeIn,
                     transitionBuilder: (
-                      child,
-                      animation,
-                    ) {
+                        child,
+                        animation,
+                        ) {
                       return FadeTransition(
                         opacity: animation,
                         child: ScaleTransition(
@@ -1433,13 +1429,13 @@ class HomeScreenState extends State<HomeScreen>
                           end: Alignment.bottomRight,
                           colors: isDark
                               ? [
-                                  const Color(0xFF242424),
-                                  const Color(0xFF151515),
-                                ]
+                            const Color(0xFF242424),
+                            const Color(0xFF151515),
+                          ]
                               : [
-                                  ThemeProvider.peach.withOpacity(0.22),
-                                  Colors.white,
-                                ],
+                            ThemeProvider.peach.withOpacity(0.22),
+                            Colors.white,
+                          ],
                         ),
                         borderRadius: const BorderRadius.only(
                           bottomLeft: Radius.circular(28),
@@ -1486,23 +1482,23 @@ class HomeScreenState extends State<HomeScreen>
                             ),
                             child: ClipOval(
                               child: userProfilePic != null &&
-                                      userProfilePic!.isNotEmpty
+                                  userProfilePic!.isNotEmpty
                                   ? Image.network(
-                                      userProfilePic!,
-                                      fit: BoxFit.cover,
-                                      errorBuilder: (_, __, ___) {
-                                        return Icon(
-                                          Icons.person_rounded,
-                                          size: 36,
-                                          color: iconColor,
-                                        );
-                                      },
-                                    )
+                                userProfilePic!,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, __, ___) {
+                                  return Icon(
+                                    Icons.person_rounded,
+                                    size: 36,
+                                    color: iconColor,
+                                  );
+                                },
+                              )
                                   : Icon(
-                                      Icons.person_rounded,
-                                      size: 36,
-                                      color: iconColor,
-                                    ),
+                                Icons.person_rounded,
+                                size: 36,
+                                color: iconColor,
+                              ),
                             ),
                           ),
 
@@ -1515,7 +1511,7 @@ class HomeScreenState extends State<HomeScreen>
                               fontSize: 30,
                               fontWeight: FontWeight.w600,
                               color:
-                                  isDark ? ThemeProvider.peach : Colors.black,
+                              isDark ? ThemeProvider.peach : Colors.black,
                             ),
                           ),
 
@@ -1588,7 +1584,7 @@ class HomeScreenState extends State<HomeScreen>
                               Navigator.of(context).push(
                                 MaterialPageRoute(
                                   builder: (context) =>
-                                      const CreateGroupScreen(),
+                                  const CreateGroupScreen(),
                                 ),
                               );
                             },
@@ -1662,7 +1658,7 @@ class HomeScreenState extends State<HomeScreen>
                                         decoration: BoxDecoration(
                                           color: Colors.red.withOpacity(0.12),
                                           borderRadius:
-                                              BorderRadius.circular(13),
+                                          BorderRadius.circular(13),
                                         ),
                                         child: const Icon(
                                           Icons.logout_rounded,
@@ -1674,7 +1670,7 @@ class HomeScreenState extends State<HomeScreen>
                                       const Expanded(
                                         child: Column(
                                           crossAxisAlignment:
-                                              CrossAxisAlignment.start,
+                                          CrossAxisAlignment.start,
                                           children: [
                                             Text(
                                               'Logout',
@@ -1863,165 +1859,226 @@ class HomeScreenState extends State<HomeScreen>
         ),
         body: _selectedIndex == 0
             ? NestedScrollView(
-                headerSliverBuilder: (context, innerBoxIsScrolled) => [
-                  SliverAppBar(
-                    expandedHeight: 167,
-                    floating: false,
-                    pinned: true,
-                    backgroundColor: Colors.transparent,
-                    elevation: 0,
-                    flexibleSpace: FlexibleSpaceBar(
-                      background: SafeArea(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisAlignment: MainAxisAlignment.end,
-                          children: [
-                            Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 16.0,
-                                vertical: 1.0,
-                              ),
-                              child: Text(
-                                'Wepree',
-                                style: GoogleFonts.greatVibes(
-                                  fontSize: 23,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: 0.8,
-                                  height: 1,
-                                  color: isDark
-                                      ? ThemeProvider.peach
-                                      : Colors.black,
-                                ),
-                              ),
-                            ),
-                            _buildStoryOvals(),
-                            Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 16.0,
-                                vertical: 8.0,
-                              ),
-                              child: AnimatedSwitcher(
-                                duration: const Duration(milliseconds: 300),
-                                transitionBuilder: (child, animation) {
-                                  return FadeTransition(
-                                    opacity: animation,
-                                    child: child,
-                                  );
-                                },
-                                child: Text(
-                                  currentPostType,
-                                  key: ValueKey<String>(currentPostType),
-                                  style: TextStyle(
-                                    fontSize: 16,
-                                    color: isDark
-                                        ? Colors.white70
-                                        : Colors.black54,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
+          headerSliverBuilder: (context, innerBoxIsScrolled) => [
+            SliverAppBar(
+              expandedHeight: 167,
+              floating: false,
+              pinned: true,
+              backgroundColor: Colors.transparent,
+              elevation: 0,
+              flexibleSpace: FlexibleSpaceBar(
+                background: SafeArea(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16.0,
+                          vertical: 1.0,
+                        ),
+                        child: Text(
+                          'Wepree',
+                          style: GoogleFonts.greatVibes(
+                            fontSize: 23,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.8,
+                            height: 1,
+                            color: isDark
+                                ? ThemeProvider.peach
+                                : Colors.black,
+                          ),
                         ),
                       ),
-                    ),
-                    actions: [
-                      if (currentUser != null)
-                        StreamBuilder<QuerySnapshot>(
-                          stream: FirebaseFirestore.instance
-                              .collection('users')
-                              .doc(currentUser!.uid)
-                              .collection('notifications')
-                              .where(
-                                'isRead',
-                                isEqualTo: false,
-                              )
-                              .snapshots(),
-                          builder: (context, snapshot) {
-                            final unreadCount = snapshot.hasData
-                                ? snapshot.data!.docs.length
-                                : 0;
-
-                            final showBadge = unreadCount > 0;
-
-                            return Transform.translate(
-                              offset: const Offset(6, 0),
-                              child: Stack(
-                                children: [
-                                  IconButton(
-                                    padding: EdgeInsets.zero,
-                                    constraints: const BoxConstraints(
-                                      minWidth: 40,
-                                      minHeight: 48,
-                                    ),
-                                    icon: Icon(
-                                      Icons.notifications,
-                                      color: iconColor,
-                                    ),
-                                    tooltip: 'Notifications',
-                                    onPressed: _showNotificationPanel,
-                                  ),
-                                  if (showBadge)
-                                    Positioned(
-                                      right: 2,
-                                      top: 6,
-                                      child: IgnorePointer(
-                                        child: Container(
-                                          padding: const EdgeInsets.all(2),
-                                          decoration: BoxDecoration(
-                                            color: Colors.orange,
-                                            borderRadius:
-                                                BorderRadius.circular(10),
-                                          ),
-                                          constraints: const BoxConstraints(
-                                            minWidth: 16,
-                                            minHeight: 16,
-                                          ),
-                                          child: Text(
-                                            unreadCount > 99
-                                                ? '99+'
-                                                : '$unreadCount',
-                                            style: const TextStyle(
-                                              color: Colors.white,
-                                              fontSize: 10,
-                                              fontWeight: FontWeight.bold,
-                                            ),
-                                            textAlign: TextAlign.center,
-                                          ),
+                      _buildStoryOvals(),
+                      // Tap a category to jump to that feed. Horizontal
+                      // swiping inside the PageView still works as before.
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16.0,
+                          vertical: 8.0,
+                        ),
+                        child: Row(
+                          children: List.generate(postTypes.length, (index) {
+                            final category = postTypes[index];
+                            final selected = currentPostType == category;
+                            return Expanded(
+                              child: Padding(
+                                padding: EdgeInsets.only(
+                                  right: index == postTypes.length - 1 ? 0 : 8,
+                                ),
+                                child: Material(
+                                  color: selected
+                                      ? ThemeProvider.peach
+                                      : (isDark
+                                      ? Colors.white.withOpacity(0.08)
+                                      : Colors.black.withOpacity(0.05)),
+                                  borderRadius: BorderRadius.circular(12),
+                                  child: InkWell(
+                                    borderRadius: BorderRadius.circular(12),
+                                    onTap: () {
+                                      if (selected) return;
+                                      setState(() => currentPostType = category);
+                                      if (_pageController.hasClients) {
+                                        _pageController.animateToPage(
+                                          index,
+                                          duration: const Duration(milliseconds: 280),
+                                          curve: Curves.easeInOut,
+                                        );
+                                      }
+                                    },
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 8,
+                                        horizontal: 4,
+                                      ),
+                                      child: Text(
+                                        category,
+                                        textAlign: TextAlign.center,
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: selected
+                                              ? FontWeight.w800
+                                              : FontWeight.w600,
+                                          color: selected
+                                              ? Colors.white
+                                              : (isDark
+                                              ? Colors.white70
+                                              : Colors.black87),
                                         ),
                                       ),
                                     ),
-                                ],
+                                  ),
+                                ),
                               ),
                             );
-                          },
-                        ),
-                      Transform.translate(
-                        offset: const Offset(-6, 0),
-                        child: Builder(
-                          builder: (context) => IconButton(
-                            padding: EdgeInsets.zero,
-                            constraints: const BoxConstraints(
-                              minWidth: 40,
-                              minHeight: 48,
-                            ),
-                            icon: Icon(
-                              Icons.menu,
-                              color: iconColor,
-                            ),
-                            tooltip: 'Menu',
-                            onPressed: () {
-                              Scaffold.of(context).openEndDrawer();
-                            },
-                          ),
+                          }),
                         ),
                       ),
                     ],
                   ),
-                ],
-                body: _getScreenContent(),
-              )
+                ),
+              ),
+              actions: [
+                if (currentUser != null)
+                  StreamBuilder<QuerySnapshot>(
+                    stream: FirebaseFirestore.instance
+                        .collection('users')
+                        .doc(currentUser!.uid)
+                        .collection('notifications')
+                        .where(
+                      'isRead',
+                      isEqualTo: false,
+                    )
+                        .snapshots(),
+                    builder: (context, snapshot) {
+                      final unreadCount = snapshot.hasData
+                          ? snapshot.data!.docs.length
+                          : 0;
+
+                      final showBadge = unreadCount > 0;
+
+                      return Transform.translate(
+                        offset: const Offset(6, 0),
+                        child: Stack(
+                          children: [
+                            IconButton(
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(
+                                minWidth: 40,
+                                minHeight: 48,
+                              ),
+                              icon: Icon(
+                                Icons.notifications,
+                                color: iconColor,
+                              ),
+                              tooltip: 'Notifications',
+                              onPressed: _showNotificationPanel,
+                            ),
+                            if (showBadge)
+                              Positioned(
+                                right: 2,
+                                top: 6,
+                                child: IgnorePointer(
+                                  child: Container(
+                                    padding: const EdgeInsets.all(2),
+                                    decoration: BoxDecoration(
+                                      color: Colors.orange,
+                                      borderRadius:
+                                      BorderRadius.circular(10),
+                                    ),
+                                    constraints: const BoxConstraints(
+                                      minWidth: 16,
+                                      minHeight: 16,
+                                    ),
+                                    child: Text(
+                                      unreadCount > 99
+                                          ? '99+'
+                                          : '$unreadCount',
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                      textAlign: TextAlign.center,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                Transform.translate(
+                  offset: const Offset(-6, 0),
+                  child: Builder(
+                    builder: (context) => IconButton(
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(
+                        minWidth: 40,
+                        minHeight: 48,
+                      ),
+                      icon: Icon(
+                        Icons.menu,
+                        color: iconColor,
+                      ),
+                      tooltip: 'Menu',
+                      onPressed: () {
+                        Scaffold.of(context).openEndDrawer();
+                      },
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+          body: _getScreenContent(),
+        )
             : _getScreenContent(),
       ),
     );
+  }
+}
+
+
+/// Keeps feed tabs mounted while the user swipes between Images, Loops and Quotes.
+class _KeepAlivePostPage extends StatefulWidget {
+  const _KeepAlivePostPage({required this.child});
+  final Widget child;
+
+  @override
+  State<_KeepAlivePostPage> createState() => _KeepAlivePostPageState();
+}
+
+class _KeepAlivePostPageState extends State<_KeepAlivePostPage>
+    with AutomaticKeepAliveClientMixin<_KeepAlivePostPage> {
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return widget.child;
   }
 }

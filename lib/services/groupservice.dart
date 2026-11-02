@@ -1,4 +1,5 @@
 
+
 import 'package:googleapis_auth/auth_io.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -34,56 +35,80 @@ await _db.collection('users').doc(user.uid).set({
 }, SetOptions(merge: true));
 }
 
+// Membership in groups/{groupId}.members is authoritative.
+// The user profile's groups array is a secondary index only.
+Future<void> _syncJoinedGroupOnProfile(String uid, String groupId) async {
+try {
+await _db.collection('users').doc(uid).update({
+'groups': FieldValue.arrayUnion([groupId]),
+});
+} on FirebaseException catch (e) {
+// Joining already succeeded. Don't report a failed join because
+// profile rules rejected this nonessential secondary write.
+print('JOIN GROUP: profile sync failed (${e.code}): ${e.message}');
+}
+}
+
 Future<void> joinGroup(String groupId) async {
 final user = _auth.currentUser;
-
 if (user == null) {
 throw Exception('Please sign in to join a group.');
+}
+if (groupId.trim().isEmpty) {
+throw Exception('Invalid group ID.');
 }
 
 final groupRef = _db.collection('groups').doc(groupId);
 final userRef = _db.collection('users').doc(user.uid);
-final requestRef =
-groupRef.collection('joinRequests').doc(user.uid);
+final requestRef = groupRef.collection('joinRequests').doc(user.uid);
 
 final groupSnapshot = await groupRef.get();
-
 if (!groupSnapshot.exists) {
 throw Exception('This group no longer exists.');
 }
 
 final groupData = groupSnapshot.data()!;
-final type =
-(groupData['type'] ?? 'public').toString().toLowerCase();
+final type = (groupData['type'] ?? 'public').toString().toLowerCase();
 final members = List<String>.from(groupData['members'] ?? []);
 final banned = List<String>.from(groupData['bannedMembers'] ?? []);
 if (banned.contains(user.uid)) {
 throw Exception('You have been banned from this group.');
 }
-final limitMembers = groupData['limitMembers'] == true;
-final maxMembers =
-(groupData['maxMembers'] as num?)?.toInt() ?? 100;
 
-if (members.contains(user.uid)) {
-await userRef.set({
-'groups': FieldValue.arrayUnion([groupId]),
-}, SetOptions(merge: true));
+final limitMembers = groupData['limitMembers'] == true;
+final maxMembers = (groupData['maxMembers'] as num?)?.toInt() ?? 100;
+final adminIds = List<String>.from(groupData['adminIds'] ?? []);
+final alreadyJoined = members.contains(user.uid) ||
+groupData['adminId'] == user.uid ||
+groupData['admin'] == user.uid ||
+adminIds.contains(user.uid);
+
+if (alreadyJoined) {
+await _syncJoinedGroupOnProfile(user.uid, groupId);
 return;
 }
-
 if (limitMembers && members.length >= maxMembers) {
 throw Exception('This group has reached its member limit.');
 }
 
 if (type == 'public') {
+try {
 await groupRef.update({
 'members': FieldValue.arrayUnion([user.uid]),
 });
+} on FirebaseException catch (e) {
+print('JOIN GROUP: groups/$groupId members update denied '
+'(${e.code}): ${e.message}');
+if (e.code == 'permission-denied') {
+throw Exception(
+'Firestore rules blocked joining this public group. '
+'Check the groups/{groupId} update rule for membership changes.',
+);
+}
+rethrow;
+}
 
-await userRef.set({
-'groups': FieldValue.arrayUnion([groupId]),
-}, SetOptions(merge: true));
-
+await _syncJoinedGroupOnProfile(user.uid, groupId);
 return;
 }
 
@@ -545,6 +570,24 @@ throw Exception('This group could not be found.');
 final userData = userDoc.data() ?? <String, dynamic>{};
 final groupData = groupDoc.data() ?? <String, dynamic>{};
 
+// Private/anonymous groups require accepted membership before sending polls.
+final groupType = (groupData['type'] ?? 'public').toString().toLowerCase();
+final members = List<String>.from(groupData['members'] ?? const <String>[]);
+final adminIds = List<String>.from(groupData['adminIds'] ?? const <String>[]);
+final admins = List<String>.from(groupData['admins'] ?? const <String>[]);
+final isAdmin = groupData['adminId'] == uid || groupData['admin'] == uid ||
+adminIds.contains(uid) || admins.contains(uid);
+if (groupData['deleting'] == true) {
+throw StateError('This group is being deleted.');
+}
+if (List<String>.from(groupData['bannedMembers'] ?? const <String>[]).contains(uid)) {
+throw StateError('You are banned from this group.');
+}
+if (groupType != 'public' && !isAdmin && !members.contains(uid)) {
+throw StateError('You must be an approved member of this $groupType group to submit a poll.');
+}
+
+
 // -----------------------------------------------
 // 1. CHECK GLOBAL POSTING RESTRICTIONS
 // -----------------------------------------------
@@ -618,9 +661,18 @@ throw Exception('Add at least one poll option.');
 // -----------------------------------------------
 
 final now = Timestamp.now();
-final expiresAt = Timestamp.fromDate(
-DateTime.now().add(const Duration(minutes: 30)),
-);
+// Use the approval duration chosen in GroupAddPost, rather than
+// silently replacing every selection with a fixed 30-minute timeout.
+final selectedExpiry = postData['expiresAt'];
+if (selectedExpiry != null && selectedExpiry is! Timestamp) {
+throw ArgumentError('Invalid approval poll expiration timestamp.');
+}
+final expiresAt = selectedExpiry is Timestamp
+? selectedExpiry
+    : Timestamp.fromDate(DateTime.now().add(const Duration(minutes: 30)));
+if (!expiresAt.toDate().isAfter(DateTime.now())) {
+throw StateError('Approval timer has already expired. Please try again.');
+}
 
 final messagesRef =
 db.collection('groups').doc(groupId).collection('messages');
@@ -642,12 +694,19 @@ final pollMessage = <String, dynamic>{
 'expiresAt': expiresAt,
 };
 
-// Create the poll message.
+// The message write and the group preview update have separate permissions.
+// A successful poll must not be deleted if only the preview update is denied.
+try {
 final pollRef = await messagesRef.add(pollMessage);
+print('POLL SUBMIT: Created ${pollRef.path} for $groupType group.');
+} on FirebaseException catch (e) {
+print('POLL SUBMIT: Message creation failed at ${messagesRef.path}: ${e.code}: ${e.message}');
+if (e.code == 'permission-denied') {
+throw StateError('Firestore blocked creating the poll message in this group. Check groups/$groupId/messages create rules, group membership, and posting restrictions.');
+}
+rethrow;
+}
 
-// Update the group's latest-message preview.
-// If this update fails, remove the poll message so the operation
-// does not leave a partially completed result.
 try {
 await db.collection('groups').doc(groupId).update({
 'lastMessage': 'Poll: Approve post?',
@@ -655,10 +714,12 @@ await db.collection('groups').doc(groupId).update({
 'lastMessageSenderId': uid,
 'lastMessageSender': userName,
 });
-} catch (e) {
-await pollRef.delete();
-rethrow;
+} on FirebaseException catch (e) {
+// Do not erase a successfully created poll because the group header
+// cannot be updated by an ordinary private-group member.
+print('POLL SUBMIT: Poll created; group preview sync failed: ${e.code}: ${e.message}');
 }
+
 }
 
 
@@ -767,3 +828,4 @@ await clientViaServiceAccount(accountCredentials, scopes);
 return client.credentials.accessToken.data;
 }
 }
+

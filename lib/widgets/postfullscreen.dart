@@ -1,10 +1,12 @@
+import 'dart:async';
+import 'dart:ui' show FontFeature;
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:photo_view/photo_view.dart';
 import 'package:video_player/video_player.dart';
-import 'package:chewie/chewie.dart';
 import 'package:share_plus/share_plus.dart';
 
 import 'package:wepree_beta_3/providers/theme_provider.dart';
@@ -18,6 +20,8 @@ class PostFullScreen extends StatefulWidget {
   final int initialIndex;
   final List<QueryDocumentSnapshot>? posts;
   final String collectionPath;
+  final VideoPlayerController? initialVideoController;
+  final String? initialVideoPostId;
 
   const PostFullScreen({
     super.key,
@@ -25,6 +29,8 @@ class PostFullScreen extends StatefulWidget {
     required this.initialIndex,
     this.posts,
     required this.collectionPath,
+    this.initialVideoController,
+    this.initialVideoPostId,
   });
 
   @override
@@ -78,6 +84,9 @@ class _PostFullScreenState extends State<PostFullScreen> {
             doc: doc,
             type: widget.type,
             collectionPath: widget.collectionPath,
+            sharedVideoController: doc.id == widget.initialVideoPostId
+                ? widget.initialVideoController
+                : null,
           );
         },
       ),
@@ -89,12 +98,14 @@ class FullScreenItem extends StatefulWidget {
   final QueryDocumentSnapshot doc;
   final PostType type;
   final String collectionPath;
+  final VideoPlayerController? sharedVideoController;
 
   const FullScreenItem({
     super.key,
     required this.doc,
     required this.type,
     required this.collectionPath,
+    this.sharedVideoController,
   });
 
   @override
@@ -103,7 +114,10 @@ class FullScreenItem extends StatefulWidget {
 
 class _FullScreenItemState extends State<FullScreenItem> {
   VideoPlayerController? _videoController;
-  ChewieController? _chewieController;
+  bool _ownsVideoController = true;
+  Timer? _hideControlsTimer;
+  bool _showPlaybackControls = true;
+  bool _playing = false;
 
   final currentUser = FirebaseAuth.instance.currentUser;
 
@@ -112,8 +126,19 @@ class _FullScreenItemState extends State<FullScreenItem> {
     super.initState();
 
     if (widget.type == PostType.loop) {
-      final data = widget.doc.data() as Map<String, dynamic>;
-      _initVideo(data['videoUrl'] ?? '');
+      final shared = widget.sharedVideoController;
+      if (shared != null && shared.value.isInitialized) {
+        // Reuse the feed's already buffered video instead of downloading again.
+        _ownsVideoController = false;
+        _videoController = shared;
+        shared.addListener(_onVideoChanged);
+        shared.setLooping(true);
+        shared.play();
+        _scheduleHideControls();
+      } else {
+        final data = widget.doc.data() as Map<String, dynamic>;
+        _initVideo(data['videoUrl'] ?? '');
+      }
     }
   }
 
@@ -131,23 +156,10 @@ class _FullScreenItemState extends State<FullScreenItem> {
 
       if (!mounted) return;
 
-      _chewieController = ChewieController(
-        videoPlayerController: controller,
-        autoPlay: true,
-        looping: true,
-        allowMuting: true,
-        showControls: true,
-        allowPlaybackSpeedChanging: false,
-        allowFullScreen: false,
-        aspectRatio: controller.value.aspectRatio,
-        materialProgressColors: ChewieProgressColors(
-          playedColor: ThemeProvider.peach,
-          handleColor: ThemeProvider.peach,
-          bufferedColor: Colors.white30,
-          backgroundColor: Colors.white12,
-        ),
-      );
-
+      await controller.setLooping(true);
+      controller.addListener(_onVideoChanged);
+      await controller.play();
+      _scheduleHideControls();
       setState(() {});
     } catch (_) {
       if (!mounted) return;
@@ -157,9 +169,187 @@ class _FullScreenItemState extends State<FullScreenItem> {
 
   @override
   void dispose() {
-    _chewieController?.dispose();
-    _videoController?.dispose();
+    _hideControlsTimer?.cancel();
+    _videoController?.removeListener(_onVideoChanged);
+    if (_ownsVideoController) {
+      _videoController?.dispose();
+    } else {
+      _videoController?.pause();
+    }
     super.dispose();
+  }
+
+  // Large, accessible fullscreen playback controls (not Chewie defaults).
+  void _onVideoChanged() {
+    final playing = _videoController?.value.isPlaying ?? false;
+    if (mounted && playing != _playing) setState(() => _playing = playing);
+  }
+
+  void _scheduleHideControls() {
+    _hideControlsTimer?.cancel();
+    if (_videoController?.value.isPlaying != true) return;
+    _hideControlsTimer = Timer(const Duration(seconds: 3), () {
+      if (mounted) setState(() => _showPlaybackControls = false);
+    });
+  }
+
+  void _revealControls() {
+    setState(() => _showPlaybackControls = !_showPlaybackControls);
+    if (_showPlaybackControls) _scheduleHideControls();
+  }
+
+  Future<void> _togglePlayback() async {
+    final video = _videoController;
+    if (video == null || !video.value.isInitialized) return;
+    if (video.value.isPlaying) {
+      await video.pause();
+      _hideControlsTimer?.cancel();
+      if (mounted) setState(() => _showPlaybackControls = true);
+    } else {
+      await video.play();
+      if (mounted) setState(() => _showPlaybackControls = true);
+      _scheduleHideControls();
+    }
+  }
+
+  Future<void> _seekBy(int seconds) async {
+    final video = _videoController;
+    if (video == null || !video.value.isInitialized) return;
+    final current = video.value.position;
+    final end = video.value.duration;
+    var target = current + Duration(seconds: seconds);
+    if (target < Duration.zero) target = Duration.zero;
+    if (target > end) target = end;
+    await video.seekTo(target);
+    _scheduleHideControls();
+  }
+
+  Widget _largePlaybackButton(IconData icon, VoidCallback onPressed,
+      {double iconSize = 48, double buttonSize = 64}) {
+    return SizedBox(
+      width: buttonSize,
+      height: buttonSize,
+      child: Material(
+        color: Colors.black54,
+        shape: const CircleBorder(),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: onPressed,
+          child: Center(child: Icon(icon, size: iconSize, color: Colors.white)),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPlaybackOverlay() {
+    if (widget.type != PostType.loop ||
+        _videoController?.value.isInitialized != true) {
+      return const SizedBox.shrink();
+    }
+    return Positioned.fill(
+      child: IgnorePointer(
+        ignoring: !_showPlaybackControls,
+        child: AnimatedOpacity(
+          opacity: _showPlaybackControls ? 1 : 0,
+          duration: const Duration(milliseconds: 180),
+          child: Center(
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _largePlaybackButton(Icons.replay_10_rounded,
+                        () => _seekBy(-10)),
+                const SizedBox(width: 18),
+                _largePlaybackButton(
+                  _playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                  _togglePlayback,
+                  iconSize: 60,
+                  buttonSize: 76,
+                ),
+                const SizedBox(width: 18),
+                _largePlaybackButton(Icons.forward_10_rounded,
+                        () => _seekBy(10)),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  String _formatVideoTime(Duration duration) {
+    final seconds = duration.inSeconds.clamp(0, 86400 * 99);
+    final minutes = seconds ~/ 60;
+    final remainder = seconds % 60;
+    if (minutes >= 60) {
+      final hours = minutes ~/ 60;
+      return '$hours:${(minutes % 60).toString().padLeft(2, '0')}:${remainder.toString().padLeft(2, '0')}';
+    }
+    return '$minutes:${remainder.toString().padLeft(2, '0')}';
+  }
+
+  // Compact timer shown directly above the author handle/caption.
+  Widget _buildVideoTimer(BuildContext context) {
+    final video = _videoController;
+    if (widget.type != PostType.loop || video == null) {
+      return const SizedBox.shrink();
+    }
+
+    return ValueListenableBuilder<VideoPlayerValue>(
+      valueListenable: video,
+      builder: (context, value, _) {
+        if (!value.isInitialized) return const SizedBox.shrink();
+        final duration = value.duration;
+        final position = value.position > duration ? duration : value.position;
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+            decoration: BoxDecoration(
+              color: Colors.black.withOpacity(0.38),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    const Icon(Icons.timer_outlined, size: 12, color: Colors.white),
+                    const SizedBox(width: 5),
+                    Text(
+                      _formatVideoTime(position),
+                      style: const TextStyle(color: Colors.white, fontSize: 11,
+                          fontWeight: FontWeight.w600, fontFeatures: [FontFeature.tabularFigures()]),
+                    ),
+                    const Spacer(),
+                    Text(
+                      _formatVideoTime(duration),
+                      style: const TextStyle(color: Colors.white70, fontSize: 11,
+                          fontWeight: FontWeight.w500, fontFeatures: [FontFeature.tabularFigures()]),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 3),
+                SizedBox(
+                  height: 12,
+                  child: Center(
+                    child: VideoProgressIndicator(
+                      video,
+                      allowScrubbing: true,
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      colors: VideoProgressColors(
+                        playedColor: ThemeProvider.peach,
+                        bufferedColor: Colors.white38,
+                        backgroundColor: Colors.white24,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
   }
 
   void _handleLike() {
@@ -319,8 +509,8 @@ class _FullScreenItemState extends State<FullScreenItem> {
   }
 
   Widget _buildContent(
-    Map<String, dynamic> data,
-  ) {
+      Map<String, dynamic> data,
+      ) {
     switch (widget.type) {
       case PostType.image:
         final imageUrl = data['imageUrl'] ?? '';
@@ -361,29 +551,22 @@ class _FullScreenItemState extends State<FullScreenItem> {
         );
 
       case PostType.loop:
-        if (_chewieController == null ||
-            _videoController == null ||
+        if (_videoController == null ||
             !_videoController!.value.isInitialized) {
           return const Center(
-            child: SizedBox(
-              width: 32,
-              height: 32,
-              child: CircularProgressIndicator(
-                strokeWidth: 2.5,
-                color: Colors.white,
-              ),
-            ),
+            child: CircularProgressIndicator(color: Colors.white),
           );
         }
-
-        return SizedBox.expand(
-          child: FittedBox(
-            fit: BoxFit.cover,
-            child: SizedBox(
-              width: _videoController!.value.size.width,
-              height: _videoController!.value.size.height,
-              child: Chewie(
-                controller: _chewieController!,
+        return GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: _revealControls,
+          child: SizedBox.expand(
+            child: FittedBox(
+              fit: BoxFit.cover,
+              child: SizedBox(
+                width: _videoController!.value.size.width,
+                height: _videoController!.value.size.height,
+                child: VideoPlayer(_videoController!),
               ),
             ),
           ),
@@ -521,9 +704,9 @@ class _FullScreenItemState extends State<FullScreenItem> {
   }
 
   Widget _buildBottomInfo(
-    BuildContext context,
-    Map<String, dynamic> data,
-  ) {
+      BuildContext context,
+      Map<String, dynamic> data,
+      ) {
     final showHandle = data['showHandle'] == true;
 
     final handle = data['userHandle'] ?? data['user'] ?? '';
@@ -536,7 +719,7 @@ class _FullScreenItemState extends State<FullScreenItem> {
 
     final hasDescription = description.toString().trim().isNotEmpty;
 
-    if (!hasHandle && !hasDescription) {
+    if (!hasHandle && !hasDescription && widget.type != PostType.loop) {
       return const SizedBox.shrink();
     }
 
@@ -547,6 +730,7 @@ class _FullScreenItemState extends State<FullScreenItem> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (widget.type == PostType.loop) _buildVideoTimer(context),
           if (hasHandle)
             Padding(
               padding: const EdgeInsets.only(
@@ -592,8 +776,8 @@ class _FullScreenItemState extends State<FullScreenItem> {
   }
 
   Widget _buildTopBar(
-    BuildContext context,
-  ) {
+      BuildContext context,
+      ) {
     return Positioned(
       top: MediaQuery.of(context).padding.top + 8,
       left: 14,
@@ -640,9 +824,9 @@ class _FullScreenItemState extends State<FullScreenItem> {
   }
 
   Widget _buildActionBar(
-    BuildContext context,
-    Map<String, dynamic> data,
-  ) {
+      BuildContext context,
+      Map<String, dynamic> data,
+      ) {
     final likes = data['likes'] as List<dynamic>? ?? [];
 
     final commentCount = data['commentCount'] ?? 0;
@@ -739,13 +923,13 @@ class _FullScreenItemState extends State<FullScreenItem> {
 
   @override
   Widget build(
-    BuildContext context,
-  ) {
+      BuildContext context,
+      ) {
     return StreamBuilder<DocumentSnapshot>(
       stream: FirebaseFirestore.instance
           .collection(
-            widget.collectionPath,
-          )
+        widget.collectionPath,
+      )
           .doc(widget.doc.id)
           .snapshots(),
       builder: (context, snapshot) {
@@ -763,6 +947,9 @@ class _FullScreenItemState extends State<FullScreenItem> {
 // Bottom readability
 // gradient
             _buildBottomGradient(),
+
+// Larger rewind, pause/play, and forward controls for Loops
+            _buildPlaybackOverlay(),
 
 // Top controls
             _buildTopBar(context),

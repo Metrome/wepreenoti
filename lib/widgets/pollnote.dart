@@ -1,18 +1,16 @@
-
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:wepree_beta_3/model/polloption.dart';
 import 'package:wepree_beta_3/providers/theme_provider.dart';
-import 'package:wepree_beta_3/services/PostService.dart';
 import 'package:wepree_beta_3/services/groupservice.dart';
 import 'package:wepree_beta_3/widgets/polloptiontile.dart';
-import 'package:wepree_beta_3/widgets/postcard.dart';
+import 'package:video_player/video_player.dart';
 
 typedef OnVoteCallback = Future<void> Function(
-    List<String> selectedOptionIds,
-    );
+  List<String> selectedOptionIds,
+);
 
 class PollMessage extends StatefulWidget {
   final String groupId;
@@ -30,7 +28,7 @@ class PollMessage extends StatefulWidget {
   final Timestamp? expiresAt;
   final String pollId;
 
-  // Information about content published from this poll.
+// Information about content published from this poll.
   final String? publishedPostId;
   final String? publishedCollection;
 
@@ -88,9 +86,7 @@ class _PollMessageState extends State<PollMessage> {
   void initState() {
     super.initState();
 
-    _options = widget.options
-        .map((option) => option.copyWith())
-        .toList();
+    _options = widget.options.map((option) => option.copyWith()).toList();
 
     _syncVoteState();
     _startTimer();
@@ -100,9 +96,7 @@ class _PollMessageState extends State<PollMessage> {
   void didUpdateWidget(covariant PollMessage oldWidget) {
     super.didUpdateWidget(oldWidget);
 
-    _options = widget.options
-        .map((option) => option.copyWith())
-        .toList();
+    _options = widget.options.map((option) => option.copyWith()).toList();
 
     _syncVoteState();
 
@@ -110,7 +104,7 @@ class _PollMessageState extends State<PollMessage> {
       _startTimer();
     }
 
-    // Recheck when the poll status changes, such as after approval.
+// Recheck when the poll status changes, such as after approval.
     if (oldWidget.uploaded != widget.uploaded ||
         oldWidget.pollId != widget.pollId ||
         oldWidget.groupId != widget.groupId) {
@@ -127,8 +121,7 @@ class _PollMessageState extends State<PollMessage> {
       _selected = {existingVote};
     }
 
-    _showResults =
-        widget.showResultsInitially || _voted || _showResults;
+    _showResults = widget.showResultsInitially || _voted || _showResults;
   }
 
   void _startTimer() {
@@ -146,7 +139,7 @@ class _PollMessageState extends State<PollMessage> {
     if (expiry.toDate().isAfter(DateTime.now())) {
       _timer = Timer.periodic(
         const Duration(seconds: 1),
-            (_) => _updateTime(),
+        (_) => _updateTime(),
       );
     }
   }
@@ -179,12 +172,12 @@ class _PollMessageState extends State<PollMessage> {
   }
 
   Future<void> _notifyAdminIfNeeded() async {
-    // Only expired polls awaiting approval should trigger a notification.
+// Only expired polls awaiting approval should trigger a notification.
     if (_notified || widget.uploaded != false || !_isExpired) {
       return;
     }
 
-    // Prevent this widget instance from starting the operation twice.
+// Prevent this widget instance from starting the operation twice.
     _notified = true;
 
     final db = FirebaseFirestore.instance;
@@ -196,12 +189,11 @@ class _PollMessageState extends State<PollMessage> {
         .doc(widget.pollId);
 
     try {
-      // This transaction ensures that only one widget/device claims
-      // the timeout notification for this poll.
+// This transaction ensures that only one widget/device claims
+// the timeout notification for this poll.
       final shouldNotify = await db.runTransaction<bool>(
-            (transaction) async {
-          final lockSnapshot =
-          await transaction.get(notificationLock);
+        (transaction) async {
+          final lockSnapshot = await transaction.get(notificationLock);
 
           if (lockSnapshot.exists) {
             return false;
@@ -236,8 +228,8 @@ class _PollMessageState extends State<PollMessage> {
       } catch (error) {
         debugPrint('Poll timeout notification failed: $error');
 
-        // Keep the lock so another widget instance does not create
-        // a duplicate notification after a failure.
+// Keep the lock so another widget instance does not create
+// a duplicate notification after a failure.
         try {
           await notificationLock.update({
             'status': 'failed',
@@ -266,8 +258,7 @@ class _PollMessageState extends State<PollMessage> {
       return '00:00:00';
     }
 
-    String twoDigits(int number) =>
-        number.toString().padLeft(2, '0');
+    String twoDigits(int number) => number.toString().padLeft(2, '0');
 
     final hours = twoDigits(duration.inHours);
     final minutes = twoDigits(duration.inMinutes.remainder(60));
@@ -277,64 +268,25 @@ class _PollMessageState extends State<PollMessage> {
   }
 
   void _viewPreview() {
-    if (widget.contentData == null) return;
-
-    final mockDoc = MockDocument(widget.contentData!);
-    final isDark =
-        Theme.of(context).brightness == Brightness.dark;
-
-    final textColor =
-    isDark ? ThemeProvider.peach : Colors.black;
+    final content = widget.contentData;
+    if (content == null) return;
 
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => Container(
-          decoration: BoxDecoration(
-            gradient: isDark ? null : ThemeProvider.lightGradient,
-            color: isDark ? Colors.black : null,
-          ),
-          child: Scaffold(
+        builder: (context) => Scaffold(
+          backgroundColor: Theme.of(context).brightness == Brightness.dark
+              ? Colors.black
+              : const Color(0xFFF9F6F2),
+          appBar: AppBar(
+            title: const Text('Content Preview'),
             backgroundColor: Colors.transparent,
-            appBar: AppBar(
-              title: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Content Preview',
-                    style: TextStyle(
-                      color: textColor,
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  if (widget.userName != null)
-                    Text(
-                      'Requested by @${widget.userName}',
-                      style: TextStyle(
-                        color: textColor.withOpacity(0.7),
-                        fontSize: 12,
-                      ),
-                    ),
-                ],
-              ),
-              backgroundColor: Colors.transparent,
-              elevation: 0,
-              iconTheme: IconThemeData(color: textColor),
-            ),
-            body: Center(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(vertical: 20),
-                child: PostCard(
-                  post: mockDoc,
-                  postService: PostService(),
-                  collection: widget.contentData!['type']
-                      ?.toString()
-                      .toLowerCase() ??
-                      'posts',
-                  enableInteractions: false,
-                ),
-              ),
+            elevation: 0,
+          ),
+          body: SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: _PollContentPreview(content: content),
             ),
           ),
         ),
@@ -416,11 +368,8 @@ class _PollMessageState extends State<PollMessage> {
     final isDenied = widget.uploaded == 'denied';
     final isUploaded = widget.uploaded == true;
 
-    final votingDisabled = _voted ||
-        _submitting ||
-        expired ||
-        isUploaded ||
-        isDenied;
+    final votingDisabled =
+        _voted || _submitting || expired || isUploaded || isDenied;
 
     return SizedBox(
       width: double.infinity,
@@ -468,10 +417,10 @@ class _PollMessageState extends State<PollMessage> {
                         vertical: 2,
                       ),
                       decoration: BoxDecoration(
-                        color: _timeLeft.inMinutes < 1 &&
-                            _timeLeft.inSeconds > 0
-                            ? Colors.red
-                            : Colors.black87,
+                        color:
+                            _timeLeft.inMinutes < 1 && _timeLeft.inSeconds > 0
+                                ? Colors.red
+                                : Colors.black87,
                         borderRadius: BorderRadius.circular(4),
                       ),
                       child: Text(
@@ -530,9 +479,8 @@ class _PollMessageState extends State<PollMessage> {
               ),
               const SizedBox(height: 10),
               ..._options.map((option) {
-                final percent = _totalVotes == 0
-                    ? 0.0
-                    : option.votes / _totalVotes;
+                final percent =
+                    _totalVotes == 0 ? 0.0 : option.votes / _totalVotes;
 
                 return PollOptionTile(
                   option: option,
@@ -553,8 +501,7 @@ class _PollMessageState extends State<PollMessage> {
                   ),
                   if (!votingDisabled)
                     ElevatedButton(
-                      onPressed:
-                      _selected.isEmpty ? null : _submitVote,
+                      onPressed: _selected.isEmpty ? null : _submitVote,
                       style: ElevatedButton.styleFrom(
                         backgroundColor: ThemeProvider.peach,
                         padding: const EdgeInsets.symmetric(
@@ -565,19 +512,19 @@ class _PollMessageState extends State<PollMessage> {
                       ),
                       child: _submitting
                           ? const SizedBox(
-                        width: 14,
-                        height: 14,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                        ),
-                      )
+                              width: 14,
+                              height: 14,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                              ),
+                            )
                           : const Text(
-                        'Vote',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: Colors.black,
-                        ),
-                      ),
+                              'Vote',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Colors.black,
+                              ),
+                            ),
                     ),
                 ],
               ),
@@ -589,30 +536,120 @@ class _PollMessageState extends State<PollMessage> {
   }
 }
 
-class MockDocument extends DocumentSnapshot {
-  final Map<String, dynamic> _data;
+// Read-only preview: deliberately has no like, comment, share, or favorite actions.
+class _PollContentPreview extends StatefulWidget {
+  final Map<String, dynamic> content;
 
-  MockDocument(this._data);
-
-  @override
-  Map<String, dynamic> data() => _data;
+  const _PollContentPreview({required this.content});
 
   @override
-  String get id => 'mock_id';
+  State<_PollContentPreview> createState() => _PollContentPreviewState();
+}
+
+class _PollContentPreviewState extends State<_PollContentPreview> {
+  VideoPlayerController? _videoController;
 
   @override
-  dynamic get(Object field) => _data[field];
+  void initState() {
+    super.initState();
+    final type = (widget.content['type'] ?? '').toString().toLowerCase();
+    final videoUrl = (widget.content['videoUrl'] ?? '').toString();
+    if (type == 'loops' && videoUrl.isNotEmpty) {
+      final controller = VideoPlayerController.networkUrl(Uri.parse(videoUrl));
+      _videoController = controller;
+      controller.initialize().then((_) {
+        if (mounted) setState(() {});
+      }).catchError((Object error) {
+        debugPrint('Preview video could not load: $error');
+      });
+    }
+  }
 
   @override
-  dynamic operator [](Object field) => _data[field];
+  void dispose() {
+    _videoController?.dispose();
+    super.dispose();
+  }
 
   @override
-  bool get exists => true;
+  Widget build(BuildContext context) {
+    final data = widget.content;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final type = (data['type'] ?? 'Posts').toString().toLowerCase();
+    final title = (data['title'] ?? '').toString().trim();
+    final description = (data['description'] ?? '').toString().trim();
+    final quote = (data['text'] ?? '').toString().trim();
+    final imageUrl = (data['imageUrl'] ?? '').toString();
+    final controller = _videoController;
 
-  @override
-  SnapshotMetadata get metadata => throw UnimplementedError();
-
-  @override
-  DocumentReference<Map<String, dynamic>> get reference =>
-      throw UnimplementedError();
+    return Card(
+      color: isDark ? const Color(0xFF242424) : Colors.white,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (type == 'posts' && imageUrl.isNotEmpty)
+            Image.network(
+              imageUrl,
+              fit: BoxFit.contain,
+              errorBuilder: (_, __, ___) => const SizedBox(
+                height: 180,
+                child: Center(child: Icon(Icons.broken_image_outlined)),
+              ),
+            ),
+          if (type == 'loops')
+            if (controller != null && controller.value.isInitialized)
+              Stack(
+                alignment: Alignment.center,
+                children: [
+                  AspectRatio(
+                    aspectRatio: controller.value.aspectRatio,
+                    child: VideoPlayer(controller),
+                  ),
+                  IconButton.filled(
+                    icon: Icon(controller.value.isPlaying
+                        ? Icons.pause_rounded
+                        : Icons.play_arrow_rounded),
+                    onPressed: () {
+                      setState(() {
+                        if (controller.value.isPlaying) {
+                          controller.pause();
+                        } else {
+                          controller.play();
+                        }
+                      });
+                    },
+                  ),
+                ],
+              )
+            else
+              const SizedBox(
+                height: 180,
+                child: Center(child: Icon(Icons.play_circle_outline, size: 48)),
+              ),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (title.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Text(title,
+                        style: Theme.of(context).textTheme.titleLarge),
+                  ),
+                if (type == 'quotes' && quote.isNotEmpty)
+                  Text('“$quote”',
+                      style: Theme.of(context).textTheme.titleMedium),
+                if (description.isNotEmpty)
+                  Text(description,
+                      style: Theme.of(context).textTheme.bodyLarge),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }

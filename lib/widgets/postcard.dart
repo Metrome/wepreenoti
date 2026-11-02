@@ -1097,7 +1097,7 @@ class _PostCardState extends State<PostCard> {
         children: [
           TextSpan(text: text),
           if (showHandle && userHandle != 'Guest' && groupType != 'anonymous') ...[
-            const TextSpan(text: ' -'),
+            const TextSpan(text: ' - '),
             WidgetSpan(
               alignment: PlaceholderAlignment.baseline,
               baseline: TextBaseline.alphabetic,
