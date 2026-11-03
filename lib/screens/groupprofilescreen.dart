@@ -55,9 +55,12 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
       }
 
       final data = doc.data() ?? {};
-      if (data['deleting'] == true &&
-          data['adminId'] != currentUser?.uid) {
-        if (mounted) setState(() { groupData = null; isLoading = false; });
+      if (data['deleting'] == true && data['adminId'] != currentUser?.uid) {
+        if (mounted)
+          setState(() {
+            groupData = null;
+            isLoading = false;
+          });
         return;
       }
       final members = List<String>.from(data['members'] ?? []);
@@ -91,7 +94,7 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
       final storedHandle = data['groupHandle']?.toString().trim() ?? '';
 
       final groupHandle =
-      storedHandle.isNotEmpty ? storedHandle : _makeGroupHandle(groupName);
+          storedHandle.isNotEmpty ? storedHandle : _makeGroupHandle(groupName);
 
       bool notificationsEnabled = false;
 
@@ -145,10 +148,10 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
     if (currentUser == null) return;
 
     final userRef =
-    FirebaseFirestore.instance.collection('users').doc(currentUser!.uid);
+        FirebaseFirestore.instance.collection('users').doc(currentUser!.uid);
 
     final groupRef =
-    FirebaseFirestore.instance.collection('groups').doc(widget.groupId);
+        FirebaseFirestore.instance.collection('groups').doc(widget.groupId);
 
     try {
       if (isMember) {
@@ -214,7 +217,7 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
 
     try {
       final userRef =
-      FirebaseFirestore.instance.collection('users').doc(currentUser!.uid);
+          FirebaseFirestore.instance.collection('users').doc(currentUser!.uid);
 
       await userRef.update({
         FieldPath.fromString(
@@ -265,9 +268,9 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
 // Deletes documents in small batches. Firestore does not delete
 // subcollections automatically when their parent is deleted.
   Future<void> _deleteDocumentsInCollection(
-      CollectionReference<Map<String, dynamic>> collection, {
-        bool deleteReplies = false,
-      }) async {
+    CollectionReference<Map<String, dynamic>> collection, {
+    bool deleteReplies = false,
+  }) async {
     while (true) {
       final snapshot = await collection.limit(100).get();
       if (snapshot.docs.isEmpty) break;
@@ -314,10 +317,9 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
     }
   }
 
-
-  // Permanently removes Firestore documents in small, retryable steps.
-  // The group document remains until all steps finish, so the admin can
-  // return to this screen and retry if a network error interrupts deletion.
+// Permanently removes Firestore documents in small, retryable steps.
+// The group document remains until all steps finish, so the admin can
+// return to this screen and retry if a network error interrupts deletion.
   Future<void> _performGroupDeletion() async {
     final db = FirebaseFirestore.instance;
     final groupRef = db.collection('groups').doc(widget.groupId);
@@ -332,15 +334,15 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
       await groupRef.update({'deleting': true});
     }
 
-    // Delete content and nested comments before their parent documents.
+// Delete content and nested comments before their parent documents.
     for (final name in ['posts', 'loops', 'quotes']) {
       await _deleteGroupContent(name);
     }
     await _deleteDocumentsInCollection(groupRef.collection('messages'));
     await _deleteDocumentsInCollection(groupRef.collection('joinRequests'));
 
-    // Remove the group from every listed member's saved group references.
-    // Changes are narrowly authorized by matching Firestore security rules.
+// Remove the group from every listed member's saved group references.
+// Changes are narrowly authorized by matching Firestore security rules.
     final memberIds = <String>{
       ...List<String>.from(data['members'] ?? const <String>[]),
       if ((data['adminId'] ?? '').toString().isNotEmpty)
@@ -359,8 +361,8 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
       });
     }
 
-    // Last operation: deleting this shared Firestore document makes the
-    // group disappear for all users. Never delete it before cleanup.
+// Last operation: deleting this shared Firestore document makes the
+// group disappear for all users. Never delete it before cleanup.
     await groupRef.delete();
   }
 
@@ -374,7 +376,7 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
         content: Text(resuming
             ? 'This group is already being deleted. Resume cleanup?'
             : 'Permanently remove this group and its posts, loops, quotes, '
-            'messages and join requests for everyone? This cannot be undone.'),
+                'messages and join requests for everyone? This cannot be undone.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
@@ -412,9 +414,10 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
       await _fetchGroupData();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(
+        const SnackBar(
+            content: Text(
           'Group deletion paused. Fix the error and tap Delete group '
-              'again to resume. Check the debug log for details.',
+          'again to resume. Check the debug log for details.',
         )),
       );
     }
@@ -455,7 +458,7 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
     if (isLoading) {
       return Scaffold(
         backgroundColor:
-        isDark ? const Color(0xFF0D0D0D) : const Color(0xFFF7F7F5),
+            isDark ? const Color(0xFF0D0D0D) : const Color(0xFFF7F7F5),
         body: Center(
           child: CircularProgressIndicator(color: accentColor),
         ),
@@ -465,7 +468,7 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
     if (groupData == null) {
       return Scaffold(
         backgroundColor:
-        isDark ? const Color(0xFF0D0D0D) : const Color(0xFFF7F7F5),
+            isDark ? const Color(0xFF0D0D0D) : const Color(0xFFF7F7F5),
         appBar: AppBar(
           backgroundColor: Colors.transparent,
           elevation: 0,
@@ -478,7 +481,7 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
     }
 
     final backgroundColor =
-    isDark ? const Color(0xFF0D0D0D) : const Color(0xFFF7F7F5);
+        isDark ? const Color(0xFF0D0D0D) : const Color(0xFFF7F7F5);
 
     final cardColor = isDark ? const Color(0xFF171717) : Colors.white;
 
@@ -513,7 +516,9 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
                 onPressed: _openGroupMembers,
               ),
               IconButton(
-                tooltip: groupData?['deleting'] == true ? 'Resume group deletion' : 'Delete group',
+                tooltip: groupData?['deleting'] == true
+                    ? 'Resume group deletion'
+                    : 'Delete group',
                 icon: const Icon(
                   Icons.delete_forever_rounded,
                   color: Colors.red,
@@ -596,10 +601,10 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
   }
 
   Widget _buildProfileHeader(
-      BuildContext context,
-      bool isDark,
-      Color accentColor,
-      ) {
+    BuildContext context,
+    bool isDark,
+    Color accentColor,
+  ) {
     final groupPic = groupData!['groupPic']?.toString() ?? '';
     final groupName = groupData!['groupName']?.toString() ?? 'No Name';
     final groupHandle = groupData!['groupHandle']?.toString() ?? 'group';
@@ -705,10 +710,13 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
   }
 
   Widget _buildGroupAvatar(
-      String groupPic,
-      bool isDark,
-      Color accentColor,
-      ) {
+    String groupPic,
+    bool isDark,
+    Color accentColor,
+  ) {
+    final isAnonymous =
+        (groupData?['type'] ?? '').toString().toLowerCase() == 'anonymous';
+
     return Container(
       width: 94,
       height: 94,
@@ -733,10 +741,12 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
           backgroundImage: groupPic.isNotEmpty ? NetworkImage(groupPic) : null,
           child: groupPic.isEmpty
               ? Icon(
-            Icons.groups_rounded,
-            size: 42,
-            color: accentColor,
-          )
+                  isAnonymous
+                      ? Icons.visibility_off_rounded
+                      : Icons.groups_rounded,
+                  size: 42,
+                  color: accentColor,
+                )
               : null,
         ),
       ),
@@ -744,11 +754,11 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
   }
 
   Widget _modernStat(
-      dynamic value,
-      String label,
-      bool isDark, {
-        bool isTextValue = false,
-      }) {
+    dynamic value,
+    String label,
+    bool isDark, {
+    bool isTextValue = false,
+  }) {
     return Expanded(
       child: Column(
         children: [
@@ -778,10 +788,12 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
   }
 
   Widget _buildPrivacyBadge(
-      bool isDark,
-      Color accentColor,
-      ) {
-    final isPrivate = groupData!['type'].toString().toLowerCase() == 'private';
+    bool isDark,
+    Color accentColor,
+  ) {
+    final type = (groupData?['type'] ?? 'public').toString().toLowerCase();
+    final isPrivate = type == 'private';
+    final isAnonymous = type == 'anonymous';
 
     return Container(
       padding: const EdgeInsets.symmetric(
@@ -796,13 +808,17 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(
-            isPrivate ? Icons.lock_outline_rounded : Icons.public_rounded,
+            isAnonymous
+                ? Icons.visibility_off_rounded
+                : (isPrivate
+                    ? Icons.lock_outline_rounded
+                    : Icons.public_rounded),
             size: 12,
             color: accentColor,
           ),
           const SizedBox(width: 4),
           Text(
-            isPrivate ? 'PRIVATE' : 'PUBLIC',
+            isAnonymous ? 'ANONYMOUS' : (isPrivate ? 'PRIVATE' : 'PUBLIC'),
             style: TextStyle(
               fontSize: 9,
               fontWeight: FontWeight.w800,
@@ -816,9 +832,9 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
   }
 
   Widget _buildGroupDescription(
-      BuildContext context,
-      bool isDark,
-      ) {
+    BuildContext context,
+    bool isDark,
+  ) {
     final description = groupData!['description'].toString();
     final accentColor = ThemeProvider.peach;
 
@@ -889,10 +905,10 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
   }
 
   Widget _buildActionButtons(
-      BuildContext context,
-      bool isDark,
-      Color accentColor,
-      ) {
+    BuildContext context,
+    bool isDark,
+    Color accentColor,
+  ) {
     if (isAdmin) {
       return Row(
         children: [
@@ -968,31 +984,31 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
                   color: isGroupNotificationsEnabled
                       ? accentColor.withOpacity(0.65)
                       : isDark
-                      ? Colors.white.withOpacity(0.08)
-                      : Colors.black.withOpacity(0.07),
+                          ? Colors.white.withOpacity(0.08)
+                          : Colors.black.withOpacity(0.07),
                 ),
               ),
               child: Center(
                 child: isTogglingNotifications
                     ? SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: accentColor,
-                  ),
-                )
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: accentColor,
+                        ),
+                      )
                     : Icon(
-                  isGroupNotificationsEnabled
-                      ? Icons.notifications_active_rounded
-                      : Icons.notifications_none_rounded,
-                  size: 20,
-                  color: isGroupNotificationsEnabled
-                      ? accentColor
-                      : isDark
-                      ? Colors.white
-                      : Colors.black,
-                ),
+                        isGroupNotificationsEnabled
+                            ? Icons.notifications_active_rounded
+                            : Icons.notifications_none_rounded,
+                        size: 20,
+                        color: isGroupNotificationsEnabled
+                            ? accentColor
+                            : isDark
+                                ? Colors.white
+                                : Colors.black,
+                      ),
               ),
             ),
           ),
@@ -1002,12 +1018,12 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
   }
 
   Widget _modernButton(
-      BuildContext context, {
-        required IconData icon,
-        required String label,
-        required VoidCallback onPressed,
-        required bool isPrimary,
-      }) {
+    BuildContext context, {
+    required IconData icon,
+    required String label,
+    required VoidCallback onPressed,
+    required bool isPrimary,
+  }) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final accentColor = ThemeProvider.peach;
 
@@ -1017,8 +1033,8 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
         color: isPrimary
             ? accentColor
             : isDark
-            ? const Color(0xFF1A1A1A)
-            : Colors.white,
+                ? const Color(0xFF1A1A1A)
+                : Colors.white,
         borderRadius: BorderRadius.circular(13),
         child: InkWell(
           onTap: onPressed,
@@ -1030,8 +1046,8 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
                 color: isPrimary
                     ? Colors.transparent
                     : isDark
-                    ? Colors.white.withOpacity(0.08)
-                    : Colors.black.withOpacity(0.07),
+                        ? Colors.white.withOpacity(0.08)
+                        : Colors.black.withOpacity(0.07),
               ),
             ),
             child: Row(
@@ -1043,8 +1059,8 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
                   color: isPrimary
                       ? Colors.black
                       : isDark
-                      ? Colors.white
-                      : Colors.black,
+                          ? Colors.white
+                          : Colors.black,
                 ),
                 const SizedBox(width: 6),
                 Flexible(
@@ -1058,8 +1074,8 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
                       color: isPrimary
                           ? Colors.black
                           : isDark
-                          ? Colors.white
-                          : Colors.black,
+                              ? Colors.white
+                              : Colors.black,
                     ),
                   ),
                 ),
@@ -1072,9 +1088,9 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
   }
 
   Widget _shareButton(
-      BuildContext context,
-      bool isDark,
-      ) {
+    BuildContext context,
+    bool isDark,
+  ) {
     return SizedBox(
       width: 48,
       height: 44,
@@ -1093,7 +1109,7 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
                 'Join this group on WePree!';
 
             final handle =
-            groupHandle.startsWith('@') ? groupHandle : '@$groupHandle';
+                groupHandle.startsWith('@') ? groupHandle : '@$groupHandle';
 
             final shareText = '''
 Check out "$groupName" on WePree!
@@ -1148,11 +1164,11 @@ Group ID: ${widget.groupId}
   }
 
   Widget _buildTabs(
-      BuildContext context,
-      bool isDark,
-      Color accentColor,
-      Color cardColor,
-      ) {
+    BuildContext context,
+    bool isDark,
+    Color accentColor,
+    Color cardColor,
+  ) {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
       padding: const EdgeInsets.all(4),
@@ -1222,14 +1238,13 @@ Group ID: ${widget.groupId}
 class _GroupPostDeletion {
   static bool canDelete(Map<String, dynamic> data, String adminId) {
     final uid = FirebaseAuth.instance.currentUser?.uid;
-    return uid != null &&
-        (uid == data['userId'] || uid == adminId);
+    return uid != null && (uid == data['userId'] || uid == adminId);
   }
 
   static Future<void> _deleteNested(
-      CollectionReference<Map<String, dynamic>> collection, {
-        bool deleteReplies = false,
-      }) async {
+    CollectionReference<Map<String, dynamic>> collection, {
+    bool deleteReplies = false,
+  }) async {
     while (true) {
       final docs = await collection.limit(50).get();
       if (docs.docs.isEmpty) break;
@@ -1243,13 +1258,13 @@ class _GroupPostDeletion {
   }
 
   static Future<void> confirmDelete(
-      BuildContext context, {
-        required DocumentSnapshot post,
-        required String collection,
-        required String groupId,
-        required String adminId,
-        required VoidCallback onDeleted,
-      }) async {
+    BuildContext context, {
+    required DocumentSnapshot post,
+    required String collection,
+    required String groupId,
+    required String adminId,
+    required VoidCallback onDeleted,
+  }) async {
     final data = post.data() as Map<String, dynamic>? ?? {};
     if (data['groupId'] != groupId || !canDelete(data, adminId)) return;
 
@@ -1257,7 +1272,8 @@ class _GroupPostDeletion {
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Delete post?'),
-        content: const Text('This will permanently remove this post and its comments. This cannot be undone.'),
+        content: const Text(
+            'This will permanently remove this post and its comments. This cannot be undone.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
@@ -1273,15 +1289,20 @@ class _GroupPostDeletion {
     if (confirmed != true || !context.mounted) return;
 
     try {
-      // Re-read in case the author/group was modified since the grid loaded.
+// Re-read in case the author/group was modified since the grid loaded.
       final fresh = await post.reference.get();
       final freshData = fresh.data() as Map<String, dynamic>?;
-      if (!fresh.exists || freshData == null ||
-          freshData['groupId'] != groupId || !canDelete(freshData, adminId)) {
+      if (!fresh.exists ||
+          freshData == null ||
+          freshData['groupId'] != groupId ||
+          !canDelete(freshData, adminId)) {
         throw StateError('You are not allowed to delete this post.');
       }
       await _deleteNested(
-        FirebaseFirestore.instance.collection(collection).doc(post.id).collection('comments'),
+        FirebaseFirestore.instance
+            .collection(collection)
+            .doc(post.id)
+            .collection('comments'),
         deleteReplies: true,
       );
       await post.reference.delete();
@@ -1393,7 +1414,7 @@ class _GroupMediaGrid extends StatelessWidget {
               borderRadius: BorderRadius.circular(9),
               child: Material(
                 color:
-                isDark ? const Color(0xFF191919) : const Color(0xFFEAEAE8),
+                    isDark ? const Color(0xFF191919) : const Color(0xFFEAEAE8),
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
@@ -1415,20 +1436,20 @@ class _GroupMediaGrid extends StatelessWidget {
                       },
                       child: collection == 'posts'
                           ? (url.isEmpty
-                          ? _mediaError(
-                        context,
-                        Icons.broken_image_outlined,
-                      )
-                          : Image.network(
-                        url,
-                        fit: BoxFit.cover,
-                        errorBuilder: (context, error, stackTrace) {
-                          return _mediaError(
-                            context,
-                            Icons.broken_image_outlined,
-                          );
-                        },
-                      ))
+                              ? _mediaError(
+                                  context,
+                                  Icons.broken_image_outlined,
+                                )
+                              : Image.network(
+                                  url,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (context, error, stackTrace) {
+                                    return _mediaError(
+                                      context,
+                                      Icons.broken_image_outlined,
+                                    );
+                                  },
+                                ))
                           : _VideoThumbnail(url: url),
                     ),
                     if (canDelete)
@@ -1437,11 +1458,17 @@ class _GroupMediaGrid extends StatelessWidget {
                         right: 2,
                         child: IconButton(
                           tooltip: 'Delete post',
-                          icon: const Icon(Icons.delete_outline, color: Colors.white),
-                          style: IconButton.styleFrom(backgroundColor: Colors.black54),
+                          icon: const Icon(Icons.delete_outline,
+                              color: Colors.white),
+                          style: IconButton.styleFrom(
+                              backgroundColor: Colors.black54),
                           onPressed: () => _GroupPostDeletion.confirmDelete(
-                            context, post: docs[index], collection: collection,
-                            groupId: groupId, adminId: adminId, onDeleted: onDeleted,
+                            context,
+                            post: docs[index],
+                            collection: collection,
+                            groupId: groupId,
+                            adminId: adminId,
+                            onDeleted: onDeleted,
                           ),
                         ),
                       ),
@@ -1456,11 +1483,11 @@ class _GroupMediaGrid extends StatelessWidget {
   }
 
   Widget _emptyGrid(
-      BuildContext context, {
-        required IconData icon,
-        required String title,
-        required String subtitle,
-      }) {
+    BuildContext context, {
+    required IconData icon,
+    required String title,
+    required String subtitle,
+  }) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final accentColor = ThemeProvider.peach;
 
@@ -1506,9 +1533,9 @@ class _GroupMediaGrid extends StatelessWidget {
   }
 
   Widget _mediaError(
-      BuildContext context,
-      IconData icon,
-      ) {
+    BuildContext context,
+    IconData icon,
+  ) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Container(
@@ -1673,10 +1700,15 @@ class _GroupQuoteList extends StatelessWidget {
                         if (canDelete)
                           IconButton(
                             tooltip: 'Delete quote',
-                            icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
+                            icon: const Icon(Icons.delete_outline,
+                                color: Colors.redAccent),
                             onPressed: () => _GroupPostDeletion.confirmDelete(
-                              context, post: docs[index], collection: 'quotes',
-                              groupId: groupId, adminId: adminId, onDeleted: onDeleted,
+                              context,
+                              post: docs[index],
+                              collection: 'quotes',
+                              groupId: groupId,
+                              adminId: adminId,
+                              onDeleted: onDeleted,
                             ),
                           )
                         else

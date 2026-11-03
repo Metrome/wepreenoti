@@ -5,12 +5,13 @@ import 'package:flutter/material.dart';
 import 'package:wepree_beta_3/model/polloption.dart';
 import 'package:wepree_beta_3/providers/theme_provider.dart';
 import 'package:wepree_beta_3/services/groupservice.dart';
+import 'package:wepree_beta_3/services/group_poll_decision_service.dart';
 import 'package:wepree_beta_3/widgets/polloptiontile.dart';
 import 'package:video_player/video_player.dart';
 
 typedef OnVoteCallback = Future<void> Function(
-  List<String> selectedOptionIds,
-);
+    List<String> selectedOptionIds,
+    );
 
 class PollMessage extends StatefulWidget {
   final String groupId;
@@ -27,6 +28,7 @@ class PollMessage extends StatefulWidget {
   final Map<String, dynamic>? contentData;
   final Timestamp? expiresAt;
   final String pollId;
+  final String? status;
 
 // Information about content published from this poll.
   final String? publishedPostId;
@@ -48,6 +50,7 @@ class PollMessage extends StatefulWidget {
     this.contentData,
     this.expiresAt,
     required this.pollId,
+    this.status,
     this.publishedPostId,
     this.publishedCollection,
   });
@@ -57,6 +60,88 @@ class PollMessage extends StatefulWidget {
 }
 
 class _PollMessageState extends State<PollMessage> {
+  // Prevent duplicate dialogs when the same poll is visible in multiple lists.
+  static final Set<String> _openTieDialogs = <String>{};
+  bool _tiePopupShown = false;
+
+  void _scheduleTiePopup(bool isAdmin) {
+    if (!isAdmin || widget.status != 'awaiting_admin' || _tiePopupShown) return;
+    final key = '${widget.groupId}/${widget.pollId}';
+    if (_openTieDialogs.contains(key)) return;
+    _tiePopupShown = true;
+    _openTieDialogs.add(key);
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted || widget.status != 'awaiting_admin') {
+        _openTieDialogs.remove(key);
+        return;
+      }
+      try {
+        await _showTiePopup();
+      } finally {
+        _openTieDialogs.remove(key);
+      }
+    });
+  }
+
+  Future<void> _showTiePopup() async {
+    final yes = widget.votesMap.values.where((vote) => vote == 'yes').length;
+    final no = widget.votesMap.values.where((vote) => vote == 'no').length;
+    bool busy = false;
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, updateDialog) => AlertDialog(
+          title: const Text('Poll voting is tied'),
+          content: Text(
+              'The group vote ended in a tie ($yes Yes, $no No). '
+                  'As an admin, decide whether this content should be posted.'
+          ),
+          actions: [
+            TextButton(
+              onPressed: busy ? null : () => Navigator.of(dialogContext).pop(),
+              child: const Text('Decide Later'),
+            ),
+            TextButton(
+              onPressed: busy ? null : () async {
+                updateDialog(() => busy = true);
+                try {
+                  await GroupPollDecisionService().decideTie(
+                      widget.groupId, widget.pollId, false);
+                  if (dialogContext.mounted) Navigator.of(dialogContext).pop();
+                } catch (error) {
+                  if (dialogContext.mounted) {
+                    ScaffoldMessenger.of(dialogContext).showSnackBar(
+                        SnackBar(content: Text('Could not deny content: $error')));
+                    updateDialog(() => busy = false);
+                  }
+                }
+              },
+              child: const Text('Do Not Post'),
+            ),
+            FilledButton(
+              onPressed: busy ? null : () async {
+                updateDialog(() => busy = true);
+                try {
+                  await GroupPollDecisionService().decideTie(
+                      widget.groupId, widget.pollId, true);
+                  if (dialogContext.mounted) Navigator.of(dialogContext).pop();
+                } catch (error) {
+                  if (dialogContext.mounted) {
+                    ScaffoldMessenger.of(dialogContext).showSnackBar(
+                        SnackBar(content: Text('Could not publish content: $error')));
+                    updateDialog(() => busy = false);
+                  }
+                }
+              },
+              child: const Text('Post Content'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   final GroupService _groupService = GroupService();
 
   late List<PollOption> _options;
@@ -99,13 +184,19 @@ class _PollMessageState extends State<PollMessage> {
     _options = widget.options.map((option) => option.copyWith()).toList();
 
     _syncVoteState();
+    if (oldWidget.pollId != widget.pollId ||
+        oldWidget.groupId != widget.groupId ||
+        (oldWidget.status == 'awaiting_admin' && widget.status != 'awaiting_admin')) {
+      _tiePopupShown = false;
+    }
 
     if (oldWidget.expiresAt != widget.expiresAt) {
       _startTimer();
     }
 
 // Recheck when the poll status changes, such as after approval.
-    if (oldWidget.uploaded != widget.uploaded ||
+    if (oldWidget.status != widget.status ||
+        oldWidget.uploaded != widget.uploaded ||
         oldWidget.pollId != widget.pollId ||
         oldWidget.groupId != widget.groupId) {
       _notified = false;
@@ -139,7 +230,7 @@ class _PollMessageState extends State<PollMessage> {
     if (expiry.toDate().isAfter(DateTime.now())) {
       _timer = Timer.periodic(
         const Duration(seconds: 1),
-        (_) => _updateTime(),
+            (_) => _updateTime(),
       );
     }
   }
@@ -172,78 +263,13 @@ class _PollMessageState extends State<PollMessage> {
   }
 
   Future<void> _notifyAdminIfNeeded() async {
-// Only expired polls awaiting approval should trigger a notification.
-    if (_notified || widget.uploaded != false || !_isExpired) {
-      return;
-    }
-
-// Prevent this widget instance from starting the operation twice.
+    if (_notified || widget.uploaded != false || !_isExpired) return;
     _notified = true;
-
-    final db = FirebaseFirestore.instance;
-
-    final notificationLock = db
-        .collection('groups')
-        .doc(widget.groupId)
-        .collection('pollTimeoutNotifications')
-        .doc(widget.pollId);
-
     try {
-// This transaction ensures that only one widget/device claims
-// the timeout notification for this poll.
-      final shouldNotify = await db.runTransaction<bool>(
-        (transaction) async {
-          final lockSnapshot = await transaction.get(notificationLock);
-
-          if (lockSnapshot.exists) {
-            return false;
-          }
-
-          transaction.set(notificationLock, {
-            'pollId': widget.pollId,
-            'groupId': widget.groupId,
-            'status': 'pending',
-            'createdAt': FieldValue.serverTimestamp(),
-          });
-
-          return true;
-        },
-      );
-
-      if (!shouldNotify) return;
-
-      try {
-        await _groupService.notifyAdmin(
-          widget.groupId,
-          'Timer ran out! Admin approval required for requested content.',
-          pollId: widget.pollId,
-          contentData: widget.contentData ?? <String, dynamic>{},
-          type: 'poll_approval',
-        );
-
-        await notificationLock.update({
-          'status': 'sent',
-          'sentAt': FieldValue.serverTimestamp(),
-        });
-      } catch (error) {
-        debugPrint('Poll timeout notification failed: $error');
-
-// Keep the lock so another widget instance does not create
-// a duplicate notification after a failure.
-        try {
-          await notificationLock.update({
-            'status': 'failed',
-            'error': error.toString(),
-            'failedAt': FieldValue.serverTimestamp(),
-          });
-        } catch (lockError) {
-          debugPrint(
-            'Could not update poll notification lock: $lockError',
-          );
-        }
-      }
+      await GroupPollDecisionService().resolvePoll(widget.groupId, widget.pollId);
     } catch (error) {
-      debugPrint('Could not claim poll timeout notification: $error');
+      debugPrint('Poll resolution failed: $error');
+      _notified = false;
     }
   }
 
@@ -359,6 +385,21 @@ class _PollMessageState extends State<PollMessage> {
     }
   }
 
+  Future<void> _decideTie(bool approve) async {
+    if (_submitting) return;
+    setState(() => _submitting = true);
+    try {
+      await GroupPollDecisionService()
+          .decideTie(widget.groupId, widget.pollId, approve);
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not decide tie: $error')),
+      );
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -369,7 +410,8 @@ class _PollMessageState extends State<PollMessage> {
     final isUploaded = widget.uploaded == true;
 
     final votingDisabled =
-        _voted || _submitting || expired || isUploaded || isDenied;
+        _voted || _submitting || expired || isUploaded || isDenied ||
+            widget.status == 'awaiting_admin' || widget.status == 'approved_missing_content';
 
     return SizedBox(
       width: double.infinity,
@@ -418,9 +460,9 @@ class _PollMessageState extends State<PollMessage> {
                       ),
                       decoration: BoxDecoration(
                         color:
-                            _timeLeft.inMinutes < 1 && _timeLeft.inSeconds > 0
-                                ? Colors.red
-                                : Colors.black87,
+                        _timeLeft.inMinutes < 1 && _timeLeft.inSeconds > 0
+                            ? Colors.red
+                            : Colors.black87,
                         borderRadius: BorderRadius.circular(4),
                       ),
                       child: Text(
@@ -461,7 +503,7 @@ class _PollMessageState extends State<PollMessage> {
                     fontSize: 11,
                   ),
                 ),
-              if (expired && widget.uploaded == false)
+              if (expired && widget.uploaded == false && widget.status != 'awaiting_admin')
                 const Text(
                   'Time up! Waiting for Admin.',
                   style: TextStyle(
@@ -469,6 +511,42 @@ class _PollMessageState extends State<PollMessage> {
                     fontWeight: FontWeight.bold,
                     fontSize: 11,
                   ),
+                ),
+              if (widget.status == 'approved_missing_content')
+                const Text('Approved, but no content was attached to publish.',
+                    style: TextStyle(color: Colors.orange)),
+              if (widget.status == 'awaiting_admin')
+                StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+                  stream: FirebaseFirestore.instance
+                      .collection('groups').doc(widget.groupId).snapshots(),
+                  builder: (context, snapshot) {
+                    final group = snapshot.data?.data() ?? <String, dynamic>{};
+                    final admins = <String>{
+                      (group['adminId'] ?? group['admin'] ?? '').toString(),
+                      if (group['adminIds'] is Iterable)
+                        ...(group['adminIds'] as Iterable).map((e) => e.toString()),
+                    };
+                    if (!admins.contains(widget.userId)) {
+                      return const Text('Voting tied. Waiting for an admin decision.');
+                    }
+                    _scheduleTiePopup(true);
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('Voting tied. Admin: approve or deny?'),
+                        Row(children: [
+                          TextButton(
+                            onPressed: _submitting ? null : () => _decideTie(true),
+                            child: const Text('Approve'),
+                          ),
+                          TextButton(
+                            onPressed: _submitting ? null : () => _decideTie(false),
+                            child: const Text('Deny'),
+                          ),
+                        ]),
+                      ],
+                    );
+                  },
                 ),
               Text(
                 widget.question,
@@ -480,7 +558,7 @@ class _PollMessageState extends State<PollMessage> {
               const SizedBox(height: 10),
               ..._options.map((option) {
                 final percent =
-                    _totalVotes == 0 ? 0.0 : option.votes / _totalVotes;
+                _totalVotes == 0 ? 0.0 : option.votes / _totalVotes;
 
                 return PollOptionTile(
                   option: option,
@@ -512,19 +590,19 @@ class _PollMessageState extends State<PollMessage> {
                       ),
                       child: _submitting
                           ? const SizedBox(
-                              width: 14,
-                              height: 14,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                              ),
-                            )
+                        width: 14,
+                        height: 14,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                        ),
+                      )
                           : const Text(
-                              'Vote',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: Colors.black,
-                              ),
-                            ),
+                        'Vote',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Colors.black,
+                        ),
+                      ),
                     ),
                 ],
               ),

@@ -904,21 +904,6 @@ class _TrendingPageState extends State<TrendingPage>
                       ],
                     ),
                   ),
-                  Container(
-                    width: 38,
-                    height: 38,
-                    decoration: BoxDecoration(
-                      color: isDark
-                          ? Colors.white.withOpacity(0.06)
-                          : Colors.black.withOpacity(0.04),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.insights_rounded,
-                      size: 20,
-                      color: ThemeProvider.peach,
-                    ),
-                  ),
                 ],
               ),
             ),

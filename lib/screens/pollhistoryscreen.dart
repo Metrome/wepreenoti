@@ -4,6 +4,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:wepree_beta_3/model/polloption.dart';
 import 'package:wepree_beta_3/providers/theme_provider.dart';
 import 'package:wepree_beta_3/widgets/pollnote.dart';
+import 'package:wepree_beta_3/services/group_poll_decision_service.dart';
 
 class PollHistoryScreen extends StatelessWidget {
   final String groupId;
@@ -193,7 +194,11 @@ class _PollList extends StatelessWidget {
                   );
 
               // Expired polls also belong in Past.
-              final isPast = expired || allMembersVoted;
+              final status = data['status']?.toString() ?? '';
+              final isPast = expired || allMembersVoted ||
+                  status == 'awaiting_admin' || status == 'approved' ||
+                  status == 'denied' || data['uploaded'] == true ||
+                  data['uploaded'] == 'denied';
 
               return isActive ? !isPast : isPast;
             }).toList();
@@ -293,100 +298,15 @@ class _PollList extends StatelessWidget {
                         data['sender']?.toString() ??
                         'User',
                     uploaded: data['uploaded'] ?? false,
+                    status: data['status']?.toString(),
                     contentData: contentData,
                     expiresAt: expiresAt,
                     showResultsInitially: true,
                     onVote: (selected) async {
-                      if (selected.isEmpty) return;
-
-                      // Validate and save the vote atomically.
-                      // This prevents duplicate voting when two
-                      // requests from the same user race.
-                      await FirebaseFirestore.instance
-                          .runTransaction<void>((transaction) async {
-                        final latestDoc =
-                        await transaction.get(doc.reference);
-
-                        if (!latestDoc.exists) {
-                          throw StateError(
-                            'This poll no longer exists.',
-                          );
-                        }
-
-                        final latestData = latestDoc.data();
-
-                        if (latestData == null) {
-                          throw StateError(
-                            'Unable to read this poll.',
-                          );
-                        }
-
-                        final latestExpiry =
-                        latestData['expiresAt'];
-
-                        if (latestExpiry is Timestamp &&
-                            latestExpiry.compareTo(
-                              Timestamp.now(),
-                            ) <=
-                                0) {
-                          throw StateError(
-                            'This poll has expired.',
-                          );
-                        }
-
-                        final latestUploaded =
-                        latestData['uploaded'];
-
-                        if (latestUploaded == true ||
-                            latestUploaded == 'denied') {
-                          throw StateError(
-                            'Voting is closed for this poll.',
-                          );
-                        }
-
-                        final latestRawVotes =
-                        latestData['votes'];
-
-                        final latestVotes =
-                        latestRawVotes is Map
-                            ? Map<String, dynamic>.from(
-                          latestRawVotes,
-                        )
-                            : <String, dynamic>{};
-
-                        if (latestVotes.containsKey(uid)) {
-                          throw StateError(
-                            'You have already voted.',
-                          );
-                        }
-
-                        // Verify that the selected option still exists.
-                        final latestRawOptions =
-                        latestData['options'];
-
-                        final latestOptions =
-                        latestRawOptions is List
-                            ? latestRawOptions
-                            : <dynamic>[];
-
-                        final validOption = latestOptions
-                            .whereType<Map>()
-                            .any(
-                              (option) =>
-                          option['id']?.toString() ==
-                              selected.first,
-                        );
-
-                        if (!validOption) {
-                          throw StateError(
-                            'This voting option no longer exists.',
-                          );
-                        }
-
-                        transaction.update(doc.reference, {
-                          'votes.$uid': selected.first,
-                        });
-                      });
+                      if (selected.isNotEmpty) {
+                        await GroupPollDecisionService()
+                            .castVote(groupId, doc.id, selected.first);
+                      }
                     },
                   ),
                 );

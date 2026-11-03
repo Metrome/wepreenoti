@@ -226,7 +226,11 @@ class ListScreenState extends State<ListScreen> {
             );
           },
           backgroundColor: ThemeProvider.peach,
-          child: const Icon(Icons.group, color: Colors.black87),
+          child: const Icon(
+            Icons.groups_rounded,
+            color: Colors.black87,
+            size: 28,
+          ),
         ),
       ),
     );

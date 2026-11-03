@@ -1,5 +1,3 @@
-
-
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -53,299 +51,6 @@ class _GroupListState extends State<GroupList> {
         .replaceFirst('Bad state: ', '');
   }
 
-  Future<void> _showJoinDialog() async {
-    final ctrl = TextEditingController();
-    bool isJoining = false;
-
-    await showDialog(
-      context: context,
-      barrierDismissible: true,
-      barrierColor: Colors.black.withOpacity(0.65),
-      builder: (dialogContext) {
-        final isDark =
-            Theme.of(dialogContext).brightness == Brightness.dark;
-
-        return StatefulBuilder(
-          builder: (context, setDialogState) {
-            final backgroundColor =
-            isDark ? const Color(0xFF171717) : Colors.white;
-
-            final secondaryText =
-            isDark ? Colors.white70 : Colors.black54;
-
-            final fieldBackground =
-            isDark ? const Color(0xFF222222) : const Color(0xFFF5F5F5);
-
-            Future<void> joinGroup() async {
-              if (ctrl.text.trim().isEmpty || isJoining) return;
-
-              setDialogState(() {
-                isJoining = true;
-              });
-
-              try {
-                await _groupService.joinGroup(ctrl.text.trim());
-
-                if (!mounted || !dialogContext.mounted) return;
-
-                Navigator.pop(dialogContext);
-                _showMessage('Successfully joined group');
-
-                setState(() {});
-              } catch (e) {
-                if (!dialogContext.mounted) return;
-
-                setDialogState(() {
-                  isJoining = false;
-                });
-
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text('Could not join group: ${_errorMessage(e)}'),
-                    behavior: SnackBarBehavior.floating,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                  ),
-                );
-              }
-            }
-
-            return Dialog(
-              backgroundColor: Colors.transparent,
-              elevation: 0,
-              insetPadding: const EdgeInsets.symmetric(
-                horizontal: 24,
-                vertical: 24,
-              ),
-              child: Container(
-                decoration: BoxDecoration(
-                  color: backgroundColor,
-                  borderRadius: BorderRadius.circular(30),
-                  border: Border.all(
-                    color: isDark
-                        ? Colors.white.withOpacity(0.08)
-                        : Colors.black.withOpacity(0.05),
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.25),
-                      blurRadius: 35,
-                      offset: const Offset(0, 15),
-                    ),
-                  ],
-                ),
-                child: SingleChildScrollView(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(24, 22, 24, 24),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Align(
-                          alignment: Alignment.topRight,
-                          child: GestureDetector(
-                            onTap: () => Navigator.pop(dialogContext),
-                            child: Container(
-                              width: 34,
-                              height: 34,
-                              decoration: BoxDecoration(
-                                color: isDark
-                                    ? Colors.white.withOpacity(0.07)
-                                    : Colors.black.withOpacity(0.05),
-                                shape: BoxShape.circle,
-                              ),
-                              child: Icon(
-                                Icons.close_rounded,
-                                size: 19,
-                                color:
-                                isDark ? Colors.white70 : Colors.black54,
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Container(
-                          width: 76,
-                          height: 76,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            gradient: LinearGradient(
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                              colors: [
-                                ThemeProvider.peach,
-                                ThemeProvider.peach.withOpacity(0.65),
-                              ],
-                            ),
-                            boxShadow: [
-                              BoxShadow(
-                                color:
-                                ThemeProvider.peach.withOpacity(0.25),
-                                blurRadius: 20,
-                                spreadRadius: 2,
-                              ),
-                            ],
-                          ),
-                          child: const Icon(
-                            Icons.group_add_rounded,
-                            color: Colors.white,
-                            size: 36,
-                          ),
-                        ),
-                        const SizedBox(height: 20),
-                        Text(
-                          'Join a Group',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 24,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -0.4,
-                            color: isDark ? Colors.white : Colors.black87,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          'Enter the group ID you were given to join the community.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 14,
-                            height: 1.45,
-                            color: secondaryText,
-                          ),
-                        ),
-                        const SizedBox(height: 24),
-                        TextField(
-                          controller: ctrl,
-                          textInputAction: TextInputAction.done,
-                          autocorrect: false,
-                          enableSuggestions: false,
-                          style: TextStyle(
-                            color: isDark ? Colors.white : Colors.black87,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                          ),
-                          decoration: InputDecoration(
-                            labelText: 'Group ID',
-                            hintText: 'Enter group ID',
-                            hintStyle: TextStyle(
-                              color: isDark ? Colors.white38 : Colors.black38,
-                              fontWeight: FontWeight.normal,
-                            ),
-                            labelStyle: TextStyle(
-                              color: isDark ? Colors.white60 : Colors.black54,
-                            ),
-                            prefixIcon: Container(
-                              margin: const EdgeInsets.only(left: 12, right: 8),
-                              child: Icon(
-                                Icons.key_rounded,
-                                color: ThemeProvider.peach,
-                                size: 22,
-                              ),
-                            ),
-                            prefixIconConstraints:
-                            const BoxConstraints(minWidth: 48),
-                            filled: true,
-                            fillColor: fieldBackground,
-                            contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 17,
-                            ),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(18),
-                              borderSide: BorderSide.none,
-                            ),
-                            enabledBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(18),
-                              borderSide: BorderSide(
-                                color: isDark
-                                    ? Colors.white.withOpacity(0.06)
-                                    : Colors.black.withOpacity(0.05),
-                              ),
-                            ),
-                            focusedBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(18),
-                              borderSide: BorderSide(
-                                color: ThemeProvider.peach,
-                                width: 1.5,
-                              ),
-                            ),
-                          ),
-                          onSubmitted: (_) => joinGroup(),
-                        ),
-                        const SizedBox(height: 22),
-                        SizedBox(
-                          width: double.infinity,
-                          height: 54,
-                          child: ElevatedButton(
-                            onPressed:
-                            isJoining || ctrl.text.trim().isEmpty
-                                ? null
-                                : joinGroup,
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: ThemeProvider.peach,
-                              foregroundColor: Colors.white,
-                              disabledBackgroundColor:
-                              isDark ? Colors.white10 : Colors.black12,
-                              disabledForegroundColor:
-                              isDark ? Colors.white30 : Colors.black26,
-                              elevation: 0,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(18),
-                              ),
-                            ),
-                            child: isJoining
-                                ? const SizedBox(
-                              width: 22,
-                              height: 22,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2.5,
-                                color: Colors.white,
-                              ),
-                            )
-                                : const Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(Icons.group_add_rounded, size: 21),
-                                SizedBox(width: 9),
-                                Text(
-                                  'Join Group',
-                                  style: TextStyle(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        TextButton(
-                          onPressed: isJoining
-                              ? null
-                              : () => Navigator.pop(dialogContext),
-                          style: TextButton.styleFrom(
-                            foregroundColor:
-                            isDark ? Colors.white60 : Colors.black54,
-                          ),
-                          child: const Text(
-                            'Cancel',
-                            style: TextStyle(fontWeight: FontWeight.w600),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            );
-          },
-        );
-      },
-    );
-
-    ctrl.dispose();
-  }
-
   String _generatePreviewText(Map<String, dynamic> data) {
     final type = data['type'];
 
@@ -364,9 +69,9 @@ class _GroupListState extends State<GroupList> {
   }
 
   Future<bool> _sendPollToGroup(
-      String groupId,
-      Map<String, dynamic> postData,
-      ) async {
+    String groupId,
+    Map<String, dynamic> postData,
+  ) async {
     try {
       final user = FirebaseAuth.instance.currentUser;
 
@@ -426,175 +131,168 @@ class _GroupListState extends State<GroupList> {
           actions: isSelectingGroup
               ? []
               : [
-            IconButton(
-              icon: const Icon(Icons.add),
-              onPressed: () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => const CreateGroupScreen(),
-                ),
-              ),
-            ),
-            IconButton(
-              icon: const Icon(Icons.group_add),
-              onPressed: _showJoinDialog,
-            ),
-          ],
+                  IconButton(
+                    icon: const Icon(Icons.add),
+                    onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const CreateGroupScreen(),
+                      ),
+                    ),
+                  ),
+                ],
         ),
         body: _user == null
             ? const Center(child: Text('Please sign in to view groups.'))
             : StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-          // The group membership array is the source of truth.
-          // Do not rely on users/{uid}.groups, which may be out of sync.
-          stream: FirebaseFirestore.instance
-              .collection('groups')
-              .where('members', arrayContains: _user!.uid)
-              .snapshots(),
-          builder: (context, snap) {
-            if (snap.hasError) {
-              return Center(
-                child: Text(
-                  'Unable to load groups: ${_errorMessage(snap.error!)}',
-                  style: TextStyle(color: isDark ? Colors.white : Colors.black87),
-                  textAlign: TextAlign.center,
-                ),
-              );
-            }
-            if (!snap.hasData) {
-              return Center(
-                child: CircularProgressIndicator(color: ThemeProvider.peach),
-              );
-            }
-            final groups = snap.data!.docs.where((doc) =>
-            doc.data()['deleting'] != true).toList();
-            if (groups.isEmpty) {
-              return Center(
-                child: Text('No groups.',
-                    style: TextStyle(color: isDark ? Colors.white : Colors.black87)),
-              );
-            }
-            return ListView.builder(
-              itemCount: groups.length,
-              itemBuilder: (context, i) {
-                final groupDoc = groups[i];
-                final gid = groupDoc.id;
-                final g = groupDoc.data();
-                return ListTile(
-                  leading: CircleAvatar(
-                    backgroundColor:
-                    isDark ? Colors.grey[700] : Colors.grey[200],
-                    backgroundImage: g['groupPic'] != null &&
-                        g['groupPic'].toString().isNotEmpty
-                        ? NetworkImage(g['groupPic'])
-                        : null,
-                    child: g['groupPic'] == null ||
-                        g['groupPic'].toString().isEmpty
-                        ? Icon(
-                      Icons.group,
-                      color: isDark ? Colors.white : Colors.grey,
-                    )
-                        : null,
-                  ),
-                  title: Text(
-                    g['groupName'] ?? 'Unnamed Group',
-                    style: TextStyle(
-                      color: isDark ? Colors.white : Colors.black87,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  subtitle: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        g['lastMessage']?.toString() ?? 'No messages yet',
+// The group membership array is the source of truth.
+// Do not rely on users/{uid}.groups, which may be out of sync.
+                stream: FirebaseFirestore.instance
+                    .collection('groups')
+                    .where('members', arrayContains: _user!.uid)
+                    .snapshots(),
+                builder: (context, snap) {
+                  if (snap.hasError) {
+                    return Center(
+                      child: Text(
+                        'Unable to load groups: ${_errorMessage(snap.error!)}',
                         style: TextStyle(
-                          color: isDark ? Colors.white70 : Colors.black54,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                            color: isDark ? Colors.white : Colors.black87),
+                        textAlign: TextAlign.center,
                       ),
-                      if (g['lastMessageTime'] != null &&
-                          g['lastMessageTime'] is Timestamp)
-                        Text(
-                          '${DateFormat.yMMMd().format((g['lastMessageTime'] as Timestamp).toDate())} • '
-                              '${DateFormat.jm().format((g['lastMessageTime'] as Timestamp).toDate())}',
+                    );
+                  }
+                  if (!snap.hasData) {
+                    return Center(
+                      child:
+                          CircularProgressIndicator(color: ThemeProvider.peach),
+                    );
+                  }
+                  final groups = snap.data!.docs
+                      .where((doc) => doc.data()['deleting'] != true)
+                      .toList();
+                  if (groups.isEmpty) {
+                    return Center(
+                      child: Text('No groups.',
                           style: TextStyle(
-                            fontSize: 12,
-                            color: isDark ? Colors.white54 : Colors.grey,
+                              color: isDark ? Colors.white : Colors.black87)),
+                    );
+                  }
+                  return ListView.builder(
+                    itemCount: groups.length,
+                    itemBuilder: (context, i) {
+                      final groupDoc = groups[i];
+                      final gid = groupDoc.id;
+                      final g = groupDoc.data();
+                      return ListTile(
+                        leading: CircleAvatar(
+                          backgroundColor:
+                              isDark ? Colors.grey[700] : Colors.grey[200],
+                          backgroundImage: g['groupPic'] != null &&
+                                  g['groupPic'].toString().isNotEmpty
+                              ? NetworkImage(g['groupPic'])
+                              : null,
+                          child: g['groupPic'] == null ||
+                                  g['groupPic'].toString().isEmpty
+                              ? Icon(
+                                  Icons.group,
+                                  color: isDark ? Colors.white : Colors.grey,
+                                )
+                              : null,
+                        ),
+                        title: Text(
+                          g['groupName'] ?? 'Unnamed Group',
+                          style: TextStyle(
+                            color: isDark ? Colors.white : Colors.black87,
+                            fontWeight: FontWeight.bold,
                           ),
                         ),
-                    ],
-                  ),
-                  onTap: () async {
-                    if (isSelectingGroup) {
-                      final postData = Map<String, dynamic>.from(
-                        widget.postData!,
-                      );
+                        subtitle: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              g['lastMessage']?.toString() ?? 'No messages yet',
+                              style: TextStyle(
+                                color: isDark ? Colors.white70 : Colors.black54,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            if (g['lastMessageTime'] != null &&
+                                g['lastMessageTime'] is Timestamp)
+                              Text(
+                                '${DateFormat.yMMMd().format((g['lastMessageTime'] as Timestamp).toDate())} • '
+                                '${DateFormat.jm().format((g['lastMessageTime'] as Timestamp).toDate())}',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: isDark ? Colors.white54 : Colors.grey,
+                                ),
+                              ),
+                          ],
+                        ),
+                        onTap: () async {
+                          if (isSelectingGroup) {
+                            final postData = Map<String, dynamic>.from(
+                              widget.postData!,
+                            );
 
-                      postData['groupId'] = gid;
-                      postData['groupName'] =
-                          g['groupName'] ?? 'Unnamed Group';
-                      postData['groupPic'] =
-                          (g['groupPic'] ?? '').toString();
-                      postData['groupCategory'] =
-                          g['category'] ?? 'General';
-                      postData['groupType'] = g['type'] ?? 'public';
+                            postData['groupId'] = gid;
+                            postData['groupName'] =
+                                g['groupName'] ?? 'Unnamed Group';
+                            postData['groupPic'] =
+                                (g['groupPic'] ?? '').toString();
+                            postData['groupCategory'] =
+                                g['category'] ?? 'General';
+                            postData['groupType'] = g['type'] ?? 'public';
 
-                      final sent = await _sendPollToGroup(
-                        gid,
-                        postData,
-                      );
+                            final sent = await _sendPollToGroup(
+                              gid,
+                              postData,
+                            );
 
-                      if (!sent || !mounted) return;
+                            if (!sent || !mounted) return;
 
+                            Navigator.pop(
+                              context,
+                              {
+                                'groupId': gid,
+                                'groupName': g['groupName'] ?? 'Unnamed Group',
+                                'groupPic': (g['groupPic'] ?? '').toString(),
+                                'groupCategory': g['category'] ?? 'General',
+                                'groupType': g['type'] ?? 'public',
+                              },
+                            );
+                          } else {
+                            final user = FirebaseAuth.instance.currentUser;
 
-                      Navigator.pop(
-                        context,
-                        {
-                          'groupId': gid,
-                          'groupName':
-                          g['groupName'] ?? 'Unnamed Group',
-                          'groupPic':
-                          (g['groupPic'] ?? '').toString(),
-                          'groupCategory':
-                          g['category'] ?? 'General',
-                          'groupType': g['type'] ?? 'public',
+                            if (user == null) {
+                              _showMessage(
+                                  'Please sign in to open this group.');
+                              return;
+                            }
+
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => GroupChatScreen(
+                                  groupId: gid,
+                                  userName:
+                                      user.displayName ?? user.email ?? 'User',
+                                  groupName: g['groupName'] ?? 'Unnamed Group',
+                                  groupPic: (g['groupPic'] ?? '').toString(),
+                                  groupType: g['type'] ?? 'public',
+                                  groupCategory: g['category'] ?? 'General',
+                                ),
+                              ),
+                            );
+                          }
                         },
                       );
-                    } else {
-                      final user = FirebaseAuth.instance.currentUser;
-
-                      if (user == null) {
-                        _showMessage('Please sign in to open this group.');
-                        return;
-                      }
-
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => GroupChatScreen(
-                            groupId: gid,
-                            userName:
-                            user.displayName ?? user.email ?? 'User',
-                            groupName:
-                            g['groupName'] ?? 'Unnamed Group',
-                            groupPic:
-                            (g['groupPic'] ?? '').toString(),
-                            groupType: g['type'] ?? 'public',
-                            groupCategory:
-                            g['category'] ?? 'General',
-                          ),
-                        ),
-                      );
-                    }
-                  },
-                );
-              },
-            );
-          },
-        ),
+                    },
+                  );
+                },
+              ),
       ),
     );
   }
 }
-

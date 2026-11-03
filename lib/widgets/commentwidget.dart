@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:wepree_beta_3/providers/theme_provider.dart';
+import 'package:wepree_beta_3/screens/profilescreen.dart';
 
 class CommentSection extends StatefulWidget {
   final String postId;
@@ -62,11 +63,20 @@ class _CommentSectionState extends State<CommentSection> {
     }
   }
 
+  void _openUserProfile(String userId) {
+    if (userId.trim().isEmpty || !mounted) return;
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ProfileScreen(userId: userId),
+      ),
+    );
+  }
+
   Widget _buildName(
-    String? initialName, {
-    required String userId,
-    required TextStyle style,
-  }) {
+      String? initialName, {
+        required String userId,
+        required TextStyle style,
+      }) {
     if (userId.isEmpty) {
       return Text(
         initialName ?? 'Anonymous',
@@ -84,20 +94,24 @@ class _CommentSectionState extends State<CommentSection> {
         final data = snapshot.data?.data();
         final displayName = data?['fullName'] ?? initialName ?? 'Anonymous';
 
-        return Text(
-          displayName,
-          style: style,
-          overflow: TextOverflow.ellipsis,
+        return InkWell(
+          onTap: () => _openUserProfile(userId),
+          borderRadius: BorderRadius.circular(6),
+          child: Text(
+            displayName,
+            style: style,
+            overflow: TextOverflow.ellipsis,
+          ),
         );
       },
     );
   }
 
   Widget _buildAvatar(
-    String? imagePath, {
-    double radius = 20,
-    String? userId,
-  }) {
+      String? imagePath, {
+        double radius = 20,
+        String? userId,
+      }) {
     if (userId == null || userId.isEmpty) {
       return _AvatarImage(
         imagePath: imagePath,
@@ -113,9 +127,13 @@ class _CommentSectionState extends State<CommentSection> {
       builder: (context, snapshot) {
         final data = snapshot.data?.data();
 
-        return _AvatarImage(
-          imagePath: data?['profilePic'] ?? imagePath,
-          radius: radius,
+        return InkWell(
+          onTap: () => _openUserProfile(userId),
+          customBorder: const CircleBorder(),
+          child: _AvatarImage(
+            imagePath: data?['profilePic'] ?? imagePath,
+            radius: radius,
+          ),
         );
       },
     );
@@ -166,10 +184,10 @@ class _CommentSectionState extends State<CommentSection> {
   }
 
   Future<void> _addComment(
-    String text, {
-    String? username,
-    String? profilePic,
-  }) async {
+      String text, {
+        String? username,
+        String? profilePic,
+      }) async {
     final trimmedText = text.trim();
 
     if (trimmedText.isEmpty || currentUser == null) return;
@@ -210,9 +228,9 @@ class _CommentSectionState extends State<CommentSection> {
   }
 
   Future<void> _addReply(
-    String parentCommentId,
-    String text,
-  ) async {
+      String parentCommentId,
+      String text,
+      ) async {
     final trimmedText = text.trim();
 
     if (trimmedText.isEmpty || currentUser == null) return;
@@ -245,9 +263,9 @@ class _CommentSectionState extends State<CommentSection> {
   }
 
   DocumentReference<Map<String, dynamic>> _commentOrReplyRef(
-    String commentId, {
-    String? replyId,
-  }) {
+      String commentId, {
+        String? replyId,
+      }) {
     final commentRef = FirebaseFirestore.instance
         .collection(widget.collectionPath)
         .doc(widget.postId)
@@ -260,10 +278,10 @@ class _CommentSectionState extends State<CommentSection> {
   }
 
   void _toggleCommentLike(
-    String commentId,
-    List<dynamic> likes, {
-    String? replyId,
-  }) {
+      String commentId,
+      List<dynamic> likes, {
+        String? replyId,
+      }) {
     if (currentUser == null) return;
 
     final ref = _commentOrReplyRef(
@@ -285,10 +303,10 @@ class _CommentSectionState extends State<CommentSection> {
   }
 
   void _toggleCommentDislike(
-    String commentId,
-    List<dynamic> dislikes, {
-    String? replyId,
-  }) {
+      String commentId,
+      List<dynamic> dislikes, {
+        String? replyId,
+      }) {
     if (currentUser == null) return;
 
     final ref = _commentOrReplyRef(
@@ -392,16 +410,16 @@ class _CommentSectionState extends State<CommentSection> {
   }
 
   Widget _buildCommentComposer(
-    BuildContext context,
-    bool isDark,
-    String currentPic,
-    String currentName,
-  ) {
+      BuildContext context,
+      bool isDark,
+      String currentPic,
+      String currentName,
+      ) {
     final mediaQuery = MediaQuery.of(context);
 
 // Don't add navigation-bar padding while the keyboard is open.
     final bottomPadding =
-        mediaQuery.viewInsets.bottom > 0 ? 0.0 : mediaQuery.viewPadding.bottom;
+    mediaQuery.viewInsets.bottom > 0 ? 0.0 : mediaQuery.viewPadding.bottom;
 
     return Container(
       padding: EdgeInsets.fromLTRB(
@@ -496,9 +514,9 @@ class _CommentSectionState extends State<CommentSection> {
   }
 
   Widget _buildEmptyComments(
-    BuildContext context,
-    bool isDark,
-  ) {
+      BuildContext context,
+      bool isDark,
+      ) {
     return LayoutBuilder(
       builder: (context, constraints) {
         return SingleChildScrollView(
@@ -506,7 +524,7 @@ class _CommentSectionState extends State<CommentSection> {
           child: ConstrainedBox(
             constraints: BoxConstraints(
               minHeight:
-                  constraints.maxHeight.isFinite ? constraints.maxHeight : 0,
+              constraints.maxHeight.isFinite ? constraints.maxHeight : 0,
             ),
             child: Center(
               child: Padding(
@@ -562,9 +580,9 @@ class _CommentSectionState extends State<CommentSection> {
   }
 
   Widget _buildCommentList(
-    BuildContext context,
-    bool isDark,
-  ) {
+      BuildContext context,
+      bool isDark,
+      ) {
     return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
       stream: FirebaseFirestore.instance
           .collection(widget.collectionPath)
@@ -677,13 +695,13 @@ class _CommentSectionState extends State<CommentSection> {
                                   ),
                                   isDark: isDark,
                                   textColor:
-                                      isDark ? Colors.white54 : Colors.black45,
+                                  isDark ? Colors.white54 : Colors.black45,
                                 ),
                                 _buildActionItem(
                                   icon: Icons.thumb_down_alt_outlined,
                                   count: dislikes.length,
                                   isActive:
-                                      uid != null && dislikes.contains(uid),
+                                  uid != null && dislikes.contains(uid),
                                   activeColor: Colors.redAccent,
                                   onTap: () => _toggleCommentDislike(
                                     commentId,
@@ -691,7 +709,7 @@ class _CommentSectionState extends State<CommentSection> {
                                   ),
                                   isDark: isDark,
                                   textColor:
-                                      isDark ? Colors.white54 : Colors.black45,
+                                  isDark ? Colors.white54 : Colors.black45,
                                 ),
                                 GestureDetector(
                                   onTap: () => _showReplyDialog(commentId),
@@ -762,7 +780,7 @@ class _CommentSectionState extends State<CommentSection> {
                                 Expanded(
                                   child: Column(
                                     crossAxisAlignment:
-                                        CrossAxisAlignment.start,
+                                    CrossAxisAlignment.start,
                                     children: [
                                       _buildName(
                                         rData['username'],
@@ -927,9 +945,9 @@ class _CommentSectionState extends State<CommentSection> {
               StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
                 stream: currentUser != null
                     ? FirebaseFirestore.instance
-                        .collection('users')
-                        .doc(currentUser!.uid)
-                        .snapshots()
+                    .collection('users')
+                    .doc(currentUser!.uid)
+                    .snapshots()
                     : null,
                 builder: (context, userSnap) {
                   String currentPic = _profilePic;

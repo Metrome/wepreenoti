@@ -1,12 +1,11 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:shimmer/shimmer.dart';
 import 'package:wepree_beta_3/providers/theme_provider.dart';
 import 'package:wepree_beta_3/screens/chatscreen.dart';
-import 'package:wepree_beta_3/services/chatservice.dart';
 
-
+/// User picker opened from the search icon in ListScreen.
+/// Displays public names and handles, never email addresses.
 class UserSearchScreen extends StatefulWidget {
   const UserSearchScreen({super.key});
 
@@ -16,25 +15,9 @@ class UserSearchScreen extends StatefulWidget {
 
 class _UserSearchScreenState extends State<UserSearchScreen> {
   final TextEditingController _searchController = TextEditingController();
-  final String currentUserId = FirebaseAuth.instance.currentUser!.uid;
-  final ChatService chatService = ChatService();
-  String searchQuery = '';
-  bool hasStreamData = false;
-
-  Stream<QuerySnapshot> _userStream() {
-    return FirebaseFirestore.instance.collection('users').snapshots();
-  }
-
-  List<DocumentSnapshot> filterUsers(List<DocumentSnapshot> docs) {
-    if (searchQuery.isEmpty) return []; // Hide users until input
-    return docs.where((doc) {
-      final data = doc.data() as Map<String, dynamic>;
-      final fullName = (data['fullName'] ?? '').toString().toLowerCase();
-      final uid = data['uid'] ?? '';
-      return uid != currentUserId &&
-          fullName.startsWith(searchQuery.toLowerCase()); // strict startsWith
-    }).toList();
-  }
+  final FirebaseFirestore _db = FirebaseFirestore.instance;
+  String _query = '';
+  String? _openingUid;
 
   @override
   void dispose() {
@@ -42,155 +25,205 @@ class _UserSearchScreenState extends State<UserSearchScreen> {
     super.dispose();
   }
 
+  String _handle(Map<String, dynamic> user) {
+    final raw = (user['handle'] ?? user['userHandle'] ?? '')
+        .toString()
+        .trim()
+        .replaceFirst(RegExp(r'^@+'), '');
+    return raw;
+  }
+
+  Future<void> _openChat(String otherUid, Map<String, dynamic> user) async {
+    final ownUid = FirebaseAuth.instance.currentUser?.uid;
+    if (ownUid == null || _openingUid != null || ownUid == otherUid) return;
+
+    setState(() => _openingUid = otherUid);
+    try {
+      // Reuse an existing conversation, if one exists.
+      final chats = await _db
+          .collection('chats')
+          .where('users', arrayContains: ownUid)
+          .get();
+
+      String? chatId;
+      for (final chat in chats.docs) {
+        final participants = (chat.data()['users'] as List?) ?? [];
+        if (participants.contains(otherUid)) {
+          chatId = chat.id;
+          break;
+        }
+      }
+
+      if (chatId == null) {
+        final created = await _db.collection('chats').add({
+          'users': [ownUid, otherUid],
+          'lastMessage': '',
+          'lastMessageTime': FieldValue.serverTimestamp(),
+        });
+        chatId = created.id;
+      }
+
+      if (!mounted) return;
+      final handle = _handle(user);
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => UserChatScreen(
+            chatId: chatId!,
+            recipientId: otherUid,
+            recipientName: (user['fullName'] ?? 'User').toString(),
+            recipientPhoto: (user['profilePic'] ?? '').toString(),
+            recipientHandle: handle.isEmpty ? null : '@$handle',
+          ),
+        ),
+      );
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Unable to open chat: $error')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _openingUid = null);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final gradient = isDark ? null : ThemeProvider.lightGradient;
-    final textColor = isDark ? ThemeProvider.peach : Colors.black;
+    final foreground = isDark ? Colors.white : Colors.black87;
+    final secondary = isDark ? Colors.white60 : Colors.black54;
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    final q = _query.toLowerCase().trim().replaceFirst(RegExp(r'^@+'), '');
 
     return Container(
       decoration: BoxDecoration(
-        gradient: gradient,
+        gradient: isDark ? null : ThemeProvider.lightGradient,
         color: isDark ? Colors.black : null,
       ),
       child: Scaffold(
         backgroundColor: Colors.transparent,
         appBar: AppBar(
-          title: Text("Search Users", style: TextStyle(color: textColor)),
           backgroundColor: Colors.transparent,
           elevation: 0,
-          iconTheme: IconThemeData(color: textColor),
+          scrolledUnderElevation: 0,
+          title: Text('Find People', style: TextStyle(color: foreground, fontWeight: FontWeight.w800)),
+          iconTheme: IconThemeData(color: foreground),
         ),
         body: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.all(12.0),
-              child: TextField(
-                controller: _searchController,
-                style: TextStyle(color: isDark ? Colors.white : Colors.black),
-                onChanged: (value) {
-                  setState(() {
-                    searchQuery = value.trim();
-                  });
-                },
-                decoration: InputDecoration(
-                  hintText: "Search by name...",
-                  hintStyle: TextStyle(color: isDark ? Colors.white54 : Colors.black54),
-                  filled: true,
-                  fillColor: isDark ? Colors.white10 : Colors.white,
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-                  suffixIcon: IconButton(
-                    icon: Icon(Icons.clear, color: textColor),
-                    onPressed: () {
-                      _searchController.clear();
-                      setState(() => searchQuery = '');
-                    },
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 18),
+              child: Container(
+                decoration: BoxDecoration(
+                  color: isDark ? const Color(0xFF202020) : Colors.white.withOpacity(0.92),
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: isDark ? Colors.white12 : Colors.black12),
+                  boxShadow: [BoxShadow(color: Colors.black.withOpacity(isDark ? 0.16 : 0.06), blurRadius: 14, offset: const Offset(0, 5))],
+                ),
+                child: TextField(
+                  controller: _searchController,
+                  autofocus: false,
+                  cursorColor: isDark ? Colors.white : Colors.black,
+                  textInputAction: TextInputAction.search,
+                  onChanged: (value) => setState(() => _query = value),
+                  style: TextStyle(color: foreground, fontSize: 15),
+                  decoration: InputDecoration(
+                    hintText: 'Search by name or @handle',
+                    hintStyle: TextStyle(color: secondary),
+                    prefixIcon: Icon(Icons.search_rounded, color: ThemeProvider.peach),
+                    suffixIcon: _query.isNotEmpty
+                        ? IconButton(
+                      tooltip: 'Clear search',
+                      icon: Icon(Icons.close_rounded, color: secondary),
+                      onPressed: () {
+                        _searchController.clear();
+                        setState(() => _query = '');
+                      },
+                    )
+                        : null,
+                    border: InputBorder.none,
+                    contentPadding: const EdgeInsets.symmetric(vertical: 17, horizontal: 12),
                   ),
                 ),
               ),
             ),
             Expanded(
-              child: StreamBuilder<QuerySnapshot>(
-                stream: _userStream(),
+              child: uid == null
+                  ? Center(child: Text('Sign in to search for people.', style: TextStyle(color: foreground)))
+                  : StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                stream: _db.collection('users').snapshots(),
                 builder: (context, snapshot) {
-                  if (snapshot.connectionState == ConnectionState.waiting) {
-                    return ListView.builder(
-                      itemCount: 1,
-                      itemBuilder: (_, __) => const UserShimmer(),
-                    );
-                  }
-
                   if (snapshot.hasError) {
-                    return Center(child: Text("Something went wrong.", style: TextStyle(color: textColor)));
+                    return Center(child: Text('Could not load people.', style: TextStyle(color: foreground)));
                   }
-
-                  if (snapshot.hasData) {
-                    hasStreamData = true;
-                    final allUsers = snapshot.data!.docs;
-                    final filteredUsers = filterUsers(allUsers);
-
-                    if (searchQuery.isEmpty) {
-                      return Center(child: Text("Start typing to search users...", style: TextStyle(color: textColor)));
-                    }
-
-                    if (filteredUsers.isEmpty) {
-                      return Center(child: Text("No users match your search.", style: TextStyle(color: textColor)));
-                    }
-
-                    return ListView.builder(
-                      itemCount: filteredUsers.length,
-                      itemBuilder: (context, index) {
-                        final user = filteredUsers[index].data() as Map<String, dynamic>;
-                        final uid = user['uid'] ?? '';
-                        final name = user['fullName'] ?? 'Unknown';
-                        final handle = user['handle'] ?? '';
-                        final email = user['email'] ?? '';
-                        final photo = (user['profilePic'] ?? user['Photo'] ?? '').toString();
-
-                        ImageProvider avatar;
-                        if (photo.isNotEmpty && Uri.tryParse(photo)?.hasAbsolutePath == true) {
-                          avatar = NetworkImage(photo);
-                        } else {
-                          avatar = const AssetImage('assets/user_icon.png');
-                        }
-
-                        return ListTile(
-                          leading: CircleAvatar(
-                            backgroundImage: avatar,
-                          ),
-                          title: Text(name, style: TextStyle(color: isDark ? Colors.white : Colors.black)),
-                          subtitle: Text(email, style: TextStyle(color: isDark ? Colors.white70 : Colors.black54)),
-                          onTap: () async {
-                            try {
-                              final chatId = await chatService.getChatId(currentUserId, uid);
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => UserChatScreen(
-                                    chatId: chatId,
-                                    recipientName: name,
-                                    recipientPhoto: photo,
-                                    recipientId: uid,
-                                    recipientHandle: handle.isNotEmpty ? '@$handle' : name,
+                  if (!snapshot.hasData) {
+                    return const Center(child: CircularProgressIndicator(color: ThemeProvider.peach));
+                  }
+                  final results = snapshot.data!.docs.where((doc) {
+                    if (doc.id == uid) return false;
+                    if (q.isEmpty) return true;
+                    final user = doc.data();
+                    final name = (user['fullName'] ?? '').toString().toLowerCase();
+                    return name.contains(q) || _handle(user).toLowerCase().contains(q);
+                  }).toList();
+                  if (results.isEmpty) {
+                    return Center(child: Text('No users found', style: TextStyle(color: secondary)));
+                  }
+                  return ListView.separated(
+                    keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
+                    itemCount: results.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 9),
+                    itemBuilder: (context, index) {
+                      final doc = results[index];
+                      final user = doc.data();
+                      final name = (user['fullName'] ?? 'User').toString();
+                      final handle = _handle(user);
+                      final photo = (user['profilePic'] ?? '').toString();
+                      return Material(
+                        color: isDark ? const Color(0xFF1B1B1B) : Colors.white.withOpacity(0.88),
+                        borderRadius: BorderRadius.circular(16),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(16),
+                          onTap: _openingUid == null ? () => _openChat(doc.id, user) : null,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
+                            child: Row(
+                              children: [
+                                CircleAvatar(
+                                  radius: 25,
+                                  backgroundImage: photo.startsWith('https://') || photo.startsWith('http://')
+                                      ? NetworkImage(photo)
+                                      : null,
+                                  child: photo.isEmpty ? const Icon(Icons.person_rounded) : null,
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: foreground, fontSize: 15, fontWeight: FontWeight.w700)),
+                                      const SizedBox(height: 3),
+                                      Text(handle.isEmpty ? 'No handle set' : '@$handle', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: secondary, fontSize: 13)),
+                                    ],
                                   ),
                                 ),
-                              );
-                            } catch (e) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text("Failed to start chat: $e")),
-                              );
-                            }
-                          },
-                        );
-                      },
-                    );
-                  }
-
-                  return hasStreamData
-                      ? Center(child: Text("No users found.", style: TextStyle(color: textColor)))
-                      : const SizedBox();
+                                _openingUid == doc.id
+                                    ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: ThemeProvider.peach))
+                                    : Icon(Icons.chat_bubble_outline_rounded, color: ThemeProvider.peach),
+                              ],
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  );
                 },
               ),
-            )
+            ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class UserShimmer extends StatelessWidget {
-  const UserShimmer({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Shimmer.fromColors(
-      baseColor: Colors.grey.shade300,
-      highlightColor: Colors.white,
-      child: ListTile(
-        leading: const CircleAvatar(radius: 24, backgroundColor: Colors.grey),
-        title: Container(height: 12, color: Colors.grey, margin: const EdgeInsets.only(bottom: 6)),
-        subtitle: Container(height: 10, color: Colors.grey),
       ),
     );
   }
