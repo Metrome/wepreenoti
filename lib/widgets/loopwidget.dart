@@ -491,7 +491,8 @@ class _LoopPostCardState extends State<LoopPostCard> {
                   icon: 'assets/1129059.png',
                   imageIcon: true,
                   color: isLiked ? Colors.red : textColor,
-                  count: likes.length,
+                  count: likes.length * 2,
+                  // One like contributes two displayed points.
                   onTap: () => _handleLike(likes),
                 ),
                 const SizedBox(width: 5),

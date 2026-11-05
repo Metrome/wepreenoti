@@ -10,9 +10,7 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:wepree_beta_3/providers/theme_provider.dart';
-import 'package:wepree_beta_3/screens/callscreen.dart';
 import 'package:wepree_beta_3/screens/profilescreen.dart';
-import 'package:wepree_beta_3/services/callservice.dart';
 import 'package:wepree_beta_3/services/chatservice.dart';
 import 'package:wepree_beta_3/services/cloudinary_uploader.dart';
 import 'package:wepree_beta_3/services/voicerecorderservice.dart';
@@ -45,7 +43,6 @@ class _UserChatScreenState extends State<UserChatScreen> {
   final ScrollController _scrollController = ScrollController();
 
   final ChatService _chatService = ChatService();
-  final CallService _callService = CallService();
   final VoiceRecorderService _voiceService = VoiceRecorderService();
 
   final AudioPlayer _audioPlayer = AudioPlayer();
@@ -655,7 +652,10 @@ class _UserChatScreenState extends State<UserChatScreen> {
 
     final voiceDurationSeconds = startedAt == null
         ? null
-        : DateTime.now().difference(startedAt).inSeconds;
+        : DateTime
+        .now()
+        .difference(startedAt)
+        .inSeconds;
 
     final path = await _voiceService.stopRecording();
 
@@ -699,115 +699,125 @@ class _UserChatScreenState extends State<UserChatScreen> {
 // MESSAGE OPTIONS
 // ----------------------------------------------------------
 
-  void _showOptions(
-      Map<String, dynamic> m,
+  void _showOptions(Map<String, dynamic> m,
       String msgId,
-      bool fromMe,
-      ) {
-    final isText = m['text'] != null && m['text'].toString().isNotEmpty;
+      bool fromMe,) {
+    final isText = m['text'] != null && m['text']
+        .toString()
+        .isNotEmpty;
 
     showModalBottomSheet(
       context: context,
-      builder: (context) {
-        return Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Padding(
-              padding: const EdgeInsets.all(8.0),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: [
-                  '👍',
-                  '❤️',
-                  '😂',
-                  '😮',
-                  '😢',
-                  '🔥',
-                ].map((emoji) {
-                  return GestureDetector(
+      useSafeArea: true,
+      isScrollControlled: true,
+      backgroundColor: Theme
+          .of(context)
+          .colorScheme
+          .surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetContext) {
+        return SafeArea(
+          top: false,
+          left: false,
+          right: false,
+          bottom: true,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.all(8.0),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    children: [
+                      '👍',
+                      '❤️',
+                      '😂',
+                      '😮',
+                      '😢',
+                      '🔥',
+                    ].map((emoji) {
+                      return GestureDetector(
+                        onTap: () {
+                          _chatService.reactToMessage(
+                            widget.chatId,
+                            msgId,
+                            currentUserId,
+                            emoji,
+                          );
+
+                          Navigator.pop(sheetContext);
+                        },
+                        child: Text(
+                          emoji,
+                          style: const TextStyle(fontSize: 24),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ),
+                const Divider(),
+                if (fromMe && isText)
+                  ListTile(
+                    leading: const Icon(Icons.edit),
+                    title: const Text('Edit'),
                     onTap: () {
-                      _chatService.reactToMessage(
+                      Navigator.pop(sheetContext);
+
+                      setState(() {
+                        _editingMessageId = msgId;
+                        _messageController.text = m['text'] ?? '';
+                      });
+                    },
+                  ),
+                ListTile(
+                  leading: const Icon(Icons.reply),
+                  title: const Text('Reply'),
+                  onTap: () {
+                    Navigator.pop(sheetContext);
+
+                    setState(() {
+                      _replyingTo = {
+                        'messageId': msgId,
+                        'message': m['text'],
+                        'senderName': fromMe ? 'You' : widget.recipientName,
+                        'type': m['type'],
+                      };
+                    });
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(
+                    Icons.delete,
+                    color: Colors.red,
+                  ),
+                  title: Text(
+                    fromMe ? 'Delete for everyone' : 'Delete for me',
+                    style: const TextStyle(color: Colors.red),
+                  ),
+                  onTap: () {
+                    Navigator.pop(sheetContext);
+
+                    if (fromMe) {
+                      _chatService.deleteMessage(
+                        widget.chatId,
+                        msgId,
+                      );
+                    } else {
+                      _chatService.hideMessageForMe(
                         widget.chatId,
                         msgId,
                         currentUserId,
-                        emoji,
                       );
-
-                      Navigator.pop(context);
-                    },
-                    child: Text(
-                      emoji,
-                      style: const TextStyle(fontSize: 24),
-                    ),
-                  );
-                }).toList(),
-              ),
+                    }
+                  },
+                ),
+              ],
             ),
-            const Divider(),
-            if (fromMe && isText)
-              ListTile(
-                leading: const Icon(Icons.edit),
-                title: const Text('Edit'),
-                onTap: () {
-                  Navigator.pop(context);
-
-                  setState(() {
-                    _editingMessageId = msgId;
-                    _messageController.text = m['text'] ?? '';
-                  });
-                },
-              ),
-            ListTile(
-              leading: const Icon(Icons.reply),
-              title: const Text('Reply'),
-              onTap: () {
-                Navigator.pop(context);
-
-                setState(() {
-                  _replyingTo = {
-                    'messageId': msgId,
-                    'message': m['text'],
-                    'senderName': fromMe ? 'You' : widget.recipientName,
-                    'type': m['type'],
-                  };
-                });
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.emoji_emotions),
-              title: const Text('React with Sticker'),
-              onTap: () {
-                Navigator.pop(context);
-                _showStickerReactionPicker(msgId);
-              },
-            ),
-            ListTile(
-              leading: const Icon(
-                Icons.delete,
-                color: Colors.red,
-              ),
-              title: Text(
-                fromMe ? 'Delete for everyone' : 'Delete for me',
-                style: const TextStyle(color: Colors.red),
-              ),
-              onTap: () {
-                Navigator.pop(context);
-
-                if (fromMe) {
-                  _chatService.deleteMessage(
-                    widget.chatId,
-                    msgId,
-                  );
-                } else {
-                  _chatService.hideMessageForMe(
-                    widget.chatId,
-                    msgId,
-                    currentUserId,
-                  );
-                }
-              },
-            ),
-          ],
+          ),
         );
       },
     );
@@ -891,50 +901,6 @@ class _UserChatScreenState extends State<UserChatScreen> {
     );
   }
 
-  void _showStickerReactionPicker(String msgId) {
-    showModalBottomSheet(
-      context: context,
-      builder: (context) {
-        final stickers = [
-          'https://res.cloudinary.com/dgawxp9ce/image/upload/v1/stickers/happy.png',
-          'https://res.cloudinary.com/dgawxp9ce/image/upload/v1/stickers/cool.png',
-          'https://res.cloudinary.com/dgawxp9ce/image/upload/v1/stickers/love.png',
-          'https://res.cloudinary.com/dgawxp9ce/image/upload/v1/stickers/wow.png',
-        ];
-
-        return Container(
-          height: 250,
-          padding: const EdgeInsets.all(16),
-          child: GridView.builder(
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 4,
-            ),
-            itemCount: stickers.length,
-            itemBuilder: (context, index) {
-              return GestureDetector(
-                onTap: () {
-                  _chatService.reactToMessage(
-                    widget.chatId,
-                    msgId,
-                    currentUserId,
-                    stickers[index],
-                  );
-
-                  Navigator.pop(context);
-                },
-                child: Image.network(
-                  stickers[index],
-                  width: 50,
-                  height: 50,
-                ),
-              );
-            },
-          ),
-        );
-      },
-    );
-  }
-
 // ----------------------------------------------------------
 // SCROLL TO NEWEST MESSAGE
 // ----------------------------------------------------------
@@ -981,36 +947,44 @@ class _UserChatScreenState extends State<UserChatScreen> {
             padding: const EdgeInsets.only(right: 7),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(5),
-              child: Image.network(mediaUrl, width: 38, height: 44,
+              child: Image.network(mediaUrl,
+                  width: 38,
+                  height: 44,
                   fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => const Icon(Icons.image, size: 24)),
+                  errorBuilder: (_, __, ___) =>
+                  const Icon(Icons.image, size: 24)),
             ),
           )
-        else if (isStory && mediaType == 'video')
-          const Padding(padding: EdgeInsets.only(right: 7),
-              child: Icon(Icons.play_circle_outline, size: 26)),
-        Flexible(child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(isStory ? "Replying to $author's story" : sender,
-                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
-                maxLines: 1, overflow: TextOverflow.ellipsis),
-            Text(message, style: const TextStyle(fontSize: 11),
-                maxLines: 2, overflow: TextOverflow.ellipsis),
-          ],
-        )),
+        else
+          if (isStory && mediaType == 'video')
+            const Padding(
+                padding: EdgeInsets.only(right: 7),
+                child: Icon(Icons.play_circle_outline, size: 26)),
+        Flexible(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(isStory ? "Replying to $author's story" : sender,
+                    style:
+                    const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis),
+                Text(message,
+                    style: const TextStyle(fontSize: 11),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis),
+              ],
+            )),
       ]),
     );
   }
 
-  Widget _buildMessageBubble(
-      Map<String, dynamic> msg,
+  Widget _buildMessageBubble(Map<String, dynamic> msg,
       bool isMe,
       bool isDark,
       Color iconColor,
-      String msgId,
-      ) {
+      String msgId,) {
     final text = msg['text'] as String?;
     final imageUrl = msg['imageUrl'] as String?;
     final voiceUrl = msg['voiceUrl'] as String?;
@@ -1024,7 +998,10 @@ class _UserChatScreenState extends State<UserChatScreen> {
       child: Container(
         padding: const EdgeInsets.all(10.0),
         constraints: BoxConstraints(
-          maxWidth: MediaQuery.of(context).size.width * 0.75,
+          maxWidth: MediaQuery
+              .of(context)
+              .size
+              .width * 0.75,
         ),
         decoration: BoxDecoration(
           color: isMe
@@ -1039,7 +1016,8 @@ class _UserChatScreenState extends State<UserChatScreen> {
           isMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
           children: [
             if (msg['replyTo'] is Map)
-              _buildReplyPreview(Map<String, dynamic>.from(msg['replyTo'] as Map)),
+              _buildReplyPreview(
+                  Map<String, dynamic>.from(msg['replyTo'] as Map)),
             if (stickerUrl != null)
               Image.network(
                 stickerUrl,
@@ -1194,18 +1172,19 @@ class _UserChatScreenState extends State<UserChatScreen> {
 // MESSAGE COMPOSER
 // ----------------------------------------------------------
 
-  Widget _buildComposer(
-      BuildContext context,
+  Widget _buildComposer(BuildContext context,
       bool isDark,
-      Color iconColor,
-      ) {
+      Color iconColor,) {
     return SafeArea(
       top: false,
       bottom: true,
       minimum: const EdgeInsets.fromLTRB(8, 6, 8, 6),
       child: Padding(
         padding: EdgeInsets.only(
-          bottom: MediaQuery.of(context).viewInsets.bottom > 0 ? 0 : 0,
+          bottom: MediaQuery
+              .of(context)
+              .viewInsets
+              .bottom > 0 ? 0 : 0,
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.end,
@@ -1226,57 +1205,58 @@ class _UserChatScreenState extends State<UserChatScreen> {
                       top: Radius.circular(24),
                     ),
                   ),
-                  builder: (context) => SafeArea(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const SizedBox(height: 8),
-                        Container(
-                          width: 38,
-                          height: 4,
-                          decoration: BoxDecoration(
-                            color: Colors.grey,
-                            borderRadius: BorderRadius.circular(10),
-                          ),
+                  builder: (context) =>
+                      SafeArea(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const SizedBox(height: 8),
+                            Container(
+                              width: 38,
+                              height: 4,
+                              decoration: BoxDecoration(
+                                color: Colors.grey,
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            ListTile(
+                              leading: Icon(
+                                Icons.image,
+                                color: iconColor,
+                              ),
+                              title: const Text('Image'),
+                              onTap: () {
+                                Navigator.pop(context);
+                                _pickImage();
+                              },
+                            ),
+                            ListTile(
+                              leading: Icon(
+                                Icons.emoji_emotions,
+                                color: iconColor,
+                              ),
+                              title: const Text('Stickers'),
+                              onTap: () {
+                                Navigator.pop(context);
+                                _showStickerPicker();
+                              },
+                            ),
+                            ListTile(
+                              leading: Icon(
+                                Icons.mic,
+                                color: iconColor,
+                              ),
+                              title: const Text('Voice Message'),
+                              onTap: () {
+                                Navigator.pop(context);
+                                _startVoiceRecording();
+                              },
+                            ),
+                            const SizedBox(height: 8),
+                          ],
                         ),
-                        const SizedBox(height: 12),
-                        ListTile(
-                          leading: Icon(
-                            Icons.image,
-                            color: iconColor,
-                          ),
-                          title: const Text('Image'),
-                          onTap: () {
-                            Navigator.pop(context);
-                            _pickImage();
-                          },
-                        ),
-                        ListTile(
-                          leading: Icon(
-                            Icons.emoji_emotions,
-                            color: iconColor,
-                          ),
-                          title: const Text('Stickers'),
-                          onTap: () {
-                            Navigator.pop(context);
-                            _showStickerPicker();
-                          },
-                        ),
-                        ListTile(
-                          leading: Icon(
-                            Icons.mic,
-                            color: iconColor,
-                          ),
-                          title: const Text('Voice Message'),
-                          onTap: () {
-                            Navigator.pop(context);
-                            _startVoiceRecording();
-                          },
-                        ),
-                        const SizedBox(height: 8),
-                      ],
-                    ),
-                  ),
+                      ),
                 );
               },
             ),
@@ -1377,7 +1357,9 @@ class _UserChatScreenState extends State<UserChatScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isDark = Theme
+        .of(context)
+        .brightness == Brightness.dark;
 
     final gradient = isDark ? null : ThemeProvider.lightGradient;
 
@@ -1426,63 +1408,6 @@ class _UserChatScreenState extends State<UserChatScreen> {
                 ],
               ),
             ),
-            actions: [
-              IconButton(
-                icon: Icon(Icons.call, color: iconColor),
-                onPressed: () async {
-                  final callId = await _callService.makeCall(
-                    receiverId: widget.recipientId,
-                    receiverName: widget.recipientName,
-                    receiverPic: widget.recipientPhoto,
-                    isVideo: false,
-                  );
-
-                  if (!mounted) return;
-
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => CallScreen(
-                        callId: callId,
-                        name: widget.recipientName,
-                        photo: widget.recipientPhoto,
-                        isVideo: false,
-                        isIncoming: false,
-                      ),
-                    ),
-                  );
-                },
-              ),
-              IconButton(
-                icon: Icon(
-                  Icons.videocam,
-                  color: iconColor,
-                ),
-                onPressed: () async {
-                  final callId = await _callService.makeCall(
-                    receiverId: widget.recipientId,
-                    receiverName: widget.recipientName,
-                    receiverPic: widget.recipientPhoto,
-                    isVideo: true,
-                  );
-
-                  if (!mounted) return;
-
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => CallScreen(
-                        callId: callId,
-                        name: widget.recipientName,
-                        photo: widget.recipientPhoto,
-                        isVideo: true,
-                        isIncoming: false,
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ],
           ),
           body: Column(
             children: [
@@ -1507,7 +1432,8 @@ class _UserChatScreenState extends State<UserChatScreen> {
                       Expanded(
                         child: Text(
                           _replyingTo!['type'] == 'story'
-                              ? "Replying to ${(_replyingTo!['senderHandle'] ?? _replyingTo!['senderName'] ?? 'user')}'s story: "
+                              ? "Replying to ${(_replyingTo!['senderHandle'] ??
+                              _replyingTo!['senderName'] ?? 'user')}'s story: "
                               "${_replyingTo!['message'] ?? 'Story'}"
                               : "Replying to ${_replyingTo!['senderName']}: "
                               "${_replyingTo!['message'] ?? '[Media]'}",
@@ -1525,9 +1451,10 @@ class _UserChatScreenState extends State<UserChatScreen> {
                           size: 16,
                           color: Colors.red,
                         ),
-                        onPressed: () => setState(
-                              () => _replyingTo = null,
-                        ),
+                        onPressed: () =>
+                            setState(
+                                  () => _replyingTo = null,
+                            ),
                       ),
                     ],
                   ),
@@ -1681,7 +1608,8 @@ class _UserChatScreenState extends State<UserChatScreen> {
                         ),
                         child: Text(
                           'Send Wepree to lock in with '
-                              '${widget.recipientHandle ?? widget.recipientName} '
+                              '${widget.recipientHandle ??
+                              widget.recipientName} '
                               'and start chat.',
                           textAlign: TextAlign.center,
                           style: TextStyle(

@@ -1,12 +1,16 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:wepree_beta_3/providers/theme_provider.dart';
 import 'package:wepree_beta_3/services/PostService.dart';
-import 'package:wepree_beta_3/widgets/commentwidget.dart';
+import 'package:wepree_beta_3/widgets/postcard.dart';
+import 'package:wepree_beta_3/widgets/loopwidget.dart';
+import 'package:wepree_beta_3/widgets/quotewidget.dart';
 
+/// Trending uses the original feed cards, so their design and actions
+/// stay consistent with Images, Loops and Quotes on the home screen.
 class TrendingPage extends StatefulWidget {
   const TrendingPage({super.key});
 
@@ -16,52 +20,35 @@ class TrendingPage extends StatefulWidget {
 
 class _TrendingPageState extends State<TrendingPage>
     with SingleTickerProviderStateMixin {
-  final List<String> categories = [
-    'Overall',
-    'Images',
-    'Loops',
-    'Quotes',
-  ];
+  static const categories = ['Overall', 'Images', 'Loops', 'Quotes'];
+  static const _trendingWindow = Duration(hours: 72);
+  // Age affects score by at most 15% over the 72-hour trending window.
+  static const double _maxAgePenalty = 0.15;
 
   final PostService _postService = PostService();
-
-  late final Map<String, Stream<List<DocumentSnapshot>>> _categoryStreams;
-
-// Posts are eligible only during their first 72 hours.
-  static const Duration _trendingWindow = Duration(hours: 72);
-  static const double _halfLifeHours = 12.0;
-  Timer? _rankingRefresh;
-
+  final Map<String, Stream<DocumentSnapshot<Map<String, dynamic>>>>
+  _groupStreams = {};
+  late final Map<String, Stream<List<QueryDocumentSnapshot<Map<String, dynamic>>>>>
+  _categoryStreams;
   late final AnimationController _controller;
   late final Animation<double> _fireAnimation;
+  Timer? _rankingRefresh;
 
   @override
   void initState() {
     super.initState();
-
-// Keep subscriptions stable across live post updates and widget rebuilds.
     _categoryStreams = {
       for (final category in categories) category: _createDocsStream(category),
     };
-
-// The rank changes with time, even without a Firestore write.
     _rankingRefresh = Timer.periodic(const Duration(minutes: 1), (_) {
       if (mounted) setState(() {});
     });
-
     _controller = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1400),
     )..repeat(reverse: true);
-
-    _fireAnimation = Tween<double>(
-      begin: -0.08,
-      end: 0.08,
-    ).animate(
-      CurvedAnimation(
-        parent: _controller,
-        curve: Curves.easeInOut,
-      ),
+    _fireAnimation = Tween<double>(begin: -0.08, end: 0.08).animate(
+      CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
     );
   }
 
@@ -72,263 +59,208 @@ class _TrendingPageState extends State<TrendingPage>
     super.dispose();
   }
 
-  DateTime? _postedAt(DocumentSnapshot doc) {
-    final data = doc.data() as Map<String, dynamic>? ?? {};
-    final raw = data['timestamp'];
+  Stream<DocumentSnapshot<Map<String, dynamic>>> _groupStream(String groupId) {
+    return _groupStreams.putIfAbsent(
+      groupId,
+          () => FirebaseFirestore.instance.collection('groups').doc(groupId).snapshots(),
+    );
+  }
+
+  bool _isGroupMember(Map<String, dynamic> group, String uid) {
+    for (final field in ['members', 'admins', 'adminIds']) {
+      final list = group[field];
+      if (list is List && list.any((value) => value.toString() == uid)) {
+        return true;
+      }
+    }
+    return (group['adminId'] ?? '').toString() == uid ||
+        (group['admin'] ?? '').toString() == uid;
+  }
+
+  DateTime? _postedAt(QueryDocumentSnapshot<Map<String, dynamic>> doc) {
+    final raw = doc.data()['timestamp'];
     if (raw is Timestamp) return raw.toDate();
     if (raw is DateTime) return raw;
     return null;
   }
 
-  bool _isRecent(DocumentSnapshot doc, DateTime now) {
+  bool _isRecent(QueryDocumentSnapshot<Map<String, dynamic>> doc, DateTime now) {
     final postedAt = _postedAt(doc);
-    if (postedAt == null) return false; // Unknown age must not trend forever.
+    if (postedAt == null) return false;
     final age = now.difference(postedAt);
     return !age.isNegative && age <= _trendingWindow;
   }
 
-// Score = (likes + 2 * comments) * age-decay + freshness bonus.
-// The engagement portion halves every 12 hours. Even low-engagement
-// new posts get a modest discovery boost, not an automatic #1 ranking.
-  double _trendingScore(DocumentSnapshot doc, DateTime now) {
-    final ageHours = now.difference(_postedAt(doc)!).inMinutes / 60.0;
-    final data = doc.data() as Map<String, dynamic>? ?? {};
+  // Engagement leads the ranking. Newer posts receive only a small
+  // advantage, rather than the previous 12-hour half-life and bonus.
+  // A post with zero interactions has a score of zero at every age.
+  double _trendingScore(
+      QueryDocumentSnapshot<Map<String, dynamic>> doc,
+      DateTime now,
+      ) {
+    final postedAt = _postedAt(doc);
+    if (postedAt == null) return 0;
+
+    final ageHours = now.difference(postedAt).inMinutes / 60.0;
+    final data = doc.data();
     final likes = _postService.getLikeCount(doc);
     final commentsRaw = data['commentCount'] ?? data['commentsCount'];
     final comments = commentsRaw is num ? commentsRaw.toDouble() : 0.0;
+
     final engagement = likes.toDouble() + (2.0 * comments);
-    final decay = math.pow(0.5, ageHours / _halfLifeHours).toDouble();
-    final freshnessBonus = 2.0 * math.exp(-ageHours / 6.0);
-    return engagement * decay + freshnessBonus;
+    final fractionOfWindow =
+    (ageHours / _trendingWindow.inHours).clamp(0.0, 1.0);
+    final ageMultiplier = 1.0 - (_maxAgePenalty * fractionOfWindow);
+    return engagement * ageMultiplier;
   }
 
-  Stream<List<DocumentSnapshot>> _createDocsStream(String category) {
+  Stream<List<QueryDocumentSnapshot<Map<String, dynamic>>>> _createDocsStream(
+      String category,
+      ) {
     final firestore = FirebaseFirestore.instance;
-    final collectionPath = category == 'Images'
+    final collection = category == 'Images'
         ? 'posts'
         : category == 'Loops'
-            ? 'loops'
-            : 'quotes';
+        ? 'loops'
+        : 'quotes';
 
-// Single-category charts listen directly to their collection.
     if (category != 'Overall') {
-      return firestore
-          .collection(collectionPath)
+      return firestore.collection(collection)
           .orderBy('timestamp', descending: true)
           .limit(150)
           .snapshots()
           .map((snapshot) => snapshot.docs);
     }
 
-// Overall has LIVE subscriptions for all three types of posts.
-// A new Loop or Quote can now immediately affect Overall rankings.
-    late StreamController<List<DocumentSnapshot>> controller;
-    final latest = <String, List<DocumentSnapshot>>{};
-    final subscriptions =
+    // Stream.multi gives each listener its own Firestore subscriptions.
+    // Unlike a single-subscription StreamController, Overall can be opened,
+    // left, and reopened as often as needed without throwing Bad state.
+    return Stream<List<QueryDocumentSnapshot<Map<String, dynamic>>>>.multi(
+          (multi) {
+        final latest =
+        <String, List<QueryDocumentSnapshot<Map<String, dynamic>>>>{};
+        final subscriptions =
         <StreamSubscription<QuerySnapshot<Map<String, dynamic>>>>[];
-    controller = StreamController<List<DocumentSnapshot>>(
-      onListen: () {
+
         for (final path in ['posts', 'loops', 'quotes']) {
           final subscription = firestore
               .collection(path)
               .orderBy('timestamp', descending: true)
               .limit(150)
               .snapshots()
-              .listen((snapshot) {
-            latest[path] = snapshot.docs;
-            if (latest.length == 3 && !controller.isClosed) {
-              controller.add([
-                ...latest['posts']!,
-                ...latest['loops']!,
-                ...latest['quotes']!,
-              ]);
-            }
-          }, onError: (Object error, StackTrace stack) {
-            if (!controller.isClosed) controller.addError(error, stack);
-          });
+              .listen(
+                (snapshot) {
+              latest[path] = snapshot.docs;
+              if (latest.length == 3) {
+                multi.add([
+                  ...latest['posts']!,
+                  ...latest['loops']!,
+                  ...latest['quotes']!,
+                ]);
+              }
+            },
+            onError: (Object error, StackTrace stack) {
+              multi.addError(error, stack);
+            },
+          );
           subscriptions.add(subscription);
         }
+
+        multi.onCancel = () {
+          for (final subscription in subscriptions) {
+            subscription.cancel();
+          }
+        };
       },
-      onCancel: () async {
-        for (final subscription in subscriptions) {
-          await subscription.cancel();
-        }
-      },
+      isBroadcast: true,
     );
-    return controller.stream;
   }
 
-  String _getCategoryForDocument(
-    DocumentSnapshot doc,
-    String selectedCategory,
-  ) {
-    if (selectedCategory != 'Overall') {
-      return selectedCategory;
-    }
-
+  String _categoryFor(QueryDocumentSnapshot<Map<String, dynamic>> doc) {
     switch (doc.reference.parent.id) {
-      case 'posts':
-        return 'Images';
-      case 'loops':
-        return 'Loops';
-      case 'quotes':
-        return 'Quotes';
-      default:
-        return 'Images';
+      case 'loops': return 'Loops';
+      case 'quotes': return 'Quotes';
+      default: return 'Images';
     }
-  }
-
-  String _getImageUrl(Map<String, dynamic> data) {
-    final directImage = data['imageUrl'];
-
-    if (directImage is String && directImage.isNotEmpty) {
-      return directImage;
-    }
-
-    final mediaUrls = data['mediaUrls'];
-
-    if (mediaUrls is List && mediaUrls.isNotEmpty) {
-      final first = mediaUrls.first;
-
-      if (first is String && first.isNotEmpty) {
-        return first;
-      }
-    }
-
-    return '';
-  }
-
-  String _getVideoUrl(Map<String, dynamic> data) {
-    final directVideo = data['videoUrl'];
-
-    if (directVideo is String && directVideo.isNotEmpty) {
-      return directVideo;
-    }
-
-    final mediaUrls = data['mediaUrls'];
-
-    if (mediaUrls is List && mediaUrls.isNotEmpty) {
-      final first = mediaUrls.first;
-
-      if (first is String && first.isNotEmpty) {
-        return first;
-      }
-    }
-
-    return '';
-  }
-
-  String _getTitle(
-    Map<String, dynamic> data,
-    String category,
-  ) {
-    final title = data['title'];
-
-    if (title is String && title.trim().isNotEmpty) {
-      return title.trim();
-    }
-
-    final description = data['description'];
-
-    if (description is String && description.trim().isNotEmpty) {
-      return description.trim();
-    }
-
-    final text = data['text'];
-
-    if (category == 'Quotes' && text is String && text.trim().isNotEmpty) {
-      return text.trim();
-    }
-
-    return category == 'Quotes' ? 'Untitled quote' : 'No title';
-  }
-
-// Opens the same comments panel used in PostCard.
-  void _openComments(DocumentSnapshot doc) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (context) {
-        return DraggableScrollableSheet(
-          expand: false,
-          initialChildSize: 0.7,
-          minChildSize: 0.4,
-          maxChildSize: 0.95,
-          builder: (_, controller) {
-            return CommentSection(
-              postId: doc.id,
-              collectionPath: doc.reference.parent.id,
-              scrollController: controller,
-            );
-          },
-        );
-      },
-    );
   }
 
   Widget _buildTrendingList(String category, bool isDark) {
-    return StreamBuilder<List<DocumentSnapshot>>(
+    return StreamBuilder<List<QueryDocumentSnapshot<Map<String, dynamic>>>>(
       stream: _categoryStreams[category],
       builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Center(
-            child: CircularProgressIndicator(
-              color: ThemeProvider.peach,
-              strokeWidth: 2.5,
-            ),
-          );
-        }
-
         if (snapshot.hasError) {
-          return _buildErrorState(
-            isDark,
-            snapshot.error.toString(),
-          );
+          return _stateMessage('Unable to load charts', snapshot.error.toString(), isDark);
         }
-
-        final docs = snapshot.data ?? [];
-
-        if (docs.isEmpty) {
-          return _buildEmptyState(category, isDark);
+        if (!snapshot.hasData) {
+          return const Center(child: CircularProgressIndicator(color: ThemeProvider.peach));
         }
-
         final now = DateTime.now();
-        final sortedDocs = docs.where((doc) => _isRecent(doc, now)).toList();
-        sortedDocs.sort((a, b) {
-          final rank = _trendingScore(b, now).compareTo(_trendingScore(a, now));
-          if (rank != 0) return rank;
-          return _postedAt(b)!.compareTo(_postedAt(a)!);
-        });
+        final sorted = snapshot.data!.where((doc) => _isRecent(doc, now)).toList()
+          ..sort((a, b) {
+            final score = _trendingScore(b, now).compareTo(_trendingScore(a, now));
+            return score != 0 ? score : _postedAt(b)!.compareTo(_postedAt(a)!);
+          });
+        if (sorted.isEmpty) {
+          return _stateMessage('Nothing trending yet',
+              'No recent $category posts are trending in the last 72 hours.', isDark);
+        }
+        final topDocs = sorted.take(5).toList();
+        // Preserve each content type's collection list for fullscreen navigation.
+        final imageDocs = sorted.where((d) => d.reference.parent.id == 'posts').toList();
+        final loopDocs = sorted.where((d) => d.reference.parent.id == 'loops').toList();
+        final quoteDocs = sorted.where((d) => d.reference.parent.id == 'quotes').toList();
 
-        if (sortedDocs.isEmpty) return _buildEmptyState(category, isDark);
-
-// A clear top five, with age already accounted for in the score.
-        final topDocs = sortedDocs.take(5).toList();
-
-        return GridView.builder(
-          key: PageStorageKey<String>('trending-grid-$category'),
-          physics: const AlwaysScrollableScrollPhysics(
-            parent: BouncingScrollPhysics(),
-          ),
-          padding: const EdgeInsets.fromLTRB(12, 12, 12, 130),
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 1,
-            crossAxisSpacing: 10,
-            mainAxisSpacing: 12,
-            childAspectRatio: 0.68,
-          ),
+        return ListView.builder(
+          key: PageStorageKey<String>('trending-list-$category'),
+          physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+          padding: const EdgeInsets.fromLTRB(0, 8, 0, 130),
           itemCount: topDocs.length,
           itemBuilder: (context, index) {
             final doc = topDocs[index];
-            return KeyedSubtree(
-              key: ValueKey<String>(doc.reference.path),
-              child: _buildTrendingCard(
-                doc: doc,
-                rank: index + 1,
-                selectedCategory: category,
-                isDark: isDark,
-              ),
+            final type = _categoryFor(doc);
+            final typeDocs = type == 'Images' ? imageDocs : type == 'Loops' ? loopDocs : quoteDocs;
+            final initialIndex = typeDocs.indexWhere((d) => d.id == doc.id);
+            final groupId = (doc.data()['groupId'] ?? '').toString();
+            final uid = FirebaseAuth.instance.currentUser?.uid;
+
+            Widget card(bool isMember) => _feedCard(
+              doc: doc,
+              type: type,
+              isMember: isMember,
+              allDocs: typeDocs,
+              initialIndex: initialIndex < 0 ? 0 : initialIndex,
+            );
+
+            return Column(
+              key: ValueKey(doc.reference.path),
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+                  child: Row(children: [
+                    Icon(index == 0 ? Icons.emoji_events_rounded : Icons.local_fire_department_rounded,
+                        size: 19, color: ThemeProvider.peach),
+                    const SizedBox(width: 6),
+                    Text('#${index + 1} Trending', style: TextStyle(
+                      color: isDark ? Colors.white : Colors.black87,
+                      fontSize: 14, fontWeight: FontWeight.w800,
+                    )),
+                    const Spacer(),
+                    Text(type, style: const TextStyle(color: ThemeProvider.peach,
+                        fontWeight: FontWeight.w700, fontSize: 12)),
+                  ]),
+                ),
+                if (groupId.isEmpty || uid == null)
+                  card(false)
+                else
+                  StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+                    stream: _groupStream(groupId),
+                    builder: (context, groupSnapshot) {
+                      final group = groupSnapshot.data?.data();
+                      return card(group != null && _isGroupMember(group, uid));
+                    },
+                  ),
+              ],
             );
           },
         );
@@ -336,639 +268,167 @@ class _TrendingPageState extends State<TrendingPage>
     );
   }
 
-  Widget _buildTrendingCard({
-    required DocumentSnapshot doc,
-    required int rank,
-    required String selectedCategory,
-    required bool isDark,
+  Widget _feedCard({
+    required QueryDocumentSnapshot<Map<String, dynamic>> doc,
+    required String type,
+    required bool isMember,
+    required List<QueryDocumentSnapshot<Map<String, dynamic>>> allDocs,
+    required int initialIndex,
   }) {
-    final data = doc.data() as Map<String, dynamic>? ?? {};
+    final data = doc.data();
+    final groupType = (data['groupType'] ?? 'public').toString();
+    final anonymous = groupType == 'anonymous';
+    final groupName = anonymous ? 'Anonymous Group' : (data['groupName'] ?? 'Group').toString();
+    final groupPic = anonymous ? '' : (data['groupPic'] ?? '').toString();
+    final groupCategory = (data['groupCategory'] ?? 'Category').toString();
+    final groupId = (data['groupId'] ?? '').toString();
+    final userHandle = (data['userHandle'] ?? data['user'] ?? '').toString();
+    final showHandle = data['showHandle'] == true;
+    final ownerId = (data['userId'] ?? '').toString();
+    final ownerEmail = (data['userEmail'] ?? '').toString();
+    final timestamp = _postedAt(doc) ?? DateTime.now();
+    final key = ValueKey('${doc.reference.path}-member-$isMember');
 
-    final displayCategory = _getCategoryForDocument(
-      doc,
-      selectedCategory,
-    );
-
-    final imageUrl = _getImageUrl(data);
-    final videoUrl = _getVideoUrl(data);
-
-    final textContent = data['text'] is String ? data['text'] as String : '';
-
-    final title = _getTitle(data, displayCategory);
-
-    final likesCount = _postService.getLikeCount(doc);
-    final isLiked = _postService.isLikedByCurrentUser(doc);
-
-    final storedComments = data['commentCount'] ?? data['commentsCount'];
-
-    final commentCount = storedComments is num ? storedComments.toInt() : 0;
-
-// No entrance animation: live like/comment updates should not fade
-// or slide the entire post card back into view.
-    return Container(
-      decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF171717) : Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: isDark
-              ? Colors.white.withOpacity(0.06)
-              : Colors.black.withOpacity(0.05),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(isDark ? 0.20 : 0.07),
-            blurRadius: 14,
-            offset: const Offset(0, 5),
-          ),
-        ],
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-// MEDIA
-          Expanded(
-            flex: 6,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                _buildMediaPreview(
-                  category: displayCategory,
-                  imageUrl: imageUrl,
-                  videoUrl: videoUrl,
-                  text: textContent,
-                  isDark: isDark,
-                ),
-
-                if (displayCategory != 'Quotes')
-                  Positioned.fill(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            Colors.black.withOpacity(0.15),
-                            Colors.transparent,
-                            Colors.black.withOpacity(0.30),
-                          ],
-                          stops: const [0, 0.55, 1],
-                        ),
-                      ),
-                    ),
-                  ),
-
-// RANK
-                Positioned(
-                  top: 9,
-                  left: 9,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 9,
-                      vertical: 5,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.black.withOpacity(0.68),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
-                        color: rank <= 3
-                            ? ThemeProvider.peach
-                            : Colors.white.withOpacity(0.25),
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (rank <= 3) ...[
-                          Icon(
-                            rank == 1
-                                ? Icons.emoji_events_rounded
-                                : Icons.local_fire_department_rounded,
-                            size: 13,
-                            color: ThemeProvider.peach,
-                          ),
-                          const SizedBox(width: 3),
-                        ],
-                        Text(
-                          '#$rank',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-
-// CATEGORY
-                Positioned(
-                  right: 9,
-                  top: 9,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 7,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.black.withOpacity(0.58),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      displayCategory.toUpperCase(),
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 8,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 0.4,
-                      ),
-                    ),
-                  ),
-                ),
-
-// LOOP PLAY INDICATOR
-                if (displayCategory == 'Loops' && videoUrl.isNotEmpty)
-                  Center(
-                    child: Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        color: Colors.black.withOpacity(0.55),
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: Colors.white.withOpacity(0.7),
-                          width: 1.2,
-                        ),
-                      ),
-                      child: const Icon(
-                        Icons.play_arrow_rounded,
-                        color: Colors.white,
-                        size: 27,
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-
-// INFORMATION
-          Expanded(
-            flex: 4,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(11, 9, 11, 8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: isDark ? Colors.white : Colors.black87,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      height: 1.2,
-                    ),
-                  ),
-                  const Spacer(),
-                  Row(
-                    children: [
-// LIKE BUTTON
-                      GestureDetector(
-                        onTap: () async {
-                          try {
-                            await _postService.toggleLike(
-                              doc.reference.parent.id,
-                              doc.id,
-                            );
-
-// The existing Firestore listener updates this card.
-                          } catch (e) {
-                            debugPrint('Error toggling like: $e');
-
-                            if (!mounted) return;
-
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text(
-                                  'Unable to update like. Please try again.',
-                                ),
-                              ),
-                            );
-                          }
-                        },
-                        child: AnimatedScale(
-                          duration: const Duration(milliseconds: 150),
-                          scale: isLiked ? 1.05 : 1.0,
-                          child: Image.asset(
-                            'assets/1129059.png',
-                            width: 21,
-                            height: 21,
-                            color: isLiked
-                                ? Colors.redAccent
-                                : (isDark
-                                    ? Colors.white54
-                                    : Colors.grey.shade600),
-                          ),
-                        ),
-                      ),
-
-                      const SizedBox(width: 4),
-
-                      Text(
-                        '$likesCount',
-                        style: TextStyle(
-                          color: isDark ? Colors.white70 : Colors.black54,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-
-                      const SizedBox(width: 10),
-
-// COMMENTS BUTTON
-// Tapping either the icon or count opens
-// the same CommentSection used in PostCard.
-                      GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: () => _openComments(doc),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            vertical: 6,
-                            horizontal: 2,
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.chat_bubble_outline_rounded,
-                                size: 17,
-                                color: isDark ? Colors.white54 : Colors.black45,
-                              ),
-                              const SizedBox(width: 4),
-                              Text(
-                                '$commentCount',
-                                style: TextStyle(
-                                  color:
-                                      isDark ? Colors.white70 : Colors.black54,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildMediaPreview({
-    required String category,
-    required String imageUrl,
-    required String videoUrl,
-    required String text,
-    required bool isDark,
-  }) {
-    if (category == 'Quotes') {
-      return Container(
-        width: double.infinity,
-        height: double.infinity,
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: isDark
-                ? [
-                    const Color(0xFF292018),
-                    const Color(0xFF151515),
-                  ]
-                : [
-                    const Color(0xFFFFF5E9),
-                    const Color(0xFFFFE8D2),
-                  ],
-          ),
-        ),
-        child: Center(
-          child: Text(
-            '“$text”',
-            textAlign: TextAlign.center,
-            maxLines: 6,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              color: ThemeProvider.peach,
-              fontSize: 15,
-              height: 1.35,
-              fontWeight: FontWeight.w600,
-              fontStyle: FontStyle.italic,
-            ),
-          ),
-        ),
+    if (type == 'Images') {
+      return PostCard(
+        key: key,
+        post: doc,
+        postService: _postService,
+        collection: 'posts',
+        isMember: isMember,
+        allPosts: allDocs,
+        initialIndex: initialIndex,
       );
     }
-
-    if (category == 'Loops' && videoUrl.isNotEmpty) {
-      return Container(
-        width: double.infinity,
-        height: double.infinity,
-        color: Colors.black,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            if (imageUrl.isNotEmpty)
-              Image.network(
-                imageUrl,
-                fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) {
-                  return _buildVideoPlaceholder();
-                },
-              )
-            else
-              _buildVideoPlaceholder(),
-          ],
-        ),
+    if (type == 'Loops') {
+      return LoopPostCard(
+        key: key,
+        postId: doc.id,
+        title: (data['title'] ?? 'Loop').toString(),
+        videoUrl: (data['videoUrl'] ?? '').toString(),
+        user: (data['user'] ?? 'Someone').toString(),
+        timestamp: timestamp,
+        groupName: groupName,
+        groupPic: groupPic,
+        groupCategory: groupCategory,
+        groupType: groupType,
+        userHandle: userHandle,
+        showHandle: showHandle,
+        ownerId: ownerId,
+        ownerEmail: ownerEmail,
+        groupId: groupId,
+        isMember: isMember,
+        allLoops: allDocs,
+        initialIndex: initialIndex,
       );
     }
-
-    if (imageUrl.isNotEmpty) {
-      return Image.network(
-        imageUrl,
-        width: double.infinity,
-        height: double.infinity,
-        fit: BoxFit.cover,
-        errorBuilder: (_, __, ___) {
-          return _buildImagePlaceholder(isDark);
-        },
-        loadingBuilder: (context, child, loadingProgress) {
-          if (loadingProgress == null) {
-            return child;
-          }
-
-          return Container(
-            color: isDark ? const Color(0xFF222222) : const Color(0xFFF1F1F1),
-            child: const Center(
-              child: SizedBox(
-                width: 22,
-                height: 22,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: ThemeProvider.peach,
-                ),
-              ),
-            ),
-          );
-        },
-      );
-    }
-
-    return _buildImagePlaceholder(isDark);
-  }
-
-  Widget _buildImagePlaceholder(bool isDark) {
-    return Container(
-      color: isDark ? const Color(0xFF222222) : const Color(0xFFF1F1F1),
-      child: Center(
-        child: Icon(
-          Icons.image_outlined,
-          size: 38,
-          color: isDark ? Colors.white24 : Colors.black26,
-        ),
-      ),
+    final quote = (data['text'] ?? 'No text').toString();
+    return DynamicQuotePost(
+      key: key,
+      postId: doc.id,
+      groupName: groupName,
+      groupPic: groupPic,
+      groupCategory: groupCategory,
+      groupType: groupType,
+      userHandle: userHandle,
+      showHandle: showHandle,
+      quote: quote,
+      description: (data['caption'] ?? data['description'] ?? quote).toString(),
+      timestamp: timestamp,
+      ownerId: ownerId,
+      ownerEmail: ownerEmail,
+      groupId: groupId,
+      isMember: isMember,
+      allQuotes: allDocs,
+      initialIndex: initialIndex,
     );
   }
 
-  Widget _buildVideoPlaceholder() {
-    return const Center(
-      child: Icon(
-        Icons.play_circle_outline_rounded,
-        color: Colors.white38,
-        size: 55,
-      ),
-    );
-  }
-
-  Widget _buildEmptyState(String category, bool isDark) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              width: 82,
-              height: 82,
-              decoration: BoxDecoration(
-                color: ThemeProvider.peach.withOpacity(0.10),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                Icons.local_fire_department_rounded,
-                size: 40,
-                color: ThemeProvider.peach,
-              ),
-            ),
-            const SizedBox(height: 18),
-            Text(
-              'Nothing trending yet',
-              style: TextStyle(
-                color: isDark ? Colors.white : Colors.black87,
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 7),
-            Text(
-              'No recent $category are trending in the last 72 hours.',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: isDark ? Colors.white54 : Colors.black45,
-                fontSize: 13,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildErrorState(bool isDark, String error) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(30),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              Icons.cloud_off_rounded,
-              size: 48,
-              color: isDark ? Colors.white38 : Colors.black26,
-            ),
-            const SizedBox(height: 14),
-            Text(
-              'Unable to load charts',
-              style: TextStyle(
-                color: isDark ? Colors.white : Colors.black87,
-                fontWeight: FontWeight.w700,
-                fontSize: 17,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              error,
-              textAlign: TextAlign.center,
-              maxLines: 3,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: isDark ? Colors.white54 : Colors.black45,
-                fontSize: 12,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
+  Widget _stateMessage(String title, String subtitle, bool isDark) {
+    return Center(child: Padding(
+      padding: const EdgeInsets.all(32),
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        const Icon(Icons.local_fire_department_rounded, size: 48, color: ThemeProvider.peach),
+        const SizedBox(height: 18),
+        Text(title, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700,
+            color: isDark ? Colors.white : Colors.black87)),
+        const SizedBox(height: 8),
+        Text(subtitle, textAlign: TextAlign.center, style: TextStyle(fontSize: 13,
+            color: isDark ? Colors.white60 : Colors.black54)),
+      ]),
+    ));
   }
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-
     final textColor = isDark ? Colors.white : Colors.black87;
-
     return DefaultTabController(
       length: categories.length,
       child: SafeArea(
         top: true,
         bottom: false,
-        child: Column(
-          children: [
-// HEADER
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
-              child: Row(
+        child: Column(children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
+            child: Row(children: [
+              AnimatedBuilder(
+                animation: _fireAnimation,
+                builder: (context, child) => Transform.rotate(
+                  angle: _fireAnimation.value, child: child,
+                ),
+                child: Container(
+                  width: 43, height: 43,
+                  decoration: BoxDecoration(
+                    color: ThemeProvider.peach.withOpacity(0.12),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Center(child: Text('🔥', style: TextStyle(fontSize: 22))),
+                ),
+              ),
+              const SizedBox(width: 11),
+              Expanded(child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  AnimatedBuilder(
-                    animation: _fireAnimation,
-                    builder: (context, child) {
-                      return Transform.rotate(
-                        angle: _fireAnimation.value,
-                        child: child,
-                      );
-                    },
-                    child: Container(
-                      width: 43,
-                      height: 43,
-                      decoration: BoxDecoration(
-                        color: ThemeProvider.peach.withOpacity(0.12),
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Center(
-                        child: Text(
-                          '🔥',
-                          style: TextStyle(fontSize: 22),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 11),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Charts',
-                          style: TextStyle(
-                            color: textColor,
-                            fontSize: 21,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -0.4,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          'See what everyone is talking about',
-                          style: TextStyle(
-                            color: isDark ? Colors.white54 : Colors.black45,
-                            fontSize: 11.5,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                  Text('Charts', style: TextStyle(color: textColor, fontSize: 21,
+                      fontWeight: FontWeight.w800, letterSpacing: -0.4)),
+                  const SizedBox(height: 2),
+                  Text('See what everyone is talking about', style: TextStyle(
+                      fontSize: 11.5, color: isDark ? Colors.white54 : Colors.black45)),
                 ],
+              )),
+            ]),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
+            child: Container(
+              height: 42,
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(
+                color: isDark ? Colors.white.withOpacity(0.045) : Colors.black.withOpacity(0.045),
+                borderRadius: BorderRadius.circular(15),
               ),
-            ),
-
-// CATEGORY TABS
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
-              child: Container(
-                height: 42,
-                padding: const EdgeInsets.all(4),
-                decoration: BoxDecoration(
-                  color: isDark
-                      ? Colors.white.withOpacity(0.045)
-                      : Colors.black.withOpacity(0.045),
-                  borderRadius: BorderRadius.circular(15),
+              child: TabBar(
+                isScrollable: false,
+                dividerColor: Colors.transparent,
+                indicatorSize: TabBarIndicatorSize.tab,
+                indicator: BoxDecoration(
+                  color: ThemeProvider.peach,
+                  borderRadius: BorderRadius.circular(11),
                 ),
-                child: TabBar(
-                  isScrollable: false,
-                  dividerColor: Colors.transparent,
-                  indicatorSize: TabBarIndicatorSize.tab,
-                  indicator: BoxDecoration(
-                    color: ThemeProvider.peach,
-                    borderRadius: BorderRadius.circular(11),
-                    boxShadow: [
-                      BoxShadow(
-                        color: ThemeProvider.peach.withOpacity(0.22),
-                        blurRadius: 8,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
-                  ),
-                  labelColor: Colors.white,
-                  unselectedLabelColor:
-                      isDark ? Colors.white54 : Colors.black54,
-                  labelStyle: const TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                  ),
-                  unselectedLabelStyle: const TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                  ),
-                  tabs: categories
-                      .map((category) => Tab(text: category))
-                      .toList(),
-                ),
+                labelColor: Colors.white,
+                unselectedLabelColor: isDark ? Colors.white54 : Colors.black54,
+                labelStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+                unselectedLabelStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+                tabs: categories.map((category) => Tab(text: category)).toList(),
               ),
             ),
-
-// CONTENT
-            Expanded(
-              child: TabBarView(
-                physics: const NeverScrollableScrollPhysics(),
-                children: categories
-                    .map(
-                      (category) => _buildTrendingList(
-                        category,
-                        isDark,
-                      ),
-                    )
-                    .toList(),
-              ),
-            ),
-          ],
-        ),
+          ),
+          Expanded(child: TabBarView(
+            physics: const NeverScrollableScrollPhysics(),
+            children: categories.map((category) => _buildTrendingList(category, isDark)).toList(),
+          )),
+        ]),
       ),
     );
   }

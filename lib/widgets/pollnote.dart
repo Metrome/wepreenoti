@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:wepree_beta_3/screens/profilescreen.dart';
 import 'package:wepree_beta_3/model/polloption.dart';
 import 'package:wepree_beta_3/providers/theme_provider.dart';
 import 'package:wepree_beta_3/services/groupservice.dart';
@@ -10,8 +11,8 @@ import 'package:wepree_beta_3/widgets/polloptiontile.dart';
 import 'package:video_player/video_player.dart';
 
 typedef OnVoteCallback = Future<void> Function(
-    List<String> selectedOptionIds,
-    );
+  List<String> selectedOptionIds,
+);
 
 class PollMessage extends StatefulWidget {
   final String groupId;
@@ -60,9 +61,147 @@ class PollMessage extends StatefulWidget {
 }
 
 class _PollMessageState extends State<PollMessage> {
-  // Prevent duplicate dialogs when the same poll is visible in multiple lists.
+// Prevent duplicate dialogs when the same poll is visible in multiple lists.
   static final Set<String> _openTieDialogs = <String>{};
   bool _tiePopupShown = false;
+
+// Cache streams to avoid resubscribing every second as the poll timer ticks.
+  late Stream<DocumentSnapshot<Map<String, dynamic>>> _pollSenderStream;
+  final Map<String, Stream<DocumentSnapshot<Map<String, dynamic>>>>
+      _senderProfiles = {};
+
+  Stream<DocumentSnapshot<Map<String, dynamic>>> _senderProfile(String uid) =>
+      _senderProfiles.putIfAbsent(
+        uid,
+        () =>
+            FirebaseFirestore.instance.collection('users').doc(uid).snapshots(),
+      );
+
+// A poll stores its author's UID as senderId. widget.userId is the
+// CURRENT VOTER's UID, so it must never be used for the author avatar.
+  Widget _buildPollAuthor() {
+    final embedded = widget.contentData ?? const <String, dynamic>{};
+    final embeddedId =
+        (embedded['userId'] ?? embedded['senderId'] ?? '').toString().trim();
+    final fallbackName = (embedded['userHandle'] ??
+            embedded['user'] ??
+            widget.userName ??
+            'Member')
+        .toString();
+    final fallbackPhoto = (embedded['senderPic'] ?? '').toString();
+
+    if (embeddedId.isNotEmpty) {
+      return _buildAuthorProfile(embeddedId, fallbackName, fallbackPhoto);
+    }
+
+// Older polls and chat-created polls may not carry contentData.
+// Read their real senderId from the actual poll message document.
+    return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+      stream: _pollSenderStream,
+      builder: (context, snapshot) {
+        final poll = snapshot.data?.data() ?? const <String, dynamic>{};
+        final senderId = (poll['senderId'] ?? '').toString().trim();
+        final name =
+            (poll['senderName'] ?? poll['sender'] ?? fallbackName).toString();
+        final photo = (poll['senderPic'] ?? fallbackPhoto).toString();
+        if (senderId.isEmpty) {
+          return _authorRow(null, name, photo, null);
+        }
+        return _buildAuthorProfile(senderId, name, photo);
+      },
+    );
+  }
+
+  Widget _buildAuthorProfile(
+      String senderId, String fallbackName, String fallbackPhoto) {
+    return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+      stream: _senderProfile(senderId),
+      builder: (context, snapshot) {
+        final data = snapshot.data?.data() ?? const <String, dynamic>{};
+        final pic = (data['profilePic'] ?? fallbackPhoto).toString().trim();
+        final handle = (data['handle'] ?? '').toString().trim();
+        final name = (data['fullName'] ?? data['username'] ?? fallbackName)
+            .toString()
+            .trim();
+        final label = handle.isNotEmpty
+            ? '@${handle.replaceFirst(RegExp(r'^@'), '')}'
+            : (name.isNotEmpty ? name : 'Member');
+        return _authorRow(senderId, label, pic, name);
+      },
+    );
+  }
+
+  Widget _authorRow(
+      String? senderId, String label, String photo, String? fullName) {
+    final photoUri = Uri.tryParse(photo);
+    final validPhoto = photoUri != null &&
+        (photoUri.scheme == 'https' || photoUri.scheme == 'http') &&
+        photoUri.host.isNotEmpty;
+    final textColor = Theme.of(context).brightness == Brightness.dark
+        ? Colors.white
+        : Colors.black87;
+
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: senderId == null
+          ? null
+          : () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => ProfileScreen(userId: senderId),
+                ),
+              );
+            },
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 5),
+        child: Row(
+          children: [
+            CircleAvatar(
+              radius: 20,
+              backgroundImage: validPhoto ? NetworkImage(photo) : null,
+              child: !validPhoto
+                  ? const Icon(Icons.person_rounded, size: 22)
+                  : null,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: textColor,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13,
+                    ),
+                  ),
+                  if (fullName != null &&
+                      fullName.isNotEmpty &&
+                      fullName != label)
+                    Text(
+                      fullName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: textColor.withOpacity(0.65),
+                        fontSize: 11,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            if (senderId != null)
+              Icon(Icons.chevron_right_rounded,
+                  size: 18, color: textColor.withOpacity(0.55)),
+          ],
+        ),
+      ),
+    );
+  }
 
   void _scheduleTiePopup(bool isAdmin) {
     if (!isAdmin || widget.status != 'awaiting_admin' || _tiePopupShown) return;
@@ -93,47 +232,55 @@ class _PollMessageState extends State<PollMessage> {
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, updateDialog) => AlertDialog(
           title: const Text('Poll voting is tied'),
-          content: Text(
-              'The group vote ended in a tie ($yes Yes, $no No). '
-                  'As an admin, decide whether this content should be posted.'
-          ),
+          content: Text('The group vote ended in a tie ($yes Yes, $no No). '
+              'As an admin, decide whether this content should be posted.'),
           actions: [
             TextButton(
               onPressed: busy ? null : () => Navigator.of(dialogContext).pop(),
               child: const Text('Decide Later'),
             ),
             TextButton(
-              onPressed: busy ? null : () async {
-                updateDialog(() => busy = true);
-                try {
-                  await GroupPollDecisionService().decideTie(
-                      widget.groupId, widget.pollId, false);
-                  if (dialogContext.mounted) Navigator.of(dialogContext).pop();
-                } catch (error) {
-                  if (dialogContext.mounted) {
-                    ScaffoldMessenger.of(dialogContext).showSnackBar(
-                        SnackBar(content: Text('Could not deny content: $error')));
-                    updateDialog(() => busy = false);
-                  }
-                }
-              },
+              onPressed: busy
+                  ? null
+                  : () async {
+                      updateDialog(() => busy = true);
+                      try {
+                        await GroupPollDecisionService()
+                            .decideTie(widget.groupId, widget.pollId, false);
+                        if (dialogContext.mounted)
+                          Navigator.of(dialogContext).pop();
+                      } catch (error) {
+                        if (dialogContext.mounted) {
+                          ScaffoldMessenger.of(dialogContext).showSnackBar(
+                              SnackBar(
+                                  content:
+                                      Text('Could not deny content: $error')));
+                          updateDialog(() => busy = false);
+                        }
+                      }
+                    },
               child: const Text('Do Not Post'),
             ),
             FilledButton(
-              onPressed: busy ? null : () async {
-                updateDialog(() => busy = true);
-                try {
-                  await GroupPollDecisionService().decideTie(
-                      widget.groupId, widget.pollId, true);
-                  if (dialogContext.mounted) Navigator.of(dialogContext).pop();
-                } catch (error) {
-                  if (dialogContext.mounted) {
-                    ScaffoldMessenger.of(dialogContext).showSnackBar(
-                        SnackBar(content: Text('Could not publish content: $error')));
-                    updateDialog(() => busy = false);
-                  }
-                }
-              },
+              onPressed: busy
+                  ? null
+                  : () async {
+                      updateDialog(() => busy = true);
+                      try {
+                        await GroupPollDecisionService()
+                            .decideTie(widget.groupId, widget.pollId, true);
+                        if (dialogContext.mounted)
+                          Navigator.of(dialogContext).pop();
+                      } catch (error) {
+                        if (dialogContext.mounted) {
+                          ScaffoldMessenger.of(dialogContext).showSnackBar(
+                              SnackBar(
+                                  content: Text(
+                                      'Could not publish content: $error')));
+                          updateDialog(() => busy = false);
+                        }
+                      }
+                    },
               child: const Text('Post Content'),
             ),
           ],
@@ -171,6 +318,13 @@ class _PollMessageState extends State<PollMessage> {
   void initState() {
     super.initState();
 
+    _pollSenderStream = FirebaseFirestore.instance
+        .collection('groups')
+        .doc(widget.groupId)
+        .collection('messages')
+        .doc(widget.pollId)
+        .snapshots();
+
     _options = widget.options.map((option) => option.copyWith()).toList();
 
     _syncVoteState();
@@ -181,12 +335,23 @@ class _PollMessageState extends State<PollMessage> {
   void didUpdateWidget(covariant PollMessage oldWidget) {
     super.didUpdateWidget(oldWidget);
 
+    if (oldWidget.pollId != widget.pollId ||
+        oldWidget.groupId != widget.groupId) {
+      _pollSenderStream = FirebaseFirestore.instance
+          .collection('groups')
+          .doc(widget.groupId)
+          .collection('messages')
+          .doc(widget.pollId)
+          .snapshots();
+    }
+
     _options = widget.options.map((option) => option.copyWith()).toList();
 
     _syncVoteState();
     if (oldWidget.pollId != widget.pollId ||
         oldWidget.groupId != widget.groupId ||
-        (oldWidget.status == 'awaiting_admin' && widget.status != 'awaiting_admin')) {
+        (oldWidget.status == 'awaiting_admin' &&
+            widget.status != 'awaiting_admin')) {
       _tiePopupShown = false;
     }
 
@@ -230,7 +395,7 @@ class _PollMessageState extends State<PollMessage> {
     if (expiry.toDate().isAfter(DateTime.now())) {
       _timer = Timer.periodic(
         const Duration(seconds: 1),
-            (_) => _updateTime(),
+        (_) => _updateTime(),
       );
     }
   }
@@ -266,7 +431,8 @@ class _PollMessageState extends State<PollMessage> {
     if (_notified || widget.uploaded != false || !_isExpired) return;
     _notified = true;
     try {
-      await GroupPollDecisionService().resolvePoll(widget.groupId, widget.pollId);
+      await GroupPollDecisionService()
+          .resolvePoll(widget.groupId, widget.pollId);
     } catch (error) {
       debugPrint('Poll resolution failed: $error');
       _notified = false;
@@ -392,9 +558,10 @@ class _PollMessageState extends State<PollMessage> {
       await GroupPollDecisionService()
           .decideTie(widget.groupId, widget.pollId, approve);
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not decide tie: $error')),
-      );
+      if (mounted)
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not decide tie: $error')),
+        );
     } finally {
       if (mounted) setState(() => _submitting = false);
     }
@@ -409,9 +576,13 @@ class _PollMessageState extends State<PollMessage> {
     final isDenied = widget.uploaded == 'denied';
     final isUploaded = widget.uploaded == true;
 
-    final votingDisabled =
-        _voted || _submitting || expired || isUploaded || isDenied ||
-            widget.status == 'awaiting_admin' || widget.status == 'approved_missing_content';
+    final votingDisabled = _voted ||
+        _submitting ||
+        expired ||
+        isUploaded ||
+        isDenied ||
+        widget.status == 'awaiting_admin' ||
+        widget.status == 'approved_missing_content';
 
     return SizedBox(
       width: double.infinity,
@@ -429,6 +600,8 @@ class _PollMessageState extends State<PollMessage> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              _buildPollAuthor(),
+              const SizedBox(height: 8),
               const Text(
                 'Proposed Content',
                 style: TextStyle(
@@ -460,9 +633,9 @@ class _PollMessageState extends State<PollMessage> {
                       ),
                       decoration: BoxDecoration(
                         color:
-                        _timeLeft.inMinutes < 1 && _timeLeft.inSeconds > 0
-                            ? Colors.red
-                            : Colors.black87,
+                            _timeLeft.inMinutes < 1 && _timeLeft.inSeconds > 0
+                                ? Colors.red
+                                : Colors.black87,
                         borderRadius: BorderRadius.circular(4),
                       ),
                       child: Text(
@@ -503,7 +676,9 @@ class _PollMessageState extends State<PollMessage> {
                     fontSize: 11,
                   ),
                 ),
-              if (expired && widget.uploaded == false && widget.status != 'awaiting_admin')
+              if (expired &&
+                  widget.uploaded == false &&
+                  widget.status != 'awaiting_admin')
                 const Text(
                   'Time up! Waiting for Admin.',
                   style: TextStyle(
@@ -518,16 +693,20 @@ class _PollMessageState extends State<PollMessage> {
               if (widget.status == 'awaiting_admin')
                 StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
                   stream: FirebaseFirestore.instance
-                      .collection('groups').doc(widget.groupId).snapshots(),
+                      .collection('groups')
+                      .doc(widget.groupId)
+                      .snapshots(),
                   builder: (context, snapshot) {
                     final group = snapshot.data?.data() ?? <String, dynamic>{};
                     final admins = <String>{
                       (group['adminId'] ?? group['admin'] ?? '').toString(),
                       if (group['adminIds'] is Iterable)
-                        ...(group['adminIds'] as Iterable).map((e) => e.toString()),
+                        ...(group['adminIds'] as Iterable)
+                            .map((e) => e.toString()),
                     };
                     if (!admins.contains(widget.userId)) {
-                      return const Text('Voting tied. Waiting for an admin decision.');
+                      return const Text(
+                          'Voting tied. Waiting for an admin decision.');
                     }
                     _scheduleTiePopup(true);
                     return Column(
@@ -536,11 +715,13 @@ class _PollMessageState extends State<PollMessage> {
                         const Text('Voting tied. Admin: approve or deny?'),
                         Row(children: [
                           TextButton(
-                            onPressed: _submitting ? null : () => _decideTie(true),
+                            onPressed:
+                                _submitting ? null : () => _decideTie(true),
                             child: const Text('Approve'),
                           ),
                           TextButton(
-                            onPressed: _submitting ? null : () => _decideTie(false),
+                            onPressed:
+                                _submitting ? null : () => _decideTie(false),
                             child: const Text('Deny'),
                           ),
                         ]),
@@ -558,7 +739,7 @@ class _PollMessageState extends State<PollMessage> {
               const SizedBox(height: 10),
               ..._options.map((option) {
                 final percent =
-                _totalVotes == 0 ? 0.0 : option.votes / _totalVotes;
+                    _totalVotes == 0 ? 0.0 : option.votes / _totalVotes;
 
                 return PollOptionTile(
                   option: option,
@@ -590,19 +771,19 @@ class _PollMessageState extends State<PollMessage> {
                       ),
                       child: _submitting
                           ? const SizedBox(
-                        width: 14,
-                        height: 14,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                        ),
-                      )
+                              width: 14,
+                              height: 14,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                              ),
+                            )
                           : const Text(
-                        'Vote',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: Colors.black,
-                        ),
-                      ),
+                              'Vote',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Colors.black,
+                              ),
+                            ),
                     ),
                 ],
               ),

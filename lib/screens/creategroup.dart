@@ -1,4 +1,3 @@
-
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -6,6 +5,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:image_cropper/image_cropper.dart';
 
 import 'package:wepree_beta_3/providers/theme_provider.dart';
 import 'package:wepree_beta_3/services/cloudinary_uploader.dart';
@@ -95,8 +95,7 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
 
       _groupType = data['type'] ?? 'private';
 
-      final savedCategory =
-      (data['category'] ?? 'General').toString().trim();
+      final savedCategory = (data['category'] ?? 'General').toString().trim();
 
       if (categories.contains(savedCategory)) {
         _selectedCategory = savedCategory;
@@ -106,17 +105,18 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
         _customCategoryCtrl.text = savedCategory;
       }
 
-      _limitMembers = data['limitMembers'] ?? false;
+      _limitMembers = data['limitMembers'] == true;
 
       if (_limitMembers) {
-        _maxMembers = data['maxMembers'] ?? 100;
+        _maxMembers = (data['maxMembers'] is num)
+            ? (data['maxMembers'] as num).toInt()
+            : int.tryParse('${data['maxMembers']}') ?? 100;
         _maxMembersCtrl.text = _maxMembers.toString();
       }
 
       _currentPicUrl = data['groupPic'];
 
-      _currentMembers =
-      List<String>.from(data['members'] ?? <String>[]);
+      _currentMembers = List<String>.from(data['members'] ?? <String>[]);
     });
 
     if (_limitMembers) {
@@ -125,17 +125,47 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
   }
 
   Future<void> _pickImage() async {
-    final picker = ImagePicker();
+    try {
+      final picked = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 95,
+      );
+      if (picked == null || !mounted) return;
 
-    final picked = await picker.pickImage(
-      source: ImageSource.gallery,
-      imageQuality: 90,
-    );
+      final cropped = await ImageCropper().cropImage(
+        sourcePath: picked.path,
+        aspectRatio: const CropAspectRatio(ratioX: 1, ratioY: 1),
+        maxWidth: 1024,
+        maxHeight: 1024,
+        compressFormat: ImageCompressFormat.jpg,
+        compressQuality: 90,
+        uiSettings: [
+          AndroidUiSettings(
+            toolbarTitle: 'Crop Group Photo',
+            toolbarColor: const Color(0xFF171717),
+            toolbarWidgetColor: Colors.white,
+            activeControlsWidgetColor: ThemeProvider.peach,
+            initAspectRatio: CropAspectRatioPreset.square,
+            lockAspectRatio: true,
+            cropStyle: CropStyle.rectangle,
+          ),
+          IOSUiSettings(
+            title: 'Crop Group Photo',
+            doneButtonTitle: 'Use Photo',
+            cancelButtonTitle: 'Cancel',
+            aspectRatioLockEnabled: true,
+            resetAspectRatioEnabled: false,
+            cropStyle: CropStyle.rectangle,
+          ),
+        ],
+      );
 
-    if (picked != null && mounted) {
-      setState(() {
-        _imageFile = File(picked.path);
-      });
+      // Canceling the crop leaves the current group photo unchanged.
+      if (cropped == null || !mounted) return;
+      setState(() => _imageFile = File(cropped.path));
+    } catch (e) {
+      debugPrint('Group photo cropping failed: $e');
+      if (mounted) _showMessage('Could not crop the photo. Please try again.');
     }
   }
 
@@ -177,7 +207,8 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
       return;
     }
     if (!RegExp(r'^[a-z0-9_]+$').hasMatch(handle)) {
-      _showMessage('Group handles can only contain lowercase letters, numbers, and underscores.');
+      _showMessage(
+          'Group handles can only contain lowercase letters, numbers, and underscores.');
       return;
     }
 
@@ -195,14 +226,19 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
       return;
     }
 
-    if (_limitMembers && _maxMembers < 1) {
-      _showMessage('Maximum members must be at least 1.');
-      return;
+// Only private and anonymous groups can have a membership cap.
+// Validate the text directly so an empty/invalid field cannot silently
+// reuse a previously valid value.
+    if (_groupType != 'public' && _limitMembers) {
+      final parsedLimit = int.tryParse(_maxMembersCtrl.text.trim());
+      if (parsedLimit == null || parsedLimit < 3) {
+        _showMessage('Maximum members must be at least 3.');
+        return;
+      }
+      _maxMembers = parsedLimit;
     }
 
-    if (isEditing &&
-        _limitMembers &&
-        _maxMembers < _currentMembers.length) {
+    if (isEditing && _limitMembers && _maxMembers < _currentMembers.length) {
       final toRemove = await _showMemberSelectionDialog();
 
       if (toRemove != null && toRemove.isNotEmpty) {
@@ -217,6 +253,12 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
       } else if (toRemove == null) {
         return;
       }
+
+// Do not save a cap smaller than the remaining member count.
+      if (_currentMembers.length > _maxMembers) {
+        _showMessage('Remove enough members to meet the new limit.');
+        return;
+      }
     }
 
     if (!mounted) return;
@@ -228,7 +270,8 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
     try {
       final handleAvailable = await _isGroupHandleAvailable(handle);
       if (!handleAvailable) {
-        _showMessage('@$handle is already taken. Please choose another handle.');
+        _showMessage(
+            '@$handle is already taken. Please choose another handle.');
         return;
       }
 
@@ -238,37 +281,21 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
         final Uint8List bytes = await _imageFile!.readAsBytes();
 
         imageUrl =
-            await CloudinaryUploader.uploadMedia(bytes, 'image') ??
-                imageUrl;
+            await CloudinaryUploader.uploadMedia(bytes, 'image') ?? imageUrl;
       }
 
       final Map<String, dynamic> data = {
-        'groupName': _groupType == 'anonymous'
-            ? 'Anonymous'
-            : groupName,
-
+        'groupName': _groupType == 'anonymous' ? 'Anonymous' : groupName,
         'realGroupName': groupName,
-
         'groupHandle': handle,
-
         'description': _descCtrl.text.trim(),
-
         'link': _linkCtrl.text.trim(),
-
         'type': _groupType,
-
         'category': categoryToSave,
-
-        'limitMembers':
-        _groupType == 'public' ? false : _limitMembers,
-
-        if (_groupType != 'public' && _limitMembers)
-          'maxMembers': _maxMembers,
-
+        'limitMembers': _groupType == 'public' ? false : _limitMembers,
+        if (_groupType != 'public' && _limitMembers) 'maxMembers': _maxMembers,
         'groupPic': imageUrl,
-
         'needsApproval': _groupType != 'public',
-
         if (isEditing) 'members': _currentMembers,
       };
 
@@ -280,9 +307,9 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
       } else {
         final user = FirebaseAuth.instance.currentUser!;
 
-        // Diagnostic: run each write separately to identify which rule fails.
-        // If the second write fails, the group already exists. Avoid retrying
-        // creation with the same handle until the permissions are corrected.
+// Diagnostic: run each write separately to identify which rule fails.
+// If the second write fails, the group already exists. Avoid retrying
+// creation with the same handle until the permissions are corrected.
         final db = FirebaseFirestore.instance;
         final groupRef = db.collection('groups').doc();
         final userRef = db.collection('users').doc(user.uid);
@@ -313,7 +340,6 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
               '(profile: ${userRef.path}, group: ${groupRef.id})');
           rethrow;
         }
-
       }
 
       if (!mounted) return;
@@ -323,7 +349,7 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content:  Row(
+            content: Row(
               children: [
                 Icon(
                   Icons.check_circle_rounded,
@@ -371,23 +397,18 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
   Future<List<String>?> _showMemberSelectionDialog() async {
     List<String> selectedUsers = [];
 
-    final int excess =
-        _currentMembers.length - _maxMembers;
+    final int excess = _currentMembers.length - _maxMembers;
 
-    final currentUser =
-    FirebaseAuth.instance.currentUser!;
+    final currentUser = FirebaseAuth.instance.currentUser!;
 
     return showDialog<List<String>>(
       context: context,
       builder: (context) {
-        final isDark =
-            Theme.of(context).brightness == Brightness.dark;
+        final isDark = Theme.of(context).brightness == Brightness.dark;
 
-        final background =
-        isDark ? const Color(0xFF171717) : Colors.white;
+        final background = isDark ? const Color(0xFF171717) : Colors.white;
 
-        final textColor =
-        isDark ? Colors.white : Colors.black;
+        final textColor = isDark ? Colors.white : Colors.black;
 
         return StatefulBuilder(
           builder: (context, setStateDialog) {
@@ -412,16 +433,13 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
                         color: ThemeProvider.peach.withOpacity(.15),
-                        borderRadius:
-                        BorderRadius.circular(14),
+                        borderRadius: BorderRadius.circular(14),
                       ),
                       child: Row(
                         children: [
                           Icon(
                             Icons.info_outline_rounded,
-                            color: isDark
-                                ? ThemeProvider.peach
-                                : Colors.black,
+                            color: isDark ? ThemeProvider.peach : Colors.black,
                           ),
                           const SizedBox(width: 10),
                           Expanded(
@@ -460,30 +478,22 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
                               }
 
                               final userData =
-                              snap.data!.data()
-                              as Map<String, dynamic>?;
+                              snap.data!.data() as Map<String, dynamic>?;
 
-                              final name =
-                                  userData?['name'] ??
-                                      'Unknown';
+                              final name = userData?['name'] ?? 'Unknown';
 
                               return CheckboxListTile(
-                                contentPadding:
-                                EdgeInsets.zero,
+                                contentPadding: EdgeInsets.zero,
                                 title: Text(
                                   name,
                                   style: TextStyle(
                                     color: textColor,
                                   ),
                                 ),
-                                value:
-                                selectedUsers.contains(uid),
-                                activeColor:
-                                Colors.black,
-                                shape:
-                                RoundedRectangleBorder(
-                                  borderRadius:
-                                  BorderRadius.circular(12),
+                                value: selectedUsers.contains(uid),
+                                activeColor: Colors.black,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
                                 ),
                                 onChanged: (value) {
                                   setStateDialog(() {
@@ -505,8 +515,7 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
               ),
               actions: [
                 TextButton(
-                  onPressed: () =>
-                      Navigator.pop(context, null),
+                  onPressed: () => Navigator.pop(context, null),
                   child: Text(
                     'Cancel',
                     style: TextStyle(
@@ -515,8 +524,7 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
                   ),
                 ),
                 ElevatedButton(
-                  onPressed:
-                  selectedUsers.length >= excess
+                  onPressed: selectedUsers.length >= excess
                       ? () => Navigator.pop(
                     context,
                     selectedUsers,
@@ -525,11 +533,9 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.black,
                     foregroundColor: Colors.white,
-                    disabledBackgroundColor:
-                    Colors.grey.withOpacity(.25),
+                    disabledBackgroundColor: Colors.grey.withOpacity(.25),
                     shape: RoundedRectangleBorder(
-                      borderRadius:
-                      BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(12),
                     ),
                   ),
                   child: const Text('Remove Selected'),
@@ -557,10 +563,7 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
       'isRead': false,
     });
 
-    await FirebaseFirestore.instance
-        .collection('users')
-        .doc(uid)
-        .update({
+    await FirebaseFirestore.instance.collection('users').doc(uid).update({
       'groups': FieldValue.arrayRemove([widget.groupId]),
     });
   }
@@ -584,29 +587,23 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark =
-        Theme.of(context).brightness == Brightness.dark;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     final backgroundColor =
     isDark ? const Color(0xFF0E0E0E) : const Color(0xFFF7F5F2);
 
-    final cardColor =
-    isDark ? const Color(0xFF171717) : Colors.white;
+    final cardColor = isDark ? const Color(0xFF171717) : Colors.white;
 
-    final textColor =
-    isDark ? Colors.white : const Color(0xFF111111);
+    final textColor = isDark ? Colors.white : const Color(0xFF111111);
 
-    final secondaryColor =
-    isDark ? Colors.white60 : Colors.black54;
+    final secondaryColor = isDark ? Colors.white60 : Colors.black54;
 
     return Scaffold(
       backgroundColor: backgroundColor,
-
       appBar: AppBar(
         backgroundColor: backgroundColor,
         elevation: 0,
         scrolledUnderElevation: 0,
-
         leading: IconButton(
           icon: Icon(
             Icons.arrow_back_ios_new_rounded,
@@ -615,7 +612,6 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
           ),
           onPressed: () => Navigator.pop(context),
         ),
-
         title: Text(
           isEditing ? 'Edit Group' : 'Create Group',
           style: TextStyle(
@@ -625,10 +621,8 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
             letterSpacing: -.4,
           ),
         ),
-
         centerTitle: false,
       ),
-
       body: SafeArea(
         child: SingleChildScrollView(
           physics: const BouncingScrollPhysics(),
@@ -645,13 +639,10 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
                 textColor,
                 secondaryColor,
               ),
-
               const SizedBox(height: 24),
-
               _buildSection(
                 title: 'Group photo',
-                subtitle:
-                'Give your group a recognizable identity.',
+                subtitle: 'Give your group a recognizable identity.',
                 icon: Icons.photo_camera_outlined,
                 textColor: textColor,
                 secondaryColor: secondaryColor,
@@ -661,13 +652,10 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
                   textColor,
                 ),
               ),
-
               const SizedBox(height: 18),
-
               _buildSection(
                 title: 'Group type',
-                subtitle:
-                'Choose how people can discover and join.',
+                subtitle: 'Choose how people can discover and join.',
                 icon: Icons.groups_2_outlined,
                 textColor: textColor,
                 secondaryColor: secondaryColor,
@@ -678,13 +666,10 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
                   secondaryColor,
                 ),
               ),
-
               const SizedBox(height: 18),
-
               _buildSection(
                 title: 'Category',
-                subtitle:
-                'Help people understand what your group is about.',
+                subtitle: 'Help people understand what your group is about.',
                 icon: Icons.grid_view_rounded,
                 textColor: textColor,
                 secondaryColor: secondaryColor,
@@ -693,13 +678,10 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
                   textColor,
                 ),
               ),
-
               const SizedBox(height: 18),
-
               _buildSection(
                 title: 'Basic information',
-                subtitle:
-                'Tell people a little about your group.',
+                subtitle: 'Tell people a little about your group.',
                 icon: Icons.edit_note_rounded,
                 textColor: textColor,
                 secondaryColor: secondaryColor,
@@ -713,9 +695,7 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
                       isDark: isDark,
                       textColor: textColor,
                     ),
-
                     const SizedBox(height: 14),
-
                     _buildTextField(
                       controller: _groupHandleCtrl,
                       label: 'Group handle',
@@ -724,7 +704,6 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
                       isDark: isDark,
                       textColor: textColor,
                     ),
-
                     const SizedBox(height: 7),
                     Align(
                       alignment: Alignment.centerLeft,
@@ -732,13 +711,14 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
                         padding: const EdgeInsets.only(left: 4),
                         child: Text(
                           'Your handle must be unique. Use lowercase letters, numbers, and underscores.',
-                          style: TextStyle(color: secondaryColor, fontSize: 11.5, height: 1.3),
+                          style: TextStyle(
+                              color: secondaryColor,
+                              fontSize: 11.5,
+                              height: 1.3),
                         ),
                       ),
                     ),
-
                     const SizedBox(height: 14),
-
                     _buildTextField(
                       controller: _descCtrl,
                       label: 'Description',
@@ -748,9 +728,7 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
                       textColor: textColor,
                       maxLines: 4,
                     ),
-
                     const SizedBox(height: 14),
-
                     _buildTextField(
                       controller: _linkCtrl,
                       label: 'Website',
@@ -758,20 +736,16 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
                       icon: Icons.link_rounded,
                       isDark: isDark,
                       textColor: textColor,
-                      keyboardType:
-                      TextInputType.url,
+                      keyboardType: TextInputType.url,
                     ),
                   ],
                 ),
               ),
-
               if (_groupType != "public") ...[
                 const SizedBox(height: 18),
-
                 _buildSection(
                   title: 'Membership',
-                  subtitle:
-                  'Control how many people can belong to this group.',
+                  subtitle: 'Control how many people can belong to this group.',
                   icon: Icons.people_outline_rounded,
                   textColor: textColor,
                   secondaryColor: secondaryColor,
@@ -783,9 +757,7 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
                   ),
                 ),
               ],
-
               const SizedBox(height: 26),
-
               _buildSaveButton(),
             ],
           ),
@@ -802,9 +774,7 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          isEditing
-              ? 'Make your group feel fresh.'
-              : 'Build your community.',
+          isEditing ? 'Make your group feel fresh.' : 'Build your community.',
           style: TextStyle(
             color: textColor,
             fontSize: 27,
@@ -835,11 +805,9 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
     required Color secondaryColor,
     required Widget child,
   }) {
-    final isDark =
-        Theme.of(context).brightness == Brightness.dark;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    final cardColor =
-    isDark ? const Color(0xFF171717) : Colors.white;
+    final cardColor = isDark ? const Color(0xFF171717) : Colors.white;
 
     return Container(
       width: double.infinity,
@@ -866,31 +834,25 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            crossAxisAlignment:
-            CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Container(
                 width: 38,
                 height: 38,
                 decoration: BoxDecoration(
-                  color:
-                  ThemeProvider.peach.withOpacity(.18),
-                  borderRadius:
-                  BorderRadius.circular(12),
+                  color: ThemeProvider.peach.withOpacity(.18),
+                  borderRadius: BorderRadius.circular(12),
                 ),
                 child: Icon(
                   icon,
                   size: 20,
-                  color: isDark
-                      ? ThemeProvider.peach
-                      : Colors.black,
+                  color: isDark ? ThemeProvider.peach : Colors.black,
                 ),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
-                  crossAxisAlignment:
-                  CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       title,
@@ -914,9 +876,7 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
               ),
             ],
           ),
-
           const SizedBox(height: 17),
-
           child,
         ],
       ),
@@ -943,9 +903,7 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
                     ? Colors.white.withOpacity(.06)
                     : const Color(0xFFF0EFEC),
                 border: Border.all(
-                  color: isDark
-                      ? Colors.white12
-                      : Colors.black12,
+                  color: isDark ? Colors.white12 : Colors.black12,
                   width: 2,
                 ),
                 image: _imageFile != null
@@ -953,8 +911,7 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
                   image: FileImage(_imageFile!),
                   fit: BoxFit.cover,
                 )
-                    : (_currentPicUrl != null &&
-                    _currentPicUrl!.isNotEmpty
+                    : (_currentPicUrl != null && _currentPicUrl!.isNotEmpty
                     ? DecorationImage(
                   image: NetworkImage(
                     _currentPicUrl!,
@@ -964,8 +921,7 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
                     : null),
               ),
               child: (_imageFile == null &&
-                  (_currentPicUrl == null ||
-                      _currentPicUrl!.isEmpty))
+                  (_currentPicUrl == null || _currentPicUrl!.isEmpty))
                   ? Icon(
                 Icons.groups_rounded,
                 size: 48,
@@ -973,7 +929,6 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
               )
                   : null,
             ),
-
             Positioned(
               right: -2,
               bottom: 2,
@@ -1012,34 +967,27 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
         _groupTypeCard(
           type: 'private',
           title: 'Private',
-          description:
-          'Only approved members can join.',
+          description: 'Only approved members can join.',
           icon: Icons.lock_rounded,
           isDark: isDark,
           textColor: textColor,
           secondaryColor: secondaryColor,
         ),
-
         const SizedBox(height: 10),
-
         _groupTypeCard(
           type: 'public',
           title: 'Public',
-          description:
-          'Anyone can discover and join.',
+          description: 'Anyone can discover and join.',
           icon: Icons.public_rounded,
           isDark: isDark,
           textColor: textColor,
           secondaryColor: secondaryColor,
         ),
-
         const SizedBox(height: 10),
-
         _groupTypeCard(
           type: 'anonymous',
           title: 'Anonymous',
-          description:
-          'Members interact without showing the group name.',
+          description: 'Members interact without showing the group name.',
           icon: Icons.visibility_off_rounded,
           isDark: isDark,
           textColor: textColor,
@@ -1086,9 +1034,7 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
             color: selected
-                ? (isDark
-                ? ThemeProvider.peach
-                : Colors.black)
+                ? (isDark ? ThemeProvider.peach : Colors.black)
                 : (isDark
                 ? Colors.white.withOpacity(.07)
                 : Colors.black.withOpacity(.07)),
@@ -1102,32 +1048,22 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
               height: 44,
               decoration: BoxDecoration(
                 color: selected
-                    ? (isDark
-                    ? ThemeProvider.peach
-                    : Colors.black)
-                    : (isDark
-                    ? Colors.white.withOpacity(.08)
-                    : Colors.white),
-                borderRadius:
-                BorderRadius.circular(13),
+                    ? (isDark ? ThemeProvider.peach : Colors.black)
+                    : (isDark ? Colors.white.withOpacity(.08) : Colors.white),
+                borderRadius: BorderRadius.circular(13),
               ),
               child: Icon(
                 icon,
                 color: selected
-                    ? (isDark
-                    ? Colors.black
-                    : Colors.white)
+                    ? (isDark ? Colors.black : Colors.white)
                     : secondaryColor,
                 size: 21,
               ),
             ),
-
             const SizedBox(width: 12),
-
             Expanded(
               child: Column(
-                crossAxisAlignment:
-                CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     title,
@@ -1149,23 +1085,17 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
                 ],
               ),
             ),
-
             const SizedBox(width: 8),
-
             AnimatedContainer(
-              duration:
-              const Duration(milliseconds: 180),
+              duration: const Duration(milliseconds: 180),
               width: 23,
               height: 23,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: selected
-                    ? Colors.black
-                    : Colors.transparent,
+                color: selected ? Colors.black : Colors.transparent,
                 border: Border.all(
-                  color: selected
-                      ? Colors.black
-                      : secondaryColor.withOpacity(.35),
+                  color:
+                  selected ? Colors.black : secondaryColor.withOpacity(.35),
                   width: 1.5,
                 ),
               ),
@@ -1231,8 +1161,7 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
                           ? (isDark ? Colors.black : Colors.white)
                           : textColor,
                       fontSize: 13,
-                      fontWeight:
-                      selected ? FontWeight.w700 : FontWeight.w500,
+                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                     ),
                   ),
                 ),
@@ -1276,9 +1205,8 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
     int maxLines = 1,
     TextInputType? keyboardType,
   }) {
-    final fillColor = isDark
-        ? Colors.white.withOpacity(.045)
-        : const Color(0xFFF8F8F7);
+    final fillColor =
+    isDark ? Colors.white.withOpacity(.045) : const Color(0xFFF8F8F7);
 
     return TextField(
       controller: controller,
@@ -1288,23 +1216,18 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
         color: textColor,
         fontSize: 14,
       ),
-      cursorColor: isDark
-          ? ThemeProvider.peach
-          : Colors.black,
+      cursorColor: isDark ? ThemeProvider.peach : Colors.black,
       decoration: InputDecoration(
         labelText: label,
         hintText: hint,
-
         labelStyle: TextStyle(
           color: textColor.withOpacity(.65),
           fontSize: 13,
         ),
-
         hintStyle: TextStyle(
           color: textColor.withOpacity(.32),
           fontSize: 13,
         ),
-
         prefixIcon: Padding(
           padding: EdgeInsets.only(
             left: 13,
@@ -1317,26 +1240,19 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
             size: 20,
           ),
         ),
-
-        prefixIconConstraints:
-        const BoxConstraints(
+        prefixIconConstraints: const BoxConstraints(
           minWidth: 45,
         ),
-
         filled: true,
         fillColor: fillColor,
-
-        contentPadding:
-        const EdgeInsets.symmetric(
+        contentPadding: const EdgeInsets.symmetric(
           horizontal: 14,
           vertical: 15,
         ),
-
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(15),
           borderSide: BorderSide.none,
         ),
-
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(15),
           borderSide: BorderSide(
@@ -1345,13 +1261,10 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
                 : Colors.black.withOpacity(.05),
           ),
         ),
-
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(15),
           borderSide: BorderSide(
-            color: isDark
-                ? ThemeProvider.peach
-                : Colors.black,
+            color: isDark ? ThemeProvider.peach : Colors.black,
             width: 1.4,
           ),
         ),
@@ -1376,8 +1289,7 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
             color: isDark
                 ? Colors.white.withOpacity(.045)
                 : const Color(0xFFF8F8F7),
-            borderRadius:
-            BorderRadius.circular(15),
+            borderRadius: BorderRadius.circular(15),
           ),
           child: Row(
             children: [
@@ -1385,26 +1297,19 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(
-                  color: ThemeProvider.peach
-                      .withOpacity(.18),
-                  borderRadius:
-                  BorderRadius.circular(12),
+                  color: ThemeProvider.peach.withOpacity(.18),
+                  borderRadius: BorderRadius.circular(12),
                 ),
                 child: Icon(
                   Icons.group_rounded,
-                  color: isDark
-                      ? ThemeProvider.peach
-                      : Colors.black,
+                  color: isDark ? ThemeProvider.peach : Colors.black,
                   size: 20,
                 ),
               ),
-
               const SizedBox(width: 12),
-
               Expanded(
                 child: Column(
-                  crossAxisAlignment:
-                  CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       'Limit members',
@@ -1425,12 +1330,9 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
                   ],
                 ),
               ),
-
               Switch.adaptive(
                 value: _limitMembers,
-                activeColor: isDark
-                    ? ThemeProvider.peach
-                    : Colors.black,
+                activeColor: isDark ? ThemeProvider.peach : Colors.black,
                 onChanged: (value) {
                   setState(() {
                     _limitMembers = value;
@@ -1440,7 +1342,6 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
             ],
           ),
         ),
-
         if (_limitMembers) ...[
           const SizedBox(height: 12),
 
@@ -1459,7 +1360,7 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
           Align(
             alignment: Alignment.centerLeft,
             child: Text(
-              'Current limit: $_maxMembers members',
+              'Minimum 3 members • Entered: ${_maxMembersCtrl.text.trim().isEmpty ? '—' : _maxMembersCtrl.text.trim()}',
               style: TextStyle(
                 color: secondaryColor,
                 fontSize: 11.5,
@@ -1486,10 +1387,9 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
   }
 
   void _maxMembersListener() {
-    final value =
-    int.tryParse(_maxMembersCtrl.text);
+    final value = int.tryParse(_maxMembersCtrl.text);
 
-    if (value != null && value > 0) {
+    if (value != null && value >= 3) {
       if (_maxMembers != value && mounted) {
         setState(() {
           _maxMembers = value;
@@ -1499,8 +1399,7 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
   }
 
   Widget _buildSaveButton() {
-    final isDark =
-        Theme.of(context).brightness == Brightness.dark;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return SizedBox(
       width: double.infinity,
@@ -1508,22 +1407,16 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
       child: ElevatedButton(
         onPressed: _isLoading ? null : _saveGroup,
         style: ElevatedButton.styleFrom(
-          backgroundColor: isDark
-              ? ThemeProvider.peach
-              : Colors.black,
-          foregroundColor: isDark
-              ? Colors.black
-              : Colors.white,
-          disabledBackgroundColor:
-          Colors.grey.withOpacity(.3),
+          backgroundColor: isDark ? ThemeProvider.peach : Colors.black,
+          foregroundColor: isDark ? Colors.black : Colors.white,
+          disabledBackgroundColor: Colors.grey.withOpacity(.3),
           elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(18),
           ),
         ),
         child: AnimatedSwitcher(
-          duration:
-          const Duration(milliseconds: 180),
+          duration: const Duration(milliseconds: 180),
           child: _isLoading
               ? SizedBox(
             key: const ValueKey('loading'),
@@ -1531,27 +1424,20 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
             height: 22,
             child: CircularProgressIndicator(
               strokeWidth: 2.5,
-              color: isDark
-                  ? Colors.black
-                  : Colors.white,
+              color: isDark ? Colors.black : Colors.white,
             ),
           )
               : Row(
             key: const ValueKey('button'),
-            mainAxisAlignment:
-            MainAxisAlignment.center,
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Icon(
-                isEditing
-                    ? Icons.check_rounded
-                    : Icons.add_rounded,
+                isEditing ? Icons.check_rounded : Icons.add_rounded,
                 size: 21,
               ),
               const SizedBox(width: 8),
               Text(
-                isEditing
-                    ? 'Save Changes'
-                    : 'Create Group',
+                isEditing ? 'Save Changes' : 'Create Group',
                 style: const TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w800,

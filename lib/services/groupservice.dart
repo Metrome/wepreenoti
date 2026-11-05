@@ -1,5 +1,3 @@
-
-
 import 'package:googleapis_auth/auth_io.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -51,83 +49,82 @@ print('JOIN GROUP: profile sync failed (${e.code}): ${e.message}');
 
 Future<void> joinGroup(String groupId) async {
 final user = _auth.currentUser;
-if (user == null) {
-throw Exception('Please sign in to join a group.');
-}
-if (groupId.trim().isEmpty) {
-throw Exception('Invalid group ID.');
-}
+if (user == null) throw Exception('Please sign in to join a group.');
+if (groupId.trim().isEmpty) throw Exception('Invalid group ID.');
 
 final groupRef = _db.collection('groups').doc(groupId);
 final userRef = _db.collection('users').doc(user.uid);
 final requestRef = groupRef.collection('joinRequests').doc(user.uid);
-
-final groupSnapshot = await groupRef.get();
-if (!groupSnapshot.exists) {
-throw Exception('This group no longer exists.');
-}
-
-final groupData = groupSnapshot.data()!;
-final type = (groupData['type'] ?? 'public').toString().toLowerCase();
-final members = List<String>.from(groupData['members'] ?? []);
-final banned = List<String>.from(groupData['bannedMembers'] ?? []);
-if (banned.contains(user.uid)) {
-throw Exception('You have been banned from this group.');
-}
-
-final limitMembers = groupData['limitMembers'] == true;
-final maxMembers = (groupData['maxMembers'] as num?)?.toInt() ?? 100;
-final adminIds = List<String>.from(groupData['adminIds'] ?? []);
+final snapshot = await groupRef.get();
+if (!snapshot.exists) throw Exception('This group no longer exists.');
+final group = snapshot.data()!;
+final type = (group['type'] ?? 'public').toString().toLowerCase();
+final members = List<String>.from(group['members'] ?? const <String>[]);
+final adminIds = List<String>.from(group['adminIds'] ?? const <String>[]);
 final alreadyJoined = members.contains(user.uid) ||
-groupData['adminId'] == user.uid ||
-groupData['admin'] == user.uid ||
+group['adminId'] == user.uid || group['admin'] == user.uid ||
 adminIds.contains(user.uid);
 
 if (alreadyJoined) {
 await _syncJoinedGroupOnProfile(user.uid, groupId);
 return;
 }
-if (limitMembers && members.length >= maxMembers) {
-throw Exception('This group has reached its member limit.');
+if (group['deleting'] == true) throw StateError('This group is being deleted.');
+if (List<String>.from(group['bannedMembers'] ?? const <String>[])
+    .contains(user.uid)) {
+throw Exception('You have been banned from this group.');
 }
 
 if (type == 'public') {
+// Always read the group within the transaction. A concurrent join will
+// retry against the latest members array, preventing an overfilled group.
 try {
-await groupRef.update({
+await _db.runTransaction((transaction) async {
+final freshSnap = await transaction.get(groupRef);
+if (!freshSnap.exists) throw Exception('This group no longer exists.');
+final fresh = freshSnap.data()!;
+if (fresh['deleting'] == true) throw StateError('This group is being deleted.');
+if (List<String>.from(fresh['bannedMembers'] ?? const <String>[])
+    .contains(user.uid)) {
+throw Exception('You have been banned from this group.');
+}
+if ((fresh['type'] ?? 'public').toString().toLowerCase() != 'public') {
+throw StateError('This group now requires administrator approval.');
+}
+final currentMembers = List<String>.from(fresh['members'] ?? const <String>[]);
+if (currentMembers.contains(user.uid)) return;
+final limit = fresh['limitMembers'] == true;
+final max = (fresh['maxMembers'] as num?)?.toInt() ?? 100;
+if (limit && (max < 3 || currentMembers.length >= max)) {
+throw Exception('This group has reached its member limit.');
+}
+transaction.update(groupRef, {
 'members': FieldValue.arrayUnion([user.uid]),
 });
+});
 } on FirebaseException catch (e) {
-print('JOIN GROUP: groups/$groupId members update denied '
-'(${e.code}): ${e.message}');
 if (e.code == 'permission-denied') {
-throw Exception(
-'Firestore rules blocked joining this public group. '
-'Check the groups/{groupId} update rule for membership changes.',
-);
+throw Exception('Firestore rules blocked joining this public group. '
+'Check the groups/{groupId} update rule for membership changes.');
 }
 rethrow;
 }
-
 await _syncJoinedGroupOnProfile(user.uid, groupId);
 return;
 }
 
-// Private and anonymous groups require admin approval.
-final existingRequest = await requestRef.get();
-
-if (existingRequest.exists &&
-existingRequest.data()?['status'] == 'pending') {
-return;
+// Private and anonymous groups request approval; only approval adds a member.
+final limit = group['limitMembers'] == true;
+final max = (group['maxMembers'] as num?)?.toInt() ?? 100;
+if (limit && (max < 3 || members.length >= max)) {
+throw Exception('This group has reached its member limit.');
 }
-
+final existingRequest = await requestRef.get();
+if (existingRequest.exists && existingRequest.data()?['status'] == 'pending') return;
 final userSnapshot = await userRef.get();
-final userData = userSnapshot.data() ?? {};
-
+final userData = userSnapshot.data() ?? <String, dynamic>{};
 final username = (userData['handle'] ?? '').toString();
-final fullName = (userData['fullName'] ??
-userData['username'] ??
-username)
-    .toString();
+final fullName = (userData['fullName'] ?? userData['username'] ?? username).toString();
 final profilePic = (userData['profilePic'] ?? '').toString();
 
 await requestRef.set({
@@ -139,25 +136,13 @@ await requestRef.set({
 'status': 'pending',
 }, SetOptions(merge: true));
 
-final adminId =
-(groupData['adminId'] ?? groupData['admin'] ?? '').toString();
-
+final adminId = (group['adminId'] ?? group['admin'] ?? '').toString();
 if (adminId.isEmpty || adminId == user.uid) return;
-
 final groupName = type == 'anonymous'
-? 'Anonymous'
-    : (groupData['groupName'] ?? 'group').toString();
-
-final groupHandle = (groupData['groupHandle'] ?? '').toString().trim();
-final groupLabel = groupHandle.isEmpty
-? groupName
-    : '$groupName (@$groupHandle)';
-
-await _db
-    .collection('users')
-    .doc(adminId)
-    .collection('notifications')
-    .add({
+? 'Anonymous' : (group['groupName'] ?? 'group').toString();
+final groupHandle = (group['groupHandle'] ?? '').toString().trim();
+final groupLabel = groupHandle.isEmpty ? groupName : '$groupName (@$groupHandle)';
+await _db.collection('users').doc(adminId).collection('notifications').add({
 'type': 'join_request',
 'message': username.isNotEmpty
 ? '@$username wants to join $groupLabel'
@@ -182,137 +167,90 @@ String requesterId, {
 String? notificationId,
 }) async {
 final currentUser = _auth.currentUser;
-
-if (currentUser == null) {
-throw Exception('Please sign in.');
-}
-
+if (currentUser == null) throw Exception('Please sign in.');
 final groupRef = _db.collection('groups').doc(groupId);
-final requestRef =
-groupRef.collection('joinRequests').doc(requesterId);
-final requesterUserRef =
-_db.collection('users').doc(requesterId);
+final requestRef = groupRef.collection('joinRequests').doc(requesterId);
+final requesterUserRef = _db.collection('users').doc(requesterId);
+final notificationRef = notificationId == null ? null : _db
+    .collection('users').doc(currentUser.uid)
+    .collection('notifications').doc(notificationId);
 
-final groupDoc = await groupRef.get();
-
-if (!groupDoc.exists) {
-throw Exception('This group no longer exists.');
-}
-
-final groupData = groupDoc.data()!;
-final adminId =
-(groupData['adminId'] ?? groupData['admin'] ?? '').toString();
-
+// All reads precede writes, and the membership count is checked from the
+// transaction snapshot. Concurrent approvals cannot claim the same slot.
+final groupLabel = await _db.runTransaction<String>((transaction) async {
+final groupSnap = await transaction.get(groupRef);
+final requestSnap = await transaction.get(requestRef);
+final requesterSnap = await transaction.get(requesterUserRef);
+if (!groupSnap.exists) throw Exception('This group no longer exists.');
+final group = groupSnap.data()!;
+final adminId = (group['adminId'] ?? group['admin'] ?? '').toString();
 if (adminId != currentUser.uid) {
 throw Exception('Only the group admin can approve requests.');
 }
-
-final requestDoc = await requestRef.get();
-
-if (!requestDoc.exists ||
-requestDoc.data()?['status'] != 'pending') {
-// If the request was already approved, don't try to approve
-// it again. This prevents duplicate membership operations.
-if (requestDoc.exists &&
-requestDoc.data()?['status'] == 'approved') {
-return;
-}
-
+if (group['deleting'] == true) throw StateError('This group is being deleted.');
+if (!requesterSnap.exists) throw Exception('The requester profile could not be found.');
+final status = requestSnap.data()?['status'];
+if (!requestSnap.exists || status != 'pending') {
+if (status == 'approved') return '';
 throw Exception('This join request has already been processed.');
 }
-
-final requesterDoc = await requesterUserRef.get();
-
-if (!requesterDoc.exists) {
-throw Exception('The requester profile could not be found.');
+final members = List<String>.from(group['members'] ?? const <String>[]);
+if (List<String>.from(group['bannedMembers'] ?? const <String>[])
+    .contains(requesterId)) {
+throw Exception('This user is banned from the group.');
 }
-
-final members =
-List<String>.from(groupData['members'] ?? []);
-final requesterData = requesterDoc.data() ?? {};
-final requesterGroups =
-List<String>.from(requesterData['groups'] ?? []);
-
-final limitMembers = groupData['limitMembers'] == true;
-final maxMembers =
-(groupData['maxMembers'] as num?)?.toInt() ?? 100;
-
-if (!members.contains(requesterId) &&
-limitMembers &&
-members.length >= maxMembers) {
+final limited = group['limitMembers'] == true;
+final max = (group['maxMembers'] as num?)?.toInt() ?? 100;
+if (!members.contains(requesterId) && limited &&
+(max < 3 || members.length >= max)) {
 throw Exception('Group limit reached.');
 }
+final groupName = (group['groupName'] ?? 'the group').toString();
+final handle = (group['groupHandle'] ?? '').toString().trim();
+final label = handle.isEmpty ? groupName : '$groupName (@$handle)';
+final requesterGroups = List<String>.from(
+requesterSnap.data()?['groups'] ?? const <String>[]);
 
-final groupName =
-(groupData['groupName'] ?? 'the group').toString();
-final groupHandle = (groupData['groupHandle'] ?? '').toString().trim();
-final groupLabel = groupHandle.isEmpty
-? groupName
-    : '$groupName (@$groupHandle)';
-
-final notificationRef = notificationId != null
-? _db
-    .collection('users')
-    .doc(currentUser.uid)
-    .collection('notifications')
-    .doc(notificationId)
-    : null;
-
-final batch = _db.batch();
-
-// 1. Add the requester to the group's members.
-batch.update(groupRef, {
+if (!members.contains(requesterId)) {
+transaction.update(groupRef, {
 'members': FieldValue.arrayUnion([requesterId]),
 });
-
-// 2. Mark the join request as approved.
-batch.update(requestRef, {
+}
+transaction.update(requestRef, {
 'status': 'approved',
 'processedAt': FieldValue.serverTimestamp(),
 });
-
-// 3. Add the group to the requester's profile if needed.
-// These approval fields are used by the matching Firestore rule.
 if (!requesterGroups.contains(groupId)) {
-batch.update(requesterUserRef, {
+transaction.update(requesterUserRef, {
 'groups': FieldValue.arrayUnion([groupId]),
 'lastApprovedGroupId': groupId,
 'lastApprovedBy': currentUser.uid,
 });
 }
-
-// 4. Update the admin's notification.
 if (notificationRef != null) {
-batch.update(notificationRef, {
+transaction.update(notificationRef, {
 'status': 'approved',
-'message': 'You approved the request to join $groupLabel.',
+'message': 'You approved the request to join $label.',
 'groupName': groupName,
-'groupHandle': groupHandle,
+'groupHandle': handle,
 'isRead': true,
 'decisionAt': FieldValue.serverTimestamp(),
 });
 }
+return label;
+});
 
-// All essential updates succeed together or fail together.
-await batch.commit();
-
-// 5. Notify the requester after approval has succeeded.
-// Notification failure will not undo the completed approval.
+if (groupLabel.isEmpty) return; // Already approved; avoid duplicate alerts.
 try {
 await requesterUserRef.collection('notifications').add({
 'type': 'join_request_approved',
-'message':
-'Your request to join $groupLabel was approved!',
-'groupName': groupName,
-'groupHandle': groupHandle,
+'message': 'Your request to join $groupLabel was approved!',
 'groupId': groupId,
 'timestamp': FieldValue.serverTimestamp(),
 'isRead': false,
 });
 } catch (e) {
-print(
-'Group approval succeeded, but requester notification failed: $e',
-);
+print('Group approval succeeded, but requester notification failed: $e');
 }
 }
 

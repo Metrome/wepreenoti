@@ -20,6 +20,7 @@ class _GroupListState extends State<GroupList> {
   final GroupService _groupService = GroupService();
 
   User? _user;
+  bool _sendingPoll = false;
 
   @override
   void initState() {
@@ -49,6 +50,54 @@ class _GroupListState extends State<GroupList> {
         .toString()
         .replaceFirst('Exception: ', '')
         .replaceFirst('Bad state: ', '');
+  }
+
+  Future<bool> _confirmSendToGroup(String groupName) async {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      barrierDismissible: true,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: isDark ? const Color(0xFF222222) : Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+        ),
+        title: Row(
+          children: [
+            const Icon(Icons.help_outline_rounded, color: ThemeProvider.peach),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                'Confirm submission',
+                style: TextStyle(color: isDark ? Colors.white : Colors.black),
+              ),
+            ),
+          ],
+        ),
+        content: Text(
+          'Are you sure you want to send the content to $groupName?',
+          style: TextStyle(color: isDark ? Colors.white70 : Colors.black87),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(
+              'Cancel',
+              style: TextStyle(color: isDark ? Colors.white70 : Colors.black54),
+            ),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: ThemeProvider.peach,
+              foregroundColor: Colors.black87,
+            ),
+            child: const Text('Send to Group'),
+          ),
+        ],
+      ),
+    );
+    return confirmed == true;
   }
 
   String _generatePreviewText(Map<String, dynamic> data) {
@@ -232,36 +281,49 @@ class _GroupListState extends State<GroupList> {
                         ),
                         onTap: () async {
                           if (isSelectingGroup) {
-                            final postData = Map<String, dynamic>.from(
-                              widget.postData!,
-                            );
+                            if (_sendingPoll) return;
+                            final groupName =
+                                (g['groupName'] ?? 'Unnamed Group').toString();
+                            final confirmed =
+                                await _confirmSendToGroup(groupName);
+                            if (!confirmed || !mounted || _sendingPoll) return;
 
-                            postData['groupId'] = gid;
-                            postData['groupName'] =
-                                g['groupName'] ?? 'Unnamed Group';
-                            postData['groupPic'] =
-                                (g['groupPic'] ?? '').toString();
-                            postData['groupCategory'] =
-                                g['category'] ?? 'General';
-                            postData['groupType'] = g['type'] ?? 'public';
+                            setState(() => _sendingPoll = true);
+                            try {
+                              final postData = Map<String, dynamic>.from(
+                                widget.postData!,
+                              );
 
-                            final sent = await _sendPollToGroup(
-                              gid,
-                              postData,
-                            );
+                              postData['groupId'] = gid;
+                              postData['groupName'] =
+                                  g['groupName'] ?? 'Unnamed Group';
+                              postData['groupPic'] =
+                                  (g['groupPic'] ?? '').toString();
+                              postData['groupCategory'] =
+                                  g['category'] ?? 'General';
+                              postData['groupType'] = g['type'] ?? 'public';
 
-                            if (!sent || !mounted) return;
+                              final sent = await _sendPollToGroup(
+                                gid,
+                                postData,
+                              );
 
-                            Navigator.pop(
-                              context,
-                              {
-                                'groupId': gid,
-                                'groupName': g['groupName'] ?? 'Unnamed Group',
-                                'groupPic': (g['groupPic'] ?? '').toString(),
-                                'groupCategory': g['category'] ?? 'General',
-                                'groupType': g['type'] ?? 'public',
-                              },
-                            );
+                              if (!sent || !mounted) return;
+
+                              Navigator.pop(
+                                context,
+                                {
+                                  'groupId': gid,
+                                  'groupName':
+                                      g['groupName'] ?? 'Unnamed Group',
+                                  'groupPic': (g['groupPic'] ?? '').toString(),
+                                  'groupCategory': g['category'] ?? 'General',
+                                  'groupType': g['type'] ?? 'public',
+                                },
+                              );
+                            } finally {
+                              if (mounted) setState(() => _sendingPoll = false);
+                            }
                           } else {
                             final user = FirebaseAuth.instance.currentUser;
 

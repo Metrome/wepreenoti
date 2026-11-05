@@ -263,7 +263,9 @@ class _UserSearchTabState extends State<UserSearchTab>
     if (uid == null ||
         targetUserId.isEmpty ||
         uid == targetUserId ||
-        _busyFollowIds.contains(targetUserId)) return;
+        _busyFollowIds.contains(targetUserId)) {
+      return;
+    }
 
     setState(() {
       _optimisticFollowing[targetUserId] = shouldFollow;
@@ -274,15 +276,29 @@ class _UserSearchTabState extends State<UserSearchTab>
       final followRef = FirebaseFirestore.instance
           .collection('follows')
           .doc('${uid}_$targetUserId');
+
       if (shouldFollow) {
-        await followRef.set({
-          'followerId': uid,
-          'followingId': targetUserId,
-          'createdAt': FieldValue.serverTimestamp(),
-        });
+// Only notify when a new follow relationship is created.
+// A stale button must not generate duplicate notifications.
+        final existing = await followRef.get();
+        if (!existing.exists) {
+          await followRef.set({
+            'followerId': uid,
+            'followingId': targetUserId,
+            'createdAt': FieldValue.serverTimestamp(),
+          });
+
+// Notification errors are handled independently of the follow.
+          await _sendFollowNotification(
+            followerId: uid,
+            followedId: targetUserId,
+          );
+        }
       } else {
+// Unfollowing never creates a notification.
         await followRef.delete();
       }
+
       if (!mounted) return;
       setState(() {
         if (shouldFollow) {
@@ -304,6 +320,49 @@ class _UserSearchTabState extends State<UserSearchTab>
       ));
     } finally {
       if (mounted) setState(() => _busyFollowIds.remove(targetUserId));
+    }
+  }
+
+// Same notification payload as ProfileScreen's Follow action.
+// This is an in-app Firestore notification, not an FCM push message.
+  Future<void> _sendFollowNotification({
+    required String followerId,
+    required String followedId,
+  }) async {
+    try {
+      final followerDoc = await FirebaseFirestore.instance
+          .collection('users')
+          .doc(followerId)
+          .get();
+      final follower = followerDoc.data() ?? <String, dynamic>{};
+      final handle = (follower['handle'] ?? '')
+          .toString()
+          .trim()
+          .replaceFirst(RegExp(r'^@'), '');
+      final name = (follower['fullName'] ??
+              FirebaseAuth.instance.currentUser?.displayName ??
+              'Someone')
+          .toString()
+          .trim();
+      final senderLabel = handle.isNotEmpty ? '@$handle' : name;
+
+      await FirebaseFirestore.instance
+          .collection('users')
+          .doc(followedId)
+          .collection('notifications')
+          .add({
+        'type': 'follow',
+        'message': '$senderLabel started following you.',
+        'senderId': followerId,
+        'senderName': name,
+        'senderHandle': handle,
+        'senderPic': (follower['profilePic'] ?? '').toString(),
+        'recipientId': followedId,
+        'timestamp': FieldValue.serverTimestamp(),
+        'isRead': false,
+      });
+    } catch (error) {
+      debugPrint('Follow succeeded, but notification failed: $error');
     }
   }
 
@@ -956,7 +1015,6 @@ class _GroupSearchTabState extends State<GroupSearchTab>
 
     final db = FirebaseFirestore.instance;
     final groupRef = db.collection('groups').doc(groupId);
-    final userRef = db.collection('users').doc(uid);
 
     try {
       final snapshot = await groupRef.get();
@@ -983,22 +1041,15 @@ class _GroupSearchTabState extends State<GroupSearchTab>
         'members': FieldValue.arrayRemove([uid]),
       });
 
-// Keep the user's denormalized group list synchronized as well.
-// A profile write failure must not undo an already successful leave.
-      try {
-        await userRef.update({
-          'groups': FieldValue.arrayRemove([groupId]),
-        });
-      } on FirebaseException catch (e) {
-        debugPrint(
-            'Group left, but profile group list failed to sync: ${e.code}: ${e.message}');
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-                content:
-                    Text('Left group, but profile synchronization failed.')),
-          );
-        }
+// Membership is authoritative in groups/{groupId}.members.
+// Do not write users/{uid}.groups here: this field is denied by the
+// currently deployed profile rules, and failing to sync it is not a
+// failed leave. Screens showing memberships should query groups where
+// members arrayContains the current UID.
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('You left the group.')),
+        );
       }
     } on FirebaseException catch (e) {
       debugPrint('Leave group failed: ${e.code}: ${e.message}');

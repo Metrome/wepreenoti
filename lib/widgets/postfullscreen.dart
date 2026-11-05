@@ -40,6 +40,35 @@ class PostFullScreen extends StatefulWidget {
 class _PostFullScreenState extends State<PostFullScreen> {
   late PageController _pageController;
 
+  // Observe the gesture without claiming it from PhotoView or the vertical
+  // PageView. A deliberate right swipe closes fullscreen.
+  Offset? _swipeStart;
+  int? _swipePointer;
+  bool _dismissInProgress = false;
+
+  void _handleSwipeEnd(PointerUpEvent event) {
+    if (_swipePointer == -1) {
+      _swipePointer = null;
+      _swipeStart = null;
+      return;
+    }
+    if (_swipePointer != event.pointer || _swipeStart == null) return;
+    final offset = event.position - _swipeStart!;
+    _swipeStart = null;
+    _swipePointer = null;
+
+    // Require a clear horizontal rightward gesture rather than a tap,
+    // vertical post navigation, or a small movement.
+    if (_dismissInProgress ||
+        offset.dx < 105 ||
+        offset.dx.abs() < offset.dy.abs() * 1.5) {
+      return;
+    }
+    if (!mounted || !Navigator.of(context).canPop()) return;
+    _dismissInProgress = true;
+    Navigator.of(context).pop();
+  }
+
   @override
   void initState() {
     super.initState();
@@ -71,24 +100,42 @@ class _PostFullScreenState extends State<PostFullScreen> {
 
     return Scaffold(
       backgroundColor: Colors.black,
-      body: PageView.builder(
-        controller: _pageController,
-        scrollDirection: Axis.vertical,
-        physics: const PageScrollPhysics(),
-        itemCount: widget.posts!.length,
-        itemBuilder: (context, index) {
-          final doc = widget.posts![index];
-
-          return FullScreenItem(
-            key: ValueKey(doc.id),
-            doc: doc,
-            type: widget.type,
-            collectionPath: widget.collectionPath,
-            sharedVideoController: doc.id == widget.initialVideoPostId
-                ? widget.initialVideoController
-                : null,
-          );
+      body: Listener(
+        behavior: HitTestBehavior.translucent,
+        onPointerDown: (event) {
+          // A second finger cancels swipe-to-close, protecting pinch-to-zoom.
+          if (_swipePointer != null) {
+            _swipeStart = null;
+            _swipePointer = -1;
+            return;
+          }
+          _swipePointer = event.pointer;
+          _swipeStart = event.position;
         },
+        onPointerUp: _handleSwipeEnd,
+        onPointerCancel: (event) {
+          _swipeStart = null;
+          _swipePointer = null;
+        },
+        child: PageView.builder(
+          controller: _pageController,
+          scrollDirection: Axis.vertical,
+          physics: const PageScrollPhysics(),
+          itemCount: widget.posts!.length,
+          itemBuilder: (context, index) {
+            final doc = widget.posts![index];
+
+            return FullScreenItem(
+              key: ValueKey(doc.id),
+              doc: doc,
+              type: widget.type,
+              collectionPath: widget.collectionPath,
+              sharedVideoController: doc.id == widget.initialVideoPostId
+                  ? widget.initialVideoController
+                  : null,
+            );
+          },
+        ),
       ),
     );
   }

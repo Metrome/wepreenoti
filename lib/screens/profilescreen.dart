@@ -5,6 +5,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:image_cropper/image_cropper.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:video_player/video_player.dart';
 
@@ -58,9 +59,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
   StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _followersSub;
   StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _followingSub;
   StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? _relationSub;
-  bool isMutualWepree = false;
-  bool hasWepreedTarget = false;
-  bool hasBeenWepreedByTarget = false;
   bool isBlocked = false;
 
   @override
@@ -71,23 +69,28 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
     _fetchUserData();
     _listenToFollows();
-    _checkWepreeStatus();
   }
 
   void _listenToFollows() {
     if (targetUserId.isEmpty) return;
     final follows = FirebaseFirestore.instance.collection('follows');
-    _followersSub = follows.where('followingId', isEqualTo: targetUserId)
-        .snapshots().listen((s) {
+    _followersSub = follows
+        .where('followingId', isEqualTo: targetUserId)
+        .snapshots()
+        .listen((s) {
       if (mounted) setState(() => _followerCount = s.docs.length);
     }, onError: (e) => debugPrint('Followers stream: $e'));
-    _followingSub = follows.where('followerId', isEqualTo: targetUserId)
-        .snapshots().listen((s) {
+    _followingSub = follows
+        .where('followerId', isEqualTo: targetUserId)
+        .snapshots()
+        .listen((s) {
       if (mounted) setState(() => _followingCount = s.docs.length);
     }, onError: (e) => debugPrint('Following stream: $e'));
     if (currentUser != null && currentUser!.uid != targetUserId) {
-      _relationSub = follows.doc('${currentUser!.uid}_$targetUserId')
-          .snapshots().listen((s) {
+      _relationSub = follows
+          .doc('${currentUser!.uid}_$targetUserId')
+          .snapshots()
+          .listen((s) {
         if (mounted && !_followBusy) setState(() => isFollowing = s.exists);
       }, onError: (e) => debugPrint('Follow status stream: $e'));
     }
@@ -99,169 +102,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     _followingSub?.cancel();
     _relationSub?.cancel();
     super.dispose();
-  }
-
-// ============================================================
-// WEPREE STATUS
-// ============================================================
-
-  Future<void> _checkWepreeStatus() async {
-    if (currentUser == null || targetUserId == currentUser!.uid) {
-      return;
-    }
-
-    final docId = currentUser!.uid.compareTo(targetUserId) <= 0
-        ? '${currentUser!.uid}_$targetUserId'
-        : '${targetUserId}_${currentUser!.uid}';
-
-    FirebaseFirestore.instance
-        .collection('wepree_interactions')
-        .doc(docId)
-        .snapshots()
-        .listen((doc) {
-      if (!doc.exists) {
-        if (mounted) {
-          setState(() {
-            isMutualWepree = false;
-            hasWepreedTarget = false;
-            hasBeenWepreedByTarget = false;
-          });
-        }
-        return;
-      }
-
-      final data = doc.data()!;
-
-      final wepreeBy = List<String>.from(
-        data['wepreeBy'] ?? [],
-      );
-
-      if (mounted) {
-        setState(() {
-          isMutualWepree = data['isMutual'] ?? false;
-
-          hasWepreedTarget = wepreeBy.contains(currentUser!.uid);
-
-          hasBeenWepreedByTarget = wepreeBy.contains(targetUserId);
-        });
-      }
-    });
-  }
-
-  Future<void> _handleWepree() async {
-    if (currentUser == null || targetUserId == currentUser!.uid) {
-      return;
-    }
-
-    final docId = currentUser!.uid.compareTo(targetUserId) <= 0
-        ? '${currentUser!.uid}_$targetUserId'
-        : '${targetUserId}_${currentUser!.uid}';
-
-    final docRef =
-    FirebaseFirestore.instance.collection('wepree_interactions').doc(docId);
-
-    final doc = await docRef.get();
-
-    final currentUserDoc = await FirebaseFirestore.instance
-        .collection('users')
-        .doc(currentUser!.uid)
-        .get();
-
-    final currentHandle = currentUserDoc.data()?['handle'] ?? 'someone';
-
-    final currentName = currentUserDoc.data()?['fullName'] ?? 'Someone';
-
-    final chatUsers = [
-      currentUser!.uid,
-      targetUserId,
-    ]..sort();
-
-    final chatQuery = await FirebaseFirestore.instance
-        .collection('chats')
-        .where(
-      'users',
-      arrayContains: currentUser!.uid,
-    )
-        .get();
-
-    String? chatId;
-
-    for (var d in chatQuery.docs) {
-      final users = List<String>.from(d['users'] ?? []);
-
-      if (users.length == 2 && users.contains(targetUserId)) {
-        chatId = d.id;
-        break;
-      }
-    }
-
-    if (chatId == null) {
-      final dRef = await FirebaseFirestore.instance.collection('chats').add({
-        'users': chatUsers,
-        'lastMessage': '',
-        'lastMessageTime': FieldValue.serverTimestamp(),
-      });
-
-      chatId = dRef.id;
-    }
-
-    if (!doc.exists) {
-      await docRef.set({
-        'users': [
-          currentUser!.uid,
-          targetUserId,
-        ],
-        'wepreeBy': [
-          currentUser!.uid,
-        ],
-        'isMutual': false,
-        'lastInteraction': FieldValue.serverTimestamp(),
-      });
-
-      await FirebaseFirestore.instance
-          .collection('users')
-          .doc(targetUserId)
-          .collection('notifications')
-          .add({
-        'type': 'wepree_request',
-        'message': '@$currentHandle wepreed you!',
-        'senderId': currentUser!.uid,
-        'senderName': currentName,
-        'groupId': chatId,
-        'timestamp': FieldValue.serverTimestamp(),
-        'isRead': false,
-      });
-    } else {
-      final data = doc.data()!;
-
-      final wepreeBy = List<String>.from(
-        data['wepreeBy'] ?? [],
-      );
-
-      if (!wepreeBy.contains(currentUser!.uid)) {
-        await docRef.update({
-          'wepreeBy': FieldValue.arrayUnion([
-            currentUser!.uid,
-          ]),
-          'isMutual': true,
-          'lastInteraction': FieldValue.serverTimestamp(),
-        });
-
-        await FirebaseFirestore.instance
-            .collection('users')
-            .doc(targetUserId)
-            .collection('notifications')
-            .add({
-          'type': 'wepree_back',
-          'message': '@$currentHandle wepreed you back!',
-          'senderId': currentUser!.uid,
-          'senderName': currentName,
-          'groupId': chatId,
-          'timestamp': FieldValue.serverTimestamp(),
-          'isRead': false,
-        });
-      }
-    }
   }
 
 // ============================================================
@@ -279,14 +119,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
       final data = doc.data() ?? {};
 
-      // Follow status and counts are maintained by /follows listeners.
+// Follow status and counts are maintained by /follows listeners.
 
       final groupsSnapshot = await FirebaseFirestore.instance
           .collection('groups')
           .where(
-        'members',
-        arrayContains: targetUserId,
-      )
+            'members',
+            arrayContains: targetUserId,
+          )
           .get();
 
       int totalPosts = 0;
@@ -295,39 +135,39 @@ class _ProfileScreenState extends State<ProfileScreen> {
         final postsCount = await FirebaseFirestore.instance
             .collection('posts')
             .where(
-          'userId',
-          isEqualTo: targetUserId,
-        )
+              'userId',
+              isEqualTo: targetUserId,
+            )
             .where(
-          'showHandle',
-          isEqualTo: true,
-        )
+              'showHandle',
+              isEqualTo: true,
+            )
             .count()
             .get();
 
         final loopsCount = await FirebaseFirestore.instance
             .collection('loops')
             .where(
-          'userId',
-          isEqualTo: targetUserId,
-        )
+              'userId',
+              isEqualTo: targetUserId,
+            )
             .where(
-          'showHandle',
-          isEqualTo: true,
-        )
+              'showHandle',
+              isEqualTo: true,
+            )
             .count()
             .get();
 
         final quotesCount = await FirebaseFirestore.instance
             .collection('quotes')
             .where(
-          'userId',
-          isEqualTo: targetUserId,
-        )
+              'userId',
+              isEqualTo: targetUserId,
+            )
             .where(
-          'showHandle',
-          isEqualTo: true,
-        )
+              'showHandle',
+              isEqualTo: true,
+            )
             .count()
             .get();
 
@@ -366,7 +206,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
 // Keep the last known profile instead of replacing it with blanks.
       if (userData == null) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not load profile from Firebase.')),
+          const SnackBar(
+              content: Text('Could not load profile from Firebase.')),
         );
       }
     }
@@ -377,25 +218,51 @@ class _ProfileScreenState extends State<ProfileScreen> {
 // ============================================================
 
   Future<void> _toggleFollow() async {
-    if (currentUser == null || targetUserId == currentUser!.uid || _followBusy) return;
+    if (currentUser == null ||
+        targetUserId == currentUser!.uid ||
+        _followBusy) {
+      return;
+    }
+
     final previous = isFollowing;
     setState(() {
       _followBusy = true;
       isFollowing = !previous;
     });
+
     try {
-      final ref = FirebaseFirestore.instance.collection('follows')
-          .doc('${currentUser!.uid}_$targetUserId');
+      final followerId = currentUser!.uid;
+      final followRef = FirebaseFirestore.instance
+          .collection('follows')
+          .doc('${followerId}_$targetUserId');
+
       if (previous) {
-        await ref.delete();
+// Unfollowing never sends a notification.
+        await followRef.delete();
       } else {
-        await ref.set({
-          'followerId': currentUser!.uid,
-          'followingId': targetUserId,
-          'createdAt': FieldValue.serverTimestamp(),
-        });
+// Check whether this follow already exists. This avoids
+// accidentally sending a duplicate notification if the local
+// Follow button was temporarily out of sync.
+        final existingFollow = await followRef.get();
+        if (!existingFollow.exists) {
+          await followRef.set({
+            'followerId': followerId,
+            'followingId': targetUserId,
+            'createdAt': FieldValue.serverTimestamp(),
+          });
+
+// The follow is committed before we notify the recipient.
+// Notification failures must not undo a successful follow.
+          await _sendFollowNotification(
+            followerId: followerId,
+            followedId: targetUserId,
+          );
+        }
       }
-      if (mounted) setState(() => isFollowing = !previous);
+
+      if (mounted) {
+        setState(() => isFollowing = !previous);
+      }
     } catch (e) {
       if (mounted) {
         setState(() => isFollowing = previous);
@@ -405,6 +272,49 @@ class _ProfileScreenState extends State<ProfileScreen> {
       }
     } finally {
       if (mounted) setState(() => _followBusy = false);
+    }
+  }
+
+// Creates an in-app notification in the followed user's inbox.
+// This method deliberately catches notification failures separately.
+  Future<void> _sendFollowNotification({
+    required String followerId,
+    required String followedId,
+  }) async {
+    try {
+      final followerSnapshot = await FirebaseFirestore.instance
+          .collection('users')
+          .doc(followerId)
+          .get();
+      final followerData = followerSnapshot.data() ?? <String, dynamic>{};
+
+      final handle = (followerData['handle'] ?? '')
+          .toString()
+          .trim()
+          .replaceFirst(RegExp(r'^@'), '');
+      final name =
+          (followerData['fullName'] ?? currentUser?.displayName ?? 'Someone')
+              .toString()
+              .trim();
+      final senderLabel = handle.isNotEmpty ? '@$handle' : name;
+
+      await FirebaseFirestore.instance
+          .collection('users')
+          .doc(followedId)
+          .collection('notifications')
+          .add({
+        'type': 'follow',
+        'message': '$senderLabel started following you.',
+        'senderId': followerId,
+        'senderName': name,
+        'senderHandle': handle,
+        'senderPic': (followerData['profilePic'] ?? '').toString(),
+        'recipientId': followedId,
+        'timestamp': FieldValue.serverTimestamp(),
+        'isRead': false,
+      });
+    } catch (e) {
+      debugPrint('Follow succeeded, but follow notification failed: $e');
     }
   }
 
@@ -475,9 +385,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final query = await FirebaseFirestore.instance
         .collection('chats')
         .where(
-      'users',
-      arrayContains: currentUser!.uid,
-    )
+          'users',
+          arrayContains: currentUser!.uid,
+        )
         .get();
 
     String? chatId;
@@ -572,7 +482,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final backgroundColor =
-    isDark ? const Color(0xFF0D0D0D) : const Color(0xFFF7F7F5);
+        isDark ? const Color(0xFF0D0D0D) : const Color(0xFFF7F7F5);
     final cardColor = isDark ? const Color(0xFF171717) : Colors.white;
     final accentColor = ThemeProvider.peach;
 
@@ -626,7 +536,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
               userData!['handle'] = d['handle'] ?? userData!['handle'];
               userData!['bio'] = d['bio'] ?? userData!['bio'];
               userData!['link'] = d['link'] ?? userData!['link'];
-
             }
 
             return Column(
@@ -650,25 +559,25 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   Expanded(
                                     child: Row(
                                       mainAxisAlignment:
-                                      MainAxisAlignment.spaceAround,
+                                          MainAxisAlignment.spaceAround,
                                       children: [
                                         _modernStat('Posts',
                                             userData!['totalPosts'], isDark),
-                                        _modernStat(
-                                            'Followers',
-                                            userData!['followersCount'],
-                                            isDark,
-                                            onTap: () => _openProfileList('Followers')),
-                                        _modernStat(
-                                            'Following',
-                                            userData!['followingCount'],
-                                            isDark,
-                                            onTap: () => _openProfileList('Following')),
+                                        _modernStat('Followers',
+                                            userData!['followersCount'], isDark,
+                                            onTap: () =>
+                                                _openProfileList('Followers')),
+                                        _modernStat('Following',
+                                            userData!['followingCount'], isDark,
+                                            onTap: () =>
+                                                _openProfileList('Following')),
                                         _modernStat(
                                             'Groups',
-                                            (userData!['groups'] as List).length,
+                                            (userData!['groups'] as List)
+                                                .length,
                                             isDark,
-                                            onTap: () => _openProfileList('Groups')),
+                                            onTap: () =>
+                                                _openProfileList('Groups')),
                                       ],
                                     ),
                                   ),
@@ -714,8 +623,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
 // Bio and website use the same rounded card treatment
 // as the group description panel.
                               if ((userData!['bio'] ?? '')
-                                  .toString()
-                                  .isNotEmpty ||
+                                      .toString()
+                                      .isNotEmpty ||
                                   (userData!['link'] ?? '')
                                       .toString()
                                       .isNotEmpty)
@@ -736,7 +645,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   ),
                                   child: Column(
                                     crossAxisAlignment:
-                                    CrossAxisAlignment.start,
+                                        CrossAxisAlignment.start,
                                     children: [
                                       if ((userData!['bio'] ?? '')
                                           .toString()
@@ -803,7 +712,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                         icon: isFollowing
                                             ? Icons.check_rounded
                                             : Icons.person_add_alt_1_rounded,
-                                        onTap: _followBusy ? () {} : _toggleFollow,
+                                        onTap:
+                                            _followBusy ? () {} : _toggleFollow,
                                         isDark: isDark,
                                         outlined: false,
                                       ),
@@ -818,8 +728,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                         outlined: true,
                                       ),
                                     ),
-                                    const SizedBox(width: 8),
-                                    Expanded(child: _modernWepreeButton()),
                                   ],
                                   const SizedBox(width: 8),
                                   _iconActionButton(
@@ -862,7 +770,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                     labelColor: accentColor,
                     unselectedLabelColor:
-                    isDark ? Colors.white54 : Colors.black45,
+                        isDark ? Colors.white54 : Colors.black45,
                     labelStyle: const TextStyle(
                         fontSize: 11, fontWeight: FontWeight.w700),
                     unselectedLabelStyle: const TextStyle(
@@ -876,7 +784,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           height: 54),
                       Tab(
                           icon:
-                          Icon(Icons.play_circle_outline_rounded, size: 18),
+                              Icon(Icons.play_circle_outline_rounded, size: 18),
                           text: 'Loops',
                           height: 54),
                       Tab(
@@ -1004,8 +912,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
 // ============================================================
 
   Widget _buildProfileAvatar(
-      bool isDark,
-      ) {
+    bool isDark,
+  ) {
     final accent = _accentColor(isDark);
 
     return Container(
@@ -1022,14 +930,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
       child: CircleAvatar(
         radius: 46,
         backgroundColor:
-        isDark ? const Color(0xFF242424) : const Color(0xFFE9E9E9),
+            isDark ? const Color(0xFF242424) : const Color(0xFFE9E9E9),
         backgroundImage: _profileImageProvider(userData!['profilePic']),
         child: _profileImageProvider(userData!['profilePic']) == null
             ? Icon(
-          Icons.person_rounded,
-          size: 48,
-          color: isDark ? Colors.white54 : Colors.black26,
-        )
+                Icons.person_rounded,
+                size: 48,
+                color: isDark ? Colors.white54 : Colors.black26,
+              )
             : null,
       ),
     );
@@ -1040,14 +948,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
 // ============================================================
 
   void _openProfileList(String title) {
-    Navigator.of(context).push(
+    Navigator.of(context)
+        .push(
       MaterialPageRoute<void>(
         builder: (_) => _ProfileConnectionsScreen(
           userId: targetUserId,
           title: title,
         ),
       ),
-    ).then((_) {
+    )
+        .then((_) {
       if (mounted) _fetchUserData();
     });
   }
@@ -1057,11 +967,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
 // ============================================================
 
   Widget _modernStat(
-      String label,
-      dynamic value,
-      bool isDark, {
-        VoidCallback? onTap,
-      }) {
+    String label,
+    dynamic value,
+    bool isDark, {
+    VoidCallback? onTap,
+  }) {
     return InkWell(
       borderRadius: BorderRadius.circular(10),
       onTap: onTap,
@@ -1121,10 +1031,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
             borderRadius: BorderRadius.circular(14),
             border: outlined
                 ? Border.all(
-              color: isDark
-                  ? Colors.white.withOpacity(.10)
-                  : Colors.black.withOpacity(.08),
-            )
+                    color: isDark
+                        ? Colors.white.withOpacity(.10)
+                        : Colors.black.withOpacity(.08),
+                  )
                 : null,
           ),
           child: Row(
@@ -1165,10 +1075,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
 // ============================================================
 
   Widget _iconActionButton(
-      IconData icon,
-      bool isDark, {
-        required VoidCallback onTap,
-      }) {
+    IconData icon,
+    bool isDark, {
+    required VoidCallback onTap,
+  }) {
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -1197,61 +1107,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
 // ============================================================
-// WEPREE BUTTON
-// ============================================================
-
-  Widget _modernWepreeButton() {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    final accent = _accentColor(isDark);
-
-    final sent = hasWepreedTarget && !hasBeenWepreedByTarget;
-
-    String label = 'WEPREE';
-
-    if (sent) {
-      label = 'SENT';
-    } else if (!hasWepreedTarget && hasBeenWepreedByTarget) {
-      label = 'BACK';
-    }
-
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: sent ? null : _handleWepree,
-        child: Container(
-          height: 42,
-          decoration: BoxDecoration(
-            color: sent
-                ? (isDark ? const Color(0xFF292929) : const Color(0xFFE2E2E2))
-                : accent,
-            borderRadius: BorderRadius.circular(14),
-          ),
-          child: Center(
-            child: Text(
-              label,
-              style: TextStyle(
-                fontSize: 10.5,
-                fontWeight: FontWeight.w900,
-                letterSpacing: .8,
-                color:
-                sent ? Colors.grey : (isDark ? Colors.black : Colors.white),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-// ============================================================
 // ACCENT
 // ============================================================
 
   Color _accentColor(
-      bool isDark,
-      ) {
+    bool isDark,
+  ) {
     return ThemeProvider.peach;
   }
 }
@@ -1271,8 +1132,8 @@ class _ProfileMediaGrid extends StatelessWidget {
 
   @override
   Widget build(
-      BuildContext context,
-      ) {
+    BuildContext context,
+  ) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     final collection = type == 'image' ? 'posts' : 'loops';
@@ -1281,13 +1142,13 @@ class _ProfileMediaGrid extends StatelessWidget {
       stream: FirebaseFirestore.instance
           .collection(collection)
           .where(
-        'userId',
-        isEqualTo: userId,
-      )
+            'userId',
+            isEqualTo: userId,
+          )
           .where(
-        'showHandle',
-        isEqualTo: true,
-      )
+            'showHandle',
+            isEqualTo: true,
+          )
           .snapshots(),
       builder: (context, snapshot) {
         if (!snapshot.hasData) {
@@ -1371,27 +1232,27 @@ class _ProfileMediaGrid extends StatelessWidget {
                 },
                 child: type == 'image'
                     ? Image.network(
-                  url,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) {
-                    return Container(
-                      color: isDark
-                          ? const Color(
-                        0xFF1A1A1A,
+                        url,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) {
+                          return Container(
+                            color: isDark
+                                ? const Color(
+                                    0xFF1A1A1A,
+                                  )
+                                : const Color(
+                                    0xFFE9E9E9,
+                                  ),
+                            child: const Icon(
+                              Icons.broken_image_outlined,
+                              color: Colors.grey,
+                            ),
+                          );
+                        },
                       )
-                          : const Color(
-                        0xFFE9E9E9,
-                      ),
-                      child: const Icon(
-                        Icons.broken_image_outlined,
-                        color: Colors.grey,
-                      ),
-                    );
-                  },
-                )
                     : _VideoThumbnail(
-                  url: url,
-                ),
+                        url: url,
+                      ),
               ),
             );
           },
@@ -1426,10 +1287,10 @@ class _VideoThumbnailState extends State<_VideoThumbnail> {
     _controller = VideoPlayerController.networkUrl(
       Uri.parse(widget.url),
     )..initialize().then((_) {
-      if (mounted) {
-        setState(() {});
-      }
-    });
+        if (mounted) {
+          setState(() {});
+        }
+      });
   }
 
   @override
@@ -1440,8 +1301,8 @@ class _VideoThumbnailState extends State<_VideoThumbnail> {
 
   @override
   Widget build(
-      BuildContext context,
-      ) {
+    BuildContext context,
+  ) {
     if (!_controller.value.isInitialized) {
       return Container(
         color: Colors.grey.withOpacity(.15),
@@ -1513,8 +1374,8 @@ class _ProfileQuoteList extends StatelessWidget {
 
   @override
   Widget build(
-      BuildContext context,
-      ) {
+    BuildContext context,
+  ) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     final accent = ThemeProvider.peach;
@@ -1525,13 +1386,13 @@ class _ProfileQuoteList extends StatelessWidget {
       stream: FirebaseFirestore.instance
           .collection('quotes')
           .where(
-        'userId',
-        isEqualTo: userId,
-      )
+            'userId',
+            isEqualTo: userId,
+          )
           .where(
-        'showHandle',
-        isEqualTo: true,
-      )
+            'showHandle',
+            isEqualTo: true,
+          )
           .snapshots(),
       builder: (context, snapshot) {
         if (!snapshot.hasData) {
@@ -1717,14 +1578,51 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
 // ============================================================
 
   Future<void> _pickImage() async {
-    final picked = await ImagePicker().pickImage(
-      source: ImageSource.gallery,
-    );
+    try {
+      final picked = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 95,
+      );
+      if (picked == null || !mounted) return;
 
-    if (picked != null && mounted) {
-      setState(() {
-        _imageFile = File(picked.path);
-      });
+      final cropped = await ImageCropper().cropImage(
+        sourcePath: picked.path,
+        aspectRatio: const CropAspectRatio(ratioX: 1, ratioY: 1),
+        maxWidth: 1024,
+        maxHeight: 1024,
+        compressFormat: ImageCompressFormat.jpg,
+        compressQuality: 90,
+        uiSettings: [
+          AndroidUiSettings(
+            toolbarTitle: 'Crop Profile Photo',
+            toolbarColor: const Color(0xFF171717),
+            toolbarWidgetColor: Colors.white,
+            activeControlsWidgetColor: ThemeProvider.peach,
+            initAspectRatio: CropAspectRatioPreset.square,
+            lockAspectRatio: true,
+            cropStyle: CropStyle.rectangle,
+          ),
+          IOSUiSettings(
+            title: 'Crop Profile Photo',
+            doneButtonTitle: 'Use Photo',
+            cancelButtonTitle: 'Cancel',
+            aspectRatioLockEnabled: true,
+            resetAspectRatioEnabled: false,
+            cropStyle: CropStyle.rectangle,
+          ),
+        ],
+      );
+
+// Do not overwrite the current photo when cropping is canceled.
+      if (cropped == null || !mounted) return;
+      setState(() => _imageFile = File(cropped.path));
+    } catch (e) {
+      debugPrint('Profile photo cropping failed: $e');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+            content: Text('Could not crop the photo. Please try again.')),
+      );
     }
   }
 
@@ -1735,13 +1633,17 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
   Future<void> _save() async {
     if (_saving) return;
 
-    final newHandle = handleController.text.trim().replaceFirst(RegExp(r'^@'), '');
+    final newHandle =
+        handleController.text.trim().replaceFirst(RegExp(r'^@'), '');
     final newName = nameController.text.trim();
 
     if (newHandle.isEmpty || newName.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(
-          newHandle.isEmpty ? 'Username cannot be empty' : 'Name cannot be empty',
+        SnackBar(
+            content: Text(
+          newHandle.isEmpty
+              ? 'Username cannot be empty'
+              : 'Name cannot be empty',
         )),
       );
       return;
@@ -1757,7 +1659,7 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
       }
 
       String profilePicUrl =
-      (widget.userData['profilePic'] ?? '').toString().trim();
+          (widget.userData['profilePic'] ?? '').toString().trim();
 
       if (_imageFile != null) {
         final bytes = await _imageFile!.readAsBytes();
@@ -1770,11 +1672,12 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
       }
 
       debugPrint('PROFILE SAVE: UID=${signedInUser.uid}');
-      debugPrint('PROFILE SAVE: Project=${FirebaseFirestore.instance.app.options.projectId}');
+      debugPrint(
+          'PROFILE SAVE: Project=${FirebaseFirestore.instance.app.options.projectId}');
       debugPrint('PROFILE SAVE: Writing users/${signedInUser.uid}');
 
-      // This service updates only editable fields, preserving followers,
-      // groups, moderation flags, and other user document fields.
+// This service updates only editable fields, preserving followers,
+// groups, moderation flags, and other user document fields.
       await DatabaseService().updateProfile(
         uid: signedInUser.uid,
         fullName: newName,
@@ -1788,7 +1691,8 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
       if (!mounted) return;
       Navigator.of(context).pop(true);
     } on FirebaseException catch (error) {
-      debugPrint('PROFILE SAVE: Firebase ${error.plugin}/${error.code}: ${error.message}');
+      debugPrint(
+          'PROFILE SAVE: Firebase ${error.plugin}/${error.code}: ${error.message}');
       if (!mounted) return;
       final message = error.code == 'permission-denied'
           ? 'Firebase denied the profile update. Check your published Firestore rules and App Check enforcement.'
@@ -1800,8 +1704,11 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
       debugPrint('PROFILE SAVE FAILED: $error');
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(
-          error is StateError ? error.message.toString() : 'Could not save profile: $error',
+        SnackBar(
+            content: Text(
+          error is StateError
+              ? error.message.toString()
+              : 'Could not save profile: $error',
         )),
       );
     } finally {
@@ -1815,8 +1722,8 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
 
   @override
   Widget build(
-      BuildContext context,
-      ) {
+    BuildContext context,
+  ) {
     final mediaQuery = MediaQuery.of(context);
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -1824,7 +1731,7 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
     final accent = ThemeProvider.peach;
 
     final backgroundColor =
-    isDark ? const Color(0xFF141414) : const Color(0xFFF8F8F6);
+        isDark ? const Color(0xFF141414) : const Color(0xFFF8F8F6);
 
 // ----------------------------------------------------------
 // IMPORTANT:
@@ -1841,7 +1748,7 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
     final bottomSafeArea = mediaQuery.viewPadding.bottom;
 
     final bottomPadding =
-    bottomInset > bottomSafeArea ? bottomInset : bottomSafeArea;
+        bottomInset > bottomSafeArea ? bottomInset : bottomSafeArea;
 
     final maxSheetHeight = mediaQuery.size.height * .92;
 
@@ -1873,7 +1780,7 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
               child: SingleChildScrollView(
                 physics: const BouncingScrollPhysics(),
                 keyboardDismissBehavior:
-                ScrollViewKeyboardDismissBehavior.onDrag,
+                    ScrollViewKeyboardDismissBehavior.onDrag,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -1916,9 +1823,9 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
                           onPressed: _saving
                               ? null
                               : () => Navigator.pop(
-                            context,
-                            false,
-                          ),
+                                    context,
+                                    false,
+                                  ),
                           icon: const Icon(
                             Icons.close_rounded,
                           ),
@@ -1955,26 +1862,26 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
                             radius: 55,
                             backgroundColor: isDark
                                 ? const Color(
-                              0xFF242424,
-                            )
+                                    0xFF242424,
+                                  )
                                 : const Color(
-                              0xFFE9E9E9,
-                            ),
+                                    0xFFE9E9E9,
+                                  ),
                             backgroundImage: _imageFile != null
                                 ? FileImage(_imageFile!)
                                 : _profileImageProvider(
-                                widget.userData['profilePic']),
+                                    widget.userData['profilePic']),
                             child: (_imageFile == null &&
-                                _profileImageProvider(
-                                    widget.userData['profilePic']) ==
-                                    null)
+                                    _profileImageProvider(
+                                            widget.userData['profilePic']) ==
+                                        null)
                                 ? Icon(
-                              Icons.person_rounded,
-                              size: 58,
-                              color: isDark
-                                  ? Colors.white54
-                                  : Colors.black26,
-                            )
+                                    Icons.person_rounded,
+                                    size: 58,
+                                    color: isDark
+                                        ? Colors.white54
+                                        : Colors.black26,
+                                  )
                                 : null,
                           ),
                         ),
@@ -2095,18 +2002,18 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
                               onPressed: _saving
                                   ? null
                                   : () => Navigator.pop(
-                                context,
-                                false,
-                              ),
+                                        context,
+                                        false,
+                                      ),
                               style: OutlinedButton.styleFrom(
                                 side: BorderSide(
                                   color: isDark
                                       ? Colors.white.withOpacity(
-                                    .12,
-                                  )
+                                          .12,
+                                        )
                                       : Colors.black.withOpacity(
-                                    .1,
-                                  ),
+                                          .1,
+                                        ),
                                 ),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(
@@ -2135,7 +2042,7 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: accent,
                                 foregroundColor:
-                                isDark ? Colors.black : Colors.white,
+                                    isDark ? Colors.black : Colors.white,
                                 elevation: 0,
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(
@@ -2145,18 +2052,18 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
                               ),
                               child: _saving
                                   ? const SizedBox(
-                                width: 20,
-                                height: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              )
+                                      width: 20,
+                                      height: 20,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                      ),
+                                    )
                                   : const Text(
-                                'Save Changes',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
+                                      'Save Changes',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
                             ),
                           ),
                         ),
@@ -2275,10 +2182,11 @@ class _ProfileConnectionsScreen extends StatelessWidget {
       appBar: AppBar(
         backgroundColor: bg,
         elevation: 0,
-        title: Text(title, style: TextStyle(
-          color: dark ? Colors.white : Colors.black,
-          fontWeight: FontWeight.w800,
-        )),
+        title: Text(title,
+            style: TextStyle(
+              color: dark ? Colors.white : Colors.black,
+              fontWeight: FontWeight.w800,
+            )),
         iconTheme: IconThemeData(color: dark ? Colors.white : Colors.black),
       ),
       body: title == 'Groups' ? _groupsList(dark) : _peopleList(dark),
@@ -2288,21 +2196,29 @@ class _ProfileConnectionsScreen extends StatelessWidget {
   Widget _peopleList(bool dark) {
     final followers = title == 'Followers';
     return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-      stream: FirebaseFirestore.instance.collection('follows')
+      stream: FirebaseFirestore.instance
+          .collection('follows')
           .where(followers ? 'followingId' : 'followerId', isEqualTo: userId)
           .snapshots(),
       builder: (context, snapshot) {
         if (snapshot.hasError) return _listMessage('Unable to load $title.');
-        if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
+        if (!snapshot.hasData)
+          return const Center(child: CircularProgressIndicator());
         final people = snapshot.data!.docs
-            .map((doc) => (doc.data()[followers ? 'followerId' : 'followingId'] ?? '').toString())
-            .where((uid) => uid.isNotEmpty).toSet().toList();
-        if (people.isEmpty) return _listMessage('No ${title.toLowerCase()} yet');
+            .map((doc) =>
+                (doc.data()[followers ? 'followerId' : 'followingId'] ?? '')
+                    .toString())
+            .where((uid) => uid.isNotEmpty)
+            .toSet()
+            .toList();
+        if (people.isEmpty)
+          return _listMessage('No ${title.toLowerCase()} yet');
         return ListView.separated(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           itemCount: people.length,
           separatorBuilder: (_, __) => const SizedBox(height: 5),
-          itemBuilder: (context, index) => _personTile(context, people[index], dark),
+          itemBuilder: (context, index) =>
+              _personTile(context, people[index], dark),
         );
       },
     );
@@ -2310,29 +2226,38 @@ class _ProfileConnectionsScreen extends StatelessWidget {
 
   Widget _personTile(BuildContext context, String uid, bool dark) {
     return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-      stream: FirebaseFirestore.instance.collection('users').doc(uid).snapshots(),
+      stream:
+          FirebaseFirestore.instance.collection('users').doc(uid).snapshots(),
       builder: (context, snapshot) {
         if (snapshot.hasError || (snapshot.hasData && !snapshot.data!.exists)) {
           return const SizedBox.shrink();
         }
         final user = snapshot.data?.data() ?? <String, dynamic>{};
         final name = (user['fullName'] ?? 'Wepree user').toString();
-        final handle = (user['handle'] ?? '').toString().replaceFirst(RegExp(r'^@'), '');
+        final handle =
+            (user['handle'] ?? '').toString().replaceFirst(RegExp(r'^@'), '');
         final photo = _profileImageProvider(user['profilePic']);
         return Card(
           elevation: 0,
           color: dark ? const Color(0xFF171717) : Colors.white,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           child: ListTile(
             leading: CircleAvatar(
               backgroundColor: ThemeProvider.peach.withOpacity(.13),
               backgroundImage: photo,
-              child: photo == null ? const Icon(Icons.person_rounded, color: ThemeProvider.peach) : null,
+              child: photo == null
+                  ? const Icon(Icons.person_rounded, color: ThemeProvider.peach)
+                  : null,
             ),
-            title: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
+            title: Text(name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: const TextStyle(fontWeight: FontWeight.w700)),
-            subtitle: handle.isEmpty ? null : Text('@$handle',
-                maxLines: 1, overflow: TextOverflow.ellipsis),
+            subtitle: handle.isEmpty
+                ? null
+                : Text('@$handle',
+                    maxLines: 1, overflow: TextOverflow.ellipsis),
             trailing: const Icon(Icons.chevron_right_rounded, size: 20),
             onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
               builder: (_) => ProfileScreen(userId: uid),
@@ -2345,11 +2270,14 @@ class _ProfileConnectionsScreen extends StatelessWidget {
 
   Widget _groupsList(bool dark) {
     return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-      stream: FirebaseFirestore.instance.collection('groups')
-          .where('members', arrayContains: userId).snapshots(),
+      stream: FirebaseFirestore.instance
+          .collection('groups')
+          .where('members', arrayContains: userId)
+          .snapshots(),
       builder: (context, snapshot) {
         if (snapshot.hasError) return _listMessage('Unable to load groups.');
-        if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
+        if (!snapshot.hasData)
+          return const Center(child: CircularProgressIndicator());
         final groups = snapshot.data!.docs;
         if (groups.isEmpty) return _listMessage('No groups yet');
         return ListView.separated(
@@ -2358,8 +2286,9 @@ class _ProfileConnectionsScreen extends StatelessWidget {
           separatorBuilder: (_, __) => const SizedBox(height: 5),
           itemBuilder: (context, index) {
             final data = groups[index].data();
-            final name = (data['groupName'] ?? data['name'] ?? 'Unnamed group').toString();
-            // Support both groupHandle and handle used by existing group documents.
+            final name = (data['groupName'] ?? data['name'] ?? 'Unnamed group')
+                .toString();
+// Support both groupHandle and handle used by existing group documents.
             final handle = (data['groupHandle'] ?? data['handle'] ?? '')
                 .toString()
                 .trim()
@@ -2367,26 +2296,30 @@ class _ProfileConnectionsScreen extends StatelessWidget {
             return Card(
               elevation: 0,
               color: dark ? const Color(0xFF171717) : Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14)),
               child: ListTile(
                 leading: CircleAvatar(
                   backgroundColor: ThemeProvider.peach.withOpacity(.13),
-                  child: const Icon(Icons.groups_rounded, color: ThemeProvider.peach),
+                  child: const Icon(Icons.groups_rounded,
+                      color: ThemeProvider.peach),
                 ),
-                title: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
+                title: Text(name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontWeight: FontWeight.w700)),
                 subtitle: handle.isEmpty
                     ? null
                     : Text(
-                  '@$handle',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: ThemeProvider.peach,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
+                        '@$handle',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: ThemeProvider.peach,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
               ),
             );
           },
@@ -2396,6 +2329,7 @@ class _ProfileConnectionsScreen extends StatelessWidget {
   }
 
   Widget _listMessage(String message) => Center(
-    child: Text(message, style: const TextStyle(color: Colors.grey, fontSize: 14)),
-  );
+        child: Text(message,
+            style: const TextStyle(color: Colors.grey, fontSize: 14)),
+      );
 }

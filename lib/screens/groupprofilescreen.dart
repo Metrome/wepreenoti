@@ -3,9 +3,11 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wepree_beta_3/providers/theme_provider.dart';
 import 'package:wepree_beta_3/screens/creategroup.dart';
 import 'package:wepree_beta_3/screens/groupmembersscreen.dart';
+import 'package:wepree_beta_3/services/groupservice.dart';
 import 'package:wepree_beta_3/widgets/postfullscreen.dart';
 
 class GroupProfileScreen extends StatefulWidget {
@@ -27,6 +29,38 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
 
   bool isMember = false;
   bool isLoading = true;
+  bool _joinRequestPending = false;
+
+// Counts images, loops and quotes published since this viewer last opened
+// this group profile. Stored independently for each user and group.
+  int _newPostsSinceVisit = 0;
+  DateTime? _previousVisit;
+  bool _visitRecorded = false;
+  late final DateTime _visitStartedAt;
+
+  String get _lastVisitKey =>
+      'wepree_last_group_profile_visit_${currentUser?.uid}_${widget.groupId}';
+
+  int _countNewPosts(
+    QuerySnapshot<Map<String, dynamic>> images,
+    QuerySnapshot<Map<String, dynamic>> loops,
+    QuerySnapshot<Map<String, dynamic>> quotes,
+    DateTime previousVisit,
+  ) {
+    int count = 0;
+    for (final snapshot in [images, loops, quotes]) {
+      for (final doc in snapshot.docs) {
+        final timestamp = doc.data()['timestamp'];
+        if (timestamp is! Timestamp) continue;
+        final publishedAt = timestamp.toDate();
+        if (publishedAt.isAfter(previousVisit) &&
+            !publishedAt.isAfter(_visitStartedAt)) {
+          count++;
+        }
+      }
+    }
+    return count;
+  }
 
   bool isGroupNotificationsEnabled = false;
   bool isTogglingNotifications = false;
@@ -34,6 +68,7 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
   @override
   void initState() {
     super.initState();
+    _visitStartedAt = DateTime.now();
     _fetchGroupData();
   }
 
@@ -84,8 +119,54 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
           loopsSnap.docs.length +
           quotesSnap.docs.length;
 
+// The visit is recorded only once per screen opening, not each time
+// _fetchGroupData runs after editing, joining or deleting content.
+// If this is the first visit, nothing counts as unread yet.
+      if (!_visitRecorded && currentUser != null) {
+        try {
+          final prefs = await SharedPreferences.getInstance();
+          final storedMillis = prefs.getInt(_lastVisitKey);
+          _previousVisit = storedMillis == null
+              ? null
+              : DateTime.fromMillisecondsSinceEpoch(storedMillis);
+          _newPostsSinceVisit = _previousVisit == null
+              ? 0
+              : _countNewPosts(
+                  postsSnap, loopsSnap, quotesSnap, _previousVisit!);
+          await prefs.setInt(
+            _lastVisitKey,
+            _visitStartedAt.millisecondsSinceEpoch,
+          );
+          _visitRecorded = true;
+        } catch (error) {
+          debugPrint('Could not update group profile visit history: $error');
+// Keep the regular group profile usable if local storage fails.
+        }
+      } else if (_previousVisit != null) {
+        _newPostsSinceVisit =
+            _countNewPosts(postsSnap, loopsSnap, quotesSnap, _previousVisit!);
+      }
+
       final memberStatus =
           currentUser != null && members.contains(currentUser!.uid);
+
+// A private/anonymous group's Join button represents an approval request.
+// Never show Requested after the user has actually become a member.
+      bool requestPending = false;
+      final groupType = (data['type'] ?? 'public').toString().toLowerCase();
+      if (!memberStatus && currentUser != null && groupType != 'public') {
+        try {
+          final request = await FirebaseFirestore.instance
+              .collection('groups')
+              .doc(widget.groupId)
+              .collection('joinRequests')
+              .doc(currentUser!.uid)
+              .get();
+          requestPending = request.data()?['status'] == 'pending';
+        } on FirebaseException catch (error) {
+          debugPrint('Unable to check join request: ${error.code}');
+        }
+      }
 
       final groupName = data['groupName']?.toString().trim().isNotEmpty == true
           ? data['groupName'].toString()
@@ -116,6 +197,7 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
 
       setState(() {
         isMember = memberStatus;
+        _joinRequestPending = requestPending;
         isGroupNotificationsEnabled = notificationsEnabled;
 
         groupData = {
@@ -144,47 +226,82 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
     }
   }
 
+  bool _membershipBusy = false;
+
   Future<void> _toggleJoin() async {
-    if (currentUser == null) return;
-
-    final userRef =
-        FirebaseFirestore.instance.collection('users').doc(currentUser!.uid);
-
-    final groupRef =
-        FirebaseFirestore.instance.collection('groups').doc(widget.groupId);
-
-    try {
-      if (isMember) {
-        await groupRef.update({
-          'members': FieldValue.arrayRemove([currentUser!.uid]),
-        });
-
-        await userRef.update({
-          'groups': FieldValue.arrayRemove([widget.groupId]),
-        });
-      } else {
-        await groupRef.update({
-          'members': FieldValue.arrayUnion([currentUser!.uid]),
-        });
-
-        await userRef.update({
-          'groups': FieldValue.arrayUnion([widget.groupId]),
-        });
-      }
-
-      await _fetchGroupData();
-    } catch (e) {
-      debugPrint('Error updating group membership: $e');
-
-      if (!mounted) return;
-
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null || _membershipBusy || isAdmin) return;
+    if (!isMember && _joinRequestPending) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            isMember ? 'Unable to leave group.' : 'Unable to join group.',
-          ),
+        const SnackBar(
+            content: Text('Your join request is awaiting approval.')),
+      );
+      return;
+    }
+
+    final wasMember = isMember;
+    if (wasMember) {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Leave group?'),
+          content: const Text('You can join again later. Private and anonymous '
+              'groups will require approval again.'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text('Leave', style: TextStyle(color: Colors.red)),
+            ),
+          ],
         ),
       );
+      if (confirmed != true || !mounted) return;
+    }
+
+    setState(() => _membershipBusy = true);
+    try {
+      if (wasMember) {
+// Firestore group membership is authoritative. Profile.groups is
+// intentionally not written here, since existing user rules reject
+// that secondary write and the UI reads groups.members instead.
+        await FirebaseFirestore.instance
+            .collection('groups')
+            .doc(widget.groupId)
+            .update({
+          'members': FieldValue.arrayRemove([uid])
+        });
+      } else {
+// This service checks bans, group limits and group privacy. For
+// private/anonymous groups it sends a join request, not a direct join.
+        await GroupService().joinGroup(widget.groupId);
+      }
+      if (!mounted) return;
+      await _fetchGroupData();
+      if (!mounted) return;
+      final message = wasMember
+          ? 'You left the group.'
+          : isMember
+              ? 'You joined the group.'
+              : _joinRequestPending
+                  ? 'Join request sent to the group admin.'
+                  : 'Membership request processed.';
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(message)),
+      );
+    } catch (error) {
+      debugPrint('Group membership change failed: $error');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+            content: Text(error.toString().replaceFirst('Exception: ', ''))),
+      );
+      await _fetchGroupData();
+    } finally {
+      if (mounted) setState(() => _membershipBusy = false);
     }
   }
 
@@ -620,11 +737,7 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceAround,
                 children: [
-                  _modernStat(
-                    groupData!['postsCount'],
-                    'Posts',
-                    isDark,
-                  ),
+                  _postsStatWithBell(isDark),
                   _modernStat(
                     groupData!['membersCount'],
                     'Members',
@@ -749,6 +862,72 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
                 )
               : null,
         ),
+      ),
+    );
+  }
+
+  Widget _postsStatWithBell(bool isDark) {
+    final unread = _newPostsSinceVisit;
+    final textColor = isDark ? Colors.white : Colors.black;
+
+    return Expanded(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                '${groupData?['postsCount'] ?? 0}',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                  color: textColor,
+                ),
+              ),
+              ...[
+                const SizedBox(width: 4),
+                Tooltip(
+                  message:
+                      '$unread new post${unread == 1 ? '' : 's'} since your previous visit',
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.notifications_active_rounded,
+                        color: unread > 0
+                            ? ThemeProvider.peach
+                            : (isDark ? Colors.white38 : Colors.black38),
+                        size: 14,
+                      ),
+                      const SizedBox(width: 2),
+                      Text(
+                        unread > 99 ? '99+' : '$unread',
+                        style:  TextStyle(
+                          color: unread > 0
+                              ? ThemeProvider.peach
+                              : (isDark ? Colors.white54 : Colors.black54),
+                          fontSize: 10,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(height: 3),
+          Text(
+            'Posts',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+              color: isDark ? Colors.white60 : Colors.black54,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -922,12 +1101,14 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
             ),
           ),
           const SizedBox(width: 8),
+// Owners cannot leave while owning the group; otherwise their group
+// would remain without a functioning administrator.
           Expanded(
             child: _modernButton(
               context,
-              icon: Icons.group_remove_rounded,
-              label: 'Leave',
-              onPressed: _toggleJoin,
+              icon: Icons.groups_2_rounded,
+              label: 'Members',
+              onPressed: _openGroupMembers,
               isPrimary: false,
             ),
           ),
@@ -939,14 +1120,27 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
       );
     }
 
+    final pending = !isMember && _joinRequestPending;
     return Row(
       children: [
         Expanded(
           child: _modernButton(
             context,
-            icon: isMember ? Icons.logout_rounded : Icons.group_add_rounded,
-            label: isMember ? 'Leave' : 'Join',
-            onPressed: _toggleJoin,
+            icon: _membershipBusy
+                ? Icons.hourglass_top_rounded
+                : isMember
+                    ? Icons.logout_rounded
+                    : pending
+                        ? Icons.schedule_rounded
+                        : Icons.group_add_rounded,
+            label: _membershipBusy
+                ? 'Please wait'
+                : isMember
+                    ? 'Leave'
+                    : pending
+                        ? 'Requested'
+                        : 'Join',
+            onPressed: _membershipBusy ? () {} : _toggleJoin,
             isPrimary: true,
           ),
         ),
