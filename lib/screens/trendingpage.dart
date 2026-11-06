@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -21,9 +22,12 @@ class TrendingPage extends StatefulWidget {
 class _TrendingPageState extends State<TrendingPage>
     with SingleTickerProviderStateMixin {
   static const categories = ['Overall', 'Images', 'Loops', 'Quotes'];
-  static const _trendingWindow = Duration(hours: 72);
-  // Age affects score by at most 15% over the 72-hour trending window.
-  static const double _maxAgePenalty = 0.15;
+  // Content is eligible for seven days; scores decay continuously within it.
+  static const _trendingWindow = Duration(days: 7);
+  // Every 48 hours an item retains half its previous ranking power.
+  // A new item has no artificial bonus: it must earn engagement to rank.
+  static const double _halfLifeHours = 48.0;
+  static const _refreshInterval = Duration(minutes: 5);
 
   final PostService _postService = PostService();
   final Map<String, Stream<DocumentSnapshot<Map<String, dynamic>>>>
@@ -40,7 +44,7 @@ class _TrendingPageState extends State<TrendingPage>
     _categoryStreams = {
       for (final category in categories) category: _createDocsStream(category),
     };
-    _rankingRefresh = Timer.periodic(const Duration(minutes: 1), (_) {
+    _rankingRefresh = Timer.periodic(_refreshInterval, (_) {
       if (mounted) setState(() {});
     });
     _controller = AnimationController(
@@ -91,27 +95,35 @@ class _TrendingPageState extends State<TrendingPage>
     return !age.isNegative && age <= _trendingWindow;
   }
 
-  // Engagement leads the ranking. Newer posts receive only a small
-  // advantage, rather than the previous 12-hour half-life and bonus.
-  // A post with zero interactions has a score of zero at every age.
+  // Exactly one point per recorded like; three per recorded comment.
+  // Do not use PostService.getLikeCount here: its displayed points may
+  // differ from the number of individual likes recorded in Firestore.
+  int _likes(Map<String, dynamic> data) {
+    final raw = data['likes'];
+    if (raw is List) return raw.length;
+    final count = data['likesCount'] ?? data['likeCount'];
+    return count is num ? math.max(0, count.toInt()) : 0;
+  }
+
+  int _comments(Map<String, dynamic> data) {
+    final raw = data['commentCount'] ?? data['commentsCount'];
+    return raw is num ? math.max(0, raw.toInt()) : 0;
+  }
+
   double _trendingScore(
       QueryDocumentSnapshot<Map<String, dynamic>> doc,
       DateTime now,
       ) {
     final postedAt = _postedAt(doc);
     if (postedAt == null) return 0;
+    final age = now.difference(postedAt);
+    if (age.isNegative || age > _trendingWindow) return 0;
 
-    final ageHours = now.difference(postedAt).inMinutes / 60.0;
     final data = doc.data();
-    final likes = _postService.getLikeCount(doc);
-    final commentsRaw = data['commentCount'] ?? data['commentsCount'];
-    final comments = commentsRaw is num ? commentsRaw.toDouble() : 0.0;
-
-    final engagement = likes.toDouble() + (2.0 * comments);
-    final fractionOfWindow =
-    (ageHours / _trendingWindow.inHours).clamp(0.0, 1.0);
-    final ageMultiplier = 1.0 - (_maxAgePenalty * fractionOfWindow);
-    return engagement * ageMultiplier;
+    final engagement = _likes(data) + 3 * _comments(data);
+    final ageHours = age.inSeconds / 3600.0;
+    final freshness = math.pow(0.5, ageHours / _halfLifeHours).toDouble();
+    return engagement * freshness;
   }
 
   Stream<List<QueryDocumentSnapshot<Map<String, dynamic>>>> _createDocsStream(
@@ -127,7 +139,7 @@ class _TrendingPageState extends State<TrendingPage>
     if (category != 'Overall') {
       return firestore.collection(collection)
           .orderBy('timestamp', descending: true)
-          .limit(150)
+          .limit(300)
           .snapshots()
           .map((snapshot) => snapshot.docs);
     }
@@ -146,7 +158,7 @@ class _TrendingPageState extends State<TrendingPage>
           final subscription = firestore
               .collection(path)
               .orderBy('timestamp', descending: true)
-              .limit(150)
+              .limit(300)
               .snapshots()
               .listen(
                 (snapshot) {
@@ -195,14 +207,27 @@ class _TrendingPageState extends State<TrendingPage>
           return const Center(child: CircularProgressIndicator(color: ThemeProvider.peach));
         }
         final now = DateTime.now();
-        final sorted = snapshot.data!.where((doc) => _isRecent(doc, now)).toList()
+        // Compute each score once per refresh, then sort deterministically.
+        // Zero-engagement posts do not qualify for a trending chart.
+        final scores = <String, double>{};
+        final sorted = snapshot.data!
+            .where((doc) => _isRecent(doc, now))
+            .where((doc) {
+          final score = _trendingScore(doc, now);
+          scores[doc.reference.path] = score;
+          return score > 0;
+        })
+            .toList()
           ..sort((a, b) {
-            final score = _trendingScore(b, now).compareTo(_trendingScore(a, now));
-            return score != 0 ? score : _postedAt(b)!.compareTo(_postedAt(a)!);
+            final comparison = scores[b.reference.path]!
+                .compareTo(scores[a.reference.path]!);
+            if (comparison != 0) return comparison;
+            final recency = _postedAt(b)!.compareTo(_postedAt(a)!);
+            return recency != 0 ? recency : a.reference.path.compareTo(b.reference.path);
           });
         if (sorted.isEmpty) {
           return _stateMessage('Nothing trending yet',
-              'No recent $category posts are trending in the last 72 hours.', isDark);
+              'No $category posts with engagement in the last 7 days.', isDark);
         }
         final topDocs = sorted.take(5).toList();
         // Preserve each content type's collection list for fullscreen navigation.
@@ -433,3 +458,5 @@ class _TrendingPageState extends State<TrendingPage>
     );
   }
 }
+
+

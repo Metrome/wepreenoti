@@ -73,10 +73,10 @@ class _CommentSectionState extends State<CommentSection> {
   }
 
   Widget _buildName(
-      String? initialName, {
-        required String userId,
-        required TextStyle style,
-      }) {
+    String? initialName, {
+    required String userId,
+    required TextStyle style,
+  }) {
     if (userId.isEmpty) {
       return Text(
         initialName ?? 'Anonymous',
@@ -108,10 +108,10 @@ class _CommentSectionState extends State<CommentSection> {
   }
 
   Widget _buildAvatar(
-      String? imagePath, {
-        double radius = 20,
-        String? userId,
-      }) {
+    String? imagePath, {
+    double radius = 20,
+    String? userId,
+  }) {
     if (userId == null || userId.isEmpty) {
       return _AvatarImage(
         imagePath: imagePath,
@@ -184,10 +184,10 @@ class _CommentSectionState extends State<CommentSection> {
   }
 
   Future<void> _addComment(
-      String text, {
-        String? username,
-        String? profilePic,
-      }) async {
+    String text, {
+    String? username,
+    String? profilePic,
+  }) async {
     final trimmedText = text.trim();
 
     if (trimmedText.isEmpty || currentUser == null) return;
@@ -228,9 +228,9 @@ class _CommentSectionState extends State<CommentSection> {
   }
 
   Future<void> _addReply(
-      String parentCommentId,
-      String text,
-      ) async {
+    String parentCommentId,
+    String text,
+  ) async {
     final trimmedText = text.trim();
 
     if (trimmedText.isEmpty || currentUser == null) return;
@@ -263,9 +263,9 @@ class _CommentSectionState extends State<CommentSection> {
   }
 
   DocumentReference<Map<String, dynamic>> _commentOrReplyRef(
-      String commentId, {
-        String? replyId,
-      }) {
+    String commentId, {
+    String? replyId,
+  }) {
     final commentRef = FirebaseFirestore.instance
         .collection(widget.collectionPath)
         .doc(widget.postId)
@@ -277,11 +277,114 @@ class _CommentSectionState extends State<CommentSection> {
     return commentRef.collection('replies').doc(replyId);
   }
 
+// Only the author can remove their own comment or reply. The server must
+// enforce the same ownership check in Firestore security rules.
+  Future<void> _deleteCommentOrReply(
+    String commentId, {
+    String? replyId,
+  }) async {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) return;
+
+    final isReply = replyId != null;
+    final target = _commentOrReplyRef(commentId, replyId: replyId);
+    final existing = await target.get();
+    if (!mounted) return;
+    if (!existing.exists || existing.data()?['userId'] != uid) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('You can only delete your own content.')),
+      );
+      return;
+    }
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        final isDark = Theme.of(dialogContext).brightness == Brightness.dark;
+        return AlertDialog(
+          backgroundColor: isDark ? const Color(0xFF202020) : Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          title: Text(isReply ? 'Delete reply?' : 'Delete comment?',
+              style: TextStyle(color: isDark ? Colors.white : Colors.black87)),
+          content: Text(
+            isReply
+                ? 'This reply will be permanently deleted.'
+                : 'This comment and all its replies will be permanently deleted.',
+            style: TextStyle(color: isDark ? Colors.white70 : Colors.black87),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: Text('Cancel',
+                  style: TextStyle(
+                      color: isDark ? Colors.white70 : Colors.black54)),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text('Delete',
+                  style: TextStyle(
+                      color: Colors.redAccent, fontWeight: FontWeight.w700)),
+            ),
+          ],
+        );
+      },
+    );
+    if (confirmed != true || !mounted) return;
+
+    try {
+      final db = FirebaseFirestore.instance;
+      final postRef = db.collection(widget.collectionPath).doc(widget.postId);
+      var deletedCount = 1;
+
+      if (!isReply) {
+// Firestore does not cascade-delete subcollections. Remove replies
+// before the parent comment so no orphan replies are left behind.
+        final replies = target.collection('replies');
+        while (true) {
+          final page = await replies.limit(200).get();
+          if (page.docs.isEmpty) break;
+          final batch = db.batch();
+          for (final doc in page.docs) {
+            batch.delete(doc.reference);
+          }
+          await batch.commit();
+          deletedCount += page.docs.length;
+        }
+      }
+
+// Delete content before adjusting the cached count. A separate count
+// write is attempted because some projects restrict post updates.
+      await target.delete();
+      try {
+        await postRef.update({
+          'commentCount': FieldValue.increment(-deletedCount),
+        });
+      } catch (countError) {
+        debugPrint(
+            'Comment deleted, but count could not be updated: $countError');
+      }
+
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(isReply ? 'Reply deleted' : 'Comment deleted'),
+      ));
+    } catch (error) {
+      debugPrint('Unable to delete comment or reply: $error');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content:
+            Text('Unable to delete. Check your permissions and try again.'),
+      ));
+    }
+  }
+
   void _toggleCommentLike(
-      String commentId,
-      List<dynamic> likes, {
-        String? replyId,
-      }) {
+    String commentId,
+    List<dynamic> likes, {
+    String? replyId,
+  }) {
     if (currentUser == null) return;
 
     final ref = _commentOrReplyRef(
@@ -303,10 +406,10 @@ class _CommentSectionState extends State<CommentSection> {
   }
 
   void _toggleCommentDislike(
-      String commentId,
-      List<dynamic> dislikes, {
-        String? replyId,
-      }) {
+    String commentId,
+    List<dynamic> dislikes, {
+    String? replyId,
+  }) {
     if (currentUser == null) return;
 
     final ref = _commentOrReplyRef(
@@ -410,16 +513,16 @@ class _CommentSectionState extends State<CommentSection> {
   }
 
   Widget _buildCommentComposer(
-      BuildContext context,
-      bool isDark,
-      String currentPic,
-      String currentName,
-      ) {
+    BuildContext context,
+    bool isDark,
+    String currentPic,
+    String currentName,
+  ) {
     final mediaQuery = MediaQuery.of(context);
 
 // Don't add navigation-bar padding while the keyboard is open.
     final bottomPadding =
-    mediaQuery.viewInsets.bottom > 0 ? 0.0 : mediaQuery.viewPadding.bottom;
+        mediaQuery.viewInsets.bottom > 0 ? 0.0 : mediaQuery.viewPadding.bottom;
 
     return Container(
       padding: EdgeInsets.fromLTRB(
@@ -514,9 +617,9 @@ class _CommentSectionState extends State<CommentSection> {
   }
 
   Widget _buildEmptyComments(
-      BuildContext context,
-      bool isDark,
-      ) {
+    BuildContext context,
+    bool isDark,
+  ) {
     return LayoutBuilder(
       builder: (context, constraints) {
         return SingleChildScrollView(
@@ -524,7 +627,7 @@ class _CommentSectionState extends State<CommentSection> {
           child: ConstrainedBox(
             constraints: BoxConstraints(
               minHeight:
-              constraints.maxHeight.isFinite ? constraints.maxHeight : 0,
+                  constraints.maxHeight.isFinite ? constraints.maxHeight : 0,
             ),
             child: Center(
               child: Padding(
@@ -580,9 +683,9 @@ class _CommentSectionState extends State<CommentSection> {
   }
 
   Widget _buildCommentList(
-      BuildContext context,
-      bool isDark,
-      ) {
+    BuildContext context,
+    bool isDark,
+  ) {
     return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
       stream: FirebaseFirestore.instance
           .collection(widget.collectionPath)
@@ -695,13 +798,13 @@ class _CommentSectionState extends State<CommentSection> {
                                   ),
                                   isDark: isDark,
                                   textColor:
-                                  isDark ? Colors.white54 : Colors.black45,
+                                      isDark ? Colors.white54 : Colors.black45,
                                 ),
                                 _buildActionItem(
                                   icon: Icons.thumb_down_alt_outlined,
                                   count: dislikes.length,
                                   isActive:
-                                  uid != null && dislikes.contains(uid),
+                                      uid != null && dislikes.contains(uid),
                                   activeColor: Colors.redAccent,
                                   onTap: () => _toggleCommentDislike(
                                     commentId,
@@ -709,8 +812,26 @@ class _CommentSectionState extends State<CommentSection> {
                                   ),
                                   isDark: isDark,
                                   textColor:
-                                  isDark ? Colors.white54 : Colors.black45,
+                                      isDark ? Colors.white54 : Colors.black45,
                                 ),
+                                if (uid != null && uid == userId)
+                                  TextButton.icon(
+                                    onPressed: () =>
+                                        _deleteCommentOrReply(commentId),
+                                    icon: const Icon(
+                                        Icons.delete_outline_rounded,
+                                        size: 14),
+                                    label: const Text('Delete'),
+                                    style: TextButton.styleFrom(
+                                      foregroundColor: Colors.redAccent,
+                                      minimumSize: const Size(0, 30),
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 5),
+                                      textStyle: const TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w700),
+                                    ),
+                                  ),
                                 GestureDetector(
                                   onTap: () => _showReplyDialog(commentId),
                                   child: const Padding(
@@ -780,7 +901,7 @@ class _CommentSectionState extends State<CommentSection> {
                                 Expanded(
                                   child: Column(
                                     crossAxisAlignment:
-                                    CrossAxisAlignment.start,
+                                        CrossAxisAlignment.start,
                                     children: [
                                       _buildName(
                                         rData['username'],
@@ -844,6 +965,29 @@ class _CommentSectionState extends State<CommentSection> {
                                             iconSize: 14,
                                             fontSize: 10,
                                           ),
+                                          if (uid != null && uid == replyUserId)
+                                            TextButton.icon(
+                                              onPressed: () =>
+                                                  _deleteCommentOrReply(
+                                                      commentId,
+                                                      replyId: replyDoc.id),
+                                              icon: const Icon(
+                                                  Icons.delete_outline_rounded,
+                                                  size: 13),
+                                              label: const Text('Delete'),
+                                              style: TextButton.styleFrom(
+                                                foregroundColor:
+                                                    Colors.redAccent,
+                                                minimumSize: const Size(0, 28),
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                        horizontal: 4),
+                                                textStyle: const TextStyle(
+                                                    fontSize: 10,
+                                                    fontWeight:
+                                                        FontWeight.w700),
+                                              ),
+                                            ),
                                         ],
                                       ),
                                     ],
@@ -945,9 +1089,9 @@ class _CommentSectionState extends State<CommentSection> {
               StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
                 stream: currentUser != null
                     ? FirebaseFirestore.instance
-                    .collection('users')
-                    .doc(currentUser!.uid)
-                    .snapshots()
+                        .collection('users')
+                        .doc(currentUser!.uid)
+                        .snapshots()
                     : null,
                 builder: (context, userSnap) {
                   String currentPic = _profilePic;

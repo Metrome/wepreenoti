@@ -590,6 +590,32 @@ class _PostCardState extends State<PostCard> {
             ? groupSnap.data!.data()
             : null;
 
+        // Use the group's current handle in the post header instead of the
+        // author's handle. Personal posts still show the author's handle.
+        final groupHandle = (groupData?['groupHandle'] ??
+            groupData?['handle'] ??
+            data['groupHandle'] ??
+            data['handle'] ??
+            '')
+            .toString()
+            .trim()
+            .replaceFirst(RegExp(r'^@+'), '');
+        final headerHandle = groupId.isNotEmpty ? groupHandle : userHandle;
+
+        // Prefer the current group's privacy setting over the saved post value.
+        // Posts may contain an outdated 'type' after a group changes privacy.
+        final currentGroupType = (groupData?['type'] ??
+            groupData?['groupType'] ??
+            data['groupType'] ??
+            data['type'] ??
+            'public')
+            .toString()
+            .toLowerCase()
+            .trim();
+        final groupPrivacyIcon = groupId.isEmpty
+            ? Icons.groups_rounded
+            : _getGroupTypeIcon(currentGroupType);
+
         final adminId = groupData?['adminId'] ?? groupData?['admin'];
 
         final bool isGroupAdmin = widget.enableInteractions &&
@@ -661,18 +687,18 @@ class _PostCardState extends State<PostCard> {
                               ? CachedNetworkImage(
                             imageUrl: groupPic,
                             fit: BoxFit.cover,
-                            placeholder: (context, url) => const Icon(
-                              Icons.groups_rounded,
+                            placeholder: (context, url) => Icon(
+                              groupPrivacyIcon,
                               color: Colors.white,
                             ),
                             errorWidget: (context, url, error) =>
-                            const Icon(
-                              Icons.groups_rounded,
-                              color: Colors.white,
-                            ),
+                                Icon(
+                                  groupPrivacyIcon,
+                                  color: Colors.white,
+                                ),
                           )
-                              : const Icon(
-                            Icons.groups_rounded,
+                              : Icon(
+                            groupPrivacyIcon,
                             color: Colors.white,
                             size: 24,
                           ),
@@ -712,7 +738,7 @@ class _PostCardState extends State<PostCard> {
                                 ),
                                 const SizedBox(width: 5),
                                 Icon(
-                                  _getGroupTypeIcon(groupType),
+                                  _getGroupTypeIcon(currentGroupType),
                                   size: 14,
                                   color: peach,
                                 ),
@@ -731,29 +757,30 @@ class _PostCardState extends State<PostCard> {
                                   ),
                                 ),
 
-                                if (data['showHandle'] != false &&
-                                    userHandle != 'Guest' &&
-                                    userHandle.toString().trim().isNotEmpty) ...[
+                                if ((groupId.isNotEmpty && groupHandle.isNotEmpty) ||
+                                    (groupId.isEmpty &&
+                                        data['showHandle'] != false &&
+                                        headerHandle != 'Guest' &&
+                                        headerHandle.toString().trim().isNotEmpty)) ...[
                                   Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 5,
-                                    ),
-                                    child: Text(
-                                      '•',
-                                      style: TextStyle(
-                                        color: secondaryTextColor,
-                                      ),
-                                    ),
+                                    padding: const EdgeInsets.symmetric(horizontal: 5),
+                                    child: Text('•', style: TextStyle(color: secondaryTextColor)),
                                   ),
-
                                   Flexible(
                                     child: GestureDetector(
                                       behavior: HitTestBehavior.opaque,
-                                      onTap: widget.enableInteractions
-                                          ? () => _openPostAuthorProfile(data, userHandle)
-                                          : null,
+                                      onTap: !widget.enableInteractions
+                                          ? null
+                                          : groupId.isNotEmpty
+                                          ? () => Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (_) => GroupProfileScreen(groupId: groupId),
+                                        ),
+                                      )
+                                          : () => _openPostAuthorProfile(data, userHandle),
                                       child: Text(
-                                        '@$userHandle',
+                                        '@${headerHandle.toString().replaceFirst(RegExp(r'^@+'), '')}',
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: const TextStyle(
@@ -1097,7 +1124,7 @@ class _PostCardState extends State<PostCard> {
         children: [
           TextSpan(text: text),
           if (showHandle && userHandle != 'Guest' && groupType != 'anonymous') ...[
-            const TextSpan(text: ' - '),
+            const TextSpan(text: ' -'),
             WidgetSpan(
               alignment: PlaceholderAlignment.baseline,
               baseline: TextBaseline.alphabetic,

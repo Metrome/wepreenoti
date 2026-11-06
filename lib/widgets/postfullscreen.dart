@@ -10,6 +10,8 @@ import 'package:video_player/video_player.dart';
 import 'package:share_plus/share_plus.dart';
 
 import 'package:wepree_beta_3/providers/theme_provider.dart';
+import 'package:wepree_beta_3/screens/groupprofilescreen.dart';
+import 'package:wepree_beta_3/screens/profilescreen.dart';
 import 'package:wepree_beta_3/services/PostService.dart';
 import 'package:wepree_beta_3/widgets/commentwidget.dart';
 
@@ -822,8 +824,115 @@ class _FullScreenItemState extends State<FullScreenItem> {
     );
   }
 
+  // Identity in the fullscreen header. Group posts show the group's own
+  // picture, display name and handle; personal posts show their author.
+  // A live profile snapshot keeps names and pictures current after edits.
+  Widget _buildPostIdentity(Map<String, dynamic> post) {
+    final groupId = (post['groupId'] ?? '').toString().trim();
+    final authorId = (post['userId'] ?? post['uid'] ?? '').toString().trim();
+    final isGroup = groupId.isNotEmpty;
+    final profileId = isGroup ? groupId : authorId;
+
+    if (profileId.isEmpty) return const SizedBox.shrink();
+
+    return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+      stream: FirebaseFirestore.instance
+          .collection(isGroup ? 'groups' : 'users')
+          .doc(profileId)
+          .snapshots(),
+      builder: (context, snapshot) {
+        final profile = snapshot.data?.data() ?? <String, dynamic>{};
+        final displayName = (isGroup
+            ? (profile['groupName'] ?? post['groupName'] ?? 'Group')
+            : (profile['fullName'] ?? post['userName'] ??
+            post['fullName'] ?? 'User'))
+            .toString();
+        final rawHandle = (isGroup
+            ? (profile['groupHandle'] ?? profile['handle'] ??
+            post['groupHandle'] ?? '')
+            : (profile['handle'] ?? post['userHandle'] ??
+            post['user'] ?? ''))
+            .toString()
+            .trim()
+            .replaceFirst(RegExp(r'^@+'), '');
+        final picture = (isGroup
+            ? (profile['groupPic'] ?? post['groupPic'] ?? '')
+            : (profile['profilePic'] ?? post['profilePic'] ?? ''))
+            .toString()
+            .trim();
+
+        void openProfile() {
+          Navigator.of(context).push(MaterialPageRoute(
+            builder: (_) => isGroup
+                ? GroupProfileScreen(groupId: profileId)
+                : ProfileScreen(userId: profileId),
+          ));
+        }
+
+        return Material(
+          color: Colors.black.withOpacity(0.40),
+          borderRadius: BorderRadius.circular(14),
+          child: InkWell(
+            onTap: openProfile,
+            borderRadius: BorderRadius.circular(14),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 5),
+              child: Row(
+                children: [
+                  CircleAvatar(
+                    radius: 19,
+                    backgroundColor: Colors.white24,
+                    backgroundImage: picture.isNotEmpty &&
+                        Uri.tryParse(picture)?.hasAbsolutePath == true
+                        ? NetworkImage(picture)
+                        : null,
+                    child: picture.isEmpty
+                        ? Icon(isGroup ? Icons.groups_rounded : Icons.person,
+                        color: Colors.white, size: 22)
+                        : null,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          displayName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        if (rawHandle.isNotEmpty)
+                          Text(
+                            '@$rawHandle',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.lightBlueAccent,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   Widget _buildTopBar(
       BuildContext context,
+      Map<String, dynamic> data,
       ) {
     return Positioned(
       top: MediaQuery.of(context).padding.top + 8,
@@ -840,21 +949,19 @@ class _FullScreenItemState extends State<FullScreenItem> {
               size: 24,
             ),
           ),
-          const Spacer(),
-          if (widget.type == PostType.loop)
+          const SizedBox(width: 8),
+          Expanded(child: _buildPostIdentity(data)),
+          if (widget.type == PostType.loop) ...[
+            const SizedBox(width: 8),
             _glassButton(
               size: 44,
               onTap: () {
-                if (_videoController == null) {
-                  return;
-                }
-
+                if (_videoController == null) return;
                 if (_videoController!.value.volume > 0) {
                   _videoController!.setVolume(0);
                 } else {
                   _videoController!.setVolume(1);
                 }
-
                 setState(() {});
               },
               child: Icon(
@@ -865,6 +972,7 @@ class _FullScreenItemState extends State<FullScreenItem> {
                 size: 22,
               ),
             ),
+          ],
         ],
       ),
     );
@@ -999,7 +1107,7 @@ class _FullScreenItemState extends State<FullScreenItem> {
             _buildPlaybackOverlay(),
 
 // Top controls
-            _buildTopBar(context),
+            _buildTopBar(context, data),
 
 // Description / handle
             _buildBottomInfo(

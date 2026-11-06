@@ -11,8 +11,8 @@ import 'package:wepree_beta_3/widgets/polloptiontile.dart';
 import 'package:video_player/video_player.dart';
 
 typedef OnVoteCallback = Future<void> Function(
-  List<String> selectedOptionIds,
-);
+    List<String> selectedOptionIds,
+    );
 
 class PollMessage extends StatefulWidget {
   final String groupId;
@@ -68,12 +68,12 @@ class _PollMessageState extends State<PollMessage> {
 // Cache streams to avoid resubscribing every second as the poll timer ticks.
   late Stream<DocumentSnapshot<Map<String, dynamic>>> _pollSenderStream;
   final Map<String, Stream<DocumentSnapshot<Map<String, dynamic>>>>
-      _senderProfiles = {};
+  _senderProfiles = {};
 
   Stream<DocumentSnapshot<Map<String, dynamic>>> _senderProfile(String uid) =>
       _senderProfiles.putIfAbsent(
         uid,
-        () =>
+            () =>
             FirebaseFirestore.instance.collection('users').doc(uid).snapshots(),
       );
 
@@ -82,11 +82,11 @@ class _PollMessageState extends State<PollMessage> {
   Widget _buildPollAuthor() {
     final embedded = widget.contentData ?? const <String, dynamic>{};
     final embeddedId =
-        (embedded['userId'] ?? embedded['senderId'] ?? '').toString().trim();
+    (embedded['userId'] ?? embedded['senderId'] ?? '').toString().trim();
     final fallbackName = (embedded['userHandle'] ??
-            embedded['user'] ??
-            widget.userName ??
-            'Member')
+        embedded['user'] ??
+        widget.userName ??
+        'Member')
         .toString();
     final fallbackPhoto = (embedded['senderPic'] ?? '').toString();
 
@@ -102,7 +102,7 @@ class _PollMessageState extends State<PollMessage> {
         final poll = snapshot.data?.data() ?? const <String, dynamic>{};
         final senderId = (poll['senderId'] ?? '').toString().trim();
         final name =
-            (poll['senderName'] ?? poll['sender'] ?? fallbackName).toString();
+        (poll['senderName'] ?? poll['sender'] ?? fallbackName).toString();
         final photo = (poll['senderPic'] ?? fallbackPhoto).toString();
         if (senderId.isEmpty) {
           return _authorRow(null, name, photo, null);
@@ -137,22 +137,20 @@ class _PollMessageState extends State<PollMessage> {
     final validPhoto = photoUri != null &&
         (photoUri.scheme == 'https' || photoUri.scheme == 'http') &&
         photoUri.host.isNotEmpty;
-    final textColor = Theme.of(context).brightness == Brightness.dark
-        ? Colors.white
-        : Colors.black87;
+    final textColor = Theme.of(context).colorScheme.onSurface;
 
     return InkWell(
       borderRadius: BorderRadius.circular(12),
       onTap: senderId == null
           ? null
           : () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => ProfileScreen(userId: senderId),
-                ),
-              );
-            },
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => ProfileScreen(userId: senderId),
+          ),
+        );
+      },
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 5),
         child: Row(
@@ -226,65 +224,157 @@ class _PollMessageState extends State<PollMessage> {
     final yes = widget.votesMap.values.where((vote) => vote == 'yes').length;
     final no = widget.votesMap.values.where((vote) => vote == 'no').length;
     bool busy = false;
+
     await showDialog<void>(
       context: context,
       barrierDismissible: false,
       builder: (dialogContext) => StatefulBuilder(
-        builder: (dialogContext, updateDialog) => AlertDialog(
-          title: const Text('Poll voting is tied'),
-          content: Text('The group vote ended in a tie ($yes Yes, $no No). '
-              'As an admin, decide whether this content should be posted.'),
-          actions: [
-            TextButton(
-              onPressed: busy ? null : () => Navigator.of(dialogContext).pop(),
-              child: const Text('Decide Later'),
+        builder: (dialogContext, updateDialog) {
+          final isDark = Theme.of(dialogContext).brightness == Brightness.dark;
+          final titleColor = isDark ? Colors.white : const Color(0xFF181818);
+          final bodyColor = isDark ? Colors.white70 : const Color(0xFF555555);
+          final surfaceColor = isDark ? const Color(0xFF202020) : Colors.white;
+          final dividerColor = isDark ? Colors.white12 : Colors.black12;
+          final accent = ThemeProvider.peach;
+
+          return AlertDialog(
+            backgroundColor: surfaceColor,
+            surfaceTintColor: Colors.transparent,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(22),
+              side: BorderSide(color: dividerColor),
             ),
-            TextButton(
-              onPressed: busy
-                  ? null
-                  : () async {
-                      updateDialog(() => busy = true);
-                      try {
-                        await GroupPollDecisionService()
-                            .decideTie(widget.groupId, widget.pollId, false);
-                        if (dialogContext.mounted)
-                          Navigator.of(dialogContext).pop();
-                      } catch (error) {
-                        if (dialogContext.mounted) {
-                          ScaffoldMessenger.of(dialogContext).showSnackBar(
-                              SnackBar(
-                                  content:
-                                      Text('Could not deny content: $error')));
-                          updateDialog(() => busy = false);
-                        }
-                      }
-                    },
-              child: const Text('Do Not Post'),
+            titlePadding: const EdgeInsets.fromLTRB(22, 22, 22, 0),
+            contentPadding: const EdgeInsets.fromLTRB(22, 16, 22, 12),
+            actionsPadding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+            title: Row(
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: accent.withOpacity(isDark ? 0.18 : 0.14),
+                    borderRadius: BorderRadius.circular(11),
+                  ),
+                  child: Icon(Icons.how_to_vote_rounded, color: accent, size: 21),
+                ),
+                const SizedBox(width: 11),
+                Expanded(
+                  child: Text(
+                    'Your decision is needed',
+                    style: TextStyle(
+                      color: titleColor,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ],
             ),
-            FilledButton(
-              onPressed: busy
-                  ? null
-                  : () async {
-                      updateDialog(() => busy = true);
-                      try {
-                        await GroupPollDecisionService()
-                            .decideTie(widget.groupId, widget.pollId, true);
-                        if (dialogContext.mounted)
-                          Navigator.of(dialogContext).pop();
-                      } catch (error) {
-                        if (dialogContext.mounted) {
-                          ScaffoldMessenger.of(dialogContext).showSnackBar(
-                              SnackBar(
-                                  content: Text(
-                                      'Could not publish content: $error')));
-                          updateDialog(() => busy = false);
-                        }
-                      }
-                    },
-              child: const Text('Post Content'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'The group vote ended in a tie. As an admin, choose whether to publish the proposed content.',
+                  style: TextStyle(color: bodyColor, fontSize: 14, height: 1.45),
+                ),
+                const SizedBox(height: 14),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  decoration: BoxDecoration(
+                    color: isDark ? Colors.white.withOpacity(0.06) : const Color(0xFFF6F6F5),
+                    borderRadius: BorderRadius.circular(13),
+                    border: Border.all(color: dividerColor),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          children: [
+                            Text('$yes', style: TextStyle(color: titleColor, fontSize: 23, fontWeight: FontWeight.w800)),
+                            const SizedBox(height: 2),
+                            Text('Yes votes', style: TextStyle(color: bodyColor, fontSize: 12)),
+                          ],
+                        ),
+                      ),
+                      Container(width: 1, height: 38, color: dividerColor),
+                      Expanded(
+                        child: Column(
+                          children: [
+                            Text('$no', style: TextStyle(color: titleColor, fontSize: 23, fontWeight: FontWeight.w800)),
+                            const SizedBox(height: 2),
+                            Text('No votes', style: TextStyle(color: bodyColor, fontSize: 12)),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
-          ],
-        ),
+            actions: [
+              TextButton(
+                onPressed: busy ? null : () => Navigator.of(dialogContext).pop(),
+                style: TextButton.styleFrom(
+                  foregroundColor: bodyColor,
+                  disabledForegroundColor: bodyColor.withOpacity(0.35),
+                ),
+                child: const Text('Decide Later'),
+              ),
+              OutlinedButton(
+                onPressed: busy
+                    ? null
+                    : () async {
+                  updateDialog(() => busy = true);
+                  try {
+                    await GroupPollDecisionService()
+                        .decideTie(widget.groupId, widget.pollId, false);
+                    if (dialogContext.mounted) Navigator.of(dialogContext).pop();
+                  } catch (error) {
+                    if (dialogContext.mounted) {
+                      ScaffoldMessenger.of(dialogContext).showSnackBar(
+                        SnackBar(content: Text('Could not deny content: $error')),
+                      );
+                      updateDialog(() => busy = false);
+                    }
+                  }
+                },
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: isDark ? const Color(0xFFFF9E9E) : const Color(0xFFB42318),
+                  side: BorderSide(color: dividerColor),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(11)),
+                ),
+                child: const Text('Do Not Post'),
+              ),
+              FilledButton(
+                onPressed: busy
+                    ? null
+                    : () async {
+                  updateDialog(() => busy = true);
+                  try {
+                    await GroupPollDecisionService()
+                        .decideTie(widget.groupId, widget.pollId, true);
+                    if (dialogContext.mounted) Navigator.of(dialogContext).pop();
+                  } catch (error) {
+                    if (dialogContext.mounted) {
+                      ScaffoldMessenger.of(dialogContext).showSnackBar(
+                        SnackBar(content: Text('Could not publish content: $error')),
+                      );
+                      updateDialog(() => busy = false);
+                    }
+                  }
+                },
+                style: FilledButton.styleFrom(
+                  backgroundColor: accent,
+                  foregroundColor: accent.computeLuminance() > 0.5 ? Colors.black : Colors.white,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(11)),
+                ),
+                child: const Text('Post Content'),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -395,7 +485,7 @@ class _PollMessageState extends State<PollMessage> {
     if (expiry.toDate().isAfter(DateTime.now())) {
       _timer = Timer.periodic(
         const Duration(seconds: 1),
-        (_) => _updateTime(),
+            (_) => _updateTime(),
       );
     }
   }
@@ -571,6 +661,10 @@ class _PollMessageState extends State<PollMessage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final peach = ThemeProvider.peach;
+    final isDark = theme.brightness == Brightness.dark;
+    final textColor = theme.colorScheme.onSurface;
+    final mutedTextColor = textColor.withOpacity(isDark ? 0.68 : 0.62);
+    final statusColor = isDark ? const Color(0xFFFFC77D) : const Color(0xFF935200);
 
     final expired = _isExpired;
     final isDenied = widget.uploaded == 'denied';
@@ -587,9 +681,7 @@ class _PollMessageState extends State<PollMessage> {
     return SizedBox(
       width: double.infinity,
       child: Card(
-        color: theme.brightness == Brightness.dark
-            ? const Color(0xFF242424)
-            : Colors.white,
+        color: isDark ? const Color(0xFF242424) : Colors.white,
         elevation: 2,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
@@ -602,9 +694,10 @@ class _PollMessageState extends State<PollMessage> {
             children: [
               _buildPollAuthor(),
               const SizedBox(height: 8),
-              const Text(
+              Text(
                 'Proposed Content',
                 style: TextStyle(
+                  color: textColor,
                   fontWeight: FontWeight.bold,
                   fontSize: 13,
                 ),
@@ -618,10 +711,11 @@ class _PollMessageState extends State<PollMessage> {
                     child: Text(
                       'Preview',
                       style: TextStyle(
-                        color: peach,
+                        color: isDark ? const Color(0xFFFFC7AB) : const Color(0xFF8E4A2F),
                         fontSize: 12,
                         fontWeight: FontWeight.bold,
                         decoration: TextDecoration.underline,
+                        decorationColor: isDark ? const Color(0xFFFFC7AB) : const Color(0xFF8E4A2F),
                       ),
                     ),
                   ),
@@ -633,9 +727,9 @@ class _PollMessageState extends State<PollMessage> {
                       ),
                       decoration: BoxDecoration(
                         color:
-                            _timeLeft.inMinutes < 1 && _timeLeft.inSeconds > 0
-                                ? Colors.red
-                                : Colors.black87,
+                        _timeLeft.inMinutes < 1 && _timeLeft.inSeconds > 0
+                            ? Colors.red
+                            : Colors.black87,
                         borderRadius: BorderRadius.circular(4),
                       ),
                       child: Text(
@@ -653,25 +747,25 @@ class _PollMessageState extends State<PollMessage> {
               if (widget.previewText != null)
                 Text(
                   widget.previewText!,
-                  style: const TextStyle(fontSize: 12),
+                  style: TextStyle(fontSize: 12, color: mutedTextColor),
                   overflow: TextOverflow.ellipsis,
                   maxLines: 1,
                 ),
-              const Divider(),
+              Divider(color: textColor.withOpacity(0.13)),
               if (isDenied)
-                const Text(
+                Text(
                   'Denied',
                   style: TextStyle(
-                    color: Colors.red,
+                    color: isDark ? const Color(0xFFFF8A80) : const Color(0xFFB3261E),
                     fontWeight: FontWeight.bold,
                     fontSize: 11,
                   ),
                 ),
               if (isUploaded)
-                const Text(
+                Text(
                   'Uploaded!',
                   style: TextStyle(
-                    color: Colors.green,
+                    color: isDark ? const Color(0xFF81C995) : const Color(0xFF146C2E),
                     fontWeight: FontWeight.bold,
                     fontSize: 11,
                   ),
@@ -679,17 +773,17 @@ class _PollMessageState extends State<PollMessage> {
               if (expired &&
                   widget.uploaded == false &&
                   widget.status != 'awaiting_admin')
-                const Text(
+                Text(
                   'Time up! Waiting for Admin.',
                   style: TextStyle(
-                    color: Colors.orange,
+                    color: statusColor,
                     fontWeight: FontWeight.bold,
                     fontSize: 11,
                   ),
                 ),
               if (widget.status == 'approved_missing_content')
-                const Text('Approved, but no content was attached to publish.',
-                    style: TextStyle(color: Colors.orange)),
+                Text('Approved, but no content was attached to publish.',
+                    style: TextStyle(color: statusColor)),
               if (widget.status == 'awaiting_admin')
                 StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
                   stream: FirebaseFirestore.instance
@@ -705,24 +799,28 @@ class _PollMessageState extends State<PollMessage> {
                             .map((e) => e.toString()),
                     };
                     if (!admins.contains(widget.userId)) {
-                      return const Text(
-                          'Voting tied. Waiting for an admin decision.');
+                      return Text(
+                          'Voting tied. Waiting for an admin decision.',
+                          style: TextStyle(color: mutedTextColor));
                     }
                     _scheduleTiePopup(true);
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('Voting tied. Admin: approve or deny?'),
+                        Text('Voting tied. Admin: approve or deny?',
+                            style: TextStyle(color: textColor)),
                         Row(children: [
                           TextButton(
                             onPressed:
-                                _submitting ? null : () => _decideTie(true),
-                            child: const Text('Approve'),
+                            _submitting ? null : () => _decideTie(true),
+                            child: Text('Approve',
+                                style: TextStyle(color: isDark ? const Color(0xFF81C995) : const Color(0xFF146C2E))),
                           ),
                           TextButton(
                             onPressed:
-                                _submitting ? null : () => _decideTie(false),
-                            child: const Text('Deny'),
+                            _submitting ? null : () => _decideTie(false),
+                            child: Text('Deny',
+                                style: TextStyle(color: isDark ? const Color(0xFFFF8A80) : const Color(0xFFB3261E))),
                           ),
                         ]),
                       ],
@@ -731,7 +829,8 @@ class _PollMessageState extends State<PollMessage> {
                 ),
               Text(
                 widget.question,
-                style: const TextStyle(
+                style: TextStyle(
+                  color: textColor,
                   fontSize: 15,
                   fontWeight: FontWeight.bold,
                 ),
@@ -739,7 +838,7 @@ class _PollMessageState extends State<PollMessage> {
               const SizedBox(height: 10),
               ..._options.map((option) {
                 final percent =
-                    _totalVotes == 0 ? 0.0 : option.votes / _totalVotes;
+                _totalVotes == 0 ? 0.0 : option.votes / _totalVotes;
 
                 return PollOptionTile(
                   option: option,
@@ -756,13 +855,16 @@ class _PollMessageState extends State<PollMessage> {
                 children: [
                   Text(
                     '$_totalVotes votes',
-                    style: const TextStyle(fontSize: 11),
+                    style: TextStyle(fontSize: 11, color: mutedTextColor),
                   ),
                   if (!votingDisabled)
                     ElevatedButton(
                       onPressed: _selected.isEmpty ? null : _submitVote,
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: ThemeProvider.peach,
+                        backgroundColor: peach,
+                        foregroundColor: Colors.black,
+                        disabledBackgroundColor: isDark ? Colors.white12 : Colors.black12,
+                        disabledForegroundColor: mutedTextColor,
                         padding: const EdgeInsets.symmetric(
                           horizontal: 16,
                           vertical: 0,
@@ -771,19 +873,19 @@ class _PollMessageState extends State<PollMessage> {
                       ),
                       child: _submitting
                           ? const SizedBox(
-                              width: 14,
-                              height: 14,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                              ),
-                            )
+                        width: 14,
+                        height: 14,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                        ),
+                      )
                           : const Text(
-                              'Vote',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: Colors.black,
-                              ),
-                            ),
+                        'Vote',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Colors.black,
+                        ),
+                      ),
                     ),
                 ],
               ),
@@ -833,7 +935,9 @@ class _PollContentPreviewState extends State<_PollContentPreview> {
   @override
   Widget build(BuildContext context) {
     final data = widget.content;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final contentColor = theme.colorScheme.onSurface;
     final type = (data['type'] ?? 'Posts').toString().toLowerCase();
     final title = (data['title'] ?? '').toString().trim();
     final description = (data['description'] ?? '').toString().trim();
@@ -896,14 +1000,14 @@ class _PollContentPreviewState extends State<_PollContentPreview> {
                   Padding(
                     padding: const EdgeInsets.only(bottom: 10),
                     child: Text(title,
-                        style: Theme.of(context).textTheme.titleLarge),
+                        style: theme.textTheme.titleLarge?.copyWith(color: contentColor)),
                   ),
                 if (type == 'quotes' && quote.isNotEmpty)
                   Text('“$quote”',
-                      style: Theme.of(context).textTheme.titleMedium),
+                      style: theme.textTheme.titleMedium?.copyWith(color: contentColor)),
                 if (description.isNotEmpty)
                   Text(description,
-                      style: Theme.of(context).textTheme.bodyLarge),
+                      style: theme.textTheme.bodyLarge?.copyWith(color: contentColor.withOpacity(0.82))),
               ],
             ),
           ),
@@ -912,3 +1016,4 @@ class _PollContentPreviewState extends State<_PollContentPreview> {
     );
   }
 }
+
