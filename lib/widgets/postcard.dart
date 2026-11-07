@@ -250,7 +250,7 @@ class _PostCardState extends State<PostCard> {
           .get();
 
       final type =
-      (groupDoc.data()?['type'] ?? 'public').toString().toLowerCase();
+          (groupDoc.data()?['type'] ?? 'public').toString().toLowerCase();
 
       if (!mounted) return;
 
@@ -288,16 +288,22 @@ class _PostCardState extends State<PostCard> {
   }
 
   Future<void> _openPostAuthorProfile(
-      Map<String, dynamic> postData,
-      String handle,
-      ) async {
-    if (!widget.enableInteractions || handle.trim().isEmpty ||
+    Map<String, dynamic> postData,
+    String handle,
+  ) async {
+    if (!widget.enableInteractions ||
+        handle.trim().isEmpty ||
         handle == 'Guest') return;
 
-    // Prefer the author's UID stored on the post, not the signed-in user's UID.
+// Prefer the author's UID stored on the post, not the signed-in user's UID.
     String authorId = '';
     for (final field in [
-      'userId', 'authorId', 'authorUid', 'uid', 'postedBy', 'createdBy'
+      'userId',
+      'authorId',
+      'authorUid',
+      'uid',
+      'postedBy',
+      'createdBy'
     ]) {
       final value = postData[field];
       if (value is String && value.trim().isNotEmpty) {
@@ -585,30 +591,21 @@ class _PostCardState extends State<PostCard> {
           : null,
       builder: (context, groupSnap) {
         final groupData = groupSnap.connectionState == ConnectionState.done &&
-            !groupSnap.hasError &&
-            groupSnap.data?.exists == true
+                !groupSnap.hasError &&
+                groupSnap.data?.exists == true
             ? groupSnap.data!.data()
             : null;
 
-        // Use the group's current handle in the post header instead of the
-        // author's handle. Personal posts still show the author's handle.
-        final groupHandle = (groupData?['groupHandle'] ??
-            groupData?['handle'] ??
-            data['groupHandle'] ??
-            data['handle'] ??
-            '')
-            .toString()
-            .trim()
-            .replaceFirst(RegExp(r'^@+'), '');
-        final headerHandle = groupId.isNotEmpty ? groupHandle : userHandle;
+// The blue handle at the top belongs to the post author, not the group.
+        final headerHandle = userHandle.trim().replaceFirst(RegExp(r'^@+'), '');
 
-        // Prefer the current group's privacy setting over the saved post value.
-        // Posts may contain an outdated 'type' after a group changes privacy.
+// Prefer the current group's privacy setting over the saved post value.
+// Posts may contain an outdated 'type' after a group changes privacy.
         final currentGroupType = (groupData?['type'] ??
-            groupData?['groupType'] ??
-            data['groupType'] ??
-            data['type'] ??
-            'public')
+                groupData?['groupType'] ??
+                data['groupType'] ??
+                data['type'] ??
+                'public')
             .toString()
             .toLowerCase()
             .trim();
@@ -657,15 +654,15 @@ class _PostCardState extends State<PostCard> {
                       onTap: !widget.enableInteractions || groupId.isEmpty
                           ? null
                           : () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => GroupProfileScreen(
-                              groupId: groupId,
-                            ),
-                          ),
-                        );
-                      },
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => GroupProfileScreen(
+                                    groupId: groupId,
+                                  ),
+                                ),
+                              );
+                            },
                       child: Container(
                         width: 48,
                         height: 48,
@@ -673,35 +670,34 @@ class _PostCardState extends State<PostCard> {
                           shape: BoxShape.circle,
                           gradient: groupPic.isEmpty
                               ? const LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: [
-                              ThemeProvider.peach,
-                              Color(0xFFE7A889),
-                            ],
-                          )
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                  colors: [
+                                    ThemeProvider.peach,
+                                    Color(0xFFE7A889),
+                                  ],
+                                )
                               : null,
                         ),
                         child: ClipOval(
                           child: groupPic.isNotEmpty
                               ? CachedNetworkImage(
-                            imageUrl: groupPic,
-                            fit: BoxFit.cover,
-                            placeholder: (context, url) => Icon(
-                              groupPrivacyIcon,
-                              color: Colors.white,
-                            ),
-                            errorWidget: (context, url, error) =>
-                                Icon(
+                                  imageUrl: groupPic,
+                                  fit: BoxFit.cover,
+                                  placeholder: (context, url) => Icon(
+                                    groupPrivacyIcon,
+                                    color: Colors.white,
+                                  ),
+                                  errorWidget: (context, url, error) => Icon(
+                                    groupPrivacyIcon,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : Icon(
                                   groupPrivacyIcon,
                                   color: Colors.white,
+                                  size: 24,
                                 ),
-                          )
-                              : Icon(
-                            groupPrivacyIcon,
-                            color: Colors.white,
-                            size: 24,
-                          ),
                         ),
                       ),
                     ),
@@ -715,14 +711,17 @@ class _PostCardState extends State<PostCard> {
                               children: [
                                 Flexible(
                                   child: GestureDetector(
-                                    onTap: !widget.enableInteractions || groupId.isEmpty
+                                    onTap: !widget.enableInteractions ||
+                                            groupId.isEmpty
                                         ? null
                                         : () => Navigator.push(
-                                      context,
-                                      MaterialPageRoute(
-                                        builder: (_) => GroupProfileScreen(groupId: groupId),
-                                      ),
-                                    ),
+                                              context,
+                                              MaterialPageRoute(
+                                                builder: (_) =>
+                                                    GroupProfileScreen(
+                                                        groupId: groupId),
+                                              ),
+                                            ),
                                     child: Text(
                                       groupName,
                                       maxLines: 1,
@@ -745,7 +744,6 @@ class _PostCardState extends State<PostCard> {
                               ],
                             ),
                             const SizedBox(height: 3),
-
                             Row(
                               children: [
                                 Text(
@@ -756,29 +754,25 @@ class _PostCardState extends State<PostCard> {
                                     fontWeight: FontWeight.w700,
                                   ),
                                 ),
-
-                                if ((groupId.isNotEmpty && groupHandle.isNotEmpty) ||
-                                    (groupId.isEmpty &&
-                                        data['showHandle'] != false &&
-                                        headerHandle != 'Guest' &&
-                                        headerHandle.toString().trim().isNotEmpty)) ...[
+                                if (data['showHandle'] != false &&
+                                    currentGroupType != 'anonymous' &&
+                                    headerHandle.isNotEmpty &&
+                                    headerHandle != 'Guest' &&
+                                    headerHandle != 'Anonymous') ...[
                                   Padding(
-                                    padding: const EdgeInsets.symmetric(horizontal: 5),
-                                    child: Text('•', style: TextStyle(color: secondaryTextColor)),
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 5),
+                                    child: Text('•',
+                                        style: TextStyle(
+                                            color: secondaryTextColor)),
                                   ),
                                   Flexible(
                                     child: GestureDetector(
                                       behavior: HitTestBehavior.opaque,
-                                      onTap: !widget.enableInteractions
-                                          ? null
-                                          : groupId.isNotEmpty
-                                          ? () => Navigator.push(
-                                        context,
-                                        MaterialPageRoute(
-                                          builder: (_) => GroupProfileScreen(groupId: groupId),
-                                        ),
-                                      )
-                                          : () => _openPostAuthorProfile(data, userHandle),
+                                      onTap: widget.enableInteractions
+                                          ? () => _openPostAuthorProfile(
+                                              data, userHandle)
+                                          : null,
                                       child: Text(
                                         '@${headerHandle.toString().replaceFirst(RegExp(r'^@+'), '')}',
                                         maxLines: 1,
@@ -856,21 +850,21 @@ class _PostCardState extends State<PostCard> {
                                 ),
                                 child: _isJoiningGroup
                                     ? SizedBox(
-                                  width: 14,
-                                  height: 14,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: peach,
-                                  ),
-                                )
+                                        width: 14,
+                                        height: 14,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          color: peach,
+                                        ),
+                                      )
                                     : Text(
-                                  _joinRequestSent ? 'Requested' : 'Join',
-                                  style: TextStyle(
-                                    color: peach,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
+                                        _joinRequestSent ? 'Requested' : 'Join',
+                                        style: TextStyle(
+                                          color: peach,
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
                               ),
                             ),
                           if (isGroupAdmin) ...[
@@ -997,15 +991,15 @@ class _PostCardState extends State<PostCard> {
                       onTap: !widget.enableInteractions
                           ? null
                           : () async {
-                        await widget.postService.toggleLike(
-                          widget.collection,
-                          widget.post.id,
-                        );
+                              await widget.postService.toggleLike(
+                                widget.collection,
+                                widget.post.id,
+                              );
 
-                        if (mounted) {
-                          setState(() {});
-                        }
-                      },
+                              if (mounted) {
+                                setState(() {});
+                              }
+                            },
                     ),
                     const SizedBox(width: 5),
 
@@ -1023,15 +1017,15 @@ class _PostCardState extends State<PostCard> {
                               0;
 
                           final storedCommentCount =
-                          storedValue is num ? storedValue.toInt() : 0;
+                              storedValue is num ? storedValue.toInt() : 0;
 
                           final liveCommentCount =
                               commentsSnap.data?.docs.length ?? 0;
 
                           final commentCount =
-                          liveCommentCount > storedCommentCount
-                              ? liveCommentCount
-                              : storedCommentCount;
+                              liveCommentCount > storedCommentCount
+                                  ? liveCommentCount
+                                  : storedCommentCount;
 
                           return _ActionButton(
                             icon: Icons.chat_bubble_outline_rounded,
@@ -1107,13 +1101,13 @@ class _PostCardState extends State<PostCard> {
 // ------------------------------------------------------------
 
   Widget _buildText(
-      String text,
-      String userHandle,
-      bool showHandle,
-      String groupType,
-      Color textColor,
-      Map<String, dynamic> postData,
-      ) {
+    String text,
+    String userHandle,
+    bool showHandle,
+    String groupType,
+    Color textColor,
+    Map<String, dynamic> postData,
+  ) {
     return RichText(
       text: TextSpan(
         style: TextStyle(
@@ -1123,7 +1117,9 @@ class _PostCardState extends State<PostCard> {
         ),
         children: [
           TextSpan(text: text),
-          if (showHandle && userHandle != 'Guest' && groupType != 'anonymous') ...[
+          if (showHandle &&
+              userHandle != 'Guest' &&
+              groupType != 'anonymous') ...[
             const TextSpan(text: ' -'),
             WidgetSpan(
               alignment: PlaceholderAlignment.baseline,
@@ -1277,20 +1273,20 @@ class _ActionButton extends StatelessWidget {
                 height: 34,
                 child: imageIcon
                     ? Image.asset(
-                  icon as String,
-                  color: color,
-                )
+                        icon as String,
+                        color: color,
+                      )
                     : Transform(
-                  alignment: Alignment.center,
-                  transform: Matrix4.rotationY(
-                    flipIcon ? 3.14159 : 0,
-                  ),
-                  child: Icon(
-                    icon as IconData,
-                    color: color,
-                    size: 25,
-                  ),
-                ),
+                        alignment: Alignment.center,
+                        transform: Matrix4.rotationY(
+                          flipIcon ? 3.14159 : 0,
+                        ),
+                        child: Icon(
+                          icon as IconData,
+                          color: color,
+                          size: 25,
+                        ),
+                      ),
               ),
               if (count != null) ...[
                 const SizedBox(width: 2),
@@ -1343,7 +1339,7 @@ class _PageIndicatorState extends State<_PageIndicator> {
 
   void _pageChanged() {
     final page =
-    widget.controller.hasClients ? widget.controller.page?.round() ?? 0 : 0;
+        widget.controller.hasClients ? widget.controller.page?.round() ?? 0 : 0;
 
     if (page != currentPage && mounted) {
       setState(() {
@@ -1364,7 +1360,7 @@ class _PageIndicatorState extends State<_PageIndicator> {
       mainAxisSize: MainAxisSize.min,
       children: List.generate(
         widget.count,
-            (index) {
+        (index) {
           final active = index == currentPage;
 
           return AnimatedContainer(

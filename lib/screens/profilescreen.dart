@@ -124,9 +124,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
       final groupsSnapshot = await FirebaseFirestore.instance
           .collection('groups')
           .where(
-            'members',
-            arrayContains: targetUserId,
-          )
+        'members',
+        arrayContains: targetUserId,
+      )
           .get();
 
       int totalPosts = 0;
@@ -135,39 +135,39 @@ class _ProfileScreenState extends State<ProfileScreen> {
         final postsCount = await FirebaseFirestore.instance
             .collection('posts')
             .where(
-              'userId',
-              isEqualTo: targetUserId,
-            )
+          'userId',
+          isEqualTo: targetUserId,
+        )
             .where(
-              'showHandle',
-              isEqualTo: true,
-            )
+          'showHandle',
+          isEqualTo: true,
+        )
             .count()
             .get();
 
         final loopsCount = await FirebaseFirestore.instance
             .collection('loops')
             .where(
-              'userId',
-              isEqualTo: targetUserId,
-            )
+          'userId',
+          isEqualTo: targetUserId,
+        )
             .where(
-              'showHandle',
-              isEqualTo: true,
-            )
+          'showHandle',
+          isEqualTo: true,
+        )
             .count()
             .get();
 
         final quotesCount = await FirebaseFirestore.instance
             .collection('quotes')
             .where(
-              'userId',
-              isEqualTo: targetUserId,
-            )
+          'userId',
+          isEqualTo: targetUserId,
+        )
             .where(
-              'showHandle',
-              isEqualTo: true,
-            )
+          'showHandle',
+          isEqualTo: true,
+        )
             .count()
             .get();
 
@@ -293,9 +293,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
           .trim()
           .replaceFirst(RegExp(r'^@'), '');
       final name =
-          (followerData['fullName'] ?? currentUser?.displayName ?? 'Someone')
-              .toString()
-              .trim();
+      (followerData['fullName'] ?? currentUser?.displayName ?? 'Someone')
+          .toString()
+          .trim();
       final senderLabel = handle.isNotEmpty ? '@$handle' : name;
 
       await FirebaseFirestore.instance
@@ -385,9 +385,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final query = await FirebaseFirestore.instance
         .collection('chats')
         .where(
-          'users',
-          arrayContains: currentUser!.uid,
-        )
+      'users',
+      arrayContains: currentUser!.uid,
+    )
         .get();
 
     String? chatId;
@@ -482,7 +482,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final backgroundColor =
-        isDark ? const Color(0xFF0D0D0D) : const Color(0xFFF7F7F5);
+    isDark ? const Color(0xFF0D0D0D) : const Color(0xFFF7F7F5);
     final cardColor = isDark ? const Color(0xFF171717) : Colors.white;
     final accentColor = ThemeProvider.peach;
 
@@ -559,7 +559,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   Expanded(
                                     child: Row(
                                       mainAxisAlignment:
-                                          MainAxisAlignment.spaceAround,
+                                      MainAxisAlignment.spaceAround,
                                       children: [
                                         _modernStat('Posts',
                                             userData!['totalPosts'], isDark),
@@ -623,8 +623,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
 // Bio and website use the same rounded card treatment
 // as the group description panel.
                               if ((userData!['bio'] ?? '')
-                                      .toString()
-                                      .isNotEmpty ||
+                                  .toString()
+                                  .isNotEmpty ||
                                   (userData!['link'] ?? '')
                                       .toString()
                                       .isNotEmpty)
@@ -645,7 +645,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   ),
                                   child: Column(
                                     crossAxisAlignment:
-                                        CrossAxisAlignment.start,
+                                    CrossAxisAlignment.start,
                                     children: [
                                       if ((userData!['bio'] ?? '')
                                           .toString()
@@ -713,7 +713,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                             ? Icons.check_rounded
                                             : Icons.person_add_alt_1_rounded,
                                         onTap:
-                                            _followBusy ? () {} : _toggleFollow,
+                                        _followBusy ? () {} : _toggleFollow,
                                         isDark: isDark,
                                         outlined: false,
                                       ),
@@ -770,7 +770,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                     labelColor: accentColor,
                     unselectedLabelColor:
-                        isDark ? Colors.white54 : Colors.black45,
+                    isDark ? Colors.white54 : Colors.black45,
                     labelStyle: const TextStyle(
                         fontSize: 11, fontWeight: FontWeight.w700),
                     unselectedLabelStyle: const TextStyle(
@@ -784,7 +784,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           height: 54),
                       Tab(
                           icon:
-                              Icon(Icons.play_circle_outline_rounded, size: 18),
+                          Icon(Icons.play_circle_outline_rounded, size: 18),
                           text: 'Loops',
                           height: 54),
                       Tab(
@@ -912,8 +912,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
 // ============================================================
 
   Widget _buildProfileAvatar(
-    bool isDark,
-  ) {
+      bool isDark,
+      ) {
     final accent = _accentColor(isDark);
 
     return Container(
@@ -930,14 +930,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
       child: CircleAvatar(
         radius: 46,
         backgroundColor:
-            isDark ? const Color(0xFF242424) : const Color(0xFFE9E9E9),
+        isDark ? const Color(0xFF242424) : const Color(0xFFE9E9E9),
         backgroundImage: _profileImageProvider(userData!['profilePic']),
         child: _profileImageProvider(userData!['profilePic']) == null
             ? Icon(
-                Icons.person_rounded,
-                size: 48,
-                color: isDark ? Colors.white54 : Colors.black26,
-              )
+          Icons.person_rounded,
+          size: 48,
+          color: isDark ? Colors.white54 : Colors.black26,
+        )
             : null,
       ),
     );
@@ -967,11 +967,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
 // ============================================================
 
   Widget _modernStat(
-    String label,
-    dynamic value,
-    bool isDark, {
-    VoidCallback? onTap,
-  }) {
+      String label,
+      dynamic value,
+      bool isDark, {
+        VoidCallback? onTap,
+      }) {
     return InkWell(
       borderRadius: BorderRadius.circular(10),
       onTap: onTap,
@@ -1031,10 +1031,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
             borderRadius: BorderRadius.circular(14),
             border: outlined
                 ? Border.all(
-                    color: isDark
-                        ? Colors.white.withOpacity(.10)
-                        : Colors.black.withOpacity(.08),
-                  )
+              color: isDark
+                  ? Colors.white.withOpacity(.10)
+                  : Colors.black.withOpacity(.08),
+            )
                 : null,
           ),
           child: Row(
@@ -1075,10 +1075,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
 // ============================================================
 
   Widget _iconActionButton(
-    IconData icon,
-    bool isDark, {
-    required VoidCallback onTap,
-  }) {
+      IconData icon,
+      bool isDark, {
+        required VoidCallback onTap,
+      }) {
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -1111,8 +1111,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
 // ============================================================
 
   Color _accentColor(
-    bool isDark,
-  ) {
+      bool isDark,
+      ) {
     return ThemeProvider.peach;
   }
 }
@@ -1132,8 +1132,8 @@ class _ProfileMediaGrid extends StatelessWidget {
 
   @override
   Widget build(
-    BuildContext context,
-  ) {
+      BuildContext context,
+      ) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     final collection = type == 'image' ? 'posts' : 'loops';
@@ -1142,13 +1142,13 @@ class _ProfileMediaGrid extends StatelessWidget {
       stream: FirebaseFirestore.instance
           .collection(collection)
           .where(
-            'userId',
-            isEqualTo: userId,
-          )
+        'userId',
+        isEqualTo: userId,
+      )
           .where(
-            'showHandle',
-            isEqualTo: true,
-          )
+        'showHandle',
+        isEqualTo: true,
+      )
           .snapshots(),
       builder: (context, snapshot) {
         if (!snapshot.hasData) {
@@ -1232,27 +1232,27 @@ class _ProfileMediaGrid extends StatelessWidget {
                 },
                 child: type == 'image'
                     ? Image.network(
-                        url,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) {
-                          return Container(
-                            color: isDark
-                                ? const Color(
-                                    0xFF1A1A1A,
-                                  )
-                                : const Color(
-                                    0xFFE9E9E9,
-                                  ),
-                            child: const Icon(
-                              Icons.broken_image_outlined,
-                              color: Colors.grey,
-                            ),
-                          );
-                        },
+                  url,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) {
+                    return Container(
+                      color: isDark
+                          ? const Color(
+                        0xFF1A1A1A,
                       )
-                    : _VideoThumbnail(
-                        url: url,
+                          : const Color(
+                        0xFFE9E9E9,
                       ),
+                      child: const Icon(
+                        Icons.broken_image_outlined,
+                        color: Colors.grey,
+                      ),
+                    );
+                  },
+                )
+                    : _VideoThumbnail(
+                  url: url,
+                ),
               ),
             );
           },
@@ -1287,10 +1287,10 @@ class _VideoThumbnailState extends State<_VideoThumbnail> {
     _controller = VideoPlayerController.networkUrl(
       Uri.parse(widget.url),
     )..initialize().then((_) {
-        if (mounted) {
-          setState(() {});
-        }
-      });
+      if (mounted) {
+        setState(() {});
+      }
+    });
   }
 
   @override
@@ -1301,8 +1301,8 @@ class _VideoThumbnailState extends State<_VideoThumbnail> {
 
   @override
   Widget build(
-    BuildContext context,
-  ) {
+      BuildContext context,
+      ) {
     if (!_controller.value.isInitialized) {
       return Container(
         color: Colors.grey.withOpacity(.15),
@@ -1368,88 +1368,115 @@ class _VideoThumbnailState extends State<_VideoThumbnail> {
 class _ProfileQuoteList extends StatelessWidget {
   final String userId;
 
-  const _ProfileQuoteList({
-    required this.userId,
-  });
+  const _ProfileQuoteList({required this.userId});
 
   @override
-  Widget build(
-    BuildContext context,
-  ) {
+  Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final accentColor = ThemeProvider.peach;
 
-    final accent = ThemeProvider.peach;
-
-    final cardColor = isDark ? const Color(0xFF171717) : Colors.white;
-
-    return StreamBuilder<QuerySnapshot>(
+    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
       stream: FirebaseFirestore.instance
           .collection('quotes')
-          .where(
-            'userId',
-            isEqualTo: userId,
-          )
-          .where(
-            'showHandle',
-            isEqualTo: true,
-          )
+          .where('userId', isEqualTo: userId)
+          .where('showHandle', isEqualTo: true)
           .snapshots(),
       builder: (context, snapshot) {
-        if (!snapshot.hasData) {
-          return const Center(
-            child: CircularProgressIndicator(),
+        if (snapshot.connectionState == ConnectionState.waiting &&
+            !snapshot.hasData) {
+          return Center(
+            child: CircularProgressIndicator(color: accentColor),
+          );
+        }
+
+        if (snapshot.hasError) {
+          return Center(
+            child: Text(
+              'Unable to load quotes.',
+              style: TextStyle(
+                color: isDark ? Colors.white70 : Colors.black54,
+              ),
+            ),
+          );
+        }
+
+        if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
+          return Center(
+            child: Padding(
+              padding: const EdgeInsets.all(30),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Container(
+                    width: 58,
+                    height: 58,
+                    decoration: BoxDecoration(
+                      color: accentColor.withOpacity(0.10),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      Icons.format_quote_rounded,
+                      color: accentColor,
+                      size: 27,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
+                    'No quotes yet',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                      color: isDark ? Colors.white : Colors.black,
+                    ),
+                  ),
+                  const SizedBox(height: 5),
+                  Text(
+                    'Quotes shared by this user will appear here.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: isDark ? Colors.white54 : Colors.black45,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           );
         }
 
         final docs = snapshot.data!.docs;
 
-        if (docs.isEmpty) {
-          return Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  Icons.format_quote_rounded,
-                  size: 42,
-                  color: Colors.grey.withOpacity(.45),
-                ),
-                const SizedBox(
-                  height: 10,
-                ),
-                const Text(
-                  'No quotes yet',
-                  style: TextStyle(
-                    color: Colors.grey,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-            ),
-          );
-        }
-
         return ListView.builder(
-          padding: const EdgeInsets.only(
-            top: 8,
-            bottom: 20,
-          ),
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),
           itemCount: docs.length,
           itemBuilder: (context, index) {
-            final data = docs[index].data() as Map<String, dynamic>;
-
-            final text = data['text'] ?? '';
+            final data = docs[index].data();
+            final quote = (data['text'] ?? '').toString().trim();
+            final groupType = (data['groupType'] ?? data['type'] ?? '')
+                .toString().toLowerCase();
+            final handle = (data['userHandle'] ?? data['user'] ?? '')
+                .toString().trim().replaceFirst(RegExp(r'^@+'), '');
+            final showAuthor = data['showHandle'] == true &&
+                groupType != 'anonymous' &&
+                handle.isNotEmpty && handle != 'Guest';
+            final date = data['timestamp'] is Timestamp
+                ? (data['timestamp'] as Timestamp).toDate()
+                : null;
+            final dateLabel = date == null
+                ? ''
+                : '${date.day}/${date.month}/${date.year}';
+            final cardGradient = isDark
+                ? const [Color(0xFF241C1D), Color(0xFF151515)]
+                : const [Color(0xFFFFF1E9), Color(0xFFFFFAF6)];
+            final ink = isDark ? Colors.white : const Color(0xFF302622);
 
             return Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 12,
-                vertical: 6,
-              ),
+              padding: const EdgeInsets.only(bottom: 14),
               child: Material(
-                color: Colors.transparent,
+                color: isDark ? const Color(0xFF171717) : Colors.white,
+                borderRadius: BorderRadius.circular(22),
+                clipBehavior: Clip.antiAlias,
                 child: InkWell(
-                  borderRadius: BorderRadius.circular(
-                    20,
-                  ),
                   onTap: () {
                     Navigator.push(
                       context,
@@ -1464,41 +1491,116 @@ class _ProfileQuoteList extends StatelessWidget {
                     );
                   },
                   child: Container(
+                    width: double.infinity,
+                    constraints: const BoxConstraints(minHeight: 185),
+                    padding: const EdgeInsets.fromLTRB(20, 17, 18, 15),
                     decoration: BoxDecoration(
-                      color: cardColor,
-                      borderRadius: BorderRadius.circular(
-                        20,
+                      borderRadius: BorderRadius.circular(22),
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: cardGradient,
                       ),
                       border: Border.all(
-                        color: isDark
-                            ? Colors.white.withOpacity(.06)
-                            : Colors.black.withOpacity(.06),
+                        color: accentColor.withOpacity(isDark ? .20 : .26),
                       ),
                     ),
-                    padding: const EdgeInsets.all(
-                      20,
-                    ),
-                    child: Row(
+                    child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 5,
+                              ),
+                              decoration: BoxDecoration(
+                                color: accentColor.withOpacity(.14),
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              child: Text(
+                                'WEPREE  /  QUOTE',
+                                style: TextStyle(
+                                  color: accentColor,
+                                  fontSize: 9,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 1.1,
+                                ),
+                              ),
+                            ),
+                            const Spacer(),
+                            Icon(
+                              Icons.open_in_full_rounded,
+                              size: 17,
+                              color: ink.withOpacity(.55),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 14),
                         Icon(
                           Icons.format_quote_rounded,
-                          size: 30,
-                          color: accent,
+                          size: 32,
+                          color: accentColor.withOpacity(.82),
                         ),
-                        const SizedBox(
-                          width: 12,
-                        ),
-                        Expanded(
+                        const SizedBox(height: 2),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
                           child: Text(
-                            text,
+                            quote,
+                            textAlign: TextAlign.center,
                             style: TextStyle(
-                              fontSize: 16,
+                              fontSize: 19,
+                              fontWeight: FontWeight.w600,
                               height: 1.45,
-                              fontWeight: FontWeight.w500,
-                              color: isDark ? Colors.white : Colors.black,
+                              letterSpacing: -.25,
+                              color: ink,
                             ),
                           ),
+                        ),
+                        const SizedBox(height: 17),
+                        Row(
+                          children: [
+                            Container(
+                              height: 2,
+                              width: 20,
+                              decoration: BoxDecoration(
+                                color: accentColor,
+                                borderRadius: BorderRadius.circular(2),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            if (showAuthor)
+                              Flexible(
+                                child: Text(
+                                  '@$handle',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: Colors.blue,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              )
+                            else
+                              Text(
+                                'Community quote',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: ink.withOpacity(.58),
+                                ),
+                              ),
+                            const Spacer(),
+                            if (dateLabel.isNotEmpty)
+                              Text(
+                                dateLabel,
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  color: ink.withOpacity(.55),
+                                ),
+                              ),
+                          ],
                         ),
                       ],
                     ),
@@ -1634,17 +1736,17 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
     if (_saving) return;
 
     final newHandle =
-        handleController.text.trim().replaceFirst(RegExp(r'^@'), '');
+    handleController.text.trim().replaceFirst(RegExp(r'^@'), '');
     final newName = nameController.text.trim();
 
     if (newHandle.isEmpty || newName.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
             content: Text(
-          newHandle.isEmpty
-              ? 'Username cannot be empty'
-              : 'Name cannot be empty',
-        )),
+              newHandle.isEmpty
+                  ? 'Username cannot be empty'
+                  : 'Name cannot be empty',
+            )),
       );
       return;
     }
@@ -1659,7 +1761,7 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
       }
 
       String profilePicUrl =
-          (widget.userData['profilePic'] ?? '').toString().trim();
+      (widget.userData['profilePic'] ?? '').toString().trim();
 
       if (_imageFile != null) {
         final bytes = await _imageFile!.readAsBytes();
@@ -1706,10 +1808,10 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
             content: Text(
-          error is StateError
-              ? error.message.toString()
-              : 'Could not save profile: $error',
-        )),
+              error is StateError
+                  ? error.message.toString()
+                  : 'Could not save profile: $error',
+            )),
       );
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -1722,8 +1824,8 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
 
   @override
   Widget build(
-    BuildContext context,
-  ) {
+      BuildContext context,
+      ) {
     final mediaQuery = MediaQuery.of(context);
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -1731,7 +1833,7 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
     final accent = ThemeProvider.peach;
 
     final backgroundColor =
-        isDark ? const Color(0xFF141414) : const Color(0xFFF8F8F6);
+    isDark ? const Color(0xFF141414) : const Color(0xFFF8F8F6);
 
 // ----------------------------------------------------------
 // IMPORTANT:
@@ -1748,7 +1850,7 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
     final bottomSafeArea = mediaQuery.viewPadding.bottom;
 
     final bottomPadding =
-        bottomInset > bottomSafeArea ? bottomInset : bottomSafeArea;
+    bottomInset > bottomSafeArea ? bottomInset : bottomSafeArea;
 
     final maxSheetHeight = mediaQuery.size.height * .92;
 
@@ -1780,7 +1882,7 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
               child: SingleChildScrollView(
                 physics: const BouncingScrollPhysics(),
                 keyboardDismissBehavior:
-                    ScrollViewKeyboardDismissBehavior.onDrag,
+                ScrollViewKeyboardDismissBehavior.onDrag,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -1823,9 +1925,9 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
                           onPressed: _saving
                               ? null
                               : () => Navigator.pop(
-                                    context,
-                                    false,
-                                  ),
+                            context,
+                            false,
+                          ),
                           icon: const Icon(
                             Icons.close_rounded,
                           ),
@@ -1862,26 +1964,26 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
                             radius: 55,
                             backgroundColor: isDark
                                 ? const Color(
-                                    0xFF242424,
-                                  )
+                              0xFF242424,
+                            )
                                 : const Color(
-                                    0xFFE9E9E9,
-                                  ),
+                              0xFFE9E9E9,
+                            ),
                             backgroundImage: _imageFile != null
                                 ? FileImage(_imageFile!)
                                 : _profileImageProvider(
-                                    widget.userData['profilePic']),
+                                widget.userData['profilePic']),
                             child: (_imageFile == null &&
-                                    _profileImageProvider(
-                                            widget.userData['profilePic']) ==
-                                        null)
+                                _profileImageProvider(
+                                    widget.userData['profilePic']) ==
+                                    null)
                                 ? Icon(
-                                    Icons.person_rounded,
-                                    size: 58,
-                                    color: isDark
-                                        ? Colors.white54
-                                        : Colors.black26,
-                                  )
+                              Icons.person_rounded,
+                              size: 58,
+                              color: isDark
+                                  ? Colors.white54
+                                  : Colors.black26,
+                            )
                                 : null,
                           ),
                         ),
@@ -2002,18 +2104,18 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
                               onPressed: _saving
                                   ? null
                                   : () => Navigator.pop(
-                                        context,
-                                        false,
-                                      ),
+                                context,
+                                false,
+                              ),
                               style: OutlinedButton.styleFrom(
                                 side: BorderSide(
                                   color: isDark
                                       ? Colors.white.withOpacity(
-                                          .12,
-                                        )
+                                    .12,
+                                  )
                                       : Colors.black.withOpacity(
-                                          .1,
-                                        ),
+                                    .1,
+                                  ),
                                 ),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(
@@ -2042,7 +2144,7 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: accent,
                                 foregroundColor:
-                                    isDark ? Colors.black : Colors.white,
+                                isDark ? Colors.black : Colors.white,
                                 elevation: 0,
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(
@@ -2052,18 +2154,18 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
                               ),
                               child: _saving
                                   ? const SizedBox(
-                                      width: 20,
-                                      height: 20,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                      ),
-                                    )
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
                                   : const Text(
-                                      'Save Changes',
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.w800,
-                                      ),
-                                    ),
+                                'Save Changes',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
                             ),
                           ),
                         ),
@@ -2206,8 +2308,8 @@ class _ProfileConnectionsScreen extends StatelessWidget {
           return const Center(child: CircularProgressIndicator());
         final people = snapshot.data!.docs
             .map((doc) =>
-                (doc.data()[followers ? 'followerId' : 'followingId'] ?? '')
-                    .toString())
+            (doc.data()[followers ? 'followerId' : 'followingId'] ?? '')
+                .toString())
             .where((uid) => uid.isNotEmpty)
             .toSet()
             .toList();
@@ -2227,7 +2329,7 @@ class _ProfileConnectionsScreen extends StatelessWidget {
   Widget _personTile(BuildContext context, String uid, bool dark) {
     return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
       stream:
-          FirebaseFirestore.instance.collection('users').doc(uid).snapshots(),
+      FirebaseFirestore.instance.collection('users').doc(uid).snapshots(),
       builder: (context, snapshot) {
         if (snapshot.hasError || (snapshot.hasData && !snapshot.data!.exists)) {
           return const SizedBox.shrink();
@@ -2235,13 +2337,13 @@ class _ProfileConnectionsScreen extends StatelessWidget {
         final user = snapshot.data?.data() ?? <String, dynamic>{};
         final name = (user['fullName'] ?? 'Wepree user').toString();
         final handle =
-            (user['handle'] ?? '').toString().replaceFirst(RegExp(r'^@'), '');
+        (user['handle'] ?? '').toString().replaceFirst(RegExp(r'^@'), '');
         final photo = _profileImageProvider(user['profilePic']);
         return Card(
           elevation: 0,
           color: dark ? const Color(0xFF171717) : Colors.white,
           shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           child: ListTile(
             leading: CircleAvatar(
               backgroundColor: ThemeProvider.peach.withOpacity(.13),
@@ -2257,7 +2359,7 @@ class _ProfileConnectionsScreen extends StatelessWidget {
             subtitle: handle.isEmpty
                 ? null
                 : Text('@$handle',
-                    maxLines: 1, overflow: TextOverflow.ellipsis),
+                maxLines: 1, overflow: TextOverflow.ellipsis),
             trailing: const Icon(Icons.chevron_right_rounded, size: 20),
             onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
               builder: (_) => ProfileScreen(userId: uid),
@@ -2311,15 +2413,15 @@ class _ProfileConnectionsScreen extends StatelessWidget {
                 subtitle: handle.isEmpty
                     ? null
                     : Text(
-                        '@$handle',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: ThemeProvider.peach,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
+                  '@$handle',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: ThemeProvider.peach,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
               ),
             );
           },
@@ -2329,7 +2431,7 @@ class _ProfileConnectionsScreen extends StatelessWidget {
   }
 
   Widget _listMessage(String message) => Center(
-        child: Text(message,
-            style: const TextStyle(color: Colors.grey, fontSize: 14)),
-      );
+    child: Text(message,
+        style: const TextStyle(color: Colors.grey, fontSize: 14)),
+  );
 }

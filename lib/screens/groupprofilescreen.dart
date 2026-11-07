@@ -1902,7 +1902,7 @@ class _GroupQuoteList extends StatelessWidget {
                                 borderRadius: BorderRadius.circular(20),
                               ),
                               child: Text(
-                                'WE PREE  /  QUOTE',
+                                'WEPREE  /  QUOTE',
                                 style: TextStyle(
                                   color: accentColor,
                                   fontSize: 9,
