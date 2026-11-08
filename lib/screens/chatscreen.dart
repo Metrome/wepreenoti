@@ -79,7 +79,7 @@ class _UserChatScreenState extends State<UserChatScreen> {
   bool _isCheckingWepreeStatus = true;
 
   StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>?
-  _wepreeStatusSubscription;
+      _wepreeStatusSubscription;
 
   @override
   void initState() {
@@ -95,16 +95,16 @@ class _UserChatScreenState extends State<UserChatScreen> {
 
     _playerStateSubscription =
         _audioPlayer.onPlayerStateChanged.listen((state) {
-          if (!mounted) return;
+      if (!mounted) return;
 
-          setState(() {
-            _isVoicePlaying = state == PlayerState.playing;
+      setState(() {
+        _isVoicePlaying = state == PlayerState.playing;
 
-            if (state == PlayerState.completed) {
-              _voicePosition = Duration.zero;
-            }
-          });
-        });
+        if (state == PlayerState.completed) {
+          _voicePosition = Duration.zero;
+        }
+      });
+    });
 
     _durationSubscription = _audioPlayer.onDurationChanged.listen((duration) {
       final url = _currentlyPlayingVoiceUrl;
@@ -248,7 +248,7 @@ class _UserChatScreenState extends State<UserChatScreen> {
 
     _scrollSaveDebounce = Timer(
       const Duration(milliseconds: 250),
-          () async {
+      () async {
         if (!mounted ||
             !_scrollController.hasClients ||
             !_scrollController.position.hasContentDimensions ||
@@ -331,7 +331,7 @@ class _UserChatScreenState extends State<UserChatScreen> {
 
       debugPrint(
         'Chat scroll restoration is waiting for the list to '
-            'become available.',
+        'become available.',
       );
     } catch (e) {
       debugPrint(
@@ -401,7 +401,7 @@ class _UserChatScreenState extends State<UserChatScreen> {
         .doc(docId)
         .snapshots()
         .listen(
-          (doc) {
+      (doc) {
         if (!mounted) return;
 
         if (!doc.exists) {
@@ -590,7 +590,7 @@ class _UserChatScreenState extends State<UserChatScreen> {
             'chatId': widget.chatId,
             'senderId': currentUserId,
             'senderName':
-            FirebaseAuth.instance.currentUser!.displayName ?? 'Someone',
+                FirebaseAuth.instance.currentUser!.displayName ?? 'Someone',
             'receiverId': widget.recipientId,
             'receiverName': widget.recipientName,
             if (voiceDurationSeconds != null)
@@ -652,10 +652,7 @@ class _UserChatScreenState extends State<UserChatScreen> {
 
     final voiceDurationSeconds = startedAt == null
         ? null
-        : DateTime
-        .now()
-        .difference(startedAt)
-        .inSeconds;
+        : DateTime.now().difference(startedAt).inSeconds;
 
     final path = await _voiceService.stopRecording();
 
@@ -699,21 +696,18 @@ class _UserChatScreenState extends State<UserChatScreen> {
 // MESSAGE OPTIONS
 // ----------------------------------------------------------
 
-  void _showOptions(Map<String, dynamic> m,
-      String msgId,
-      bool fromMe,) {
-    final isText = m['text'] != null && m['text']
-        .toString()
-        .isNotEmpty;
+  void _showOptions(
+    Map<String, dynamic> m,
+    String msgId,
+    bool fromMe,
+  ) {
+    final isText = m['text'] != null && m['text'].toString().isNotEmpty;
 
     showModalBottomSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
-      backgroundColor: Theme
-          .of(context)
-          .colorScheme
-          .surface,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -952,39 +946,40 @@ class _UserChatScreenState extends State<UserChatScreen> {
                   height: 44,
                   fit: BoxFit.cover,
                   errorBuilder: (_, __, ___) =>
-                  const Icon(Icons.image, size: 24)),
+                      const Icon(Icons.image, size: 24)),
             ),
           )
-        else
-          if (isStory && mediaType == 'video')
-            const Padding(
-                padding: EdgeInsets.only(right: 7),
-                child: Icon(Icons.play_circle_outline, size: 26)),
+        else if (isStory && mediaType == 'video')
+          const Padding(
+              padding: EdgeInsets.only(right: 7),
+              child: Icon(Icons.play_circle_outline, size: 26)),
         Flexible(
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(isStory ? "Replying to $author's story" : sender,
-                    style:
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(isStory ? "Replying to $author's story" : sender,
+                style:
                     const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis),
-                Text(message,
-                    style: const TextStyle(fontSize: 11),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis),
-              ],
-            )),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis),
+            Text(message,
+                style: const TextStyle(fontSize: 11),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis),
+          ],
+        )),
       ]),
     );
   }
 
-  Widget _buildMessageBubble(Map<String, dynamic> msg,
-      bool isMe,
-      bool isDark,
-      Color iconColor,
-      String msgId,) {
+  Widget _buildMessageBubble(
+    Map<String, dynamic> msg,
+    bool isMe,
+    bool isDark,
+    Color iconColor,
+    String msgId,
+  ) {
     final text = msg['text'] as String?;
     final imageUrl = msg['imageUrl'] as String?;
     final voiceUrl = msg['voiceUrl'] as String?;
@@ -998,22 +993,19 @@ class _UserChatScreenState extends State<UserChatScreen> {
       child: Container(
         padding: const EdgeInsets.all(10.0),
         constraints: BoxConstraints(
-          maxWidth: MediaQuery
-              .of(context)
-              .size
-              .width * 0.75,
+          maxWidth: MediaQuery.of(context).size.width * 0.75,
         ),
         decoration: BoxDecoration(
           color: isMe
               ? (isDark ? iconColor.withOpacity(0.8) : ThemeProvider.greenSage)
               : (isDark
-              ? Colors.grey[800]!.withOpacity(0.9)
-              : const Color(0xFFE6E8EB)),
+                  ? Colors.grey[800]!.withOpacity(0.9)
+                  : const Color(0xFFE6E8EB)),
           borderRadius: BorderRadius.circular(15),
         ),
         child: Column(
           crossAxisAlignment:
-          isMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+              isMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
           children: [
             if (msg['replyTo'] is Map)
               _buildReplyPreview(
@@ -1039,8 +1031,8 @@ class _UserChatScreenState extends State<UserChatScreen> {
 
                   final savedDuration = storedDuration is num
                       ? Duration(
-                    seconds: storedDuration.toInt(),
-                  )
+                          seconds: storedDuration.toInt(),
+                        )
                       : Duration.zero;
 
                   if (savedDuration > Duration.zero &&
@@ -1060,7 +1052,7 @@ class _UserChatScreenState extends State<UserChatScreen> {
                       _currentlyPlayingVoiceUrl == voiceUrl;
 
                   final elapsed =
-                  isThisVoiceLoaded ? _voicePosition : Duration.zero;
+                      isThisVoiceLoaded ? _voicePosition : Duration.zero;
 
                   return Row(
                     mainAxisSize: MainAxisSize.min,
@@ -1089,15 +1081,15 @@ class _UserChatScreenState extends State<UserChatScreen> {
                             Text(
                               duration > Duration.zero
                                   ? '${_formatVoiceDuration(elapsed)} / '
-                                  '${_formatVoiceDuration(duration)}'
+                                      '${_formatVoiceDuration(duration)}'
                                   : 'Loading duration…',
                               style: TextStyle(
                                 fontSize: 11,
                                 color: isMe
                                     ? (isDark ? Colors.black54 : Colors.white70)
                                     : (isDark
-                                    ? Colors.white70
-                                    : Colors.black54),
+                                        ? Colors.white70
+                                        : Colors.black54),
                               ),
                             ),
                           ],
@@ -1172,19 +1164,18 @@ class _UserChatScreenState extends State<UserChatScreen> {
 // MESSAGE COMPOSER
 // ----------------------------------------------------------
 
-  Widget _buildComposer(BuildContext context,
-      bool isDark,
-      Color iconColor,) {
+  Widget _buildComposer(
+    BuildContext context,
+    bool isDark,
+    Color iconColor,
+  ) {
     return SafeArea(
       top: false,
       bottom: true,
       minimum: const EdgeInsets.fromLTRB(8, 6, 8, 6),
       child: Padding(
         padding: EdgeInsets.only(
-          bottom: MediaQuery
-              .of(context)
-              .viewInsets
-              .bottom > 0 ? 0 : 0,
+          bottom: MediaQuery.of(context).viewInsets.bottom > 0 ? 0 : 0,
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.end,
@@ -1199,64 +1190,63 @@ class _UserChatScreenState extends State<UserChatScreen> {
                   context: context,
                   isScrollControlled: true,
                   backgroundColor:
-                  isDark ? const Color(0xFF181818) : Colors.white,
+                      isDark ? const Color(0xFF181818) : Colors.white,
                   shape: const RoundedRectangleBorder(
                     borderRadius: BorderRadius.vertical(
                       top: Radius.circular(24),
                     ),
                   ),
-                  builder: (context) =>
-                      SafeArea(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const SizedBox(height: 8),
-                            Container(
-                              width: 38,
-                              height: 4,
-                              decoration: BoxDecoration(
-                                color: Colors.grey,
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            ListTile(
-                              leading: Icon(
-                                Icons.image,
-                                color: iconColor,
-                              ),
-                              title: const Text('Image'),
-                              onTap: () {
-                                Navigator.pop(context);
-                                _pickImage();
-                              },
-                            ),
-                            ListTile(
-                              leading: Icon(
-                                Icons.emoji_emotions,
-                                color: iconColor,
-                              ),
-                              title: const Text('Stickers'),
-                              onTap: () {
-                                Navigator.pop(context);
-                                _showStickerPicker();
-                              },
-                            ),
-                            ListTile(
-                              leading: Icon(
-                                Icons.mic,
-                                color: iconColor,
-                              ),
-                              title: const Text('Voice Message'),
-                              onTap: () {
-                                Navigator.pop(context);
-                                _startVoiceRecording();
-                              },
-                            ),
-                            const SizedBox(height: 8),
-                          ],
+                  builder: (context) => SafeArea(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const SizedBox(height: 8),
+                        Container(
+                          width: 38,
+                          height: 4,
+                          decoration: BoxDecoration(
+                            color: Colors.grey,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
                         ),
-                      ),
+                        const SizedBox(height: 12),
+                        ListTile(
+                          leading: Icon(
+                            Icons.image,
+                            color: iconColor,
+                          ),
+                          title: const Text('Image'),
+                          onTap: () {
+                            Navigator.pop(context);
+                            _pickImage();
+                          },
+                        ),
+                        ListTile(
+                          leading: Icon(
+                            Icons.emoji_emotions,
+                            color: iconColor,
+                          ),
+                          title: const Text('Stickers'),
+                          onTap: () {
+                            Navigator.pop(context);
+                            _showStickerPicker();
+                          },
+                        ),
+                        ListTile(
+                          leading: Icon(
+                            Icons.mic,
+                            color: iconColor,
+                          ),
+                          title: const Text('Voice Message'),
+                          onTap: () {
+                            Navigator.pop(context);
+                            _startVoiceRecording();
+                          },
+                        ),
+                        const SizedBox(height: 8),
+                      ],
+                    ),
+                  ),
                 );
               },
             ),
@@ -1357,9 +1347,7 @@ class _UserChatScreenState extends State<UserChatScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme
-        .of(context)
-        .brightness == Brightness.dark;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     final gradient = isDark ? null : ThemeProvider.lightGradient;
 
@@ -1388,10 +1376,10 @@ class _UserChatScreenState extends State<UserChatScreen> {
                 children: [
                   CircleAvatar(
                     radius: 18,
-                    backgroundImage: widget.recipientPhoto.isNotEmpty
+                    backgroundImage: widget.recipientPhoto.trim().isNotEmpty
                         ? NetworkImage(widget.recipientPhoto)
                         : const AssetImage('assets/user_icon.png')
-                    as ImageProvider,
+                            as ImageProvider,
                   ),
                   const SizedBox(width: 10),
                   Expanded(
@@ -1432,11 +1420,10 @@ class _UserChatScreenState extends State<UserChatScreen> {
                       Expanded(
                         child: Text(
                           _replyingTo!['type'] == 'story'
-                              ? "Replying to ${(_replyingTo!['senderHandle'] ??
-                              _replyingTo!['senderName'] ?? 'user')}'s story: "
-                              "${_replyingTo!['message'] ?? 'Story'}"
+                              ? "Replying to ${(_replyingTo!['senderHandle'] ?? _replyingTo!['senderName'] ?? 'user')}'s story: "
+                                  "${_replyingTo!['message'] ?? 'Story'}"
                               : "Replying to ${_replyingTo!['senderName']}: "
-                              "${_replyingTo!['message'] ?? '[Media]'}",
+                                  "${_replyingTo!['message'] ?? '[Media]'}",
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
@@ -1451,10 +1438,9 @@ class _UserChatScreenState extends State<UserChatScreen> {
                           size: 16,
                           color: Colors.red,
                         ),
-                        onPressed: () =>
-                            setState(
-                                  () => _replyingTo = null,
-                            ),
+                        onPressed: () => setState(
+                          () => _replyingTo = null,
+                        ),
                       ),
                     ],
                   ),
@@ -1502,155 +1488,155 @@ class _UserChatScreenState extends State<UserChatScreen> {
               Expanded(
                 child: _isCheckingWepreeStatus
                     ? const Center(
-                  child: CircularProgressIndicator(
-                    color: ThemeProvider.peach,
-                  ),
-                )
+                        child: CircularProgressIndicator(
+                          color: ThemeProvider.peach,
+                        ),
+                      )
                     : _isMutual
-                    ? StreamBuilder<QuerySnapshot>(
-                  stream: _chatService.getMessages(
-                    widget.chatId,
-                  ),
-                  builder: (context, snapshot) {
-                    if (!snapshot.hasData) {
-                      return const Center(
-                        child: CircularProgressIndicator(),
-                      );
-                    }
+                        ? StreamBuilder<QuerySnapshot>(
+                            stream: _chatService.getMessages(
+                              widget.chatId,
+                            ),
+                            builder: (context, snapshot) {
+                              if (!snapshot.hasData) {
+                                return const Center(
+                                  child: CircularProgressIndicator(),
+                                );
+                              }
 
-                    final messages = snapshot.data!.docs.where((doc) {
-                      final m = doc.data() as Map<String, dynamic>;
+                              final messages = snapshot.data!.docs.where((doc) {
+                                final m = doc.data() as Map<String, dynamic>;
 
-                      final hiddenBy = List<String>.from(
-                        m['hiddenBy'] ?? [],
-                      );
+                                final hiddenBy = List<String>.from(
+                                  m['hiddenBy'] ?? [],
+                                );
 
-                      return !hiddenBy.contains(currentUserId);
-                    }).toList();
+                                return !hiddenBy.contains(currentUserId);
+                              }).toList();
 
 // Restore only once messages have arrived.
 // First visit goes to the bottom; returning
 // visits restore the saved offset.
-                    if (!_didInitialScroll &&
-                        !_isRestoringScrollPosition) {
-                      _restoreScrollPosition();
-                    }
+                              if (!_didInitialScroll &&
+                                  !_isRestoringScrollPosition) {
+                                _restoreScrollPosition();
+                              }
 
-                    return ListView.builder(
-                      controller: _scrollController,
-                      reverse: false,
-                      padding: const EdgeInsets.all(10),
-                      itemCount: messages.length,
-                      itemBuilder: (context, index) {
-                        final msg = messages[index].data()
-                        as Map<String, dynamic>;
+                              return ListView.builder(
+                                controller: _scrollController,
+                                reverse: false,
+                                padding: const EdgeInsets.all(10),
+                                itemCount: messages.length,
+                                itemBuilder: (context, index) {
+                                  final msg = messages[index].data()
+                                      as Map<String, dynamic>;
 
-                        final isMe = msg['senderId'] == currentUserId;
+                                  final isMe = msg['senderId'] == currentUserId;
 
-                        return Padding(
-                          padding: const EdgeInsets.symmetric(
-                            vertical: 5,
-                          ),
-                          child: Row(
-                            mainAxisAlignment: isMe
-                                ? MainAxisAlignment.end
-                                : MainAxisAlignment.start,
-                            children: [
-                              if (!isMe)
+                                  return Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 5,
+                                    ),
+                                    child: Row(
+                                      mainAxisAlignment: isMe
+                                          ? MainAxisAlignment.end
+                                          : MainAxisAlignment.start,
+                                      children: [
+                                        if (!isMe)
+                                          Padding(
+                                            padding: const EdgeInsets.only(
+                                              right: 8,
+                                            ),
+                                            child: InkWell(
+                                              onTap: _openRecipientProfile,
+                                              customBorder:
+                                                  const CircleBorder(),
+                                              child: CircleAvatar(
+                                                radius: 15,
+                                                backgroundImage: widget
+                                                        .recipientPhoto
+                                                        .trim()
+                                                        .isNotEmpty
+                                                    ? NetworkImage(
+                                                        widget.recipientPhoto)
+                                                    : const AssetImage(
+                                                            'assets/user_icon.png')
+                                                        as ImageProvider,
+                                              ),
+                                            ),
+                                          ),
+                                        _buildMessageBubble(
+                                          msg,
+                                          isMe,
+                                          isDark,
+                                          iconColor,
+                                          messages[index].id,
+                                        ),
+                                      ],
+                                    ),
+                                  );
+                                },
+                              );
+                            },
+                          )
+                        : Center(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  Icons.lock_person_outlined,
+                                  size: 100,
+                                  color: iconColor.withOpacity(0.5),
+                                ),
+                                const SizedBox(height: 20),
                                 Padding(
-                                  padding: const EdgeInsets.only(
-                                    right: 8,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 40,
                                   ),
-                                  child: InkWell(
-                                    onTap: _openRecipientProfile,
-                                    customBorder:
-                                    const CircleBorder(),
-                                    child: CircleAvatar(
-                                      radius: 15,
-                                      backgroundImage: widget
-                                          .recipientPhoto
-                                          .isNotEmpty
-                                          ? NetworkImage(
-                                          widget.recipientPhoto)
-                                          : const AssetImage(
-                                          'assets/user_icon.png')
-                                      as ImageProvider,
+                                  child: Text(
+                                    'Send Wepree to lock in with '
+                                    '${widget.recipientHandle ?? widget.recipientName} '
+                                    'and start chat.',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontSize: 18,
+                                      color: iconColor,
+                                      fontWeight: FontWeight.w500,
                                     ),
                                   ),
                                 ),
-                              _buildMessageBubble(
-                                msg,
-                                isMe,
-                                isDark,
-                                iconColor,
-                                messages[index].id,
-                              ),
-                            ],
+                                const SizedBox(height: 30),
+                                ElevatedButton(
+                                  onPressed:
+                                      _hasIWepreed ? null : _handleWepree,
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: isDark
+                                        ? ThemeProvider.peach
+                                        : Colors.black,
+                                    foregroundColor:
+                                        isDark ? Colors.black : Colors.white,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 40,
+                                      vertical: 12,
+                                    ),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(25),
+                                    ),
+                                  ),
+                                  child: Text(
+                                    _hasIWepreed
+                                        ? 'WAITING FOR WEPREE BACK'
+                                        : (_hasTheyWepreed
+                                            ? 'WEPREE BACK'
+                                            : 'WEPREE'),
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                        );
-                      },
-                    );
-                  },
-                )
-                    : Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        Icons.lock_person_outlined,
-                        size: 100,
-                        color: iconColor.withOpacity(0.5),
-                      ),
-                      const SizedBox(height: 20),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 40,
-                        ),
-                        child: Text(
-                          'Send Wepree to lock in with '
-                              '${widget.recipientHandle ??
-                              widget.recipientName} '
-                              'and start chat.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 18,
-                            color: iconColor,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 30),
-                      ElevatedButton(
-                        onPressed:
-                        _hasIWepreed ? null : _handleWepree,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: isDark
-                              ? ThemeProvider.peach
-                              : Colors.black,
-                          foregroundColor:
-                          isDark ? Colors.black : Colors.white,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 40,
-                            vertical: 12,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(25),
-                          ),
-                        ),
-                        child: Text(
-                          _hasIWepreed
-                              ? 'WAITING FOR WEPREE BACK'
-                              : (_hasTheyWepreed
-                              ? 'WEPREE BACK'
-                              : 'WEPREE'),
-                          style: const TextStyle(
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
               ),
 
 // Composer is available only after Wepree is mutual.

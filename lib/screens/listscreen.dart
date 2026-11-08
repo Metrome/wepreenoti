@@ -1,7 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:wepree_beta_3/providers/theme_provider.dart';
 import 'package:wepree_beta_3/screens/chatscreen.dart';
 import 'package:wepree_beta_3/screens/grouplist.dart';
@@ -15,19 +14,41 @@ class ListScreen extends StatefulWidget {
 }
 
 class ListScreenState extends State<ListScreen> {
-  static const Color peach = Color(0xFFFFD3AC);
-  static const Color greenSage = Color(0xFF98A869);
-
-  final Map<String, String> _lastMessages = {};
   String? _currentUserId;
+  late final Stream<QuerySnapshot<Map<String, dynamic>>>? _interactionsStream;
+  late final Stream<QuerySnapshot<Map<String, dynamic>>>? _chatsStream;
 
   @override
   void initState() {
     super.initState();
-    final user = FirebaseAuth.instance.currentUser;
-    if (user != null) {
-      _currentUserId = user.uid;
+    _currentUserId = FirebaseAuth.instance.currentUser?.uid;
+    if (_currentUserId != null) {
+      _interactionsStream = FirebaseFirestore.instance
+          .collection('wepree_interactions')
+          .where('users', arrayContains: _currentUserId)
+          .where('isMutual', isEqualTo: true)
+          .snapshots();
+      _chatsStream = FirebaseFirestore.instance
+          .collection('chats')
+          .where('users', arrayContains: _currentUserId)
+          .snapshots();
+    } else {
+      _interactionsStream = null;
+      _chatsStream = null;
     }
+  }
+
+  // Uses the same default avatar as UserChatScreen.
+  Widget _userAvatar(String? picture, bool isDark) {
+    final photo = (picture ?? '').trim();
+    return CircleAvatar(
+      radius: 25,
+      backgroundColor: isDark ? Colors.grey.shade800 : Colors.grey.shade200,
+      backgroundImage: photo.isEmpty
+          ? const AssetImage('assets/user_icon.png')
+          : NetworkImage(photo) as ImageProvider,
+      onBackgroundImageError: (_, __) {},
+    );
   }
 
   @override
@@ -43,9 +64,7 @@ class ListScreenState extends State<ListScreen> {
         ),
         child: const Scaffold(
           backgroundColor: Colors.transparent,
-          body: Center(
-            child: Text('User not logged in', style: TextStyle(color: Colors.white)),
-          ),
+          body: Center(child: Text('User not logged in')),
         ),
       );
     }
@@ -63,112 +82,113 @@ class ListScreenState extends State<ListScreen> {
             'Messages',
             style: TextStyle(
               color: isDark ? ThemeProvider.peach : Colors.black,
-              fontSize: 24.0,
+              fontSize: 24,
               fontWeight: FontWeight.bold,
             ),
           ),
           backgroundColor: Colors.transparent,
-          elevation: 0.0,
+          elevation: 0,
           actions: [
             IconButton(
               icon: Icon(
                 Icons.search,
                 color: isDark ? Colors.white : Colors.black,
-                size: 25.0,
+                size: 25,
               ),
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => const UserSearchScreen(),
-                  ),
-                );
-              },
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const UserSearchScreen()),
+              ),
             ),
           ],
         ),
-        body: StreamBuilder<QuerySnapshot>(
-          stream: FirebaseFirestore.instance
-              .collection('wepree_interactions')
-              .where('users', arrayContains: _currentUserId)
-              .where('isMutual', isEqualTo: true)
-              .snapshots(),
+        body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+          stream: _interactionsStream,
           builder: (context, interactionSnap) {
-            if (interactionSnap.connectionState == ConnectionState.waiting) {
-              return const Center(child: CircularProgressIndicator(color: ThemeProvider.peach));
+            if (interactionSnap.hasError) {
+              return const Center(child: Text('Unable to load messages.'));
+            }
+            if (!interactionSnap.hasData) {
+              return const Center(
+                child: CircularProgressIndicator(color: ThemeProvider.peach),
+              );
             }
 
-            if (!interactionSnap.hasData || interactionSnap.data!.docs.isEmpty) {
+            final mutualUserIds = <String>{};
+            for (final doc in interactionSnap.data!.docs) {
+              final users = doc.data()['users'];
+              if (users is List) {
+                for (final id in users) {
+                  if (id is String && id != _currentUserId) {
+                    mutualUserIds.add(id);
+                  }
+                }
+              }
+            }
+
+            if (mutualUserIds.isEmpty) {
               return Center(
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(Icons.message_outlined, size: 80, color: isDark ? Colors.white24 : Colors.black26),
+                    Icon(Icons.message_outlined,
+                        size: 80,
+                        color: isDark ? Colors.white24 : Colors.black26),
                     const SizedBox(height: 16),
-                    Text(
-                      "No mutual WEPREE yet",
-                      style: TextStyle(color: isDark ? Colors.white70 : Colors.black54, fontSize: 18),
-                    ),
-                    Text(
-                      "WEPREE users to start chatting!",
-                      style: TextStyle(color: isDark ? Colors.white38 : Colors.black38, fontSize: 14),
-                    ),
+                    Text('No mutual WEPREE yet',
+                        style: TextStyle(
+                            color: isDark ? Colors.white70 : Colors.black54,
+                            fontSize: 18)),
+                    Text('WEPREE users to start chatting!',
+                        style: TextStyle(
+                            color: isDark ? Colors.white38 : Colors.black38,
+                            fontSize: 14)),
                   ],
                 ),
               );
             }
 
-            final mutualUserIds = interactionSnap.data!.docs.map((doc) {
-              final users = List<String>.from(doc['users']);
-              return users.firstWhere((id) => id != _currentUserId);
-            }).toList();
-
-            return StreamBuilder<QuerySnapshot>(
-              stream: FirebaseFirestore.instance
-                  .collection('users')
-                  .where(FieldPath.documentId, whereIn: mutualUserIds)
-                  .snapshots(),
-              builder: (context, userSnapshot) {
-                if (!userSnapshot.hasData) return const SizedBox();
-
-                final users = userSnapshot.data!.docs;
-
+            // Individual user document streams also work if more than 30 users
+            // are mutual, unlike a single whereIn query.
+            return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+              stream: _chatsStream,
+              builder: (context, chatSnap) {
+                final chatDocs = chatSnap.data?.docs ?? [];
                 return ListView.builder(
-                  itemCount: users.length,
+                  itemCount: mutualUserIds.length,
                   itemBuilder: (context, index) {
-                    final userDoc = users[index];
-                    final data = userDoc.data() as Map<String, dynamic>;
-                    final fullName = data['fullName'] ?? 'Unknown';
-                    final photo = data['profilePic'] ?? '';
-                    final otherUserId = userDoc.id;
-
-                    return StreamBuilder<QuerySnapshot>(
-                      stream: FirebaseFirestore.instance
-                          .collection('chats')
-                          .where('users', arrayContains: _currentUserId)
-                          .snapshots(),
-                      builder: (context, chatSnap) {
-                        String lastMessage = 'Start a conversation';
-                        String chatId = '';
-                        
-                        if (chatSnap.hasData) {
-                          for (var doc in chatSnap.data!.docs) {
-                            final List<dynamic> usersInChat = doc['users'];
-                            if (usersInChat.contains(otherUserId)) {
-                              chatId = doc.id;
-                              lastMessage = doc['lastMessage'] ?? 'Start a conversation';
-                              break;
-                            }
-                          }
+                    final otherUserId = mutualUserIds.elementAt(index);
+                    String chatId = '';
+                    String lastMessage = 'Start a conversation';
+                    for (final chatDoc in chatDocs) {
+                      final chatData = chatDoc.data();
+                      final chatUsers = chatData['users'];
+                      if (chatUsers is List && chatUsers.contains(otherUserId)) {
+                        chatId = chatDoc.id;
+                        final message = chatData['lastMessage'];
+                        if (message is String && message.isNotEmpty) {
+                          lastMessage = message;
                         }
+                        break;
+                      }
+                    }
+
+                    return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+                      stream: FirebaseFirestore.instance
+                          .collection('users')
+                          .doc(otherUserId)
+                          .snapshots(),
+                      builder: (context, userSnapshot) {
+                        final userData = userSnapshot.data?.data();
+                        if (userData == null) return const SizedBox.shrink();
+                        final fullName =
+                        (userData['fullName'] ?? 'Unknown').toString();
+                        final photo = (userData['profilePic'] ?? '').toString();
 
                         return ListTile(
-                          contentPadding: const EdgeInsets.symmetric(vertical: 4, horizontal: 20),
-                          leading: CircleAvatar(
-                            radius: 25,
-                            backgroundImage: photo.isNotEmpty ? NetworkImage(photo) : null,
-                            child: photo.isEmpty ? const Icon(Icons.person) : null,
-                          ),
+                          contentPadding: const EdgeInsets.symmetric(
+                              vertical: 4, horizontal: 20),
+                          leading: _userAvatar(photo, isDark),
                           title: Text(
                             fullName,
                             style: TextStyle(
@@ -178,35 +198,45 @@ class ListScreenState extends State<ListScreen> {
                           ),
                           subtitle: Text(
                             lastMessage,
-                            style: TextStyle(color: isDark ? Colors.white70 : Colors.black54),
+                            style: TextStyle(
+                                color: isDark ? Colors.white70 : Colors.black54),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
                           onTap: () async {
-                            if (chatId.isEmpty) {
-                              final newChat = await FirebaseFirestore.instance
-                                  .collection('chats')
-                                  .add({
-                                'users': [_currentUserId, otherUserId],
-                                'lastMessage': '',
-                                'lastMessageTime': FieldValue.serverTimestamp(),
-                              });
-                              chatId = newChat.id;
-                            }
-
-                            if (mounted) {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => UserChatScreen(
-                                    chatId: chatId,
-                                    recipientName: fullName,
-                                    recipientPhoto: photo,
-                                    recipientId: otherUserId,
+                            var openedChatId = chatId;
+                            if (openedChatId.isEmpty) {
+                              try {
+                                final newChat = await FirebaseFirestore.instance
+                                    .collection('chats')
+                                    .add({
+                                  'users': [_currentUserId, otherUserId],
+                                  'lastMessage': '',
+                                  'lastMessageTime': FieldValue.serverTimestamp(),
+                                });
+                                openedChatId = newChat.id;
+                              } catch (e) {
+                                if (!mounted) return;
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text('Unable to start chat.'),
                                   ),
-                                ),
-                              );
+                                );
+                                return;
+                              }
                             }
+                            if (!mounted) return;
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => UserChatScreen(
+                                  chatId: openedChatId,
+                                  recipientName: fullName,
+                                  recipientPhoto: photo,
+                                  recipientId: otherUserId,
+                                ),
+                              ),
+                            );
                           },
                         );
                       },
@@ -219,18 +249,13 @@ class ListScreenState extends State<ListScreen> {
         ),
         floatingActionButton: FloatingActionButton(
           tooltip: 'Groups',
-          onPressed: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(builder: (context) => const GroupList()),
-            );
-          },
-          backgroundColor: ThemeProvider.peach,
-          child: const Icon(
-            Icons.groups_rounded,
-            color: Colors.black87,
-            size: 28,
+          onPressed: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const GroupList()),
           ),
+          backgroundColor: ThemeProvider.peach,
+          child: const Icon(Icons.groups_rounded,
+              color: Colors.black87, size: 28),
         ),
       ),
     );

@@ -313,6 +313,62 @@ workflows:
           fi
 
           echo "Signed IPA created successfully"
+          
+
+      - name: Verify iOS push entitlement
+        script: |
+          set -e
+          
+          IPA=$(find build/ios/ipa -maxdepth 1 \
+            -name "*.ipa" -print -quit)
+          
+          test -n "$IPA" || {
+            echo "ERROR: IPA not found"
+            exit 1
+          }
+          
+          CHECK_DIR=$(mktemp -d)
+          unzip -q "$IPA" -d "$CHECK_DIR"
+          
+          APP=$(find "$CHECK_DIR/Payload" \
+            -maxdepth 1 -name "*.app" -print -quit)
+          
+          test -n "$APP" || {
+            echo "ERROR: Signed app not found"
+            exit 1
+          }
+          
+          echo "===== Signed application entitlements ====="
+          codesign -d --entitlements :- "$APP" \
+            > "$CHECK_DIR/entitlements.plist" 2>/dev/null
+          
+          cat "$CHECK_DIR/entitlements.plist"
+          
+          APP_APNS=$(/usr/libexec/PlistBuddy \
+            -c "Print :aps-environment" \
+            "$CHECK_DIR/entitlements.plist" 2>/dev/null || true)
+          
+          if [ "$APP_APNS" != "production" ]; then
+            echo "ERROR: Signed app missing production APNs"
+            exit 1
+          fi
+          
+          echo "===== Embedded provisioning profile ====="
+          security cms -D \
+            -i "$APP/embedded.mobileprovision" \
+            > "$CHECK_DIR/profile.plist"
+          
+          PROFILE_APNS=$(/usr/libexec/PlistBuddy \
+            -c "Print :Entitlements:aps-environment" \
+            "$CHECK_DIR/profile.plist" 2>/dev/null || true)
+          
+          if [ "$PROFILE_APNS" != "production" ]; then
+            echo "ERROR: Profile missing production APNs"
+            exit 1
+          fi
+          
+          echo "SUCCESS: Signed app and profile support production APNs"
+    
 
     artifacts:
       - build/ios/ipa/*.ipa
