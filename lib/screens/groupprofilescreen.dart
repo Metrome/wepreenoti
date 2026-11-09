@@ -1,6 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'dart:convert';
+import 'package:http/http.dart' as http;
 import 'package:video_player/video_player.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -42,11 +44,11 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
       'wepree_last_group_profile_visit_${currentUser?.uid}_${widget.groupId}';
 
   int _countNewPosts(
-    QuerySnapshot<Map<String, dynamic>> images,
-    QuerySnapshot<Map<String, dynamic>> loops,
-    QuerySnapshot<Map<String, dynamic>> quotes,
-    DateTime previousVisit,
-  ) {
+      QuerySnapshot<Map<String, dynamic>> images,
+      QuerySnapshot<Map<String, dynamic>> loops,
+      QuerySnapshot<Map<String, dynamic>> quotes,
+      DateTime previousVisit,
+      ) {
     int count = 0;
     for (final snapshot in [images, loops, quotes]) {
       for (final doc in snapshot.docs) {
@@ -132,7 +134,7 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
           _newPostsSinceVisit = _previousVisit == null
               ? 0
               : _countNewPosts(
-                  postsSnap, loopsSnap, quotesSnap, _previousVisit!);
+              postsSnap, loopsSnap, quotesSnap, _previousVisit!);
           await prefs.setInt(
             _lastVisitKey,
             _visitStartedAt.millisecondsSinceEpoch,
@@ -175,7 +177,7 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
       final storedHandle = data['groupHandle']?.toString().trim() ?? '';
 
       final groupHandle =
-          storedHandle.isNotEmpty ? storedHandle : _makeGroupHandle(groupName);
+      storedHandle.isNotEmpty ? storedHandle : _makeGroupHandle(groupName);
 
 // New accounts default to All activity. Previously disabled groups
 // remain muted until their owner changes the preference.
@@ -288,10 +290,10 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
       final message = wasMember
           ? 'You left the group.'
           : isMember
-              ? 'You joined the group.'
-              : _joinRequestPending
-                  ? 'Join request sent to the group admin.'
-                  : 'Membership request processed.';
+          ? 'You joined the group.'
+          : _joinRequestPending
+          ? 'Join request sent to the group admin.'
+          : 'Membership request processed.';
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(message)),
       );
@@ -311,32 +313,67 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
 // The mode is persisted in Firestore and enforced by Render before FCM.
   Future<void> _setGroupNotificationMode(String mode) async {
     if (!['all', 'important', 'mute'].contains(mode)) return;
-    if (currentUser == null || (!isMember && !isAdmin)) return;
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null || (!isMember && !isAdmin)) return;
     if (isTogglingNotifications) return;
+
     setState(() => isTogglingNotifications = true);
     try {
-      await FirebaseFirestore.instance
-          .collection('users')
-          .doc(currentUser!.uid)
-          .update({
-        'groupNotificationPreferences.${widget.groupId}': mode,
-// Compatibility with senders that still read the old boolean.
-        'groupNotifications.${widget.groupId}': mode != 'mute',
-      });
+      // Save through the authenticated Render backend so restrictive
+      // Firestore user-document rules cannot reject these preference fields.
+      final idToken = await user.getIdToken(true);
+      if (idToken == null || idToken.isEmpty) {
+        throw StateError('Your login session has expired. Sign in again.');
+      }
+
+      final response = await http.post(
+        Uri.parse('https://wepreenoti.onrender.com/group-notification-preference'),
+        headers: {
+          'Authorization': 'Bearer $idToken',
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode({'groupId': widget.groupId, 'mode': mode}),
+      ).timeout(const Duration(seconds: 25));
+
+      debugPrint('NOTIFICATION PREF: HTTP ${response.statusCode} ${response.body}');
+      if (response.statusCode != 200) {
+        String detail = 'HTTP ${response.statusCode}';
+        try {
+          final body = jsonDecode(response.body);
+          if (body is Map && body['error'] != null) {
+            detail = body['error'].toString();
+            if (body['code'] != null) detail += ' [${body['code']}]';
+            if (body['detail'] != null) detail += ': ${body['detail']}';
+          }
+        } catch (_) {}
+        if (response.statusCode == 404 &&
+            !response.body.trimLeft().startsWith('{')) {
+          detail = 'Render route not found (404). Redeploy index.js and verify the active service URL.';
+        } else if (response.statusCode == 401) {
+          detail = 'Authentication rejected (401): $detail';
+        } else if (response.statusCode == 403) {
+          detail = 'Group membership rejected (403): $detail';
+        } else if (response.statusCode >= 500) {
+          detail = 'Render backend error (${response.statusCode}): $detail. Check Render logs.';
+        }
+        throw StateError(detail);
+      }
+
       if (!mounted) return;
       setState(() => _groupNotificationMode = mode);
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(mode == 'all'
             ? 'All group notifications enabled.'
             : mode == 'important'
-                ? 'Only important group notifications enabled.'
-                : 'Group notifications muted.'),
+            ? 'Only important group notifications enabled.'
+            : 'Group notifications muted.'),
       ));
-    } on FirebaseException catch (error) {
+    } catch (error) {
+      debugPrint('GROUP NOTIFICATION PREFERENCE SAVE FAILED: $error');
+      debugPrint('GROUP NOTIFICATION DEBUG: uid=${user.uid} groupId=${widget.groupId} mode=$mode');
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(
-            'Could not save notification preference: ${error.message ?? error.code}'),
+        content: Text('Could not save notification preference: $error'),
       ));
     } finally {
       if (mounted) setState(() => isTogglingNotifications = false);
@@ -382,7 +419,7 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
                 padding: EdgeInsets.fromLTRB(16, 4, 16, 12),
                 child: Text('Group notifications',
                     style:
-                        TextStyle(fontWeight: FontWeight.w800, fontSize: 20)),
+                    TextStyle(fontWeight: FontWeight.w800, fontSize: 20)),
               ),
               option('all', Icons.notifications_active_outlined, 'All activity',
                   'Messages, polls, new posts and announcements'),
@@ -411,9 +448,9 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
 // Deletes documents in small batches. Firestore does not delete
 // subcollections automatically when their parent is deleted.
   Future<void> _deleteDocumentsInCollection(
-    CollectionReference<Map<String, dynamic>> collection, {
-    bool deleteReplies = false,
-  }) async {
+      CollectionReference<Map<String, dynamic>> collection, {
+        bool deleteReplies = false,
+      }) async {
     while (true) {
       final snapshot = await collection.limit(100).get();
       if (snapshot.docs.isEmpty) break;
@@ -519,7 +556,7 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
         content: Text(resuming
             ? 'This group is already being deleted. Resume cleanup?'
             : 'Permanently remove this group and its posts, loops, quotes, '
-                'messages and join requests for everyone? This cannot be undone.'),
+            'messages and join requests for everyone? This cannot be undone.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
@@ -559,9 +596,9 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
             content: Text(
-          'Group deletion paused. Fix the error and tap Delete group '
-          'again to resume. Check the debug log for details.',
-        )),
+              'Group deletion paused. Fix the error and tap Delete group '
+                  'again to resume. Check the debug log for details.',
+            )),
       );
     }
   }
@@ -601,7 +638,7 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
     if (isLoading) {
       return Scaffold(
         backgroundColor:
-            isDark ? const Color(0xFF0D0D0D) : const Color(0xFFF7F7F5),
+        isDark ? const Color(0xFF0D0D0D) : const Color(0xFFF7F7F5),
         body: Center(
           child: CircularProgressIndicator(color: accentColor),
         ),
@@ -611,7 +648,7 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
     if (groupData == null) {
       return Scaffold(
         backgroundColor:
-            isDark ? const Color(0xFF0D0D0D) : const Color(0xFFF7F7F5),
+        isDark ? const Color(0xFF0D0D0D) : const Color(0xFFF7F7F5),
         appBar: AppBar(
           backgroundColor: Colors.transparent,
           elevation: 0,
@@ -624,7 +661,7 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
     }
 
     final backgroundColor =
-        isDark ? const Color(0xFF0D0D0D) : const Color(0xFFF7F7F5);
+    isDark ? const Color(0xFF0D0D0D) : const Color(0xFFF7F7F5);
 
     final cardColor = isDark ? const Color(0xFF171717) : Colors.white;
 
@@ -744,10 +781,10 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
   }
 
   Widget _buildProfileHeader(
-    BuildContext context,
-    bool isDark,
-    Color accentColor,
-  ) {
+      BuildContext context,
+      bool isDark,
+      Color accentColor,
+      ) {
     final groupPic = groupData!['groupPic']?.toString() ?? '';
     final groupName = groupData!['groupName']?.toString() ?? 'No Name';
     final groupHandle = groupData!['groupHandle']?.toString() ?? 'group';
@@ -849,10 +886,10 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
   }
 
   Widget _buildGroupAvatar(
-    String groupPic,
-    bool isDark,
-    Color accentColor,
-  ) {
+      String groupPic,
+      bool isDark,
+      Color accentColor,
+      ) {
     final isAnonymous =
         (groupData?['type'] ?? '').toString().toLowerCase() == 'anonymous';
 
@@ -880,12 +917,12 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
           backgroundImage: groupPic.isNotEmpty ? NetworkImage(groupPic) : null,
           child: groupPic.isEmpty
               ? Icon(
-                  isAnonymous
-                      ? Icons.visibility_off_rounded
-                      : Icons.groups_rounded,
-                  size: 42,
-                  color: accentColor,
-                )
+            isAnonymous
+                ? Icons.visibility_off_rounded
+                : Icons.groups_rounded,
+            size: 42,
+            color: accentColor,
+          )
               : null,
         ),
       ),
@@ -916,7 +953,7 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
                 const SizedBox(width: 4),
                 Tooltip(
                   message:
-                      '$unread new post${unread == 1 ? '' : 's'} since your previous visit',
+                  '$unread new post${unread == 1 ? '' : 's'} since your previous visit',
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -959,11 +996,11 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
   }
 
   Widget _modernStat(
-    dynamic value,
-    String label,
-    bool isDark, {
-    bool isTextValue = false,
-  }) {
+      dynamic value,
+      String label,
+      bool isDark, {
+        bool isTextValue = false,
+      }) {
     return Expanded(
       child: Column(
         children: [
@@ -993,9 +1030,9 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
   }
 
   Widget _buildPrivacyBadge(
-    bool isDark,
-    Color accentColor,
-  ) {
+      bool isDark,
+      Color accentColor,
+      ) {
     final type = (groupData?['type'] ?? 'public').toString().toLowerCase();
     final isPrivate = type == 'private';
     final isAnonymous = type == 'anonymous';
@@ -1016,8 +1053,8 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
             isAnonymous
                 ? Icons.visibility_off_rounded
                 : (isPrivate
-                    ? Icons.lock_outline_rounded
-                    : Icons.public_rounded),
+                ? Icons.lock_outline_rounded
+                : Icons.public_rounded),
             size: 12,
             color: accentColor,
           ),
@@ -1037,9 +1074,9 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
   }
 
   Widget _buildGroupDescription(
-    BuildContext context,
-    bool isDark,
-  ) {
+      BuildContext context,
+      bool isDark,
+      ) {
     final description = groupData!['description'].toString();
     final accentColor = ThemeProvider.peach;
 
@@ -1110,10 +1147,10 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
   }
 
   Widget _buildActionButtons(
-    BuildContext context,
-    bool isDark,
-    Color accentColor,
-  ) {
+      BuildContext context,
+      bool isDark,
+      Color accentColor,
+      ) {
     if (isAdmin) {
       return Row(
         children: [
@@ -1155,17 +1192,17 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
             icon: _membershipBusy
                 ? Icons.hourglass_top_rounded
                 : isMember
-                    ? Icons.logout_rounded
-                    : pending
-                        ? Icons.schedule_rounded
-                        : Icons.group_add_rounded,
+                ? Icons.logout_rounded
+                : pending
+                ? Icons.schedule_rounded
+                : Icons.group_add_rounded,
             label: _membershipBusy
                 ? 'Please wait'
                 : isMember
-                    ? 'Leave'
-                    : pending
-                        ? 'Requested'
-                        : 'Join',
+                ? 'Leave'
+                : pending
+                ? 'Requested'
+                : 'Join',
             onPressed: _membershipBusy ? () {} : _toggleJoin,
             isPrimary: true,
           ),
@@ -1186,8 +1223,8 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
       message: muted
           ? 'Group muted'
           : important
-              ? 'Important notifications only'
-              : 'All group notifications',
+          ? 'Important notifications only'
+          : 'All group notifications',
       child: SizedBox(
         width: 48,
         height: 44,
@@ -1208,19 +1245,19 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
               child: Center(
                   child: isTogglingNotifications
                       ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2))
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2))
                       : Icon(
-                          muted
-                              ? Icons.notifications_off_rounded
-                              : important
-                                  ? Icons.notification_important_rounded
-                                  : Icons.notifications_active_rounded,
-                          size: 20,
-                          color: !enabled || muted
-                              ? (isDark ? Colors.white54 : Colors.black45)
-                              : ThemeProvider.peach)),
+                      muted
+                          ? Icons.notifications_off_rounded
+                          : important
+                          ? Icons.notification_important_rounded
+                          : Icons.notifications_active_rounded,
+                      size: 20,
+                      color: !enabled || muted
+                          ? (isDark ? Colors.white54 : Colors.black45)
+                          : ThemeProvider.peach)),
             ),
           ),
         ),
@@ -1229,12 +1266,12 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
   }
 
   Widget _modernButton(
-    BuildContext context, {
-    required IconData icon,
-    required String label,
-    required VoidCallback onPressed,
-    required bool isPrimary,
-  }) {
+      BuildContext context, {
+        required IconData icon,
+        required String label,
+        required VoidCallback onPressed,
+        required bool isPrimary,
+      }) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final accentColor = ThemeProvider.peach;
 
@@ -1244,8 +1281,8 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
         color: isPrimary
             ? accentColor
             : isDark
-                ? const Color(0xFF1A1A1A)
-                : Colors.white,
+            ? const Color(0xFF1A1A1A)
+            : Colors.white,
         borderRadius: BorderRadius.circular(13),
         child: InkWell(
           onTap: onPressed,
@@ -1257,8 +1294,8 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
                 color: isPrimary
                     ? Colors.transparent
                     : isDark
-                        ? Colors.white.withOpacity(0.08)
-                        : Colors.black.withOpacity(0.07),
+                    ? Colors.white.withOpacity(0.08)
+                    : Colors.black.withOpacity(0.07),
               ),
             ),
             child: Row(
@@ -1270,8 +1307,8 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
                   color: isPrimary
                       ? Colors.black
                       : isDark
-                          ? Colors.white
-                          : Colors.black,
+                      ? Colors.white
+                      : Colors.black,
                 ),
                 const SizedBox(width: 6),
                 Flexible(
@@ -1285,8 +1322,8 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
                       color: isPrimary
                           ? Colors.black
                           : isDark
-                              ? Colors.white
-                              : Colors.black,
+                          ? Colors.white
+                          : Colors.black,
                     ),
                   ),
                 ),
@@ -1299,9 +1336,9 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
   }
 
   Widget _shareButton(
-    BuildContext context,
-    bool isDark,
-  ) {
+      BuildContext context,
+      bool isDark,
+      ) {
     return SizedBox(
       width: 48,
       height: 44,
@@ -1320,7 +1357,7 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
                 'Join this group on WePree!';
 
             final handle =
-                groupHandle.startsWith('@') ? groupHandle : '@$groupHandle';
+            groupHandle.startsWith('@') ? groupHandle : '@$groupHandle';
 
             final shareText = '''
 Check out "$groupName" on WePree!
@@ -1375,11 +1412,11 @@ Group ID: ${widget.groupId}
   }
 
   Widget _buildTabs(
-    BuildContext context,
-    bool isDark,
-    Color accentColor,
-    Color cardColor,
-  ) {
+      BuildContext context,
+      bool isDark,
+      Color accentColor,
+      Color cardColor,
+      ) {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
       padding: const EdgeInsets.all(4),
@@ -1453,9 +1490,9 @@ class _GroupPostDeletion {
   }
 
   static Future<void> _deleteNested(
-    CollectionReference<Map<String, dynamic>> collection, {
-    bool deleteReplies = false,
-  }) async {
+      CollectionReference<Map<String, dynamic>> collection, {
+        bool deleteReplies = false,
+      }) async {
     while (true) {
       final docs = await collection.limit(50).get();
       if (docs.docs.isEmpty) break;
@@ -1469,13 +1506,13 @@ class _GroupPostDeletion {
   }
 
   static Future<void> confirmDelete(
-    BuildContext context, {
-    required DocumentSnapshot post,
-    required String collection,
-    required String groupId,
-    required String adminId,
-    required VoidCallback onDeleted,
-  }) async {
+      BuildContext context, {
+        required DocumentSnapshot post,
+        required String collection,
+        required String groupId,
+        required String adminId,
+        required VoidCallback onDeleted,
+      }) async {
     final data = post.data() as Map<String, dynamic>? ?? {};
     if (data['groupId'] != groupId || !canDelete(data, adminId)) return;
 
@@ -1625,7 +1662,7 @@ class _GroupMediaGrid extends StatelessWidget {
               borderRadius: BorderRadius.circular(9),
               child: Material(
                 color:
-                    isDark ? const Color(0xFF191919) : const Color(0xFFEAEAE8),
+                isDark ? const Color(0xFF191919) : const Color(0xFFEAEAE8),
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
@@ -1647,20 +1684,20 @@ class _GroupMediaGrid extends StatelessWidget {
                       },
                       child: collection == 'posts'
                           ? (url.isEmpty
-                              ? _mediaError(
-                                  context,
-                                  Icons.broken_image_outlined,
-                                )
-                              : Image.network(
-                                  url,
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (context, error, stackTrace) {
-                                    return _mediaError(
-                                      context,
-                                      Icons.broken_image_outlined,
-                                    );
-                                  },
-                                ))
+                          ? _mediaError(
+                        context,
+                        Icons.broken_image_outlined,
+                      )
+                          : Image.network(
+                        url,
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) {
+                          return _mediaError(
+                            context,
+                            Icons.broken_image_outlined,
+                          );
+                        },
+                      ))
                           : _VideoThumbnail(url: url),
                     ),
                     if (canDelete)
@@ -1694,11 +1731,11 @@ class _GroupMediaGrid extends StatelessWidget {
   }
 
   Widget _emptyGrid(
-    BuildContext context, {
-    required IconData icon,
-    required String title,
-    required String subtitle,
-  }) {
+      BuildContext context, {
+        required IconData icon,
+        required String title,
+        required String subtitle,
+      }) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final accentColor = ThemeProvider.peach;
 
@@ -1744,9 +1781,9 @@ class _GroupMediaGrid extends StatelessWidget {
   }
 
   Widget _mediaError(
-    BuildContext context,
-    IconData icon,
-  ) {
+      BuildContext context,
+      IconData icon,
+      ) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Container(
@@ -1868,7 +1905,7 @@ class _GroupQuoteList extends StatelessWidget {
                 ? (data['timestamp'] as Timestamp).toDate()
                 : null;
             final dateLabel =
-                date == null ? '' : '${date.day}/${date.month}/${date.year}';
+            date == null ? '' : '${date.day}/${date.month}/${date.year}';
             final cardGradient = isDark
                 ? const [Color(0xFF241C1D), Color(0xFF151515)]
                 : const [Color(0xFFFFF1E9), Color(0xFFFFFAF6)];
@@ -1943,13 +1980,13 @@ class _GroupQuoteList extends StatelessWidget {
                                 ),
                                 onPressed: () =>
                                     _GroupPostDeletion.confirmDelete(
-                                  context,
-                                  post: doc,
-                                  collection: 'quotes',
-                                  groupId: groupId,
-                                  adminId: adminId,
-                                  onDeleted: onDeleted,
-                                ),
+                                      context,
+                                      post: doc,
+                                      collection: 'quotes',
+                                      groupId: groupId,
+                                      adminId: adminId,
+                                      onDeleted: onDeleted,
+                                    ),
                               )
                             else
                               Icon(Icons.open_in_full_rounded,

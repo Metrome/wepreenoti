@@ -330,6 +330,63 @@ app.post("/switch-account", async (req, res) => {
 });
 
 
+// Confirm that the deployed Render instance includes the preference endpoint.
+app.get("/notification-system-status", (req, res) => {
+  res.json({status: "ok", version: "group-preferences-v2", preferenceEndpoint: true});
+});
+
+// ==========================================
+// SAVE GROUP NOTIFICATION PREFERENCE
+// ==========================================
+app.post("/group-notification-preference", async (req, res) => {
+  try {
+    const authorization = req.headers.authorization || "";
+    if (!authorization.startsWith("Bearer ")) {
+      return res.status(401).json({error: "Firebase ID token required."});
+    }
+    const uid = (await admin.auth().verifyIdToken(authorization.slice(7))).uid;
+    const {groupId, mode} = req.body || {};
+    if (typeof groupId !== "string" || !groupId || groupId.length > 200 || groupId.includes("/") ||
+        !["all", "important", "mute"].includes(mode)) {
+      return res.status(400).json({error: "Invalid group or notification mode."});
+    }
+
+    const groupDoc = await db.collection("groups").doc(groupId).get();
+    if (!groupDoc.exists || groupDoc.get("deleting") === true) {
+      return res.status(404).json({error: "Group not found."});
+    }
+    const group = groupDoc.data() || {};
+    const members = Array.isArray(group.members) ? group.members : [];
+    const admins = Array.isArray(group.adminIds) ? group.adminIds : [];
+    if (!members.includes(uid) && group.adminId !== uid && group.admin !== uid && !admins.includes(uid)) {
+      return res.status(403).json({error: "Join the group before changing notifications."});
+    }
+
+    const userRef = db.collection("users").doc(uid);
+    // Admin SDK uses field paths, so group IDs are always treated as literal keys.
+    // The update is restricted to the authenticated user's own two preference fields.
+    await userRef.update(
+      new admin.firestore.FieldPath("groupNotificationPreferences", groupId), mode,
+      new admin.firestore.FieldPath("groupNotifications", groupId), mode !== "mute"
+    );
+    return res.status(200).json({success: true, groupId, mode});
+  } catch (error) {
+    console.error("Group notification preference save failed:", error);
+    if (["auth/argument-error", "auth/invalid-id-token", "auth/id-token-expired", "auth/id-token-revoked"].includes(error.code)) {
+      return res.status(401).json({error: "Session expired. Sign in again."});
+    }
+    if (error.code === 5 || error.code === "not-found") {
+      return res.status(404).json({error: "User profile does not exist."});
+    }
+    return res.status(500).json({
+      error: "Unable to save notification preference.",
+      code: String(error.code || "server-error"),
+      // Safe debugging detail; never include authentication tokens or private data.
+      detail: String(error.message || "Unknown Firestore error").slice(0, 240),
+    });
+  }
+});
+
 // ==========================================
 // GROUP NOTIFICATION PREFERENCES + DELIVERY
 // ==========================================
