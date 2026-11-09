@@ -11,6 +11,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 import 'package:wepree_beta_3/screens/callscreen.dart';
 import 'package:wepree_beta_3/screens/chatscreen.dart';
+import 'package:wepree_beta_3/screens/groupchat.dart';
 import 'package:wepree_beta_3/services/navigationservice.dart';
 
 class NotificationService {
@@ -56,15 +57,6 @@ class NotificationService {
     }
     if (isSignedIn) {
       unawaited(registerDeviceToken());
-
-      if (Platform.isIOS) {
-        unawaited(
-          Future<void>.delayed(
-            const Duration(seconds: 30),
-                () => registerDeviceToken(),
-          ),
-        );
-      }
     }
   }
 
@@ -298,7 +290,44 @@ class NotificationService {
     try {
       final String type = (data['type'] ?? '').toString();
 
-      if (data['source'] != 'notification_panel' &&
+      if (type == 'group_chat') {
+        final groupId = (data['groupId'] ?? '').toString().trim();
+        final user = FirebaseAuth.instance.currentUser;
+        if (groupId.isEmpty || user == null) return;
+        final snap = await FirebaseFirestore.instance
+            .collection('groups').doc(groupId).get();
+        final group = snap.data();
+        if (!snap.exists || group == null || group['deleting'] == true) return;
+        final members = group['members'];
+        if (members is! List || !members.contains(user.uid)) return;
+        final groupType = (group['type'] ?? 'public').toString();
+        final ownDoc = await FirebaseFirestore.instance
+            .collection('users').doc(user.uid).get();
+        final rawHandle = (ownDoc.data()?['handle'] ?? '').toString().trim();
+        final handle = rawHandle.replaceFirst(RegExp(r'^@'), '');
+        final navigator = NavigationService.navigatorKey.currentState;
+        if (navigator == null || !navigator.mounted) return;
+        // Keep a Home root so back from the group returns to the feed.
+        navigator.pushAndRemoveUntil<void>(
+          MaterialPageRoute<void>(
+            builder: (_) => const HomeScreen(title: ''),
+            settings: const RouteSettings(name: '/home'),
+          ),
+              (route) => false,
+        );
+        navigator.push<void>(MaterialPageRoute<void>(
+          builder: (_) => GroupChatScreen(
+            groupId: groupId,
+            userName: groupType.toLowerCase() == 'anonymous' || handle.isEmpty
+                ? 'Member' : '@$handle',
+            groupName: (group['groupName'] ?? 'Group').toString(),
+            groupPic: (group['groupPic'] ?? '').toString(),
+            groupType: groupType,
+            groupCategory: (group['category'] ?? 'General').toString(),
+          ),
+          settings: RouteSettings(name: '/group/$groupId'),
+        ));
+      } else if (data['source'] != 'notification_panel' &&
           (type == 'user_chat' ||
               type == 'wepree_request' ||
               type == 'wepree_back')) {

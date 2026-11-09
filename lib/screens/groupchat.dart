@@ -1,4 +1,6 @@
 import 'dart:io';
+import 'package:http/http.dart' as http;
+import 'dart:convert';
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -270,6 +272,33 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
 // SEND MESSAGE
 // ---------------------------------------------------------------------------
 
+// Push delivery is separate from message saving. A Render failure must
+// never cause the user to lose an already saved chat message or poll.
+  Future<void> _notifyGroupEvent(String messageId) async {
+    try {
+      final token = await FirebaseAuth.instance.currentUser?.getIdToken();
+      if (token == null) return;
+      final response = await http
+          .post(
+            Uri.parse(
+                'https://wepreenoti.onrender.com/send-group-notification'),
+            headers: {
+              'Authorization': 'Bearer $token',
+              'Content-Type': 'application/json',
+            },
+            body:
+                jsonEncode({'groupId': widget.groupId, 'messageId': messageId}),
+          )
+          .timeout(const Duration(seconds: 12));
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        debugPrint(
+            'Group notification returned ${response.statusCode}: ${response.body}');
+      }
+    } catch (e) {
+      debugPrint('Group message saved, but notification failed: $e');
+    }
+  }
+
   Future<void> _send({
     String? text,
     String? imageUrl,
@@ -307,28 +336,56 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
     final senderHandle = await _getCurrentHandle();
     if (!mounted) return;
 
-    _groupService.sendMessage(
-      widget.groupId,
-      msgText,
-      senderHandle,
-      extraData: {
+    try {
+      final groupRef =
+          FirebaseFirestore.instance.collection('groups').doc(widget.groupId);
+      final message = <String, dynamic>{
+        'message': msgText,
+        'sender': senderHandle,
+        'senderId': _uid,
+        'timestamp': FieldValue.serverTimestamp(),
         'type': imageUrl != null
             ? 'image'
-            : (stickerUrl != null
+            : stickerUrl != null
                 ? 'sticker'
-                : (voiceUrl != null ? 'voice' : 'text')),
+                : voiceUrl != null
+                    ? 'voice'
+                    : 'text',
         'imageUrl': imageUrl,
         'stickerUrl': stickerUrl,
         'voiceUrl': voiceUrl,
         'groupId': widget.groupId,
         'groupName': widget.groupName,
-        'senderId': _uid,
         'senderName': senderHandle,
         'senderHandle': senderHandle,
         'senderPic': _currentUserProfilePic ?? '',
         if (_replyingTo != null) 'replyTo': _replyingTo,
-      },
-    );
+      };
+// Preserve the original GroupService message schema and parent preview.
+      final doc = await groupRef.collection('messages').add(message);
+      final preview = imageUrl != null
+          ? '📷 Image'
+          : stickerUrl != null
+              ? 'Sticker'
+              : voiceUrl != null
+                  ? 'Voice message'
+                  : msgText;
+      try {
+        await groupRef.update({
+          'lastMessage': preview,
+          'lastMessageTime': FieldValue.serverTimestamp(),
+        });
+      } catch (e) {
+// Group list also watches the actual messages subcollection.
+        debugPrint('Could not update group preview: $e');
+      }
+// Do not wait for Render to clear the message input.
+      _notifyGroupEvent(doc.id);
+    } catch (e) {
+      debugPrint('Group message send failed: $e');
+      _showActionMessage('Unable to send message. Please try again.');
+      return;
+    }
 
     if (text == null) {
       _ctrl.clear();
@@ -636,11 +693,12 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
     };
 
     try {
-      await FirebaseFirestore.instance
+      final pollDoc = await FirebaseFirestore.instance
           .collection('groups')
           .doc(widget.groupId)
           .collection('messages')
           .add(pollData);
+      _notifyGroupEvent(pollDoc.id);
     } catch (e) {
       debugPrint('Could not send group poll: $e');
       _showActionMessage('Could not send the poll. Please try again.');

@@ -38,7 +38,15 @@ class ListScreenState extends State<ListScreen> {
     }
   }
 
-  // Uses the same default avatar as UserChatScreen.
+// Sort by the timestamp of the latest actual message, not chat creation.
+// Missing/pending timestamps go below conversations with dated messages.
+  DateTime? _messageDate(Object? value) {
+    if (value is Timestamp) return value.toDate();
+    if (value is DateTime) return value;
+    return null;
+  }
+
+// Uses the same default avatar as UserChatScreen.
   Widget _userAvatar(String? picture, bool isDark) {
     final photo = (picture ?? '').trim();
     return CircleAvatar(
@@ -148,32 +156,79 @@ class ListScreenState extends State<ListScreen> {
               );
             }
 
-            // Individual user document streams also work if more than 30 users
-            // are mutual, unlike a single whereIn query.
+// Individual user document streams also work if more than 30 users
+// are mutual, unlike a single whereIn query.
             return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
               stream: _chatsStream,
               builder: (context, chatSnap) {
-                final chatDocs = chatSnap.data?.docs ?? [];
-                return ListView.builder(
-                  itemCount: mutualUserIds.length,
-                  itemBuilder: (context, index) {
-                    final otherUserId = mutualUserIds.elementAt(index);
-                    String chatId = '';
-                    String lastMessage = 'Start a conversation';
-                    for (final chatDoc in chatDocs) {
-                      final chatData = chatDoc.data();
-                      final chatUsers = chatData['users'];
-                      if (chatUsers is List && chatUsers.contains(otherUserId)) {
-                        chatId = chatDoc.id;
-                        final message = chatData['lastMessage'];
-                        if (message is String && message.isNotEmpty) {
-                          lastMessage = message;
-                        }
-                        break;
-                      }
-                    }
+                if (chatSnap.hasError) {
+                  return const Center(child: Text('Unable to load chats.'));
+                }
+                if (!chatSnap.hasData) {
+                  return const Center(
+                    child:
+                        CircularProgressIndicator(color: ThemeProvider.peach),
+                  );
+                }
 
-                    return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+// One latest conversation per mutual user, based on its
+// lastMessageTime. A Firestore snapshot rebuild moves the
+// conversation to the top as soon as the metadata changes.
+                final latestChats =
+                    <String, QueryDocumentSnapshot<Map<String, dynamic>>>{};
+                final existingChats =
+                    <String, QueryDocumentSnapshot<Map<String, dynamic>>>{};
+                for (final chatDoc in chatSnap.data!.docs) {
+                  final data = chatDoc.data();
+                  final users = data['users'];
+                  if (users is! List) continue;
+                  final preview = (data['lastMessage'] ?? '').toString().trim();
+                  for (final id in users) {
+                    if (id is! String || !mutualUserIds.contains(id)) continue;
+                    existingChats.putIfAbsent(id, () => chatDoc);
+                    if (preview.isEmpty) continue;
+                    final previous = latestChats[id];
+                    final currentDate = _messageDate(data['lastMessageTime']);
+                    final previousDate = previous == null
+                        ? null
+                        : _messageDate(previous.data()['lastMessageTime']);
+                    if (previous == null ||
+                        (currentDate != null &&
+                            (previousDate == null ||
+                                currentDate.isAfter(previousDate)))) {
+                      latestChats[id] = chatDoc;
+                    }
+                  }
+                }
+
+                final orderedUserIds = mutualUserIds.toList()
+                  ..sort((a, b) {
+                    final aTime =
+                        _messageDate(latestChats[a]?.data()['lastMessageTime']);
+                    final bTime =
+                        _messageDate(latestChats[b]?.data()['lastMessageTime']);
+                    if (aTime == null && bTime == null) return a.compareTo(b);
+                    if (aTime == null) return 1;
+                    if (bTime == null) return -1;
+                    final compared = bTime.compareTo(aTime);
+                    return compared != 0 ? compared : a.compareTo(b);
+                  });
+
+                return ListView.builder(
+                  itemCount: orderedUserIds.length,
+                  itemBuilder: (context, index) {
+                    final otherUserId = orderedUserIds[index];
+                    final chatDoc =
+                        latestChats[otherUserId] ?? existingChats[otherUserId];
+                    final chatId = chatDoc?.id ?? '';
+                    final lastMessage = chatDoc == null
+                        ? 'Start a conversation'
+                        : (chatDoc.data()['lastMessage'] ??
+                                'Start a conversation')
+                            .toString();
+
+                    return StreamBuilder<
+                        DocumentSnapshot<Map<String, dynamic>>>(
                       stream: FirebaseFirestore.instance
                           .collection('users')
                           .doc(otherUserId)
@@ -182,7 +237,7 @@ class ListScreenState extends State<ListScreen> {
                         final userData = userSnapshot.data?.data();
                         if (userData == null) return const SizedBox.shrink();
                         final fullName =
-                        (userData['fullName'] ?? 'Unknown').toString();
+                            (userData['fullName'] ?? 'Unknown').toString();
                         final photo = (userData['profilePic'] ?? '').toString();
 
                         return ListTile(
@@ -199,7 +254,8 @@ class ListScreenState extends State<ListScreen> {
                           subtitle: Text(
                             lastMessage,
                             style: TextStyle(
-                                color: isDark ? Colors.white70 : Colors.black54),
+                                color:
+                                    isDark ? Colors.white70 : Colors.black54),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -212,7 +268,6 @@ class ListScreenState extends State<ListScreen> {
                                     .add({
                                   'users': [_currentUserId, otherUserId],
                                   'lastMessage': '',
-                                  'lastMessageTime': FieldValue.serverTimestamp(),
                                 });
                                 openedChatId = newChat.id;
                               } catch (e) {
@@ -254,8 +309,8 @@ class ListScreenState extends State<ListScreen> {
             MaterialPageRoute(builder: (_) => const GroupList()),
           ),
           backgroundColor: ThemeProvider.peach,
-          child: const Icon(Icons.groups_rounded,
-              color: Colors.black87, size: 28),
+          child:
+              const Icon(Icons.groups_rounded, color: Colors.black87, size: 28),
         ),
       ),
     );

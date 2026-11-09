@@ -329,6 +329,181 @@ app.post("/switch-account", async (req, res) => {
   }
 });
 
+
+// ==========================================
+// GROUP NOTIFICATION PREFERENCES + DELIVERY
+// ==========================================
+// Firestore: users/{uid}.groupNotificationPreferences.{groupId}:
+// "all" (default), "important", or "mute".
+// Legacy users/{uid}.groupNotifications.{groupId}: false means muted.
+function notificationMode(user, groupId) {
+  const modes = user.groupNotificationPreferences || {};
+  const mode = modes[groupId];
+  if (["all", "important", "mute"].includes(mode)) return mode;
+  const legacy = user.groupNotifications || {};
+  return Object.prototype.hasOwnProperty.call(legacy, groupId) &&
+    legacy[groupId] === false ? "mute" : "all";
+}
+
+function safeLabel(value, fallback = "Member") {
+  const s = typeof value === "string" ? value.trim() : "";
+  return s && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s) && s.length <= 80 ? s : fallback;
+}
+
+// A regular message is important when it is a reply to the recipient or
+// explicitly mentions their @handle. New polls/posts are normal activity.
+function importantForUser(event, recipientId, recipient) {
+  if (event.kind !== "message") return false;
+  const message = event.data;
+  if (message.replyTo && message.replyTo.senderId === recipientId) return true;
+  const handle = String(recipient.handle || "").replace(/^@/, "").toLowerCase();
+  if (!handle) return false;
+  const text = String(message.message || "").toLowerCase();
+  const mentions = text.match(/@[a-z0-9_.]+/g) || [];
+  return mentions.some((mention) => mention.slice(1) === handle);
+}
+
+async function userTokens(uid) {
+  const snap = await db.collection("users").doc(uid).collection("tokens").get();
+  const result = new Map();
+  for (const doc of snap.docs) {
+    const token = doc.get("token") || doc.get("Token") || doc.id;
+    if (typeof token === "string" && token.length) result.set(token, doc.ref);
+  }
+  return result;
+}
+
+app.post("/send-group-notification", async (req, res) => {
+  try {
+    const authorization = req.headers.authorization || "";
+    if (!authorization.startsWith("Bearer ")) {
+      return res.status(401).json({error: "Firebase ID token required."});
+    }
+    const senderId = (await admin.auth().verifyIdToken(authorization.slice(7))).uid;
+    const {groupId, messageId, collection, postId} = req.body || {};
+    const validId = (s) => typeof s === "string" && s.length > 0 && s.length <= 200 && !s.includes("/");
+    if (!validId(groupId)) return res.status(400).json({error: "Invalid groupId."});
+    const isMessage = validId(messageId) && !postId && !collection;
+    const isPost = !messageId && validId(postId) && ["posts", "loops", "quotes"].includes(collection);
+    if (!isMessage && !isPost) {
+      return res.status(400).json({error: "Provide messageId or collection and postId."});
+    }
+    const groupRef = db.collection("groups").doc(groupId);
+    const groupSnap = await groupRef.get();
+    if (!groupSnap.exists || groupSnap.get("deleting") === true) {
+      return res.status(404).json({error: "Group not found."});
+    }
+    const group = groupSnap.data();
+    const members = Array.isArray(group.members) ? [...new Set(group.members)] : [];
+    if (!members.includes(senderId)) {
+      return res.status(403).json({error: "Sender is not a group member."});
+    }
+    const eventRef = isMessage
+      ? groupRef.collection("messages").doc(messageId)
+      : db.collection(collection).doc(postId);
+    const snap = await eventRef.get();
+    if (!snap.exists) return res.status(404).json({error: "Event not found."});
+    const data = snap.data();
+    if ((isMessage ? data.senderId : data.userId) !== senderId ||
+        (isPost && data.groupId !== groupId)) {
+      return res.status(403).json({error: "Caller does not own this group event."});
+    }
+    const eventTimestamp = data.timestamp;
+    // Prevent triggering pushes for ancient events.
+    if (!eventTimestamp || typeof eventTimestamp.toMillis !== "function" ||
+        Math.abs(Date.now() - eventTimestamp.toMillis()) > 24 * 60 * 60 * 1000) {
+      return res.status(400).json({error: "Event timestamp is missing or too old."});
+    }
+    const kind = isMessage ? "message" : "post";
+    const type = isMessage ? String(data.type || "text") : collection;
+    const event = {kind, type, data};
+    // One notification dispatch per event, even if clients retry.
+    const dispatchRef = groupRef.collection("notificationDispatches")
+      .doc(isMessage ? `message_${messageId}` : `${collection}_${postId}`);
+    try {
+      await dispatchRef.create({senderId, createdAt: admin.firestore.FieldValue.serverTimestamp()});
+    } catch (error) {
+      if (error.code === 6 || error.code === "already-exists") {
+        return res.status(200).json({success: true, duplicate: true, sent: 0});
+      }
+      throw error;
+    }
+    const name = String(group.groupName || "Group");
+    const author = safeLabel(data.senderHandle || data.senderName || data.sender || "Member");
+    const anonymous = String(group.type || "").toLowerCase() === "anonymous";
+    let preview;
+    if (!isMessage) preview = `New ${collection === "posts" ? "image post" : collection === "loops" ? "loop" : "quote"}`;
+    else if (type === "poll") preview = `📊 Poll: ${String(data.question || "New poll").slice(0, 140)}`;
+    else if (data.imageUrl) preview = "📷 Image";
+    else if (data.voiceUrl) preview = "🎤 Voice message";
+    else if (data.stickerUrl) preview = "Sticker";
+    else preview = String(data.message || "New message").slice(0, 180);
+    const body = anonymous ? preview : `${author}: ${preview}`;
+    let sent = 0, failed = 0, skipped = 0;
+    for (const uid of members) {
+      if (uid === senderId || !validId(uid)) continue;
+      const userDoc = await db.collection("users").doc(uid).get();
+      if (!userDoc.exists) continue;
+      const recipient = userDoc.data() || {};
+      const mode = notificationMode(recipient, groupId);
+      if (mode === "mute" || (mode === "important" &&
+        !importantForUser(event, uid, recipient))) { skipped++; continue; }
+      // Persist the same filtered event for HomeScreen's bell inbox,
+      // regardless of whether the device has an active FCM token.
+      // A stable document ID prevents duplicate records on HTTP retries.
+      const inboxId = isMessage
+        ? `group_${groupId}_message_${messageId}`
+        : `group_${groupId}_${collection}_${postId}`;
+      await db.collection("users").doc(uid)
+        .collection("notifications").doc(inboxId).set({
+          type: "group_chat",
+          groupId,
+          groupName: name,
+          senderId,
+          senderHandle: anonymous ? "" : author,
+          message: body,
+          isRead: false,
+          timestamp: admin.firestore.Timestamp.fromMillis(eventTimestamp.toMillis()),
+          ...(isMessage ? {messageId} : {postId, collection}),
+        });
+      const tokenMap = await userTokens(uid);
+      const tokens = [...tokenMap.keys()];
+      for (let i = 0; i < tokens.length; i += 500) {
+        const batch = tokens.slice(i, i + 500);
+        const result = await messaging.sendEachForMulticast({
+          tokens: batch,
+          notification: {title: name, body},
+          data: {type: "group_chat", groupId, groupName: name,
+            title: name, message: body,
+            ...(isMessage ? {messageId} : {postId, collection})},
+          android: {priority: "high", notification: {channelId: "high_importance_channel"}},
+          apns: {headers: {"apns-priority": "10", "apns-push-type": "alert"},
+            payload: {aps: {sound: "default"}}},
+        });
+        sent += result.successCount;
+        failed += result.failureCount;
+        const cleanup = [];
+        result.responses.forEach((response, index) => {
+          const code = response.error?.code;
+          if (["messaging/registration-token-not-registered", "messaging/invalid-registration-token"].includes(code)) {
+            const ref = tokenMap.get(batch[index]);
+            if (ref) cleanup.push(ref.delete().catch((err) => console.error("Token cleanup:", err.message)));
+          }
+        });
+        await Promise.all(cleanup);
+      }
+    }
+    await dispatchRef.update({sent, failed, skipped, finishedAt: admin.firestore.FieldValue.serverTimestamp()});
+    return res.status(200).json({success: true, sent, failed, skipped});
+  } catch (error) {
+    console.error("Group notification failed:", error);
+    if (String(error.code || "").startsWith("auth/")) {
+      return res.status(401).json({error: "Invalid or expired Firebase ID token."});
+    }
+    return res.status(500).json({error: "Unable to deliver group notifications."});
+  }
+});
+
 // ==========================================
 // START RENDER SERVER
 // ==========================================
