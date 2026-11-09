@@ -56,6 +56,15 @@ class NotificationService {
     }
     if (isSignedIn) {
       unawaited(registerDeviceToken());
+
+      if (Platform.isIOS) {
+        unawaited(
+          Future<void>.delayed(
+            const Duration(seconds: 30),
+                () => registerDeviceToken(),
+          ),
+        );
+      }
     }
   }
 
