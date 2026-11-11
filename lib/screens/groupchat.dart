@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
@@ -6,6 +7,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:wepree_beta_3/screens/chat_image_preview_screen.dart';
+
 import 'package:wepree_beta_3/model/polloption.dart';
 import 'package:wepree_beta_3/providers/theme_provider.dart';
 import 'package:wepree_beta_3/screens/groupaddpost.dart';
@@ -57,18 +60,18 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
 // Reuse profile listeners instead of rebuilding a Firestore subscription
 // for every message on every screen refresh.
   final Map<String, Stream<DocumentSnapshot<Map<String, dynamic>>>>
-      _authorStreams = {};
+  _authorStreams = {};
 
   Stream<DocumentSnapshot<Map<String, dynamic>>> _authorStream(String uid) =>
       _authorStreams.putIfAbsent(
         uid,
-        () =>
+            () =>
             FirebaseFirestore.instance.collection('users').doc(uid).snapshots(),
       );
 
   String _safeHandle(Object? raw) {
     final handle =
-        (raw ?? '').toString().trim().replaceFirst(RegExp(r'^@+'), '');
+    (raw ?? '').toString().trim().replaceFirst(RegExp(r'^@+'), '');
 // Never display an email as a public name.
     if (handle.isEmpty || handle.contains('@') || handle.contains(' ')) {
       return 'Member';
@@ -77,9 +80,9 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
   }
 
   Widget _senderHandleText(
-    String uid, {
-    TextStyle? style,
-  }) {
+      String uid, {
+        TextStyle? style,
+      }) {
     if (widget.groupType.toLowerCase() == 'anonymous') {
       return Text('Member', style: style);
     }
@@ -107,7 +110,7 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
     if (uid == null) return 'Member';
     try {
       final userDoc =
-          await FirebaseFirestore.instance.collection('users').doc(uid).get();
+      await FirebaseFirestore.instance.collection('users').doc(uid).get();
       final handle = _safeHandle(userDoc.data()?['handle']);
       _currentUserHandle = handle;
       return handle;
@@ -141,11 +144,11 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
 
     try {
       final doc =
-          await FirebaseFirestore.instance.collection('users').doc(uid).get();
+      await FirebaseFirestore.instance.collection('users').doc(uid).get();
       final data = doc.data();
       final photo =
-          (data?['profilePic'] ?? data?['photoURL'] ?? data?['photoUrl'] ?? '')
-              .toString();
+      (data?['profilePic'] ?? data?['photoURL'] ?? data?['photoUrl'] ?? '')
+          .toString();
 
       if (!mounted) return;
       setState(() {
@@ -194,7 +197,7 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
           final seconds = remaining.inSeconds % 60;
           _showActionMessage(
             'You are timed out from messaging for '
-            '${minutes > 0 ? '$minutes min ' : ''}$seconds sec.',
+                '${minutes > 0 ? '$minutes min ' : ''}$seconds sec.',
           );
           return false;
         }
@@ -275,27 +278,32 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
 // Push delivery is separate from message saving. A Render failure must
 // never cause the user to lose an already saved chat message or poll.
   Future<void> _notifyGroupEvent(String messageId) async {
-    try {
-      final token = await FirebaseAuth.instance.currentUser?.getIdToken();
-      if (token == null) return;
-      final response = await http
-          .post(
-            Uri.parse(
-                'https://wepreenoti.onrender.com/send-group-notification'),
-            headers: {
-              'Authorization': 'Bearer $token',
-              'Content-Type': 'application/json',
-            },
-            body:
-                jsonEncode({'groupId': widget.groupId, 'messageId': messageId}),
-          )
-          .timeout(const Duration(seconds: 12));
-      if (response.statusCode < 200 || response.statusCode >= 300) {
-        debugPrint(
-            'Group notification returned ${response.statusCode}: ${response.body}');
+    // Firestore serverTimestamp may take a moment to become readable on
+    // Render. Retry transient errors without ever re-sending the message.
+    for (var attempt = 0; attempt < 3; attempt++) {
+      try {
+        final token = await FirebaseAuth.instance.currentUser?.getIdToken();
+        if (token == null || token.isEmpty) return;
+        final response = await http.post(
+          Uri.parse('https://wepreenoti.onrender.com/send-group-notification'),
+          headers: {
+            'Authorization': 'Bearer $token',
+            'Content-Type': 'application/json',
+          },
+          body: jsonEncode({'groupId': widget.groupId, 'messageId': messageId}),
+        ).timeout(const Duration(seconds: 15));
+        if (response.statusCode >= 200 && response.statusCode < 300) return;
+        debugPrint('GROUP NOTIFY HTTP ${response.statusCode}: ${response.body}');
+        if (response.statusCode != 429 && response.statusCode < 500 &&
+            !(response.statusCode == 400 && response.body.contains('timestamp'))) {
+          return;
+        }
+      } catch (error) {
+        debugPrint('GROUP NOTIFY attempt ${attempt + 1} failed: $error');
       }
-    } catch (e) {
-      debugPrint('Group message saved, but notification failed: $e');
+      if (attempt < 2) {
+        await Future<void>.delayed(Duration(seconds: 2 * (attempt + 1)));
+      }
     }
   }
 
@@ -338,7 +346,7 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
 
     try {
       final groupRef =
-          FirebaseFirestore.instance.collection('groups').doc(widget.groupId);
+      FirebaseFirestore.instance.collection('groups').doc(widget.groupId);
       final message = <String, dynamic>{
         'message': msgText,
         'sender': senderHandle,
@@ -347,10 +355,10 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
         'type': imageUrl != null
             ? 'image'
             : stickerUrl != null
-                ? 'sticker'
-                : voiceUrl != null
-                    ? 'voice'
-                    : 'text',
+            ? 'sticker'
+            : voiceUrl != null
+            ? 'voice'
+            : 'text',
         'imageUrl': imageUrl,
         'stickerUrl': stickerUrl,
         'voiceUrl': voiceUrl,
@@ -366,10 +374,10 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
       final preview = imageUrl != null
           ? '📷 Image'
           : stickerUrl != null
-              ? 'Sticker'
-              : voiceUrl != null
-                  ? 'Voice message'
-                  : msgText;
+          ? 'Sticker'
+          : voiceUrl != null
+          ? 'Voice message'
+          : msgText;
       try {
         await groupRef.update({
           'lastMessage': preview,
@@ -380,7 +388,7 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
         debugPrint('Could not update group preview: $e');
       }
 // Do not wait for Render to clear the message input.
-      _notifyGroupEvent(doc.id);
+      unawaited(_notifyGroupEvent(doc.id));
     } catch (e) {
       debugPrint('Group message send failed: $e');
       _showActionMessage('Unable to send message. Please try again.');
@@ -462,10 +470,10 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
 // ---------------------------------------------------------------------------
 
   void _showOptions(
-    Map<String, dynamic> m,
-    String msgId,
-    bool fromMe,
-  ) {
+      Map<String, dynamic> m,
+      String msgId,
+      bool fromMe,
+      ) {
     final isText = m['type'] == null || m['type'] == 'text';
 
     _showSafeBottomSheet(
@@ -577,35 +585,40 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
 // ---------------------------------------------------------------------------
 
   Future<void> _pickImage() async {
-    final picker = ImagePicker();
-
-    final pickedFile = await picker.pickImage(
-      source: ImageSource.gallery,
-    );
-
-    if (pickedFile != null) {
-      setState(() {
-        _isUploading = true;
-      });
-
-      final bytes = await File(pickedFile.path).readAsBytes();
-
-      final url = await CloudinaryUploader.uploadMedia(
-        bytes,
-        'image',
+    try {
+      final pickedFile = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
       );
+      if (pickedFile == null || !mounted) return;
 
+      // Do not upload or send until the user confirms this preview.
+      final confirmed = await Navigator.of(context).push<bool>(
+        MaterialPageRoute<bool>(
+          builder: (_) => ChatImagePreviewScreen(imagePath: pickedFile.path),
+        ),
+      );
+      if (confirmed != true || !mounted) return;
+
+      setState(() => _isUploading = true);
+      final bytes = await File(pickedFile.path).readAsBytes();
+      final url = await CloudinaryUploader.uploadMedia(bytes, 'image');
       if (!mounted) return;
-
-      setState(() {
-        _isUploading = false;
-      });
-
-      if (url != null) {
-        _send(
-          imageUrl: url,
+      if (url == null || url.trim().isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not upload photo. Try again.')),
+        );
+        return;
+      }
+      await _send(imageUrl: url);
+    } catch (error) {
+      debugPrint('Chat photo selection or upload failed: $error');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not send photo. Try again.')),
         );
       }
+    } finally {
+      if (mounted) setState(() => _isUploading = false);
     }
   }
 
@@ -698,7 +711,7 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
           .doc(widget.groupId)
           .collection('messages')
           .add(pollData);
-      _notifyGroupEvent(pollDoc.id);
+      unawaited(_notifyGroupEvent(pollDoc.id));
     } catch (e) {
       debugPrint('Could not send group poll: $e');
       _showActionMessage('Could not send the poll. Please try again.');
@@ -821,15 +834,15 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
                   radius: 18,
                   backgroundImage: widget.groupPic.isNotEmpty
                       ? NetworkImage(
-                          widget.groupPic,
-                        )
+                    widget.groupPic,
+                  )
                       : null,
                   backgroundColor: Colors.white24,
                   child: widget.groupPic.isEmpty
                       ? Icon(
-                          Icons.groups,
-                          color: iconColor,
-                        )
+                    Icons.groups,
+                    color: iconColor,
+                  )
                       : null,
                 ),
               ),
@@ -1014,7 +1027,7 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
                     }
 
                     final docs = snap.data!.docs.where(
-                      (doc) {
+                          (doc) {
                         final m = doc.data() as Map<String, dynamic>;
 
                         final hiddenBy = List<String>.from(
@@ -1299,16 +1312,16 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
 // ---------------------------------------------------------------------------
 
   Widget _buildMessageRow(
-    Map<String, dynamic> m,
-    bool fromMe,
-    bool isDark,
-    Color iconColor,
-    String msgId,
-  ) {
+      Map<String, dynamic> m,
+      bool fromMe,
+      bool isDark,
+      Color iconColor,
+      String msgId,
+      ) {
 // Message colors stay readable in both light and dark themes.
     final outgoingBubbleColor = ThemeProvider.peach;
     final incomingBubbleColor =
-        isDark ? const Color(0xFF303030) : const Color(0xFFECECEC);
+    isDark ? const Color(0xFF303030) : const Color(0xFFECECEC);
     final outgoingTextColor = outgoingBubbleColor.computeLuminance() > 0.5
         ? Colors.black
         : Colors.white;
@@ -1326,8 +1339,8 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
       backgroundImage: isAnonymous
           ? null
           : (pic.trim().isNotEmpty
-              ? NetworkImage(pic.trim())
-              : const AssetImage('assets/user_icon.png')) as ImageProvider?,
+          ? NetworkImage(pic.trim())
+          : const AssetImage('assets/user_icon.png')) as ImageProvider?,
       child: isAnonymous ? const Icon(Icons.person, size: 15) : null,
     );
 
@@ -1357,7 +1370,7 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
           ),
           child: Column(
             crossAxisAlignment:
-                fromMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+            fromMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
             children: [
               if (!fromMe && !isAnonymous)
                 _senderHandleText(
@@ -1477,10 +1490,10 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
                   child: Wrap(
                     spacing: 4,
                     children: reactions.values.map(
-                      (emojiOrUrl) {
+                          (emojiOrUrl) {
                         if (emojiOrUrl.toString().startsWith(
-                              'http',
-                            )) {
+                          'http',
+                        )) {
                           return Image.network(
                             emojiOrUrl,
                             width: 16,
@@ -1510,7 +1523,7 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
       ),
       child: Row(
         mainAxisAlignment:
-            fromMe ? MainAxisAlignment.end : MainAxisAlignment.start,
+        fromMe ? MainAxisAlignment.end : MainAxisAlignment.start,
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           if (!fromMe) avatar,
@@ -1537,9 +1550,9 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
 // ---------------------------------------------------------------------------
 
   Widget _buildPoll(
-    Map<String, dynamic> m,
-    String msgId,
-  ) {
+      Map<String, dynamic> m,
+      String msgId,
+      ) {
     final optionsData = m['options'] as List<dynamic>? ?? [];
 
     final votesMap = m['votes'] as Map<String, dynamic>? ?? {};
@@ -1587,3 +1600,4 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
     );
   }
 }
+

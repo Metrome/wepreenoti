@@ -11,6 +11,7 @@ import 'package:video_player/video_player.dart';
 
 import 'package:wepree_beta_3/providers/theme_provider.dart';
 import 'package:wepree_beta_3/screens/chatscreen.dart';
+import 'package:wepree_beta_3/screens/groupprofilescreen.dart';
 import 'package:wepree_beta_3/services/chatservice.dart';
 import 'package:wepree_beta_3/services/cloudinary_uploader.dart';
 import 'package:wepree_beta_3/services/databaseservice.dart';
@@ -2395,31 +2396,71 @@ class _ProfileConnectionsScreen extends StatelessWidget {
                 .toString()
                 .trim()
                 .replaceFirst(RegExp(r'^@'), '');
+            final photoUrl = (data['groupPic'] ?? '').toString().trim();
+            final groupType = (data['type'] ?? 'public').toString().toLowerCase();
+            final isAnonymous = groupType == 'anonymous';
+            final groupId = groups[index].id;
+            final fallbackIcon = isAnonymous
+                ? Icons.visibility_off_rounded
+                : Icons.groups_rounded;
+
             return Card(
               elevation: 0,
               color: dark ? const Color(0xFF171717) : Colors.white,
               shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14)),
+                borderRadius: BorderRadius.circular(14),
+              ),
               child: ListTile(
-                leading: CircleAvatar(
-                  backgroundColor: ThemeProvider.peach.withOpacity(.13),
-                  child: const Icon(Icons.groups_rounded,
-                      color: ThemeProvider.peach),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 5,
                 ),
-                title: Text(name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontWeight: FontWeight.w700)),
+                leading: ClipOval(
+                  child: SizedBox(
+                    width: 46,
+                    height: 46,
+                    child: photoUrl.isNotEmpty &&
+                        (Uri.tryParse(photoUrl)?.hasAbsolutePath ?? false) &&
+                        (photoUrl.startsWith('https://') ||
+                            photoUrl.startsWith('http://'))
+                        ? Image.network(
+                      photoUrl,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => Container(
+                        color: ThemeProvider.peach.withOpacity(.13),
+                        child: Icon(fallbackIcon,
+                            color: ThemeProvider.peach),
+                      ),
+                    )
+                        : Container(
+                      color: ThemeProvider.peach.withOpacity(.13),
+                      child: Icon(fallbackIcon,
+                          color: ThemeProvider.peach),
+                    ),
+                  ),
+                ),
+                title: Text(
+                  name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
                 subtitle: handle.isEmpty
                     ? null
                     : Text(
                   '@$handle',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
+                  style: const TextStyle(
                     color: ThemeProvider.peach,
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
+                  ),
+                ),
+                trailing: const Icon(Icons.chevron_right_rounded, size: 20),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => GroupProfileScreen(groupId: groupId),
                   ),
                 ),
               ),
@@ -2435,3 +2476,4 @@ class _ProfileConnectionsScreen extends StatelessWidget {
         style: const TextStyle(color: Colors.grey, fontSize: 14)),
   );
 }
+

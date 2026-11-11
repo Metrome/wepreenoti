@@ -330,9 +330,15 @@ app.post("/switch-account", async (req, res) => {
 });
 
 
-// Confirm that the deployed Render instance includes the preference endpoint.
-app.get("/notification-system-status", (req, res) => {
-  res.json({status: "ok", version: "group-preferences-v2", preferenceEndpoint: true});
+// Read-only endpoint to verify the deployed group notification backend.
+app.get('/notification-system-status', (req, res) => {
+  res.status(200).json({
+    status: 'ok',
+    version: 'poll-group-context-v2',
+    preferenceEndpoint: true,
+    groupNotificationEndpoint: true,
+    homeInbox: true,
+  });
 });
 
 // ==========================================
@@ -378,12 +384,7 @@ app.post("/group-notification-preference", async (req, res) => {
     if (error.code === 5 || error.code === "not-found") {
       return res.status(404).json({error: "User profile does not exist."});
     }
-    return res.status(500).json({
-      error: "Unable to save notification preference.",
-      code: String(error.code || "server-error"),
-      // Safe debugging detail; never include authentication tokens or private data.
-      detail: String(error.message || "Unknown Firestore error").slice(0, 240),
-    });
+    return res.status(500).json({error: "Unable to save notification preference."});
   }
 });
 
@@ -452,7 +453,7 @@ app.post("/send-group-notification", async (req, res) => {
     }
     const group = groupSnap.data();
     const members = Array.isArray(group.members) ? [...new Set(group.members)] : [];
-    if (!members.includes(senderId)) {
+    if (!members.includes(senderId) && group.adminId !== senderId && group.admin !== senderId) {
       return res.status(403).json({error: "Sender is not a group member."});
     }
     const eventRef = isMessage
@@ -477,27 +478,25 @@ app.post("/send-group-notification", async (req, res) => {
     // One notification dispatch per event, even if clients retry.
     const dispatchRef = groupRef.collection("notificationDispatches")
       .doc(isMessage ? `message_${messageId}` : `${collection}_${postId}`);
-    try {
-      await dispatchRef.create({senderId, createdAt: admin.firestore.FieldValue.serverTimestamp()});
-    } catch (error) {
-      if (error.code === 6 || error.code === "already-exists") {
-        return res.status(200).json({success: true, duplicate: true, sent: 0});
-      }
-      throw error;
-    }
-    const name = String(group.groupName || "Group");
+    // Record dispatch intent; per-recipient inbox creation below is idempotent.
+    await dispatchRef.set({senderId, createdAt: admin.firestore.FieldValue.serverTimestamp()}, {merge: true});
+    const name = safeLabel(group.groupName || "Group", "Group");
+    const handle = String(group.groupHandle || "").trim().replace(/^@+/, "");
     const author = safeLabel(data.senderHandle || data.senderName || data.sender || "Member");
     const anonymous = String(group.type || "").toLowerCase() === "anonymous";
     let preview;
     if (!isMessage) preview = `New ${collection === "posts" ? "image post" : collection === "loops" ? "loop" : "quote"}`;
-    else if (type === "poll") preview = `📊 Poll: ${String(data.question || "New poll").slice(0, 140)}`;
+    else if (type === "poll") preview = `📊 New poll: ${String(data.question || "Vote now").slice(0, 140)}`;
     else if (data.imageUrl) preview = "📷 Image";
     else if (data.voiceUrl) preview = "🎤 Voice message";
     else if (data.stickerUrl) preview = "Sticker";
     else preview = String(data.message || "New message").slice(0, 180);
     const body = anonymous ? preview : `${author}: ${preview}`;
+    const groupContext = handle ? `${name} (@${handle})` : name;
+    const inboxMessage = `${groupContext} • ${body}`;
     let sent = 0, failed = 0, skipped = 0;
-    for (const uid of members) {
+    const recipients = [...new Set([...members, group.adminId, group.admin].filter(Boolean))];
+    for (const uid of recipients) {
       if (uid === senderId || !validId(uid)) continue;
       const userDoc = await db.collection("users").doc(uid).get();
       if (!userDoc.exists) continue;
@@ -511,27 +510,36 @@ app.post("/send-group-notification", async (req, res) => {
       const inboxId = isMessage
         ? `group_${groupId}_message_${messageId}`
         : `group_${groupId}_${collection}_${postId}`;
-      await db.collection("users").doc(uid)
-        .collection("notifications").doc(inboxId).set({
-          type: "group_chat",
+      const inboxRef = db.collection("users").doc(uid)
+        .collection("notifications").doc(inboxId);
+      try {
+        await inboxRef.create({
+          type: isMessage && type === "poll" ? "group_poll" : isPost ? "group_post" : "group_chat",
           groupId,
           groupName: name,
+          groupHandle: handle,
           senderId,
           senderHandle: anonymous ? "" : author,
           message: body,
+          notificationText: inboxMessage,
           isRead: false,
           timestamp: admin.firestore.Timestamp.fromMillis(eventTimestamp.toMillis()),
           ...(isMessage ? {messageId} : {postId, collection}),
         });
+      } catch (error) {
+        // This user already received the event; never reset isRead to false.
+        if (error.code === 6 || error.code === "already-exists") continue;
+        throw error;
+      }
       const tokenMap = await userTokens(uid);
       const tokens = [...tokenMap.keys()];
       for (let i = 0; i < tokens.length; i += 500) {
         const batch = tokens.slice(i, i + 500);
         const result = await messaging.sendEachForMulticast({
           tokens: batch,
-          notification: {title: name, body},
-          data: {type: "group_chat", groupId, groupName: name,
-            title: name, message: body,
+          notification: {title: groupContext, body},
+          data: {type: isMessage && type === "poll" ? "group_poll" : isPost ? "group_post" : "group_chat", groupId, groupName: name, groupHandle: handle,
+            title: groupContext, message: body,
             ...(isMessage ? {messageId} : {postId, collection})},
           android: {priority: "high", notification: {channelId: "high_importance_channel"}},
           apns: {headers: {"apns-priority": "10", "apns-push-type": "alert"},

@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:wepree_beta_3/providers/theme_provider.dart';
+import 'package:wepree_beta_3/screens/profilescreen.dart';
 
 class GroupMembersScreen extends StatefulWidget {
   final String groupId;
@@ -663,6 +664,9 @@ class _GroupMembersScreenState extends State<GroupMembersScreen> {
     bool isPostingRestricted,
   ) {
     if (uid == _currentUid) return;
+// UI guard only; Firestore rules must also enforce admin permissions.
+    final currentUid = _currentUid;
+    if (currentUid == null) return;
 
     showModalBottomSheet<void>(
       context: context,
@@ -807,6 +811,7 @@ class _GroupMembersScreenState extends State<GroupMembersScreen> {
     int adminCount,
     Map<String, dynamic> messageTimeouts,
     Set<String> postingRestrictedMembers,
+    bool canManage,
   ) {
     return FutureBuilder<DocumentSnapshot<Map<String, dynamic>>>(
       future: _memberFuture(uid),
@@ -910,7 +915,14 @@ class _GroupMembersScreenState extends State<GroupMembersScreen> {
                   ),
               ],
             ),
-            trailing: isBusy
+            onTap: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => ProfileScreen(userId: uid),
+                ),
+              );
+            },
+            trailing: isBusy && canManage
                 ? SizedBox(
                     width: 22,
                     height: 22,
@@ -919,27 +931,29 @@ class _GroupMembersScreenState extends State<GroupMembersScreen> {
                       color: _accent,
                     ),
                   )
-                : isYou
-                    ? Icon(
-                        Icons.verified_user_outlined,
-                        color: _accent,
-                        size: 21,
-                      )
-                    : IconButton(
-                        tooltip: 'Member actions',
-                        icon: Icon(
-                          Icons.more_vert_rounded,
-                          color: _secondaryText,
-                        ),
-                        onPressed: () => _showMemberActions(
-                          uid,
-                          name,
-                          isAdmin,
-                          adminCount,
-                          isTimedOut,
-                          isPostingRestricted,
-                        ),
-                      ),
+                : !canManage
+                    ? Icon(Icons.chevron_right_rounded, color: _secondaryText)
+                    : isYou
+                        ? Icon(
+                            Icons.verified_user_outlined,
+                            color: _accent,
+                            size: 21,
+                          )
+                        : IconButton(
+                            tooltip: 'Member actions',
+                            icon: Icon(
+                              Icons.more_vert_rounded,
+                              color: _secondaryText,
+                            ),
+                            onPressed: () => _showMemberActions(
+                              uid,
+                              name,
+                              isAdmin,
+                              adminCount,
+                              isTimedOut,
+                              isPostingRestricted,
+                            ),
+                          ),
           ),
         );
       },
@@ -962,10 +976,20 @@ class _GroupMembersScreenState extends State<GroupMembersScreen> {
         ),
         iconTheme: IconThemeData(color: _primaryText),
         actions: [
-          IconButton(
-              tooltip: 'Banned members',
-              icon: const Icon(Icons.block_outlined),
-              onPressed: _showBannedMembers)
+          if (_currentUid != null)
+            StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+              stream: _groupStream,
+              builder: (context, groupSnap) {
+                final admins = _adminsFrom(groupSnap.data?.data() ?? {});
+                if (!admins.contains(_currentUid))
+                  return const SizedBox.shrink();
+                return IconButton(
+                  tooltip: 'Banned members',
+                  icon: const Icon(Icons.block_outlined),
+                  onPressed: _showBannedMembers,
+                );
+              },
+            ),
         ],
       ),
       body: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
@@ -993,37 +1017,26 @@ class _GroupMembersScreenState extends State<GroupMembersScreen> {
           final adminUid = (group['adminId'] ?? '').toString();
           final currentUid = _currentUid;
 
-// Any of the group's admins may manage members.
-          if (currentUid == null || !adminUids.contains(currentUid)) {
+// Members can view the directory. Moderation stays admin-only.
+          final isViewerAdmin =
+              currentUid != null && adminUids.contains(currentUid);
+          final memberUids = List<String>.from(group['members'] ?? []);
+          final canView = currentUid != null &&
+              (isViewerAdmin || memberUids.contains(currentUid));
+          if (!canView) {
             return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.lock_outline_rounded,
-                      size: 44,
-                      color: _accent,
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      'Admin access only',
-                      style: TextStyle(
-                        color: _primaryText,
-                        fontWeight: FontWeight.w800,
-                        fontSize: 18,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      'Only a group admin can manage members.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: _secondaryText),
-                    ),
-                  ],
-                ),
-              ),
+              child: Text('Join this group to view members.',
+                  style: TextStyle(color: _secondaryText)),
+            );
+          }
+// Anonymous members must not be able to discover each other's identities.
+          final isAnonymous =
+              (group['type'] ?? '').toString().toLowerCase() == 'anonymous';
+          if (isAnonymous && !isViewerAdmin) {
+            return Center(
+              child: Text('Member identities are hidden in anonymous groups.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: _secondaryText)),
             );
           }
 
@@ -1090,7 +1103,9 @@ class _GroupMembersScreenState extends State<GroupMembersScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Members · $adminCount/3 admins',
+                              isViewerAdmin
+                                  ? 'Members · $adminCount/3 admins'
+                                  : 'Group members',
                               style: TextStyle(
                                 color: _secondaryText,
                                 fontSize: 12,
@@ -1172,6 +1187,7 @@ class _GroupMembersScreenState extends State<GroupMembersScreen> {
                           adminCount,
                           messageTimeouts,
                           postingRestrictedMembers,
+                          isViewerAdmin,
                         ),
                       ),
               ),

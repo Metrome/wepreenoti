@@ -996,6 +996,12 @@ class HomeScreenState extends State<HomeScreen>
                       return const Center(
                           child: CircularProgressIndicator(color: peach));
                     }
+                    if (snapshot.hasError) {
+                      return Center(child: Text(
+                        'Unable to load notifications: ${snapshot.error}',
+                        style: TextStyle(color: subtitleColor),
+                      ));
+                    }
                     if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
                       return Center(
                         child: Text(
@@ -1014,7 +1020,9 @@ class HomeScreenState extends State<HomeScreen>
 
                         return GestureDetector(
                           onTap: () async {
-                            if (data['type'] == 'group_chat') {
+                            if (data['type'] == 'group_chat' ||
+                                data['type'] == 'group_poll' ||
+                                data['type'] == 'group_post') {
                               await _openGroupNotification(data);
                             } else if (data['type'] == 'wepree_request' ||
                                 data['type'] == 'wepree_back') {
@@ -1285,6 +1293,8 @@ class HomeScreenState extends State<HomeScreen>
         bool subtitle = false,
       }) {
     final isJoinRequest = data['type'] == 'join_request';
+    final isGroupActivity = const ['group_chat', 'group_poll', 'group_post']
+        .contains((data['type'] ?? '').toString());
     final groupName = (data['groupName'] ?? 'this group').toString();
     final groupHandle = _cleanHandle(data['groupHandle']);
     final requesterHandle = _cleanHandle(data['requesterHandle']);
@@ -1293,6 +1303,10 @@ class HomeScreenState extends State<HomeScreen>
     if (subtitle) {
       content = '$groupName${groupHandle.isEmpty ? '' : ' (@$groupHandle)'}'
           ' • ${_formatTimestamp(data['timestamp'])}';
+    } else if (isGroupActivity) {
+      final groupLabel = '$groupName${groupHandle.isEmpty ? '' : ' (@$groupHandle)'}';
+      final messageText = (data['message'] ?? '').toString();
+      content = '$groupLabel • $messageText';
     } else if (isJoinRequest) {
       final name = (data['requesterName'] ?? 'Someone').toString();
       final action = data['status'] == 'approved'
@@ -1481,6 +1495,10 @@ class HomeScreenState extends State<HomeScreen>
         return Icons.comment;
       case 'group_chat':
         return Icons.groups_rounded;
+      case 'group_poll':
+        return Icons.poll_rounded;
+      case 'group_post':
+        return Icons.photo_library_rounded;
       case 'wepree_request':
       case 'wepree_back':
         return Icons.bubble_chart;
@@ -2241,4 +2259,5 @@ class HomeScreenState extends State<HomeScreen>
     );
   }
 }
+
 
