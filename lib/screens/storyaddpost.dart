@@ -1,4 +1,3 @@
-
 import 'dart:io';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -23,13 +22,27 @@ class _StoryAddPostState extends State<StoryAddPost> {
   final StoryService _service = StoryService();
   final ImagePicker _picker = ImagePicker();
 
-  // A Lifeline can contain only one photo OR one video.
+// A Lifeline can contain only one photo OR one video.
   XFile? _picked;
 
-  // Caption belongs to the selected media.
+// Caption belongs to the selected media.
   String _mediaCaption = '';
 
   int _expiryHours = 24;
+
+// Chosen background for a text-only Lifeline. Persist the ARGB value,
+// so viewers can reproduce exactly the same color on any device.
+  int _textBackgroundColor = 0xFF6141A9;
+  static const List<int> _textBackgroundColors = <int>[
+    0xFF6141A9, // purple
+    0xFF176B88, // blue
+    0xFF146B57, // emerald
+    0xFFB43C5C, // rose
+    0xFFB75A2B, // orange
+    0xFF943B87, // magenta
+    0xFF343A68, // navy
+    0xFF242424, // charcoal
+  ];
   bool _isUploading = false;
   double _progress = 0.0;
   String? _error;
@@ -57,9 +70,9 @@ class _StoryAddPostState extends State<StoryAddPost> {
     super.dispose();
   }
 
-  // =========================================================================
-  // MEDIA PICKER
-  // =========================================================================
+// =========================================================================
+// MEDIA PICKER
+// =========================================================================
 
   Future<void> _showMediaPicker() async {
     if (_isUploading) return;
@@ -272,9 +285,9 @@ class _StoryAddPostState extends State<StoryAddPost> {
     });
   }
 
-  // =========================================================================
-  // VIDEO PREVIEW
-  // =========================================================================
+// =========================================================================
+// VIDEO PREVIEW
+// =========================================================================
 
   Future<void> _updateVideoController() async {
     final oldController = _videoController;
@@ -317,9 +330,9 @@ class _StoryAddPostState extends State<StoryAddPost> {
     }
   }
 
-  // =========================================================================
-  // CAPTION EDITOR
-  // =========================================================================
+// =========================================================================
+// CAPTION EDITOR
+// =========================================================================
 
   Future<void> _editText() async {
     if (_isUploading) return;
@@ -327,9 +340,7 @@ class _StoryAddPostState extends State<StoryAddPost> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final accent = ThemeProvider.peach;
 
-    final initialText = _hasMedia
-        ? _mediaCaption
-        : _textController.text;
+    final initialText = _hasMedia ? _mediaCaption : _textController.text;
 
     final result = await showDialog<String>(
       context: context,
@@ -356,9 +367,9 @@ class _StoryAddPostState extends State<StoryAddPost> {
     });
   }
 
-  // =========================================================================
-  // DURATION
-  // =========================================================================
+// =========================================================================
+// DURATION
+// =========================================================================
 
   Future<void> _selectDuration() async {
     if (_isUploading) return;
@@ -446,13 +457,11 @@ class _StoryAddPostState extends State<StoryAddPost> {
           color: selected
               ? accent.withOpacity(0.12)
               : isDark
-              ? Colors.white.withOpacity(0.05)
-              : Colors.black.withOpacity(0.035),
+                  ? Colors.white.withOpacity(0.05)
+                  : Colors.black.withOpacity(0.035),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: selected
-                ? accent.withOpacity(0.35)
-                : Colors.transparent,
+            color: selected ? accent.withOpacity(0.35) : Colors.transparent,
           ),
         ),
         child: Row(
@@ -462,8 +471,8 @@ class _StoryAddPostState extends State<StoryAddPost> {
               color: selected
                   ? accent
                   : isDark
-                  ? Colors.white54
-                  : Colors.black45,
+                      ? Colors.white54
+                      : Colors.black45,
             ),
             const SizedBox(width: 13),
             Text(
@@ -474,17 +483,16 @@ class _StoryAddPostState extends State<StoryAddPost> {
               ),
             ),
             const Spacer(),
-            if (selected)
-              Icon(Icons.check_circle_rounded, color: accent),
+            if (selected) Icon(Icons.check_circle_rounded, color: accent),
           ],
         ),
       ),
     );
   }
 
-  // =========================================================================
-  // UPLOAD
-  // =========================================================================
+// =========================================================================
+// UPLOAD
+// =========================================================================
 
   Future<File> _xfileToFile(XFile x) async {
     final file = File(x.path);
@@ -572,9 +580,10 @@ class _StoryAddPostState extends State<StoryAddPost> {
         'uid': user.uid,
         'userName': user.displayName ?? 'User',
         'title': '',
-        // Text-only Lifelines use "text".
-        // Media Lifelines use one matching media caption.
+// Text-only Lifelines use "text".
+// Media Lifelines use one matching media caption.
         'text': _picked == null ? text : '',
+        if (_picked == null) 'backgroundColor': _textBackgroundColor,
         'mediaUrls': urls,
         'mediaTypes': types,
         'mediaCaptions': captions,
@@ -608,9 +617,9 @@ class _StoryAddPostState extends State<StoryAddPost> {
     }
   }
 
-  // =========================================================================
-  // ERROR
-  // =========================================================================
+// =========================================================================
+// ERROR
+// =========================================================================
 
   void _showError(String message) {
     if (!mounted) return;
@@ -620,9 +629,9 @@ class _StoryAddPostState extends State<StoryAddPost> {
     });
   }
 
-  // =========================================================================
-  // BUILD
-  // =========================================================================
+// =========================================================================
+// BUILD
+// =========================================================================
 
   @override
   Widget build(BuildContext context) {
@@ -637,10 +646,17 @@ class _StoryAddPostState extends State<StoryAddPost> {
         fit: StackFit.expand,
         children: [
           _buildPreview(),
-          _buildPreviewGradient(),
+          if (_hasMedia) _buildPreviewGradient(),
           _buildTextOverlay(),
           _buildTopControls(),
           if (_error != null) _buildError(),
+          if (!_hasMedia)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: bottomInset + 76,
+              child: _buildBackgroundPalette(),
+            ),
           Positioned(
             left: 0,
             right: 0,
@@ -653,23 +669,24 @@ class _StoryAddPostState extends State<StoryAddPost> {
     );
   }
 
-  // =========================================================================
-  // PREVIEW
-  // =========================================================================
+// =========================================================================
+// PREVIEW
+// =========================================================================
 
   Widget _buildPreview() {
     final media = _picked;
 
     if (media == null) {
       return Container(
-        color: Colors.black,
-        child: Center(child: _buildEmptyComposer()),
+        color: Color(_textBackgroundColor),
+        child: _textController.text.trim().isEmpty
+            ? Center(child: _buildEmptyComposer())
+            : null,
       );
     }
 
     if (_isVideo(media)) {
-      if (_videoController != null &&
-          _videoController!.value.isInitialized) {
+      if (_videoController != null && _videoController!.value.isInitialized) {
         return SizedBox.expand(
           child: FittedBox(
             fit: BoxFit.cover,
@@ -746,6 +763,11 @@ class _StoryAddPostState extends State<StoryAddPost> {
           mainAxisSize: MainAxisSize.min,
           children: [
             _roundToolButton(
+              icon: Icons.text_fields_rounded,
+              onTap: _editText,
+            ),
+            const SizedBox(width: 12),
+            _roundToolButton(
               icon: Icons.photo_library_rounded,
               onTap: _showMediaPicker,
             ),
@@ -780,9 +802,9 @@ class _StoryAddPostState extends State<StoryAddPost> {
     );
   }
 
-  // =========================================================================
-  // CAPTION PREVIEW
-  // =========================================================================
+// =========================================================================
+// CAPTION PREVIEW
+// =========================================================================
 
   Widget _buildTextOverlay() {
     final text = (_hasMedia ? _currentCaption : _textController.text).trim();
@@ -791,37 +813,60 @@ class _StoryAddPostState extends State<StoryAddPost> {
       return const SizedBox.shrink();
     }
 
+    if (!_hasMedia) {
+      return Positioned.fill(
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(
+            26,
+            MediaQuery.of(context).padding.top + 70,
+            26,
+            MediaQuery.of(context).padding.bottom + 170,
+          ),
+          child: Center(
+            child: GestureDetector(
+              onTap: _isUploading ? null : _editText,
+              child: SingleChildScrollView(
+                child: Text(
+                  text,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 30,
+                    fontWeight: FontWeight.w800,
+                    height: 1.3,
+                    shadows: [Shadow(color: Colors.black38, blurRadius: 5)],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
     return Positioned(
       left: 25,
       right: 25,
       bottom: MediaQuery.of(context).viewPadding.bottom + 105,
-      child: IgnorePointer(
-        ignoring: _isUploading,
-        child: GestureDetector(
-          onTap: _editText,
-          child: Center(
-            child: Container(
-              constraints: const BoxConstraints(maxWidth: 350),
-              padding: const EdgeInsets.symmetric(
-                horizontal: 18,
-                vertical: 13,
-              ),
-              decoration: BoxDecoration(
-                color: Colors.black.withOpacity(0.42),
-                borderRadius: BorderRadius.circular(17),
-              ),
-              child: Text(
-                text,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 22,
-                  fontWeight: FontWeight.w700,
-                  height: 1.25,
-                  shadows: [
-                    Shadow(color: Colors.black54, blurRadius: 8),
-                  ],
-                ),
+      child: GestureDetector(
+        onTap: _isUploading ? null : _editText,
+        child: Center(
+          child: Container(
+            constraints: const BoxConstraints(maxWidth: 350),
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
+            decoration: BoxDecoration(
+              color: Colors.black.withOpacity(0.42),
+              borderRadius: BorderRadius.circular(17),
+            ),
+            child: Text(
+              text,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 22,
+                fontWeight: FontWeight.w700,
+                height: 1.25,
+                shadows: [Shadow(color: Colors.black54, blurRadius: 8)],
               ),
             ),
           ),
@@ -830,9 +875,58 @@ class _StoryAddPostState extends State<StoryAddPost> {
     );
   }
 
-  // =========================================================================
-  // TOP CONTROLS
-  // =========================================================================
+// =========================================================================
+// TEXT-ONLY STORY BACKGROUND PICKER
+// =========================================================================
+
+  Widget _buildBackgroundPalette() {
+    return SizedBox(
+      height: 46,
+      child: ListView.separated(
+        padding: const EdgeInsets.symmetric(horizontal: 18),
+        scrollDirection: Axis.horizontal,
+        itemCount: _textBackgroundColors.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 11),
+        itemBuilder: (context, index) {
+          final value = _textBackgroundColors[index];
+          final selected = value == _textBackgroundColor;
+          return Semantics(
+            button: true,
+            label: 'Story background color ${index + 1}',
+            selected: selected,
+            child: GestureDetector(
+              onTap: _isUploading
+                  ? null
+                  : () => setState(() => _textBackgroundColor = value),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 160),
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: Color(value),
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: selected ? Colors.white : Colors.white54,
+                    width: selected ? 3 : 1,
+                  ),
+                  boxShadow: const [
+                    BoxShadow(color: Colors.black26, blurRadius: 5),
+                  ],
+                ),
+                child: selected
+                    ? const Icon(Icons.check_rounded, color: Colors.white)
+                    : null,
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+// =========================================================================
+// TOP CONTROLS
+// =========================================================================
 
   Widget _buildTopControls() {
     return Positioned(
@@ -847,9 +941,7 @@ class _StoryAddPostState extends State<StoryAddPost> {
             children: [
               _glassButton(
                 icon: Icons.close_rounded,
-                onTap: _isUploading
-                    ? null
-                    : () => Navigator.pop(context),
+                onTap: _isUploading ? null : () => Navigator.pop(context),
               ),
               const Spacer(),
               if (_hasMedia)
@@ -869,9 +961,9 @@ class _StoryAddPostState extends State<StoryAddPost> {
     );
   }
 
-  // =========================================================================
-  // BOTTOM CONTROLS
-  // =========================================================================
+// =========================================================================
+// BOTTOM CONTROLS
+// =========================================================================
 
   Widget _buildBottomControls(Color accent, bool isDark) {
     return Padding(
@@ -880,7 +972,7 @@ class _StoryAddPostState extends State<StoryAddPost> {
         children: [
           _bottomTool(
             icon: Icons.closed_caption_rounded,
-            label: 'Caption',
+            label: _hasMedia ? 'Caption' : 'Text',
             onTap: _editText,
           ),
           const SizedBox(width: 8),
@@ -1021,9 +1113,9 @@ class _StoryAddPostState extends State<StoryAddPost> {
     );
   }
 
-  // =========================================================================
-  // ERROR
-  // =========================================================================
+// =========================================================================
+// ERROR
+// =========================================================================
 
   Widget _buildError() {
     return Positioned(
@@ -1075,9 +1167,9 @@ class _StoryAddPostState extends State<StoryAddPost> {
     );
   }
 
-  // =========================================================================
-  // UPLOADING OVERLAY
-  // =========================================================================
+// =========================================================================
+// UPLOADING OVERLAY
+// =========================================================================
 
   Widget _buildUploadingOverlay(Color accent) {
     return Positioned.fill(
@@ -1271,8 +1363,7 @@ class _StoryTextDialogState extends State<_StoryTextDialog> {
                 },
                 style: ElevatedButton.styleFrom(
                   backgroundColor: widget.accent,
-                  foregroundColor:
-                  widget.isDark ? Colors.black : Colors.white,
+                  foregroundColor: widget.isDark ? Colors.black : Colors.white,
                   elevation: 0,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(15),

@@ -5,9 +5,8 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:photo_view/photo_view.dart';
 import 'package:video_player/video_player.dart';
-import 'package:share_plus/share_plus.dart';
+import 'package:wepree_beta_3/screens/post_share_sheet.dart';
 
 import 'package:wepree_beta_3/providers/theme_provider.dart';
 import 'package:wepree_beta_3/screens/groupprofilescreen.dart';
@@ -42,13 +41,41 @@ class PostFullScreen extends StatefulWidget {
 class _PostFullScreenState extends State<PostFullScreen> {
   late PageController _pageController;
 
-  // Observe the gesture without claiming it from PhotoView or the vertical
-  // PageView. A deliberate right swipe closes fullscreen.
+// Observe the gesture without claiming it from the zoom viewer or the vertical
+// PageView. A deliberate right swipe closes fullscreen.
   Offset? _swipeStart;
   int? _swipePointer;
   bool _dismissInProgress = false;
+  final Set<int> _activePointers = <int>{};
+  bool _pinchInProgress = false;
+  bool _imageZoomedIn = false;
+
+  void _onPointerDown(PointerDownEvent event) {
+    _activePointers.add(event.pointer);
+    if (_activePointers.length > 1) {
+      _swipeStart = null;
+      _swipePointer = -1;
+      if (!_pinchInProgress) setState(() => _pinchInProgress = true);
+      return;
+    }
+    _swipePointer = event.pointer;
+    _swipeStart = event.position;
+  }
+
+  void _onPointerFinished(int pointer) {
+    _activePointers.remove(pointer);
+    if (_activePointers.length < 2 && _pinchInProgress) {
+      setState(() => _pinchInProgress = false);
+    }
+  }
+
+  void _onImageZoomChanged(bool zoomed) {
+    if (_imageZoomedIn == zoomed) return;
+    setState(() => _imageZoomedIn = zoomed);
+  }
 
   void _handleSwipeEnd(PointerUpEvent event) {
+    _onPointerFinished(event.pointer);
     if (_swipePointer == -1) {
       _swipePointer = null;
       _swipeStart = null;
@@ -59,8 +86,8 @@ class _PostFullScreenState extends State<PostFullScreen> {
     _swipeStart = null;
     _swipePointer = null;
 
-    // Require a clear horizontal rightward gesture rather than a tap,
-    // vertical post navigation, or a small movement.
+// Require a clear horizontal rightward gesture rather than a tap,
+// vertical post navigation, or a small movement.
     if (_dismissInProgress ||
         offset.dx < 105 ||
         offset.dx.abs() < offset.dy.abs() * 1.5) {
@@ -104,26 +131,25 @@ class _PostFullScreenState extends State<PostFullScreen> {
       backgroundColor: Colors.black,
       body: Listener(
         behavior: HitTestBehavior.translucent,
-        onPointerDown: (event) {
-          // A second finger cancels swipe-to-close, protecting pinch-to-zoom.
-          if (_swipePointer != null) {
-            _swipeStart = null;
-            _swipePointer = -1;
-            return;
-          }
-          _swipePointer = event.pointer;
-          _swipeStart = event.position;
-        },
+        onPointerDown: _onPointerDown,
         onPointerUp: _handleSwipeEnd,
         onPointerCancel: (event) {
+          _onPointerFinished(event.pointer);
           _swipeStart = null;
           _swipePointer = null;
         },
         child: PageView.builder(
           controller: _pageController,
           scrollDirection: Axis.vertical,
-          physics: const PageScrollPhysics(),
+// The PageView's vertical drag recognizer otherwise wins against
+// a two-finger scale gesture before InteractiveViewer can zoom.
+          physics: (_pinchInProgress || _imageZoomedIn)
+              ? const NeverScrollableScrollPhysics()
+              : const PageScrollPhysics(),
           itemCount: widget.posts!.length,
+          onPageChanged: (_) {
+            if (_imageZoomedIn) setState(() => _imageZoomedIn = false);
+          },
           itemBuilder: (context, index) {
             final doc = widget.posts![index];
 
@@ -132,6 +158,7 @@ class _PostFullScreenState extends State<PostFullScreen> {
               doc: doc,
               type: widget.type,
               collectionPath: widget.collectionPath,
+              onImageZoomChanged: _onImageZoomChanged,
               sharedVideoController: doc.id == widget.initialVideoPostId
                   ? widget.initialVideoController
                   : null,
@@ -148,6 +175,7 @@ class FullScreenItem extends StatefulWidget {
   final PostType type;
   final String collectionPath;
   final VideoPlayerController? sharedVideoController;
+  final ValueChanged<bool>? onImageZoomChanged;
 
   const FullScreenItem({
     super.key,
@@ -155,6 +183,7 @@ class FullScreenItem extends StatefulWidget {
     required this.type,
     required this.collectionPath,
     this.sharedVideoController,
+    this.onImageZoomChanged,
   });
 
   @override
@@ -168,16 +197,107 @@ class _FullScreenItemState extends State<FullScreenItem> {
   bool _showPlaybackControls = true;
   bool _playing = false;
 
+// Observe taps without competing with image zoom or PageView swipes.
+  final Map<int, Offset> _contentTouches = {};
+  DateTime? _previousTapAt;
+  Offset? _previousTapPosition;
+  Timer? _heartTimer;
+  Timer? _likeGuardTimer;
+  bool _showDoubleTapHeart = false;
+  bool _doubleTapLikePending = false;
+  bool _alreadyLiked = false;
+
+// InteractiveViewer supports pinch zoom, but deliberately has no double-tap
+// zoom gesture. Pan is only enabled once the picture is zoomed in so normal
+// vertical swipes still change posts.
+  final TransformationController _imageTransform = TransformationController();
+  bool _imageZoomed = false;
+
+  void _onImageTransformChanged() {
+    final zoomed = _imageTransform.value.getMaxScaleOnAxis() > 1.01;
+    if (zoomed != _imageZoomed && mounted) {
+      setState(() => _imageZoomed = zoomed);
+      widget.onImageZoomChanged?.call(zoomed);
+    }
+  }
+
+  void _onContentPointerDown(PointerDownEvent event) {
+    if (_contentTouches.isNotEmpty) {
+// Two fingers are a pinch gesture, not a like.
+      _previousTapAt = null;
+      _previousTapPosition = null;
+    }
+    _contentTouches[event.pointer] = event.position;
+  }
+
+  void _onContentPointerUp(PointerUpEvent event) {
+    final start = _contentTouches.remove(event.pointer);
+    if (start == null || _contentTouches.isNotEmpty) return;
+    if ((event.position - start).distance > 22) {
+      _previousTapAt = null;
+      _previousTapPosition = null;
+      return;
+    }
+
+    final now = DateTime.now();
+    final isDoubleTap = _previousTapAt != null &&
+        now.difference(_previousTapAt!).inMilliseconds < 330 &&
+        _previousTapPosition != null &&
+        (event.position - _previousTapPosition!).distance < 75;
+    _previousTapAt = isDoubleTap ? null : now;
+    _previousTapPosition = isDoubleTap ? null : event.position;
+    if (isDoubleTap) _likeFromDoubleTap();
+  }
+
+  void _likeFromDoubleTap() {
+    _heartTimer?.cancel();
+    setState(() => _showDoubleTapHeart = true);
+    _heartTimer = Timer(const Duration(milliseconds: 800), () {
+      if (mounted) setState(() => _showDoubleTapHeart = false);
+    });
+
+// Double-tapping is like-only. It must never unlike an existing like.
+    if (currentUser == null || _alreadyLiked || _doubleTapLikePending) return;
+    _doubleTapLikePending = true;
+    _handleLike();
+// Guard against repeated rapid toggles while the Firestore listener updates.
+    _likeGuardTimer?.cancel();
+    _likeGuardTimer = Timer(const Duration(seconds: 2), () {
+      _doubleTapLikePending = false;
+    });
+  }
+
+  Widget _buildDoubleTapHeart() => IgnorePointer(
+        child: Center(
+          child: AnimatedOpacity(
+            opacity: _showDoubleTapHeart ? 1 : 0,
+            duration: const Duration(milliseconds: 180),
+            child: AnimatedScale(
+              scale: _showDoubleTapHeart ? 1 : 0.65,
+              duration: const Duration(milliseconds: 240),
+              curve: Curves.easeOutBack,
+              child: const Icon(
+                Icons.favorite_rounded,
+                size: 118,
+                color: Colors.white,
+                shadows: [Shadow(color: Colors.black54, blurRadius: 24)],
+              ),
+            ),
+          ),
+        ),
+      );
+
   final currentUser = FirebaseAuth.instance.currentUser;
 
   @override
   void initState() {
     super.initState();
+    _imageTransform.addListener(_onImageTransformChanged);
 
     if (widget.type == PostType.loop) {
       final shared = widget.sharedVideoController;
       if (shared != null && shared.value.isInitialized) {
-        // Reuse the feed's already buffered video instead of downloading again.
+// Reuse the feed's already buffered video instead of downloading again.
         _ownsVideoController = false;
         _videoController = shared;
         shared.addListener(_onVideoChanged);
@@ -218,7 +338,11 @@ class _FullScreenItemState extends State<FullScreenItem> {
 
   @override
   void dispose() {
+    _heartTimer?.cancel();
+    _likeGuardTimer?.cancel();
     _hideControlsTimer?.cancel();
+    _imageTransform.removeListener(_onImageTransformChanged);
+    _imageTransform.dispose();
     _videoController?.removeListener(_onVideoChanged);
     if (_ownsVideoController) {
       _videoController?.dispose();
@@ -228,7 +352,7 @@ class _FullScreenItemState extends State<FullScreenItem> {
     super.dispose();
   }
 
-  // Large, accessible fullscreen playback controls (not Chewie defaults).
+// Large, accessible fullscreen playback controls (not Chewie defaults).
   void _onVideoChanged() {
     final playing = _videoController?.value.isPlaying ?? false;
     if (mounted && playing != _playing) setState(() => _playing = playing);
@@ -305,8 +429,8 @@ class _FullScreenItemState extends State<FullScreenItem> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                _largePlaybackButton(Icons.replay_10_rounded,
-                        () => _seekBy(-10)),
+                _largePlaybackButton(
+                    Icons.replay_10_rounded, () => _seekBy(-10)),
                 const SizedBox(width: 18),
                 _largePlaybackButton(
                   _playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
@@ -315,8 +439,8 @@ class _FullScreenItemState extends State<FullScreenItem> {
                   buttonSize: 76,
                 ),
                 const SizedBox(width: 18),
-                _largePlaybackButton(Icons.forward_10_rounded,
-                        () => _seekBy(10)),
+                _largePlaybackButton(
+                    Icons.forward_10_rounded, () => _seekBy(10)),
               ],
             ),
           ),
@@ -336,7 +460,7 @@ class _FullScreenItemState extends State<FullScreenItem> {
     return '$minutes:${remainder.toString().padLeft(2, '0')}';
   }
 
-  // Compact timer shown directly above the author handle/caption.
+// Compact timer shown directly above the author handle/caption.
   Widget _buildVideoTimer(BuildContext context) {
     final video = _videoController;
     if (widget.type != PostType.loop || video == null) {
@@ -362,18 +486,25 @@ class _FullScreenItemState extends State<FullScreenItem> {
               children: [
                 Row(
                   children: [
-                    const Icon(Icons.timer_outlined, size: 12, color: Colors.white),
+                    const Icon(Icons.timer_outlined,
+                        size: 12, color: Colors.white),
                     const SizedBox(width: 5),
                     Text(
                       _formatVideoTime(position),
-                      style: const TextStyle(color: Colors.white, fontSize: 11,
-                          fontWeight: FontWeight.w600, fontFeatures: [FontFeature.tabularFigures()]),
+                      style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          fontFeatures: [FontFeature.tabularFigures()]),
                     ),
                     const Spacer(),
                     Text(
                       _formatVideoTime(duration),
-                      style: const TextStyle(color: Colors.white70, fontSize: 11,
-                          fontWeight: FontWeight.w500, fontFeatures: [FontFeature.tabularFigures()]),
+                      style: const TextStyle(
+                          color: Colors.white70,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w500,
+                          fontFeatures: [FontFeature.tabularFigures()]),
                     ),
                   ],
                 ),
@@ -435,131 +566,17 @@ class _FullScreenItemState extends State<FullScreenItem> {
   }
 
   Future<void> _handleShare() async {
-    final data = widget.doc.data() as Map<String, dynamic>;
-
-    final text = data['text']?.toString().trim() ?? '';
-
-    final description = data['description']?.toString().trim() ?? '';
-
-    final title = data['title']?.toString().trim() ?? '';
-
-    final userHandle = data['userHandle'] ?? data['user'] ?? '';
-
-    final mediaUrls = <String>[];
-
-// Support multiple media URLs.
-    final rawMediaUrls = data['mediaUrls'];
-
-    if (rawMediaUrls is List) {
-      mediaUrls.addAll(
-        rawMediaUrls
-            .where((url) => url != null)
-            .map((url) => url.toString())
-            .where((url) => url.trim().isNotEmpty),
-      );
-    }
-
-// Support normal image posts.
-    if (data['imageUrl'] != null && mediaUrls.isEmpty) {
-      final imageUrl = data['imageUrl'].toString().trim();
-
-      if (imageUrl.isNotEmpty) {
-        mediaUrls.add(imageUrl);
-      }
-    }
-
-// Support loop/video posts.
-    if (data['videoUrl'] != null && mediaUrls.isEmpty) {
-      final videoUrl = data['videoUrl'].toString().trim();
-
-      if (videoUrl.isNotEmpty) {
-        mediaUrls.add(videoUrl);
-      }
-    }
-
-    final StringBuffer shareText = StringBuffer();
-
-// Add Wepree handle.
-    if (userHandle.toString().trim().isNotEmpty) {
-      shareText.write(
-        '@${userHandle.toString().trim()}',
-      );
-    }
-
-// Quote post text.
-    if (text.isNotEmpty) {
-      if (shareText.isNotEmpty) {
-        shareText.write('\n\n');
-      }
-
-      shareText.write(text);
-    }
-
-// Description.
-    if (description.isNotEmpty && description != text) {
-      if (shareText.isNotEmpty) {
-        shareText.write('\n\n');
-      }
-
-      shareText.write(description);
-    }
-
-// Loop title.
-    if (title.isNotEmpty && title != text && title != description) {
-      if (shareText.isNotEmpty) {
-        shareText.write('\n\n');
-      }
-
-      shareText.write(title);
-    }
-
-// Add media URLs.
-    if (mediaUrls.isNotEmpty) {
-      if (shareText.isNotEmpty) {
-        shareText.write('\n\n');
-      }
-
-      if (mediaUrls.length == 1) {
-        shareText.write(mediaUrls.first);
-      } else {
-        shareText.write(
-          mediaUrls.join('\n'),
-        );
-      }
-    }
-
-// Fallback.
-    if (shareText.isEmpty) {
-      shareText.write(
-        'Check out this post on Wepree.',
-      );
-    }
-
-    try {
-      await Share.share(
-        shareText.toString(),
-        subject: 'A post from Wepree',
-      );
-    } catch (e) {
-      if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Unable to share post: $e',
-          ),
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-          ),
-        ),
-      );
-    }
+    await PostShareSheet.open(
+      context,
+      postId: widget.doc.id,
+      collectionPath: widget.collectionPath,
+      post: Map<String, dynamic>.from(widget.doc.data() as Map),
+    );
   }
 
   Widget _buildContent(
-      Map<String, dynamic> data,
-      ) {
+    Map<String, dynamic> data,
+  ) {
     switch (widget.type) {
       case PostType.image:
         final imageUrl = data['imageUrl'] ?? '';
@@ -574,29 +591,43 @@ class _FullScreenItemState extends State<FullScreenItem> {
           );
         }
 
-        return PhotoView(
-          imageProvider: CachedNetworkImageProvider(imageUrl),
-          backgroundDecoration: const BoxDecoration(
-            color: Colors.black,
-          ),
-          minScale: PhotoViewComputedScale.contained,
-          maxScale: PhotoViewComputedScale.covered * 3,
-          initialScale: PhotoViewComputedScale.contained,
-          heroAttributes: PhotoViewHeroAttributes(
-            tag: 'post_${widget.doc.id}',
-          ),
-          loadingBuilder: (context, event) {
-            return const Center(
-              child: SizedBox(
-                width: 28,
-                height: 28,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2.5,
-                  color: Colors.white,
+// PhotoView double-tap zoom conflicted with the double-tap Like.
+// InteractiveViewer preserves pinch zoom without treating a
+// double-tap as a zoom command.
+        return InteractiveViewer(
+          transformationController: _imageTransform,
+          minScale: 1.0,
+          maxScale: 4.0,
+          panEnabled: _imageZoomed,
+          scaleEnabled: true,
+          child: Center(
+            child: Hero(
+              tag: 'post_${widget.doc.id}',
+              child: Image(
+                image: CachedNetworkImageProvider(imageUrl.toString()),
+                fit: BoxFit.contain,
+                width: double.infinity,
+                height: double.infinity,
+                loadingBuilder: (context, child, loadingProgress) {
+                  if (loadingProgress == null) return child;
+                  return const Center(
+                    child: SizedBox(
+                      width: 28,
+                      height: 28,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.5,
+                        color: Colors.white,
+                      ),
+                    ),
+                  );
+                },
+                errorBuilder: (_, __, ___) => const Center(
+                  child: Icon(Icons.broken_image_outlined,
+                      color: Colors.white54, size: 55),
                 ),
               ),
-            );
-          },
+            ),
+          ),
         );
 
       case PostType.loop:
@@ -753,9 +784,9 @@ class _FullScreenItemState extends State<FullScreenItem> {
   }
 
   Widget _buildBottomInfo(
-      BuildContext context,
-      Map<String, dynamic> data,
-      ) {
+    BuildContext context,
+    Map<String, dynamic> data,
+  ) {
     final showHandle = data['showHandle'] == true;
 
     final handle = data['userHandle'] ?? data['user'] ?? '';
@@ -824,9 +855,9 @@ class _FullScreenItemState extends State<FullScreenItem> {
     );
   }
 
-  // Identity in the fullscreen header. Group posts show the group's own
-  // picture, display name and handle; personal posts show their author.
-  // A live profile snapshot keeps names and pictures current after edits.
+// Identity in the fullscreen header. Group posts show the group's own
+// picture, display name and handle; personal posts show their author.
+// A live profile snapshot keeps names and pictures current after edits.
   Widget _buildPostIdentity(Map<String, dynamic> post) {
     final groupId = (post['groupId'] ?? '').toString().trim();
     final authorId = (post['userId'] ?? post['uid'] ?? '').toString().trim();
@@ -843,21 +874,27 @@ class _FullScreenItemState extends State<FullScreenItem> {
       builder: (context, snapshot) {
         final profile = snapshot.data?.data() ?? <String, dynamic>{};
         final displayName = (isGroup
-            ? (profile['groupName'] ?? post['groupName'] ?? 'Group')
-            : (profile['fullName'] ?? post['userName'] ??
-            post['fullName'] ?? 'User'))
+                ? (profile['groupName'] ?? post['groupName'] ?? 'Group')
+                : (profile['fullName'] ??
+                    post['userName'] ??
+                    post['fullName'] ??
+                    'User'))
             .toString();
         final rawHandle = (isGroup
-            ? (profile['groupHandle'] ?? profile['handle'] ??
-            post['groupHandle'] ?? '')
-            : (profile['handle'] ?? post['userHandle'] ??
-            post['user'] ?? ''))
+                ? (profile['groupHandle'] ??
+                    profile['handle'] ??
+                    post['groupHandle'] ??
+                    '')
+                : (profile['handle'] ??
+                    post['userHandle'] ??
+                    post['user'] ??
+                    ''))
             .toString()
             .trim()
             .replaceFirst(RegExp(r'^@+'), '');
         final picture = (isGroup
-            ? (profile['groupPic'] ?? post['groupPic'] ?? '')
-            : (profile['profilePic'] ?? post['profilePic'] ?? ''))
+                ? (profile['groupPic'] ?? post['groupPic'] ?? '')
+                : (profile['profilePic'] ?? post['profilePic'] ?? ''))
             .toString()
             .trim();
 
@@ -883,12 +920,12 @@ class _FullScreenItemState extends State<FullScreenItem> {
                     radius: 19,
                     backgroundColor: Colors.white24,
                     backgroundImage: picture.isNotEmpty &&
-                        Uri.tryParse(picture)?.hasAbsolutePath == true
+                            Uri.tryParse(picture)?.hasAbsolutePath == true
                         ? NetworkImage(picture)
                         : null,
                     child: picture.isEmpty
                         ? Icon(isGroup ? Icons.groups_rounded : Icons.person,
-                        color: Colors.white, size: 22)
+                            color: Colors.white, size: 22)
                         : null,
                   ),
                   const SizedBox(width: 8),
@@ -931,9 +968,9 @@ class _FullScreenItemState extends State<FullScreenItem> {
   }
 
   Widget _buildTopBar(
-      BuildContext context,
-      Map<String, dynamic> data,
-      ) {
+    BuildContext context,
+    Map<String, dynamic> data,
+  ) {
     return Positioned(
       top: MediaQuery.of(context).padding.top + 8,
       left: 14,
@@ -979,9 +1016,9 @@ class _FullScreenItemState extends State<FullScreenItem> {
   }
 
   Widget _buildActionBar(
-      BuildContext context,
-      Map<String, dynamic> data,
-      ) {
+    BuildContext context,
+    Map<String, dynamic> data,
+  ) {
     final likes = data['likes'] as List<dynamic>? ?? [];
 
     final commentCount = data['commentCount'] ?? 0;
@@ -1078,25 +1115,40 @@ class _FullScreenItemState extends State<FullScreenItem> {
 
   @override
   Widget build(
-      BuildContext context,
-      ) {
+    BuildContext context,
+  ) {
     return StreamBuilder<DocumentSnapshot>(
       stream: FirebaseFirestore.instance
           .collection(
-        widget.collectionPath,
-      )
+            widget.collectionPath,
+          )
           .doc(widget.doc.id)
           .snapshots(),
       builder: (context, snapshot) {
         final data = snapshot.data?.data() as Map<String, dynamic>? ??
             (widget.doc.data() as Map<String, dynamic>);
+        final rawLikes = data['likes'];
+        _alreadyLiked = currentUser != null &&
+            rawLikes is List &&
+            rawLikes.contains(currentUser!.uid);
+        if (_alreadyLiked) _doubleTapLikePending = false;
 
         return Stack(
           fit: StackFit.expand,
           children: [
 // Main content
             Positioned.fill(
-              child: _buildContent(data),
+              child: Listener(
+                behavior: HitTestBehavior.translucent,
+                onPointerDown: _onContentPointerDown,
+                onPointerUp: _onContentPointerUp,
+                onPointerCancel: (event) {
+                  _contentTouches.remove(event.pointer);
+                  _previousTapAt = null;
+                  _previousTapPosition = null;
+                },
+                child: _buildContent(data),
+              ),
             ),
 
 // Bottom readability
@@ -1105,6 +1157,9 @@ class _FullScreenItemState extends State<FullScreenItem> {
 
 // Larger rewind, pause/play, and forward controls for Loops
             _buildPlaybackOverlay(),
+
+// A visual confirmation; it never steals pointer events.
+            Positioned.fill(child: _buildDoubleTapHeart()),
 
 // Top controls
             _buildTopBar(context, data),

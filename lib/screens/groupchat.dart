@@ -5,6 +5,7 @@ import 'dart:convert';
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:wepree_beta_3/widgets/shared_post_card.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:wepree_beta_3/screens/chat_image_preview_screen.dart';
@@ -1425,6 +1426,8 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
                     ],
                   ),
                 ),
+              if (m['sharedPost'] is Map)
+                SharedPostCard(post: Map<String, dynamic>.from(m['sharedPost'] as Map)),
               if (m['stickerUrl'] != null)
                 Image.network(
                   m['stickerUrl'],

@@ -1,3 +1,4 @@
+
 import 'dart:convert';
 import 'dart:io';
 
@@ -14,6 +15,8 @@ final String uid;
 final String userName;
 final String title;
 final String? text;
+// ARGB color of a text-only story, null for legacy/media stories.
+final int? backgroundColor;
 
 // A story can contain at most one media item.
 final List<String> mediaUrls;
@@ -33,6 +36,7 @@ required this.uid,
 required this.userName,
 required this.title,
 this.text,
+this.backgroundColor,
 required this.mediaUrls,
 required this.mediaTypes,
 this.mediaCaptions = const [],
@@ -87,6 +91,9 @@ uid: data['uid'] as String? ?? '',
 userName: data['userName'] as String? ?? '',
 title: data['title'] as String? ?? '',
 text: data['text'] as String?,
+backgroundColor: data['backgroundColor'] is int
+? data['backgroundColor'] as int
+    : null,
 mediaUrls: urls,
 mediaTypes: types,
 mediaCaptions: captions,
@@ -111,6 +118,7 @@ return {
 'userName': userName,
 'title': title,
 'text': text,
+'backgroundColor': backgroundColor,
 'mediaUrls': mediaUrls.take(1).toList(),
 'mediaTypes': mediaTypes.take(1).toList(),
 'mediaCaptions': mediaCaptions.take(1).toList(),
@@ -233,6 +241,7 @@ required String uid,
 required String userName,
 required String title,
 String? text,
+int? backgroundColor,
 required List<String> mediaUrls,
 required List<String> mediaTypes,
 required Duration duration,
@@ -280,6 +289,8 @@ final storyData = <String, dynamic>{
 
 // Retain text for text-only stories and old-story compatibility.
 'text': text?.trim() ?? '',
+if (mediaUrls.isEmpty && backgroundColor != null)
+'backgroundColor': backgroundColor,
 
 'mediaUrls': List<String>.from(mediaUrls),
 'mediaTypes': List<String>.from(mediaTypes),
@@ -512,5 +523,4 @@ await batch.commit();
 await storyRef.delete();
 }
 }
-
 

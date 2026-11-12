@@ -14,6 +14,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wepree_beta_3/providers/theme_provider.dart';
 import 'package:wepree_beta_3/screens/profilescreen.dart';
 import 'package:wepree_beta_3/services/chatservice.dart';
+import 'package:wepree_beta_3/widgets/shared_post_card.dart';
 import 'package:wepree_beta_3/services/cloudinary_uploader.dart';
 import 'package:wepree_beta_3/services/voicerecorderservice.dart';
 
@@ -1017,6 +1018,8 @@ class _UserChatScreenState extends State<UserChatScreen> {
             if (msg['replyTo'] is Map)
               _buildReplyPreview(
                   Map<String, dynamic>.from(msg['replyTo'] as Map)),
+            if (msg['sharedPost'] is Map)
+              SharedPostCard(post: Map<String, dynamic>.from(msg['sharedPost'] as Map)),
             if (stickerUrl != null)
               Image.network(
                 stickerUrl,
