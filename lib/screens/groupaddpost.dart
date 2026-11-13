@@ -87,10 +87,14 @@ class _GroupAddPostState extends State<GroupAddPost> {
 // On Android 14+/iOS 14+ the OS can offer full or selected-media access.
   Future<void> _chooseGalleryAccess({required bool isVideo}) async {
     try {
+      // Use the same permission options for both calls (photo_manager 3.x).
+      const requestOption = PermissionRequestOption();
       final before = await PhotoManager.getPermissionState(
-        requestOption: const PermissionRequestOption(),
+        requestOption: requestOption,
       );
-      final permission = await PhotoManager.requestPermissionExtend();
+      final permission = await PhotoManager.requestPermissionExtend(
+        requestOption: requestOption,
+      );
       if (!mounted) return;
 
       if (permission == PermissionState.limited) {
@@ -461,8 +465,8 @@ class _GroupAddPostState extends State<GroupAddPost> {
       if (List<String>.from(groupData['bannedMembers'] ?? const <String>[]).contains(uid)) {
         throw StateError('You are banned from this group.');
       }
-      if (groupType != 'public' && !isAdmin && !members.contains(uid)) {
-        throw StateError('Your membership in this $groupType group has not been approved.');
+      if (!isAdmin && !members.contains(uid)) {
+        throw StateError('Join this group before posting.');
       }
 
       final restrictedMembers = List<String>.from(
@@ -650,6 +654,7 @@ class _GroupAddPostState extends State<GroupAddPost> {
           data,
           userName.toString(),
           userPic.toString(),
+          pollDuration: Duration(seconds: _timerSeconds.round()),
         );
 
         if (mounted) Navigator.pop(context, true);
@@ -677,6 +682,12 @@ class _GroupAddPostState extends State<GroupAddPost> {
           );
         }
       }
+    } on FirebaseException catch (e) {
+      if (mounted) _showError(
+        e.code == 'permission-denied'
+            ? 'Posting was blocked by Firestore permissions. Check group membership and rules for groups/{groupId}/messages.'
+            : 'Posting failed: ${e.message ?? e.code}',
+      );
     } catch (e) {
       if (mounted) _showError('Error: $e');
     } finally {

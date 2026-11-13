@@ -10,7 +10,6 @@ import 'package:wepree_beta_3/screens/chatscreen.dart';
 import 'package:wepree_beta_3/screens/creategroup.dart';
 import 'package:wepree_beta_3/screens/groupaddpost.dart';
 import 'package:wepree_beta_3/screens/groupprofilescreen.dart';
-import 'package:wepree_beta_3/screens/groupchat.dart';
 import 'package:wepree_beta_3/screens/listscreen.dart';
 import 'package:wepree_beta_3/screens/loginscreen.dart';
 import 'package:wepree_beta_3/screens/profilescreen.dart';
@@ -21,7 +20,10 @@ import 'package:wepree_beta_3/screens/trendingpage.dart';
 import 'package:wepree_beta_3/services/groupservice.dart';
 import 'package:wepree_beta_3/services/notificationservice.dart';
 import 'package:wepree_beta_3/services/storyservice.dart';
-import 'package:wepree_beta_3/widgets/homewidget.dart';
+import 'package:wepree_beta_3/services/PostService.dart';
+import 'package:wepree_beta_3/widgets/postcard.dart';
+import 'package:wepree_beta_3/widgets/loopwidget.dart';
+import 'package:wepree_beta_3/widgets/quotewidget.dart';
 import 'package:wepree_beta_3/widgets/storyviewer.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -47,30 +49,30 @@ class HomeScreenState extends State<HomeScreen>
   final currentUser = FirebaseAuth.instance.currentUser;
   final StoryService _storyService = StoryService();
   late final Stream<Map<String, List<Story>>> _activeStoriesStream =
-  _storyService.fetchActiveStories();
+      _storyService.fetchActiveStories();
 
 // Keep a stable listener per story author. Their avatar/handle changes live
 // without recreating the whole story strip or resetting the feed pages.
   final Map<String, Stream<DocumentSnapshot<Map<String, dynamic>>>>
-  _storyUserStreams = {};
+      _storyUserStreams = {};
 
   Stream<DocumentSnapshot<Map<String, dynamic>>> _storyUser(String uid) =>
       _storyUserStreams.putIfAbsent(
         uid,
-            () =>
+        () =>
             FirebaseFirestore.instance.collection('users').doc(uid).snapshots(),
       );
 
 // ProfileScreen stores relationships in the top-level follows collection.
 // A single stable stream keeps story visibility live across tab switches.
   late final Stream<QuerySnapshot<Map<String, dynamic>>>
-  _followRelationshipsStream;
+      _followRelationshipsStream;
 
   bool hasActiveStory = false;
   String? userProfilePic;
   late StreamSubscription<Map<String, dynamic>> _notificationSubscription;
   StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>?
-  _profileSubscription;
+      _profileSubscription;
 
   static const Color peach = ThemeProvider.peach;
   static const Color greenSage = ThemeProvider.greenSage;
@@ -84,8 +86,8 @@ class HomeScreenState extends State<HomeScreen>
         .where('followerId', isEqualTo: currentUser?.uid ?? '')
         .snapshots();
 
-// HomeWidget is the single scrolling feed (Images, Loops and Quotes).
-    _homeContent = const HomeWidget(title: 'Wepree');
+// Images, Loops and Quotes live in this file (no HomeWidget dependency).
+    _homeContent = const _HomeMixedFeed();
 
     _searchContent = const Search();
     _trendingContent = const TrendingPage();
@@ -111,12 +113,12 @@ class HomeScreenState extends State<HomeScreen>
   void _initNotificationListener() {
     _notificationSubscription =
         NotificationService().notificationStream.listen((data) {
-          if (data['type'] == 'call') {
-            _handleIncomingCall(data);
-          } else {
-            _showInAppNotification(data);
-          }
-        });
+      if (data['type'] == 'call') {
+        _handleIncomingCall(data);
+      } else {
+        _showInAppNotification(data);
+      }
+    });
   }
 
   void _handleIncomingCall(Map<String, dynamic> data) {
@@ -563,9 +565,9 @@ class HomeScreenState extends State<HomeScreen>
   }
 
   Future<void> _viewOtherStory(
-      String userId,
-      String userName,
-      ) async {
+    String userId,
+    String userName,
+  ) async {
     try {
 // Recheck the exact relationship used by ProfileScreen.
       final viewerId = FirebaseAuth.instance.currentUser?.uid;
@@ -670,7 +672,7 @@ class HomeScreenState extends State<HomeScreen>
         if (followSnapshot.hasData) {
           for (final doc in followSnapshot.data!.docs) {
             final followingId =
-            (doc.data()['followingId'] ?? '').toString().trim();
+                (doc.data()['followingId'] ?? '').toString().trim();
             if (followingId.isNotEmpty) followedIds.add(followingId);
           }
         }
@@ -707,7 +709,7 @@ class HomeScreenState extends State<HomeScreen>
             }
 
             if ((storySnapshot.connectionState == ConnectionState.waiting &&
-                !storySnapshot.hasData) ||
+                    !storySnapshot.hasData) ||
                 (followSnapshot.connectionState == ConnectionState.waiting &&
                     !followSnapshot.hasData)) {
               items.add(const Padding(
@@ -755,27 +757,27 @@ class HomeScreenState extends State<HomeScreen>
                           shape: BoxShape.circle,
                           gradient: (hasStories && !allViewed)
                               ? const LinearGradient(
-                            colors: [Colors.purple, Colors.orange],
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                          )
+                                  colors: [Colors.purple, Colors.orange],
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                )
                               : null,
                           border: allViewed
                               ? Border.all(color: Colors.white, width: 2)
                               : (!hasStories
-                              ? Border.all(color: Colors.grey, width: 2)
-                              : null),
+                                  ? Border.all(color: Colors.grey, width: 2)
+                                  : null),
                         ),
                         child: CircleAvatar(
                           radius: 30,
                           backgroundImage: userProfilePic != null &&
-                              userProfilePic!.isNotEmpty
+                                  userProfilePic!.isNotEmpty
                               ? NetworkImage(userProfilePic!)
                               : null,
                           child: (userProfilePic == null ||
-                              userProfilePic!.isEmpty)
+                                  userProfilePic!.isEmpty)
                               ? const Icon(Icons.person,
-                              size: 30, color: Colors.grey)
+                                  size: 30, color: Colors.grey)
                               : null,
                         ),
                       ),
@@ -788,7 +790,7 @@ class HomeScreenState extends State<HomeScreen>
                             radius: 11,
                             backgroundColor: Colors.blue,
                             child:
-                            Icon(Icons.add, size: 14, color: Colors.white),
+                                Icon(Icons.add, size: 14, color: Colors.white),
                           ),
                         ),
                       ),
@@ -816,7 +818,7 @@ class HomeScreenState extends State<HomeScreen>
     final story = stories.first;
 // Only show the viewed ring after all of this user's stories are viewed.
     final isViewed = stories.every(
-          (item) => item.viewers.contains(currentUser?.uid),
+      (item) => item.viewers.contains(currentUser?.uid),
     );
 
     return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
@@ -839,10 +841,10 @@ class HomeScreenState extends State<HomeScreen>
                     gradient: isViewed
                         ? null
                         : const LinearGradient(
-                      colors: [Colors.purple, Colors.orange],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
+                            colors: [Colors.purple, Colors.orange],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
                     border: isViewed
                         ? Border.all(color: Colors.white, width: 2)
                         : null,
@@ -850,7 +852,7 @@ class HomeScreenState extends State<HomeScreen>
                   child: CircleAvatar(
                     radius: 30,
                     backgroundImage:
-                    profilePic.isNotEmpty ? NetworkImage(profilePic) : null,
+                        profilePic.isNotEmpty ? NetworkImage(profilePic) : null,
                     child: profilePic.isEmpty
                         ? const Icon(Icons.person, size: 30, color: Colors.grey)
                         : null,
@@ -878,59 +880,6 @@ class HomeScreenState extends State<HomeScreen>
         );
       },
     );
-  }
-
-  // Opens a group notification from the in-app notification history.
-  Future<void> _openGroupNotification(Map<String, dynamic> data) async {
-    final groupId = (data['groupId'] ?? '').toString().trim();
-    final user = FirebaseAuth.instance.currentUser;
-    if (groupId.isEmpty || user == null) return;
-
-    try {
-      final snap = await FirebaseFirestore.instance
-          .collection('groups').doc(groupId).get();
-      if (!mounted) return;
-      final group = snap.data();
-      if (!snap.exists || group == null || group['deleting'] == true) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('This group is no longer available.')),
-        );
-        return;
-      }
-      final members = group['members'];
-      if (members is! List || !members.contains(user.uid)) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('You are no longer a member of this group.')),
-        );
-        return;
-      }
-      final name = (group['groupName'] ?? 'Group').toString();
-      final groupType = (group['type'] ?? 'public').toString();
-      final ownProfile = await FirebaseFirestore.instance
-          .collection('users').doc(user.uid).get();
-      if (!mounted) return;
-      final handle = (ownProfile.data()?['handle'] ?? '').toString().trim();
-      Navigator.of(context).pop(); // Close notifications sheet.
-      Navigator.of(context).push(MaterialPageRoute(
-        builder: (_) => GroupChatScreen(
-          groupId: groupId,
-          userName: groupType.toLowerCase() == 'anonymous'
-              ? 'Member'
-              : (handle.isEmpty ? 'Member' : '@${handle.replaceFirst(RegExp(r'^@'), '')}'),
-          groupName: name,
-          groupPic: (group['groupPic'] ?? '').toString(),
-          groupType: groupType,
-          groupCategory: (group['category'] ?? 'General').toString(),
-        ),
-      ));
-    } catch (e) {
-      debugPrint('Open group notification failed: $e');
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not open this group.')),
-        );
-      }
-    }
   }
 
   void _showNotificationPanel() {
@@ -996,12 +945,6 @@ class HomeScreenState extends State<HomeScreen>
                       return const Center(
                           child: CircularProgressIndicator(color: peach));
                     }
-                    if (snapshot.hasError) {
-                      return Center(child: Text(
-                        'Unable to load notifications: ${snapshot.error}',
-                        style: TextStyle(color: subtitleColor),
-                      ));
-                    }
                     if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
                       return Center(
                         child: Text(
@@ -1020,11 +963,7 @@ class HomeScreenState extends State<HomeScreen>
 
                         return GestureDetector(
                           onTap: () async {
-                            if (data['type'] == 'group_chat' ||
-                                data['type'] == 'group_poll' ||
-                                data['type'] == 'group_post') {
-                              await _openGroupNotification(data);
-                            } else if (data['type'] == 'wepree_request' ||
+                            if (data['type'] == 'wepree_request' ||
                                 data['type'] == 'wepree_back') {
                               final String? chatId = data['groupId'];
                               final String? senderId = data['senderId'];
@@ -1044,13 +983,13 @@ class HomeScreenState extends State<HomeScreen>
                                         chatId: chatId,
                                         recipientId: senderId,
                                         recipientName:
-                                        senderData['fullName'] ?? 'User',
+                                            senderData['fullName'] ?? 'User',
                                         recipientPhoto:
-                                        senderData['profilePic'] ?? '',
+                                            senderData['profilePic'] ?? '',
                                         recipientHandle:
-                                        senderData['handle'] != null
-                                            ? '@${senderData['handle']}'
-                                            : null,
+                                            senderData['handle'] != null
+                                                ? '@${senderData['handle']}'
+                                                : null,
                                       ),
                                     ),
                                   );
@@ -1070,8 +1009,8 @@ class HomeScreenState extends State<HomeScreen>
                           child: Card(
                             color: isDark
                                 ? (isRead
-                                ? Colors.white10
-                                : Colors.white.withOpacity(0.15))
+                                    ? Colors.white10
+                                    : Colors.white.withOpacity(0.15))
                                 : (isRead ? Colors.grey[50] : Colors.blue[50]),
                             elevation: isRead ? 0 : 2,
                             margin: const EdgeInsets.symmetric(
@@ -1079,22 +1018,22 @@ class HomeScreenState extends State<HomeScreen>
                             child: ListTile(
                               leading: data['type'] == 'join_request'
                                   ? CircleAvatar(
-                                backgroundImage: (data['requesterPic'] ??
-                                    '')
-                                    .toString()
-                                    .isNotEmpty
-                                    ? NetworkImage(data['requesterPic'])
-                                    : null,
-                                child: (data['requesterPic'] ?? '')
-                                    .toString()
-                                    .isEmpty
-                                    ? const Icon(Icons.person)
-                                    : null,
-                              )
+                                      backgroundImage: (data['requesterPic'] ??
+                                                  '')
+                                              .toString()
+                                              .isNotEmpty
+                                          ? NetworkImage(data['requesterPic'])
+                                          : null,
+                                      child: (data['requesterPic'] ?? '')
+                                              .toString()
+                                              .isEmpty
+                                          ? const Icon(Icons.person)
+                                          : null,
+                                    )
                                   : Icon(
-                                _getNotificationIcon(data['type']),
-                                color: isDark ? peach : Colors.orange,
-                              ),
+                                      _getNotificationIcon(data['type']),
+                                      color: isDark ? peach : Colors.orange,
+                                    ),
                               title: _buildNotificationRichText(
                                 context,
                                 data,
@@ -1103,170 +1042,170 @@ class HomeScreenState extends State<HomeScreen>
                               ),
                               subtitle: data['type'] == 'join_request'
                                   ? _buildNotificationRichText(
-                                context,
-                                data,
-                                isRead: true,
-                                color: subtitleColor,
-                                subtitle: true,
-                              )
+                                      context,
+                                      data,
+                                      isRead: true,
+                                      color: subtitleColor,
+                                      subtitle: true,
+                                    )
                                   : Text(
-                                _formatTimestamp(data['timestamp']),
-                                style: TextStyle(
-                                  color: subtitleColor,
-                                  fontSize: 12,
-                                ),
-                              ),
+                                      _formatTimestamp(data['timestamp']),
+                                      style: TextStyle(
+                                        color: subtitleColor,
+                                        fontSize: 12,
+                                      ),
+                                    ),
                               trailing: data['type'] == 'join_request'
                                   ? (data['status'] == 'approved' ||
-                                  data['status'] == 'rejected')
-                                  ? Icon(
-                                data['status'] == 'approved'
-                                    ? Icons.check_circle
-                                    : Icons.cancel,
-                                color: data['status'] == 'approved'
-                                    ? Colors.green
-                                    : Colors.red,
-                              )
-                                  : Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  IconButton(
-                                    tooltip: 'Approve request',
-                                    icon: const Icon(
-                                      Icons.check_circle_outline,
-                                      color: Colors.green,
-                                    ),
-                                    onPressed: () async {
-                                      try {
-                                        await GroupService()
-                                            .approveJoinRequest(
-                                          data['groupId'],
-                                          data['requesterId'],
-                                          notificationId: doc.id,
-                                        );
-                                      } catch (e) {
-                                        if (!mounted) return;
-                                        ScaffoldMessenger.of(
-                                            this.context)
-                                            .showSnackBar(
-                                          SnackBar(
-                                            content: Text(
-                                              'Could not approve request: $e',
+                                          data['status'] == 'rejected')
+                                      ? Icon(
+                                          data['status'] == 'approved'
+                                              ? Icons.check_circle
+                                              : Icons.cancel,
+                                          color: data['status'] == 'approved'
+                                              ? Colors.green
+                                              : Colors.red,
+                                        )
+                                      : Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            IconButton(
+                                              tooltip: 'Approve request',
+                                              icon: const Icon(
+                                                Icons.check_circle_outline,
+                                                color: Colors.green,
+                                              ),
+                                              onPressed: () async {
+                                                try {
+                                                  await GroupService()
+                                                      .approveJoinRequest(
+                                                    data['groupId'],
+                                                    data['requesterId'],
+                                                    notificationId: doc.id,
+                                                  );
+                                                } catch (e) {
+                                                  if (!mounted) return;
+                                                  ScaffoldMessenger.of(
+                                                          this.context)
+                                                      .showSnackBar(
+                                                    SnackBar(
+                                                      content: Text(
+                                                        'Could not approve request: $e',
+                                                      ),
+                                                    ),
+                                                  );
+                                                }
+                                              },
                                             ),
-                                          ),
-                                        );
-                                      }
-                                    },
-                                  ),
-                                  IconButton(
-                                    tooltip: 'Decline request',
-                                    icon: const Icon(
-                                      Icons.cancel_outlined,
-                                      color: Colors.red,
-                                    ),
-                                    onPressed: () async {
-                                      try {
-                                        await GroupService()
-                                            .rejectJoinRequest(
-                                          data['groupId'],
-                                          data['requesterId'],
-                                          notificationId: doc.id,
-                                        );
-                                      } catch (e) {
-                                        if (!mounted) return;
-                                        ScaffoldMessenger.of(
-                                            this.context)
-                                            .showSnackBar(
-                                          SnackBar(
-                                            content: Text(
-                                              'Could not decline request: $e',
+                                            IconButton(
+                                              tooltip: 'Decline request',
+                                              icon: const Icon(
+                                                Icons.cancel_outlined,
+                                                color: Colors.red,
+                                              ),
+                                              onPressed: () async {
+                                                try {
+                                                  await GroupService()
+                                                      .rejectJoinRequest(
+                                                    data['groupId'],
+                                                    data['requesterId'],
+                                                    notificationId: doc.id,
+                                                  );
+                                                } catch (e) {
+                                                  if (!mounted) return;
+                                                  ScaffoldMessenger.of(
+                                                          this.context)
+                                                      .showSnackBar(
+                                                    SnackBar(
+                                                      content: Text(
+                                                        'Could not decline request: $e',
+                                                      ),
+                                                    ),
+                                                  );
+                                                }
+                                              },
                                             ),
-                                          ),
-                                        );
-                                      }
-                                    },
-                                  ),
-                                ],
-                              )
+                                          ],
+                                        )
                                   : data['type'] == 'poll_approval'
-                                  ? Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  IconButton(
-                                    icon: const Icon(
-                                      Icons.check,
-                                      color: Colors.green,
-                                    ),
-                                    onPressed: () async {
-                                      try {
-                                        await GroupService()
-                                            .approveAndUpload(
-                                          data['groupId'],
-                                          data['pollId'],
-                                          Map<String, dynamic>.from(
-                                            data['contentData'],
-                                          ),
-                                        );
+                                      ? Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            IconButton(
+                                              icon: const Icon(
+                                                Icons.check,
+                                                color: Colors.green,
+                                              ),
+                                              onPressed: () async {
+                                                try {
+                                                  await GroupService()
+                                                      .approveAndUpload(
+                                                    data['groupId'],
+                                                    data['pollId'],
+                                                    Map<String, dynamic>.from(
+                                                      data['contentData'],
+                                                    ),
+                                                  );
 
-                                        await doc.reference.update({
-                                          'status': 'approved',
-                                          'isRead': true,
-                                          'message':
-                                          'Post approved and uploaded.',
-                                        });
-                                      } catch (e) {
-                                        if (!mounted) return;
-                                        ScaffoldMessenger.of(
-                                            this.context)
-                                            .showSnackBar(
-                                          SnackBar(
-                                            content: Text(
-                                                'Could not approve post: $e'),
-                                          ),
-                                        );
-                                      }
-                                    },
-                                  ),
-                                  IconButton(
-                                    icon: const Icon(
-                                      Icons.close,
-                                      color: Colors.red,
-                                    ),
-                                    onPressed: () async {
-                                      try {
-                                        await GroupService().denyPost(
-                                          data['groupId'],
-                                          data['pollId'],
-                                        );
+                                                  await doc.reference.update({
+                                                    'status': 'approved',
+                                                    'isRead': true,
+                                                    'message':
+                                                        'Post approved and uploaded.',
+                                                  });
+                                                } catch (e) {
+                                                  if (!mounted) return;
+                                                  ScaffoldMessenger.of(
+                                                          this.context)
+                                                      .showSnackBar(
+                                                    SnackBar(
+                                                      content: Text(
+                                                          'Could not approve post: $e'),
+                                                    ),
+                                                  );
+                                                }
+                                              },
+                                            ),
+                                            IconButton(
+                                              icon: const Icon(
+                                                Icons.close,
+                                                color: Colors.red,
+                                              ),
+                                              onPressed: () async {
+                                                try {
+                                                  await GroupService().denyPost(
+                                                    data['groupId'],
+                                                    data['pollId'],
+                                                  );
 
-                                        await doc.reference.update({
-                                          'status': 'rejected',
-                                          'isRead': true,
-                                          'message':
-                                          'Post approval declined.',
-                                        });
-                                      } catch (e) {
-                                        if (!mounted) return;
-                                        ScaffoldMessenger.of(
-                                            this.context)
-                                            .showSnackBar(
-                                          SnackBar(
-                                            content: Text(
-                                                'Could not decline post: $e'),
-                                          ),
-                                        );
-                                      }
-                                    },
-                                  ),
-                                ],
-                              )
-                                  : (isRead
-                                  ? null
-                                  : const Icon(
-                                Icons.circle,
-                                size: 10,
-                                color: Colors.orange,
-                              )),
+                                                  await doc.reference.update({
+                                                    'status': 'rejected',
+                                                    'isRead': true,
+                                                    'message':
+                                                        'Post approval declined.',
+                                                  });
+                                                } catch (e) {
+                                                  if (!mounted) return;
+                                                  ScaffoldMessenger.of(
+                                                          this.context)
+                                                      .showSnackBar(
+                                                    SnackBar(
+                                                      content: Text(
+                                                          'Could not decline post: $e'),
+                                                    ),
+                                                  );
+                                                }
+                                              },
+                                            ),
+                                          ],
+                                        )
+                                      : (isRead
+                                          ? null
+                                          : const Icon(
+                                              Icons.circle,
+                                              size: 10,
+                                              color: Colors.orange,
+                                            )),
                             ),
                           ),
                         );
@@ -1286,15 +1225,13 @@ class HomeScreenState extends State<HomeScreen>
 // Each @handle has its own tap target while the surrounding notification
 // keeps its existing navigation (chat, sender profile, etc.).
   Widget _buildNotificationRichText(
-      BuildContext context,
-      Map<String, dynamic> data, {
-        required bool isRead,
-        required Color color,
-        bool subtitle = false,
-      }) {
+    BuildContext context,
+    Map<String, dynamic> data, {
+    required bool isRead,
+    required Color color,
+    bool subtitle = false,
+  }) {
     final isJoinRequest = data['type'] == 'join_request';
-    final isGroupActivity = const ['group_chat', 'group_poll', 'group_post']
-        .contains((data['type'] ?? '').toString());
     final groupName = (data['groupName'] ?? 'this group').toString();
     final groupHandle = _cleanHandle(data['groupHandle']);
     final requesterHandle = _cleanHandle(data['requesterHandle']);
@@ -1303,17 +1240,13 @@ class HomeScreenState extends State<HomeScreen>
     if (subtitle) {
       content = '$groupName${groupHandle.isEmpty ? '' : ' (@$groupHandle)'}'
           ' • ${_formatTimestamp(data['timestamp'])}';
-    } else if (isGroupActivity) {
-      final groupLabel = '$groupName${groupHandle.isEmpty ? '' : ' (@$groupHandle)'}';
-      final messageText = (data['message'] ?? '').toString();
-      content = '$groupLabel • $messageText';
     } else if (isJoinRequest) {
       final name = (data['requesterName'] ?? 'Someone').toString();
       final action = data['status'] == 'approved'
           ? 'was approved to join'
           : data['status'] == 'rejected'
-          ? 'was declined from joining'
-          : 'wants to join';
+              ? 'was declined from joining'
+              : 'wants to join';
       content = '$name${requesterHandle.isEmpty ? '' : ' (@$requesterHandle)'} '
           '$action $groupName${groupHandle.isEmpty ? '' : ' (@$groupHandle)'}';
     } else {
@@ -1376,10 +1309,10 @@ class HomeScreenState extends State<HomeScreen>
       (value ?? '').toString().trim().replaceFirst(RegExp(r'^@+'), '');
 
   Future<void> _openNotificationHandle(
-      Map<String, dynamic> notification,
-      String handle, {
-        required bool isGroup,
-      }) async {
+    Map<String, dynamic> notification,
+    String handle, {
+    required bool isGroup,
+  }) async {
     try {
       final db = FirebaseFirestore.instance;
       final normalized = _cleanHandle(handle);
@@ -1493,12 +1426,6 @@ class HomeScreenState extends State<HomeScreen>
         return Icons.share;
       case 'comment':
         return Icons.comment;
-      case 'group_chat':
-        return Icons.groups_rounded;
-      case 'group_poll':
-        return Icons.poll_rounded;
-      case 'group_post':
-        return Icons.photo_library_rounded;
       case 'wepree_request':
       case 'wepree_back':
         return Icons.bubble_chart;
@@ -1507,8 +1434,7 @@ class HomeScreenState extends State<HomeScreen>
     }
   }
 
-  String _formatTimestamp(dynamic timestamp) {
-    if (timestamp is! Timestamp) return 'Just now';
+  String _formatTimestamp(Timestamp timestamp) {
     final now = DateTime.now();
     final date = timestamp.toDate();
     final diff = now.difference(date);
@@ -1564,12 +1490,12 @@ class HomeScreenState extends State<HomeScreen>
                   borderRadius: BorderRadius.circular(10),
                   boxShadow: selected
                       ? [
-                    BoxShadow(
-                      color: activeColor.withOpacity(0.35),
-                      blurRadius: 6,
-                      spreadRadius: 1,
-                    ),
-                  ]
+                          BoxShadow(
+                            color: activeColor.withOpacity(0.35),
+                            blurRadius: 6,
+                            spreadRadius: 1,
+                          ),
+                        ]
                       : null,
                 ),
               ),
@@ -1593,9 +1519,9 @@ class HomeScreenState extends State<HomeScreen>
                     switchInCurve: Curves.easeOutBack,
                     switchOutCurve: Curves.easeIn,
                     transitionBuilder: (
-                        child,
-                        animation,
-                        ) {
+                      child,
+                      animation,
+                    ) {
                       return FadeTransition(
                         opacity: animation,
                         child: ScaleTransition(
@@ -1692,13 +1618,13 @@ class HomeScreenState extends State<HomeScreen>
                           end: Alignment.bottomRight,
                           colors: isDark
                               ? [
-                            const Color(0xFF242424),
-                            const Color(0xFF151515),
-                          ]
+                                  const Color(0xFF242424),
+                                  const Color(0xFF151515),
+                                ]
                               : [
-                            ThemeProvider.peach.withOpacity(0.22),
-                            Colors.white,
-                          ],
+                                  ThemeProvider.peach.withOpacity(0.22),
+                                  Colors.white,
+                                ],
                         ),
                         borderRadius: const BorderRadius.only(
                           bottomLeft: Radius.circular(28),
@@ -1745,23 +1671,23 @@ class HomeScreenState extends State<HomeScreen>
                             ),
                             child: ClipOval(
                               child: userProfilePic != null &&
-                                  userProfilePic!.isNotEmpty
+                                      userProfilePic!.isNotEmpty
                                   ? Image.network(
-                                userProfilePic!,
-                                fit: BoxFit.cover,
-                                errorBuilder: (_, __, ___) {
-                                  return Icon(
-                                    Icons.person_rounded,
-                                    size: 36,
-                                    color: iconColor,
-                                  );
-                                },
-                              )
+                                      userProfilePic!,
+                                      fit: BoxFit.cover,
+                                      errorBuilder: (_, __, ___) {
+                                        return Icon(
+                                          Icons.person_rounded,
+                                          size: 36,
+                                          color: iconColor,
+                                        );
+                                      },
+                                    )
                                   : Icon(
-                                Icons.person_rounded,
-                                size: 36,
-                                color: iconColor,
-                              ),
+                                      Icons.person_rounded,
+                                      size: 36,
+                                      color: iconColor,
+                                    ),
                             ),
                           ),
 
@@ -1774,7 +1700,7 @@ class HomeScreenState extends State<HomeScreen>
                               fontSize: 30,
                               fontWeight: FontWeight.w600,
                               color:
-                              isDark ? ThemeProvider.peach : Colors.black,
+                                  isDark ? ThemeProvider.peach : Colors.black,
                             ),
                           ),
 
@@ -1847,7 +1773,7 @@ class HomeScreenState extends State<HomeScreen>
                               Navigator.of(context).push(
                                 MaterialPageRoute(
                                   builder: (context) =>
-                                  const CreateGroupScreen(),
+                                      const CreateGroupScreen(),
                                 ),
                               );
                             },
@@ -1921,7 +1847,7 @@ class HomeScreenState extends State<HomeScreen>
                                         decoration: BoxDecoration(
                                           color: Colors.red.withOpacity(0.12),
                                           borderRadius:
-                                          BorderRadius.circular(13),
+                                              BorderRadius.circular(13),
                                         ),
                                         child: const Icon(
                                           Icons.logout_rounded,
@@ -1933,7 +1859,7 @@ class HomeScreenState extends State<HomeScreen>
                                       const Expanded(
                                         child: Column(
                                           crossAxisAlignment:
-                                          CrossAxisAlignment.start,
+                                              CrossAxisAlignment.start,
                                           children: [
                                             Text(
                                               'Logout',
@@ -2122,142 +2048,377 @@ class HomeScreenState extends State<HomeScreen>
         ),
         body: _selectedIndex == 0
             ? NestedScrollView(
-          headerSliverBuilder: (context, innerBoxIsScrolled) => [
-            SliverAppBar(
-              expandedHeight: 125,
-              floating: false,
-              pinned: true,
-              backgroundColor: Colors.transparent,
-              elevation: 0,
-              flexibleSpace: FlexibleSpaceBar(
-                background: SafeArea(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16.0,
-                          vertical: 1.0,
+                headerSliverBuilder: (context, innerBoxIsScrolled) => [
+                  SliverAppBar(
+                    expandedHeight: 125,
+                    floating: false,
+                    pinned: true,
+                    backgroundColor: Colors.transparent,
+                    elevation: 0,
+                    flexibleSpace: FlexibleSpaceBar(
+                      background: SafeArea(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16.0,
+                                vertical: 1.0,
+                              ),
+                              child: Text(
+                                'Wepree',
+                                style: GoogleFonts.greatVibes(
+                                  fontSize: 23,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 0.8,
+                                  height: 1,
+                                  color: isDark
+                                      ? ThemeProvider.peach
+                                      : Colors.black,
+                                ),
+                              ),
+                            ),
+                            _buildStoryOvals(),
+                          ],
                         ),
-                        child: Text(
-                          'Wepree',
-                          style: GoogleFonts.greatVibes(
-                            fontSize: 23,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 0.8,
-                            height: 1,
-                            color: isDark
-                                ? ThemeProvider.peach
-                                : Colors.black,
+                      ),
+                    ),
+                    actions: [
+                      if (currentUser != null)
+                        StreamBuilder<QuerySnapshot>(
+                          stream: FirebaseFirestore.instance
+                              .collection('users')
+                              .doc(currentUser!.uid)
+                              .collection('notifications')
+                              .where(
+                                'isRead',
+                                isEqualTo: false,
+                              )
+                              .snapshots(),
+                          builder: (context, snapshot) {
+                            final unreadCount = snapshot.hasData
+                                ? snapshot.data!.docs.length
+                                : 0;
+
+                            final showBadge = unreadCount > 0;
+
+                            return Transform.translate(
+                              offset: const Offset(6, 0),
+                              child: Stack(
+                                children: [
+                                  IconButton(
+                                    padding: EdgeInsets.zero,
+                                    constraints: const BoxConstraints(
+                                      minWidth: 40,
+                                      minHeight: 48,
+                                    ),
+                                    icon: Icon(
+                                      Icons.notifications,
+                                      color: iconColor,
+                                    ),
+                                    tooltip: 'Notifications',
+                                    onPressed: _showNotificationPanel,
+                                  ),
+                                  if (showBadge)
+                                    Positioned(
+                                      right: 2,
+                                      top: 6,
+                                      child: IgnorePointer(
+                                        child: Container(
+                                          padding: const EdgeInsets.all(2),
+                                          decoration: BoxDecoration(
+                                            color: Colors.orange,
+                                            borderRadius:
+                                                BorderRadius.circular(10),
+                                          ),
+                                          constraints: const BoxConstraints(
+                                            minWidth: 16,
+                                            minHeight: 16,
+                                          ),
+                                          child: Text(
+                                            unreadCount > 99
+                                                ? '99+'
+                                                : '$unreadCount',
+                                            style: const TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 10,
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                            textAlign: TextAlign.center,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            );
+                          },
+                        ),
+                      Transform.translate(
+                        offset: const Offset(-6, 0),
+                        child: Builder(
+                          builder: (context) => IconButton(
+                            padding: EdgeInsets.zero,
+                            constraints: const BoxConstraints(
+                              minWidth: 40,
+                              minHeight: 48,
+                            ),
+                            icon: Icon(
+                              Icons.menu,
+                              color: iconColor,
+                            ),
+                            tooltip: 'Menu',
+                            onPressed: () {
+                              Scaffold.of(context).openEndDrawer();
+                            },
                           ),
                         ),
                       ),
-                      _buildStoryOvals(),
                     ],
                   ),
-                ),
-              ),
-              actions: [
-                if (currentUser != null)
-                  StreamBuilder<QuerySnapshot>(
-                    stream: FirebaseFirestore.instance
-                        .collection('users')
-                        .doc(currentUser!.uid)
-                        .collection('notifications')
-                        .where(
-                      'isRead',
-                      isEqualTo: false,
-                    )
-                        .snapshots(),
-                    builder: (context, snapshot) {
-                      final unreadCount = snapshot.hasData
-                          ? snapshot.data!.docs.length
-                          : 0;
-
-                      final showBadge = unreadCount > 0;
-
-                      return Transform.translate(
-                        offset: const Offset(6, 0),
-                        child: Stack(
-                          children: [
-                            IconButton(
-                              padding: EdgeInsets.zero,
-                              constraints: const BoxConstraints(
-                                minWidth: 40,
-                                minHeight: 48,
-                              ),
-                              icon: Icon(
-                                Icons.notifications,
-                                color: iconColor,
-                              ),
-                              tooltip: 'Notifications',
-                              onPressed: _showNotificationPanel,
-                            ),
-                            if (showBadge)
-                              Positioned(
-                                right: 2,
-                                top: 6,
-                                child: IgnorePointer(
-                                  child: Container(
-                                    padding: const EdgeInsets.all(2),
-                                    decoration: BoxDecoration(
-                                      color: Colors.orange,
-                                      borderRadius:
-                                      BorderRadius.circular(10),
-                                    ),
-                                    constraints: const BoxConstraints(
-                                      minWidth: 16,
-                                      minHeight: 16,
-                                    ),
-                                    child: Text(
-                                      unreadCount > 99
-                                          ? '99+'
-                                          : '$unreadCount',
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 10,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                      textAlign: TextAlign.center,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
-                      );
-                    },
-                  ),
-                Transform.translate(
-                  offset: const Offset(-6, 0),
-                  child: Builder(
-                    builder: (context) => IconButton(
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(
-                        minWidth: 40,
-                        minHeight: 48,
-                      ),
-                      icon: Icon(
-                        Icons.menu,
-                        color: iconColor,
-                      ),
-                      tooltip: 'Menu',
-                      onPressed: () {
-                        Scaffold.of(context).openEndDrawer();
-                      },
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
-          body: _getScreenContent(),
-        )
+                ],
+                body: _getScreenContent(),
+              )
             : _getScreenContent(),
       ),
     );
   }
 }
 
+// Mixed Firestore timeline is implemented entirely in homescreen.dart.
+// The image/Loop/Quote visual cards remain their existing widgets.
+class _HomeFeedEntry {
+  final String collection;
+  final QueryDocumentSnapshot<Map<String, dynamic>> document;
 
+  const _HomeFeedEntry(this.collection, this.document);
+
+  String get key => '$collection/${document.id}';
+
+  DateTime get createdAt {
+    final raw = document.data()['timestamp'];
+    if (raw is Timestamp) return raw.toDate();
+    if (raw is DateTime) return raw;
+    return DateTime.fromMillisecondsSinceEpoch(0);
+  }
+}
+
+class _HomeMixedFeed extends StatefulWidget {
+  const _HomeMixedFeed();
+
+  @override
+  State<_HomeMixedFeed> createState() => _HomeMixedFeedState();
+}
+
+class _HomeMixedFeedState extends State<_HomeMixedFeed>
+    with AutomaticKeepAliveClientMixin {
+  final PostService _postService = PostService();
+  final Map<String, Stream<DocumentSnapshot<Map<String, dynamic>>>>
+      _groupStreams = {};
+  final List<StreamSubscription<QuerySnapshot<Map<String, dynamic>>>>
+      _subscriptions = [];
+  final Map<String, List<QueryDocumentSnapshot<Map<String, dynamic>>>> _docs =
+      {};
+  final Map<String, Object> _errors = {};
+  List<_HomeFeedEntry> _items = const [];
+
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  void initState() {
+    super.initState();
+    for (final collection in ['posts', 'loops', 'quotes']) {
+      _subscriptions.add(FirebaseFirestore.instance
+          .collection(collection)
+          .orderBy('timestamp', descending: true)
+          .snapshots()
+          .listen((snapshot) {
+        if (!mounted) return;
+        _docs[collection] = snapshot.docs;
+        _errors.remove(collection);
+        _rebuildTimeline();
+      }, onError: (Object error) {
+        if (!mounted) return;
+        setState(() => _errors[collection] = error);
+      }));
+    }
+  }
+
+  void _rebuildTimeline() {
+    final newItems = <_HomeFeedEntry>[
+      for (final entry in _docs.entries)
+        for (final doc in entry.value) _HomeFeedEntry(entry.key, doc),
+    ]..sort((a, b) {
+        final order = b.createdAt.compareTo(a.createdAt);
+        return order != 0 ? order : a.key.compareTo(b.key);
+      });
+
+    setState(() => _items = newItems);
+  }
+
+  Stream<DocumentSnapshot<Map<String, dynamic>>> _groupStream(String groupId) {
+    return _groupStreams.putIfAbsent(
+        groupId,
+        () => FirebaseFirestore.instance
+            .collection('groups')
+            .doc(groupId)
+            .snapshots());
+  }
+
+  bool _isGroupMember(Map<String, dynamic> group, String uid) {
+    for (final field in ['members', 'admins', 'adminIds']) {
+      final list = group[field];
+      if (list is List && list.any((id) => id.toString() == uid)) return true;
+    }
+    return (group['adminId'] ?? group['admin'] ?? '').toString() == uid;
+  }
+
+  @override
+  void dispose() {
+    for (final sub in _subscriptions) {
+      sub.cancel();
+    }
+
+    super.dispose();
+  }
+
+  Widget _withMembership(_HomeFeedEntry entry, Widget Function(bool) card) {
+    final data = entry.document.data();
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    final groupId = (data['groupId'] ?? '').toString().trim();
+    if (groupId.isEmpty || uid == null) return card(false);
+    return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+      key: ValueKey('membership-${entry.key}'),
+      stream: _groupStream(groupId),
+      builder: (context, snap) => card(
+          snap.data?.data() != null && _isGroupMember(snap.data!.data()!, uid)),
+    );
+  }
+
+  Widget _card(_HomeFeedEntry item) {
+    final doc = item.document;
+    final data = doc.data();
+    final collection = item.collection;
+    final indexInType =
+        _docs[collection]?.indexWhere((d) => d.id == doc.id) ?? 0;
+    final typeDocs = _docs[collection] ??
+        const <QueryDocumentSnapshot<Map<String, dynamic>>>[];
+    if (collection == 'posts') {
+      final url = (data['imageUrl'] ?? '').toString();
+      if (url.trim().isEmpty) {
+        return _uploading((data['groupName'] ?? 'Group').toString(),
+            (data['user'] ?? 'Someone').toString());
+      }
+      return _withMembership(
+          item,
+          (isMember) => PostCard(
+                key: ValueKey('post-${doc.id}-member-$isMember'),
+                post: doc,
+                postService: _postService,
+                collection: 'posts',
+                isMember: isMember,
+                allPosts: typeDocs,
+                initialIndex: indexInType,
+              ));
+    }
+    final groupType = (data['groupType'] ?? 'public').toString();
+    final anonymous = groupType == 'anonymous';
+    final groupName = anonymous
+        ? 'Anonymous Group'
+        : (data['groupName'] ?? 'Group').toString();
+    final groupPic = anonymous ? '' : (data['groupPic'] ?? '').toString();
+    final handle = (data['userHandle'] ?? data['user'] ?? '').toString();
+    final rawDate = data['timestamp'];
+    final date = rawDate is Timestamp ? rawDate.toDate() : item.createdAt;
+    final groupId = (data['groupId'] ?? '').toString();
+    if (collection == 'loops') {
+      final videoUrl = (data['videoUrl'] ?? '').toString();
+      if (videoUrl.isEmpty)
+        return _uploading((data['title'] ?? 'Loop').toString(),
+            (data['user'] ?? 'Someone').toString());
+      return _withMembership(
+          item,
+          (isMember) => LoopPostCard(
+                key: ValueKey('loop-${doc.id}-$isMember'),
+                postId: doc.id,
+                title: (data['title'] ?? 'Loop').toString(),
+                videoUrl: videoUrl,
+                user: (data['user'] ?? 'Someone').toString(),
+                timestamp: date,
+                groupName: groupName,
+                groupPic: groupPic,
+                groupCategory: (data['groupCategory'] ?? 'Category').toString(),
+                groupType: groupType,
+                userHandle: handle,
+                showHandle: data['showHandle'] == true,
+                ownerId: (data['userId'] ?? '').toString(),
+                ownerEmail: (data['userEmail'] ?? '').toString(),
+                groupId: groupId,
+                isMember: isMember,
+                allLoops: typeDocs,
+                initialIndex: indexInType,
+              ));
+    }
+    return _withMembership(
+        item,
+        (isMember) => DynamicQuotePost(
+              key: ValueKey('quote-${doc.id}-$isMember'),
+              postId: doc.id,
+              groupName: groupName,
+              groupPic: groupPic,
+              groupCategory: (data['groupCategory'] ?? 'Category').toString(),
+              groupType: groupType,
+              userHandle: handle,
+              showHandle: data['showHandle'] == true,
+              quote: (data['text'] ?? 'No text').toString(),
+              description: (data['caption'] ??
+                      data['description'] ??
+                      data['text'] ??
+                      'No text')
+                  .toString(),
+              timestamp: date,
+              ownerId: (data['userId'] ?? '').toString(),
+              ownerEmail: (data['userEmail'] ?? '').toString(),
+              groupId: groupId,
+              isMember: isMember,
+              allQuotes: typeDocs,
+              initialIndex: indexInType,
+            ));
+  }
+
+  Widget _uploading(String title, String user) => Card(
+        margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        child: ListTile(
+            leading: const CircularProgressIndicator(),
+            title: Text(title),
+            subtitle: Text('Posted by $user • Uploading...')),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    if (_items.isEmpty) {
+      if (_errors.isNotEmpty)
+        return Center(
+            child: Text('Could not load feed: ${_errors.values.first}'));
+      if (_docs.length < 3)
+        return const Center(child: CircularProgressIndicator());
+      return const Center(
+          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+        Icon(Icons.dynamic_feed, size: 80, color: Colors.grey),
+        SizedBox(height: 20),
+        Text('No posts yet'),
+        Text('Share your first image, loop or quote!')
+      ]));
+    }
+    return ListView.builder(
+      key: const PageStorageKey('mixed-home-scroll'),
+      padding: EdgeInsets.zero,
+      itemCount: _items.length,
+      itemBuilder: (context, index) => KeyedSubtree(
+          key: ValueKey(_items[index].key), child: _card(_items[index])),
+    );
+  }
+}

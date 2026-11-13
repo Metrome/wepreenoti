@@ -480,8 +480,9 @@ class GroupService {
       String previewText,
       Map<String, dynamic> postData,
       String userName,
-      String senderPic,
-      ) async {
+      String senderPic, {
+        Duration? pollDuration,
+      }) async {
     final user = FirebaseAuth.instance.currentUser;
 
     if (user == null) {
@@ -517,6 +518,23 @@ class GroupService {
     final userData = userDoc.data() ?? <String, dynamic>{};
     final groupData = groupDoc.data() ?? <String, dynamic>{};
 
+    // Group membership is required for all group types, except administrators.
+    // A public group is open to join, but posting still requires joining.
+    if (groupData['deleting'] == true) {
+      throw StateError('This group is being deleted.');
+    }
+    final members = List<String>.from(groupData['members'] ?? const <String>[]);
+    final admins = List<String>.from(groupData['admins'] ?? const <String>[]);
+    final adminIds = List<String>.from(groupData['adminIds'] ?? const <String>[]);
+    final isAdmin = groupData['adminId'] == uid ||
+        groupData['admin'] == uid || admins.contains(uid) || adminIds.contains(uid);
+    if (List<String>.from(groupData['bannedMembers'] ?? const <String>[]).contains(uid)) {
+      throw StateError('You are banned from this group.');
+    }
+    if (!isAdmin && !members.contains(uid)) {
+      throw StateError('Join this group before posting.');
+    }
+
     // -----------------------------------------------
     // 1. CHECK GLOBAL POSTING RESTRICTIONS
     // -----------------------------------------------
@@ -533,7 +551,7 @@ class GroupService {
         globalRestrictionUntil is Timestamp &&
             globalRestrictionUntil.toDate().isAfter(DateTime.now());
 
-    if (globallyRestricted || globalRestrictionActive) {
+    if (!isAdmin && (globallyRestricted || globalRestrictionActive)) {
       throw Exception('You are restricted from posting.');
     }
 
@@ -545,7 +563,7 @@ class GroupService {
       groupData['postingRestrictedMembers'] ?? const <String>[],
     );
 
-    if (restrictedMembers.contains(uid)) {
+    if (!isAdmin && restrictedMembers.contains(uid)) {
       throw Exception(
         'You are restricted from posting in this group.',
       );
@@ -567,7 +585,7 @@ class GroupService {
         timeoutExpiry is Timestamp &&
             timeoutExpiry.toDate().isAfter(DateTime.now());
 
-    if (groupTimeoutActive) {
+    if (!isAdmin && groupTimeoutActive) {
       throw Exception(
         'You cannot send messages in this group right now.',
       );
@@ -590,9 +608,21 @@ class GroupService {
     // -----------------------------------------------
 
     final now = Timestamp.now();
-    final expiresAt = Timestamp.fromDate(
-      DateTime.now().add(const Duration(minutes: 30)),
-    );
+    final requestedExpiry = postData['expiresAt'];
+    final Duration selectedDuration;
+    if (pollDuration != null) {
+      selectedDuration = pollDuration;
+    } else if (requestedExpiry is Timestamp) {
+      selectedDuration = requestedExpiry.toDate().difference(now.toDate());
+    } else {
+      // Older callers without a selected expiry retain the original default.
+      selectedDuration = const Duration(minutes: 30);
+    }
+    if (selectedDuration < const Duration(seconds: 5) ||
+        selectedDuration > const Duration(hours: 24)) {
+      throw ArgumentError('Select a poll duration between 5 seconds and 24 hours.');
+    }
+    final expiresAt = Timestamp.fromDate(now.toDate().add(selectedDuration));
 
     final messagesRef =
     db.collection('groups').doc(groupId).collection('messages');
@@ -617,9 +647,8 @@ class GroupService {
     // Create the poll message.
     final pollRef = await messagesRef.add(pollMessage);
 
-    // Update the group's latest-message preview.
-    // If this update fails, remove the poll message so the operation
-    // does not leave a partially completed result.
+    // The preview is optional: some Firestore rules only allow admins to
+    // update groups/{groupId}. Do not erase a successfully created poll.
     try {
       await db.collection('groups').doc(groupId).update({
         'lastMessage': 'Poll: Approve post?',
@@ -627,9 +656,8 @@ class GroupService {
         'lastMessageSenderId': uid,
         'lastMessageSender': userName,
       });
-    } catch (e) {
-      await pollRef.delete();
-      rethrow;
+    } on FirebaseException catch (e) {
+      print('Poll saved; group preview update skipped (${e.code}).');
     }
   }
 
@@ -701,15 +729,26 @@ class GroupService {
     final collectionName =
     (contentData['type'] ?? '').toString().toLowerCase();
 
-    if (!['images', 'loops', 'quotes'].contains(collectionName)) {
+    const collections = <String, String>{
+      'posts': 'posts',
+      'images': 'posts',
+      'loops': 'loops',
+      'quotes': 'quotes',
+    };
+    final destination = collections[collectionName];
+    if (destination == null) {
       throw Exception('Unsupported post type: $collectionName');
     }
 
     final data = Map<String, dynamic>.from(contentData);
+    // The post's timer is used to time the approval poll; once approved,
+    // the published post should not inherit an already expired approval timer.
     data.remove('expiresAt');
     data['timestamp'] = FieldValue.serverTimestamp();
+    data['type'] = destination == 'posts' ? 'Posts' :
+    destination == 'loops' ? 'Loops' : 'Quotes';
 
-    await _db.collection(collectionName).add(data);
+    await _db.collection(destination).add(data);
 
     await _db
         .collection('groups')
@@ -739,3 +778,4 @@ class GroupService {
     return client.credentials.accessToken.data;
   }
 }
+
