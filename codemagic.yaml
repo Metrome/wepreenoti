@@ -5,6 +5,7 @@ workflows:
     max_build_duration: 120
     instance_type: mac_mini_m2
 
+
     environment:
       flutter: stable
       xcode: latest
@@ -199,6 +200,9 @@ workflows:
       flutter: stable
       xcode: latest
       cocoapods: default
+
+      vars:
+        APP_STORE_CONNECT_ALTOOL_ADDITIONAL_ARGUMENTS: "--use-old-altool"
 
       groups:
         - wepree-secrets
@@ -432,4 +436,3 @@ workflows:
         auth: integration
         submit_to_testflight: false
         submit_to_app_store: false
-
