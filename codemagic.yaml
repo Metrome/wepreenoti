@@ -292,6 +292,22 @@ workflows:
 
           echo "Apple code signing configured"
 
+      - name: Verify Firebase iOS plist and Xcode resources
+        script: |
+          set -e
+          FILE="ios/Runner/GoogleService-Info.plist"
+          PROJECT="ios/Runner.xcodeproj/project.pbxproj"
+          test -f "$FILE" || { echo "ERROR: GoogleService-Info.plist absent from Codemagic checkout"; exit 1; }
+          plutil -lint "$FILE"
+          BUNDLE=$(/usr/libexec/PlistBuddy -c 'Print :BUNDLE_ID' "$FILE")
+          FIREBASE_PROJECT=$(/usr/libexec/PlistBuddy -c 'Print :PROJECT_ID' "$FILE")
+          echo "Firebase bundle ID: $BUNDLE"
+          echo "Firebase project ID: $FIREBASE_PROJECT"
+          test "$BUNDLE" = "com.example.yPreeBeta3" || { echo "ERROR: Wrong Firebase bundle ID"; exit 1; }
+          test "$FIREBASE_PROJECT" = "ypree3-606c1" || { echo "ERROR: Wrong Firebase project"; exit 1; }
+          grep -q 'GoogleService-Info.plist in Resources' "$PROJECT" || { echo "ERROR: Firebase plist not referenced as a Runner resource"; exit 1; }
+          echo "PASS: Firebase iOS config available before build"
+
       - name: Build signed TestFlight IPA
         script: |
           set -e
@@ -416,3 +432,4 @@ workflows:
         auth: integration
         submit_to_testflight: false
         submit_to_app_store: false
+
