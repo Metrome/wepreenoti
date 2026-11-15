@@ -313,67 +313,103 @@ workflows:
           fi
 
           echo "Signed IPA created successfully"
-          
 
-      - name: Verify iOS push entitlement
+
+      - name: Diagnose signed IPA and Firebase APNs setup
         script: |
-          set -e
-          
-          IPA=$(find build/ios/ipa -maxdepth 1 \
-            -name "*.ipa" -print -quit)
-          
-          test -n "$IPA" || {
+          set -eu
+
+          EXPECTED_BUNDLE="com.example.yPreeBeta3"
+          EXPECTED_PROJECT="ypree3-606c1"
+          REPORT="$CM_BUILD_DIR/apns-diagnostics.txt"
+          mkdir -p "$(dirname "$REPORT")"
+          exec > >(tee "$REPORT") 2>&1
+
+          echo "===== WE PREE iOS APNs DIAGNOSTICS ====="
+          IPA=$(find build/ios/ipa -maxdepth 1 -name '*.ipa' -print -quit)
+          if [ -z "$IPA" ]; then
             echo "ERROR: IPA not found"
             exit 1
-          }
-          
+          fi
+
           CHECK_DIR=$(mktemp -d)
+          trap 'rm -rf "$CHECK_DIR"' EXIT
           unzip -q "$IPA" -d "$CHECK_DIR"
-          
-          APP=$(find "$CHECK_DIR/Payload" \
-            -maxdepth 1 -name "*.app" -print -quit)
-          
-          test -n "$APP" || {
-            echo "ERROR: Signed app not found"
-            exit 1
-          }
-          
-          echo "===== Signed application entitlements ====="
-          codesign -d --entitlements :- "$APP" \
-            > "$CHECK_DIR/entitlements.plist" 2>/dev/null
-          
-          cat "$CHECK_DIR/entitlements.plist"
-          
-          APP_APNS=$(/usr/libexec/PlistBuddy \
-            -c "Print :aps-environment" \
-            "$CHECK_DIR/entitlements.plist" 2>/dev/null || true)
-          
-          if [ "$APP_APNS" != "production" ]; then
-            echo "ERROR: Signed app missing production APNs"
+          APP=$(find "$CHECK_DIR/Payload" -maxdepth 1 -name '*.app' -print -quit)
+          if [ -z "$APP" ]; then
+            echo "ERROR: App bundle missing from IPA"
             exit 1
           fi
-          
-          echo "===== Embedded provisioning profile ====="
-          security cms -D \
-            -i "$APP/embedded.mobileprovision" \
-            > "$CHECK_DIR/profile.plist"
-          
-          PROFILE_APNS=$(/usr/libexec/PlistBuddy \
-            -c "Print :Entitlements:aps-environment" \
-            "$CHECK_DIR/profile.plist" 2>/dev/null || true)
-          
-          if [ "$PROFILE_APNS" != "production" ]; then
-            echo "ERROR: Profile missing production APNs"
-            exit 1
+
+          INFO="$APP/Info.plist"
+          ENT="$CHECK_DIR/entitlements.plist"
+          PROFILE="$CHECK_DIR/profile.plist"
+          PLIST=/usr/libexec/PlistBuddy
+          codesign -d --entitlements :- "$APP" > "$ENT" 2>/dev/null
+
+          echo "===== Signed app ====="
+          APP_BUNDLE=$($PLIST -c 'Print :CFBundleIdentifier' "$INFO")
+          APP_APNS=$($PLIST -c 'Print :aps-environment' "$ENT" 2>/dev/null || true)
+          APP_ID=$($PLIST -c 'Print :application-identifier' "$ENT" 2>/dev/null || true)
+          echo "Bundle ID: $APP_BUNDLE"
+          echo "Application ID: $APP_ID"
+          echo "APNs entitlement: ${APP_APNS:-MISSING}"
+          [ "$APP_BUNDLE" = "$EXPECTED_BUNDLE" ] || { echo "ERROR: IPA bundle ID mismatch"; exit 1; }
+          [ "$APP_APNS" = production ] || { echo "ERROR: Missing production APNs entitlement"; exit 1; }
+
+          echo "===== Provisioning profile ====="
+          test -f "$APP/embedded.mobileprovision" || { echo "ERROR: Embedded profile missing"; exit 1; }
+          security cms -D -i "$APP/embedded.mobileprovision" > "$PROFILE"
+          PROFILE_APNS=$($PLIST -c 'Print :Entitlements:aps-environment' "$PROFILE" 2>/dev/null || true)
+          PROFILE_APP_ID=$($PLIST -c 'Print :Entitlements:application-identifier' "$PROFILE" 2>/dev/null || true)
+          PROFILE_EXPIRY=$($PLIST -c 'Print :ExpirationDate' "$PROFILE" 2>/dev/null || true)
+          echo "Profile APNs: ${PROFILE_APNS:-MISSING}"
+          echo "Profile App ID: ${PROFILE_APP_ID:-MISSING}"
+          echo "Profile expires: ${PROFILE_EXPIRY:-UNKNOWN}"
+          [ "$PROFILE_APNS" = production ] || { echo "ERROR: Profile is not production APNs"; exit 1; }
+          [ "$PROFILE_APP_ID" = "$APP_ID" ] || { echo "ERROR: Signed app/profile application identifiers differ"; exit 1; }
+
+          echo "===== Firebase plist bundled in IPA ====="
+          FIREBASE="$APP/GoogleService-Info.plist"
+          test -f "$FIREBASE" || { echo "ERROR: GoogleService-Info.plist missing from app"; exit 1; }
+          FIREBASE_BUNDLE=$($PLIST -c 'Print :BUNDLE_ID' "$FIREBASE" 2>/dev/null || true)
+          FIREBASE_PROJECT=$($PLIST -c 'Print :PROJECT_ID' "$FIREBASE" 2>/dev/null || true)
+          echo "Firebase bundle ID: ${FIREBASE_BUNDLE:-MISSING}"
+          echo "Firebase project ID: ${FIREBASE_PROJECT:-MISSING}"
+          [ "$FIREBASE_BUNDLE" = "$EXPECTED_BUNDLE" ] || { echo "ERROR: Firebase bundle mismatch"; exit 1; }
+          [ "$FIREBASE_PROJECT" = "$EXPECTED_PROJECT" ] || { echo "ERROR: Firebase project mismatch"; exit 1; }
+
+          echo "===== Messaging delegate and background modes ====="
+          PROXY=$($PLIST -c 'Print :FirebaseAppDelegateProxyEnabled' "$INFO" 2>/dev/null || true)
+          if [ -z "$PROXY" ]; then
+            echo "FirebaseAppDelegateProxyEnabled: absent (default YES)"
+          else
+            echo "FirebaseAppDelegateProxyEnabled: $PROXY"
           fi
-          
-          echo "SUCCESS: Signed app and profile support production APNs"
-    
+          if [ "$PROXY" = false ] || [ "$PROXY" = NO ]; then
+            echo "WARNING: Firebase delegate proxy is off; manual APNs-to-FCM wiring is required"
+          fi
+          if $PLIST -c 'Print :UIBackgroundModes' "$INFO" >/dev/null 2>&1; then
+            echo "Background modes configured (not required to obtain APNs token)"
+          else
+            echo "Background modes not configured (not an APNs-token failure by itself)"
+          fi
+          if grep -q 'registerForRemoteNotifications' ios/Runner/AppDelegate.swift 2>/dev/null; then
+            echo "AppDelegate includes explicit registerForRemoteNotifications call"
+          else
+            echo "No explicit registerForRemoteNotifications in AppDelegate; check Flutter/Firebase registration at runtime"
+          fi
+
+          echo "===== Code signature ====="
+          codesign --verify --deep --strict --verbose=2 "$APP"
+          echo "SUCCESS: Signed IPA bundle, provisioning, Firebase plist and signature checks passed"
+          echo "NOTE: Only on-device logs can prove that iOS actually issued an APNs token"
 
     artifacts:
       - build/ios/ipa/*.ipa
       - build/ios/archive/*.xcarchive
       - /tmp/xcodebuild_logs/*.log
+      - apns-diagnostics.txt
 
     publishing:
       app_store_connect:
