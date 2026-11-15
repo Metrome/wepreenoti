@@ -212,6 +212,21 @@ workflows:
         bundle_identifier: com.example.yPreeBeta3
 
     scripts:
+      - name: Verify App Store upload workaround
+        script: |
+          set -eu
+          echo "===== APP STORE UPLOAD DIAGNOSTICS ====="
+          echo "Commit: ${CM_COMMIT:-unknown}"
+          echo "Branch: ${CM_BRANCH:-unknown}"
+          echo "Xcode version:"
+          xcodebuild -version
+          echo "altool arguments: ${APP_STORE_CONNECT_ALTOOL_ADDITIONAL_ARGUMENTS:-NOT SET}"
+          if [ "${APP_STORE_CONNECT_ALTOOL_ADDITIONAL_ARGUMENTS:-}" != "--use-old-altool" ]; then
+            echo "ERROR: Legacy altool workaround not active"
+            exit 1
+          fi
+          echo "PASS: Legacy altool workaround is configured"
+
       - name: Confirm TestFlight workflow
         script: |
           set -e
