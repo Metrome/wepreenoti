@@ -2,9 +2,9 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:flutter/services.dart';
-import 'package:share_plus/share_plus.dart';
 import 'package:wepree_beta_3/screens/profilescreen.dart';
+import 'package:wepree_beta_3/screens/post_share_sheet.dart';
+import 'package:wepree_beta_3/services/shared_post_payload.dart';
 import 'package:wepree_beta_3/helper/helperfunctions.dart';
 import 'package:wepree_beta_3/providers/theme_provider.dart';
 import 'package:wepree_beta_3/screens/groupprofilescreen.dart';
@@ -291,64 +291,23 @@ class _DynamicQuotePostState extends State<DynamicQuotePost> {
     ));
   }
 
-  void _handleShare(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final shareText = '“${widget.quote}”';
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: isDark ? const Color(0xFF202020) : Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
-      ),
-      builder: (sheetContext) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 16, 14, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                child: Text('Share Quote',
-                    style:
-                        TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
-              ),
-              ListTile(
-                leading: const Icon(Icons.share_outlined),
-                title: const Text('Share with another app'),
-                onTap: () {
-                  Navigator.pop(sheetContext);
-                  Share.share(shareText, subject: 'Wepree Quote');
-                },
-              ),
-              ListTile(
-                leading: const Icon(Icons.copy_rounded),
-                title: const Text('Copy content'),
-                onTap: () async {
-                  await Clipboard.setData(ClipboardData(text: shareText));
-                  if (!mounted) return;
-                  Navigator.pop(sheetContext);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Copied to clipboard')),
-                  );
-                },
-              ),
-              if (widget.groupId.isNotEmpty)
-                ListTile(
-                  leading: const Icon(Icons.groups_outlined),
-                  title: const Text('View group'),
-                  onTap: () {
-                    Navigator.pop(sheetContext);
-                    Navigator.of(context).push(MaterialPageRoute(
-                      builder: (_) =>
-                          GroupProfileScreen(groupId: widget.groupId),
-                    ));
-                  },
-                ),
-            ],
-          ),
-        ),
-      ),
+// Same in-app share flow as PostCard (images). PostShareSheet lets the
+// user select a We Pree conversation and sends a sharedPost preview.
+  Future<void> _handleShare(
+    BuildContext context,
+    Map<String, dynamic> postData,
+  ) async {
+    final payload = SharedPostPayload.fromData(
+      postId: widget.postId,
+      collection: 'quotes',
+      post: postData,
+    );
+
+    await PostShareSheet.open(
+      context,
+      postId: widget.postId,
+      collectionPath: 'quotes',
+      post: payload,
     );
   }
 
@@ -390,7 +349,7 @@ class _DynamicQuotePostState extends State<DynamicQuotePost> {
                   imageIcon: true,
                   color: isLiked ? Colors.red : textColor,
                   count: likes.length * 2,
-                  // One like contributes two displayed points.
+// One like contributes two displayed points.
                   onTap: () => _handleLike(likes),
                 ),
                 const SizedBox(width: 5),
@@ -435,7 +394,7 @@ class _DynamicQuotePostState extends State<DynamicQuotePost> {
                   icon: Icons.reply_rounded,
                   flipIcon: true,
                   color: textColor,
-                  onTap: () => _handleShare(context),
+                  onTap: () => _handleShare(context, data),
                 ),
                 const Spacer(),
                 _FeedActionButton(

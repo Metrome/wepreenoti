@@ -8,6 +8,8 @@ import 'package:flutter/material.dart';
 import 'package:wepree_beta_3/widgets/shared_post_card.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:image_cropper/image_cropper.dart';
+import 'package:wepree_beta_3/screens/chat_image_fullscreen_screen.dart';
 import 'package:wepree_beta_3/screens/chat_image_preview_screen.dart';
 
 import 'package:wepree_beta_3/model/polloption.dart';
@@ -17,6 +19,7 @@ import 'package:wepree_beta_3/services/cloudinary_uploader.dart';
 import 'package:wepree_beta_3/services/groupservice.dart';
 import 'package:wepree_beta_3/services/group_poll_decision_service.dart';
 import 'package:wepree_beta_3/services/voicerecorderservice.dart';
+import 'package:wepree_beta_3/widgets/voice_recording_bar.dart';
 import 'package:wepree_beta_3/widgets/pollnote.dart';
 import 'groupprofilescreen.dart';
 import 'package:audioplayers/audioplayers.dart';
@@ -48,6 +51,14 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
   final _groupService = GroupService();
   final _voiceService = VoiceRecorderService();
   final _audioPlayer = AudioPlayer();
+  StreamSubscription<PlayerState>? _voiceStateSubscription;
+  StreamSubscription<Duration>? _voicePositionSubscription;
+  StreamSubscription<Duration>? _voiceDurationSubscription;
+  String? _activeVoiceUrl;
+  bool _voicePlaying = false;
+  Duration _voicePosition = Duration.zero;
+  final Map<String, Duration> _voiceDurations = {};
+  final Set<String> _loadingVoiceDurations = {};
 
   late Stream<QuerySnapshot> _chatStream;
 
@@ -61,18 +72,18 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
 // Reuse profile listeners instead of rebuilding a Firestore subscription
 // for every message on every screen refresh.
   final Map<String, Stream<DocumentSnapshot<Map<String, dynamic>>>>
-  _authorStreams = {};
+      _authorStreams = {};
 
   Stream<DocumentSnapshot<Map<String, dynamic>>> _authorStream(String uid) =>
       _authorStreams.putIfAbsent(
         uid,
-            () =>
+        () =>
             FirebaseFirestore.instance.collection('users').doc(uid).snapshots(),
       );
 
   String _safeHandle(Object? raw) {
     final handle =
-    (raw ?? '').toString().trim().replaceFirst(RegExp(r'^@+'), '');
+        (raw ?? '').toString().trim().replaceFirst(RegExp(r'^@+'), '');
 // Never display an email as a public name.
     if (handle.isEmpty || handle.contains('@') || handle.contains(' ')) {
       return 'Member';
@@ -81,9 +92,9 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
   }
 
   Widget _senderHandleText(
-      String uid, {
-        TextStyle? style,
-      }) {
+    String uid, {
+    TextStyle? style,
+  }) {
     if (widget.groupType.toLowerCase() == 'anonymous') {
       return Text('Member', style: style);
     }
@@ -111,7 +122,7 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
     if (uid == null) return 'Member';
     try {
       final userDoc =
-      await FirebaseFirestore.instance.collection('users').doc(uid).get();
+          await FirebaseFirestore.instance.collection('users').doc(uid).get();
       final handle = _safeHandle(userDoc.data()?['handle']);
       _currentUserHandle = handle;
       return handle;
@@ -125,6 +136,8 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
 
   bool _isUploading = false;
   bool _isRecording = false;
+  bool _recordingBusy = false;
+  DateTime? _recordingStartedAt;
 
   Map<String, dynamic>? _replyingTo;
   String? _editingMessageId;
@@ -136,6 +149,24 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
     _uid = FirebaseAuth.instance.currentUser!.uid;
     _chatStream = _groupService.getGroupMessages(widget.groupId);
 
+    _voiceStateSubscription = _audioPlayer.onPlayerStateChanged.listen((state) {
+      if (!mounted) return;
+      setState(() {
+        _voicePlaying = state == PlayerState.playing;
+        if (state == PlayerState.completed) _voicePosition = Duration.zero;
+      });
+    });
+    _voicePositionSubscription =
+        _audioPlayer.onPositionChanged.listen((position) {
+      if (mounted) setState(() => _voicePosition = position);
+    });
+    _voiceDurationSubscription =
+        _audioPlayer.onDurationChanged.listen((duration) {
+      final url = _activeVoiceUrl;
+      if (mounted && url != null && duration > Duration.zero) {
+        setState(() => _voiceDurations[url] = duration);
+      }
+    });
     _fetchCurrentUserProfilePic();
   }
 
@@ -145,11 +176,11 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
 
     try {
       final doc =
-      await FirebaseFirestore.instance.collection('users').doc(uid).get();
+          await FirebaseFirestore.instance.collection('users').doc(uid).get();
       final data = doc.data();
       final photo =
-      (data?['profilePic'] ?? data?['photoURL'] ?? data?['photoUrl'] ?? '')
-          .toString();
+          (data?['profilePic'] ?? data?['photoURL'] ?? data?['photoUrl'] ?? '')
+              .toString();
 
       if (!mounted) return;
       setState(() {
@@ -198,7 +229,7 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
           final seconds = remaining.inSeconds % 60;
           _showActionMessage(
             'You are timed out from messaging for '
-                '${minutes > 0 ? '$minutes min ' : ''}$seconds sec.',
+            '${minutes > 0 ? '$minutes min ' : ''}$seconds sec.',
           );
           return false;
         }
@@ -234,6 +265,9 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
   void dispose() {
     _ctrl.dispose();
     _scrollController.dispose();
+    _voiceStateSubscription?.cancel();
+    _voicePositionSubscription?.cancel();
+    _voiceDurationSubscription?.cancel();
     _audioPlayer.dispose();
     _voiceService.dispose();
 
@@ -279,24 +313,31 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
 // Push delivery is separate from message saving. A Render failure must
 // never cause the user to lose an already saved chat message or poll.
   Future<void> _notifyGroupEvent(String messageId) async {
-    // Firestore serverTimestamp may take a moment to become readable on
-    // Render. Retry transient errors without ever re-sending the message.
+// Firestore serverTimestamp may take a moment to become readable on
+// Render. Retry transient errors without ever re-sending the message.
     for (var attempt = 0; attempt < 3; attempt++) {
       try {
         final token = await FirebaseAuth.instance.currentUser?.getIdToken();
         if (token == null || token.isEmpty) return;
-        final response = await http.post(
-          Uri.parse('https://wepreenoti.onrender.com/send-group-notification'),
-          headers: {
-            'Authorization': 'Bearer $token',
-            'Content-Type': 'application/json',
-          },
-          body: jsonEncode({'groupId': widget.groupId, 'messageId': messageId}),
-        ).timeout(const Duration(seconds: 15));
+        final response = await http
+            .post(
+              Uri.parse(
+                  'https://wepreenoti.onrender.com/send-group-notification'),
+              headers: {
+                'Authorization': 'Bearer $token',
+                'Content-Type': 'application/json',
+              },
+              body: jsonEncode(
+                  {'groupId': widget.groupId, 'messageId': messageId}),
+            )
+            .timeout(const Duration(seconds: 15));
         if (response.statusCode >= 200 && response.statusCode < 300) return;
-        debugPrint('GROUP NOTIFY HTTP ${response.statusCode}: ${response.body}');
-        if (response.statusCode != 429 && response.statusCode < 500 &&
-            !(response.statusCode == 400 && response.body.contains('timestamp'))) {
+        debugPrint(
+            'GROUP NOTIFY HTTP ${response.statusCode}: ${response.body}');
+        if (response.statusCode != 429 &&
+            response.statusCode < 500 &&
+            !(response.statusCode == 400 &&
+                response.body.contains('timestamp'))) {
           return;
         }
       } catch (error) {
@@ -312,14 +353,11 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
     String? text,
     String? imageUrl,
     String? voiceUrl,
-    String? stickerUrl,
+    int? voiceDurationSeconds,
   }) async {
     final msgText = text ?? _ctrl.text.trim();
 
-    if (msgText.isEmpty &&
-        imageUrl == null &&
-        voiceUrl == null &&
-        stickerUrl == null) {
+    if (msgText.isEmpty && imageUrl == null && voiceUrl == null) {
       return;
     }
 
@@ -347,7 +385,7 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
 
     try {
       final groupRef =
-      FirebaseFirestore.instance.collection('groups').doc(widget.groupId);
+          FirebaseFirestore.instance.collection('groups').doc(widget.groupId);
       final message = <String, dynamic>{
         'message': msgText,
         'sender': senderHandle,
@@ -355,14 +393,13 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
         'timestamp': FieldValue.serverTimestamp(),
         'type': imageUrl != null
             ? 'image'
-            : stickerUrl != null
-            ? 'sticker'
             : voiceUrl != null
-            ? 'voice'
-            : 'text',
+                ? 'voice'
+                : 'text',
         'imageUrl': imageUrl,
-        'stickerUrl': stickerUrl,
         'voiceUrl': voiceUrl,
+        if (voiceDurationSeconds != null)
+          'voiceDurationSeconds': voiceDurationSeconds,
         'groupId': widget.groupId,
         'groupName': widget.groupName,
         'senderName': senderHandle,
@@ -374,11 +411,9 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
       final doc = await groupRef.collection('messages').add(message);
       final preview = imageUrl != null
           ? '📷 Image'
-          : stickerUrl != null
-          ? 'Sticker'
           : voiceUrl != null
-          ? 'Voice message'
-          : msgText;
+              ? 'Voice message'
+              : msgText;
       try {
         await groupRef.update({
           'lastMessage': preview,
@@ -412,58 +447,218 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
 // ---------------------------------------------------------------------------
 
   Future<void> _startVoiceRecording() async {
-    final success = await _voiceService.startRecording();
-
-    if (success) {
+    if (_isRecording || _recordingBusy || _isUploading) return;
+    try {
+      final success = await _voiceService.startRecording();
       if (!mounted) return;
-
+      if (!success) {
+        _showActionMessage('Microphone permission denied');
+        return;
+      }
       setState(() {
         _isRecording = true;
+        _recordingStartedAt = DateTime.now();
       });
-    } else {
-      if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text("Microphone permission denied"),
-        ),
-      );
+    } catch (error) {
+      debugPrint('Could not start voice recording: $error');
+      _showActionMessage('Unable to start recording.');
     }
   }
 
-  Future<void> _stopVoiceRecording() async {
-    final path = await _voiceService.stopRecording();
-
-    if (!mounted) return;
-
-    setState(() {
-      _isRecording = false;
-    });
-
-    if (path != null) {
-      setState(() {
-        _isUploading = true;
-      });
-
-      final bytes = await File(path).readAsBytes();
-
-      final url = await CloudinaryUploader.uploadMedia(
-        bytes,
-        'auto',
-      );
-
+  Future<void> _finishVoiceRecording({required bool send}) async {
+    if (!_isRecording || _recordingBusy) return;
+    setState(() => _recordingBusy = true);
+    final startedAt = _recordingStartedAt;
+    String? path;
+    try {
+      path = await _voiceService.stopRecording();
+      final recordedSeconds = startedAt == null
+          ? null
+          : DateTime.now().difference(startedAt).inSeconds;
       if (!mounted) return;
-
       setState(() {
-        _isUploading = false;
+        _isRecording = false;
+        _recordingStartedAt = null;
       });
-
-      if (url != null) {
-        _send(
-          voiceUrl: url,
-        );
+      if (!send || path == null) return;
+// Check group restrictions before uploading the recording.
+      if (!await _canPerformGroupAction()) return;
+      if (!mounted) return;
+      setState(() => _isUploading = true);
+      final bytes = await File(path).readAsBytes();
+      final url = await CloudinaryUploader.uploadMedia(bytes, 'auto');
+      if (!mounted) return;
+      if (url == null || url.isEmpty) {
+        throw Exception('Voice upload did not return a URL');
+      }
+      await _send(
+        voiceUrl: url,
+        voiceDurationSeconds: recordedSeconds,
+      );
+    } catch (error) {
+      debugPrint('Voice recording failed: $error');
+      _showActionMessage(send
+          ? 'Could not send voice note. Please try again.'
+          : 'Could not cancel recording.');
+    } finally {
+      if (path != null) {
+        try {
+          await File(path).delete();
+        } catch (_) {}
+      }
+      if (mounted) {
+        setState(() {
+          _isRecording = false;
+          _recordingBusy = false;
+          _recordingStartedAt = null;
+          _isUploading = false;
+        });
       }
     }
+  }
+
+  String _formatVoiceDuration(Duration duration) {
+    final minutes = duration.inMinutes;
+    final seconds = duration.inSeconds.remainder(60);
+    return '$minutes:${seconds.toString().padLeft(2, '0')}';
+  }
+
+  Future<void> _loadVoiceDuration(String url) async {
+    if (_voiceDurations.containsKey(url) || !_loadingVoiceDurations.add(url)) {
+      return;
+    }
+    final player = AudioPlayer();
+    try {
+      await player.setSource(UrlSource(url));
+      Duration? duration = await player.getDuration();
+      for (var i = 0; i < 4 && duration == null; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+        duration = await player.getDuration();
+      }
+      if (mounted && duration != null && duration > Duration.zero) {
+        setState(() => _voiceDurations[url] = duration!);
+      }
+    } catch (error) {
+      debugPrint('Unable to load voice duration: $error');
+    } finally {
+      _loadingVoiceDurations.remove(url);
+      await player.dispose();
+    }
+  }
+
+  Future<void> _toggleVoiceMessage(String url) async {
+    try {
+      if (_activeVoiceUrl == url) {
+        if (_voicePlaying) {
+          await _audioPlayer.pause();
+        } else {
+          final duration = _voiceDurations[url];
+          if (duration != null &&
+              duration > Duration.zero &&
+              _voicePosition >= duration) {
+            await _audioPlayer.seek(Duration.zero);
+          }
+          await _audioPlayer.resume();
+        }
+        return;
+      }
+      await _audioPlayer.stop();
+      if (!mounted) return;
+      setState(() {
+        _activeVoiceUrl = url;
+        _voicePosition = Duration.zero;
+        _voicePlaying = false;
+      });
+      await _audioPlayer.setSource(UrlSource(url));
+      final duration = await _audioPlayer.getDuration();
+      if (mounted && duration != null && duration > Duration.zero) {
+        setState(() => _voiceDurations[url] = duration);
+      }
+      await _audioPlayer.resume();
+    } catch (error) {
+      debugPrint('Voice playback error: $error');
+      _showActionMessage('Unable to play this voice message.');
+    }
+  }
+
+  Widget _buildVoiceMessage(Map<String, dynamic> message, Color color) {
+    final url = (message['voiceUrl'] ?? '').toString();
+    final saved = message['voiceDurationSeconds'];
+    final savedDuration = saved is num && saved > 0
+        ? Duration(seconds: saved.toInt())
+        : Duration.zero;
+    if (!_voiceDurations.containsKey(url)) {
+      if (savedDuration > Duration.zero) {
+        _voiceDurations[url] = savedDuration;
+      } else {
+// Loading audio metadata does not start playback.
+        _loadVoiceDuration(url);
+      }
+    }
+    final total = _voiceDurations[url] ?? savedDuration;
+    final active = _activeVoiceUrl == url;
+    final playing = active && _voicePlaying;
+    final elapsed = active ? _voicePosition : Duration.zero;
+    final progress = total.inMilliseconds > 0
+        ? (elapsed.inMilliseconds / total.inMilliseconds).clamp(0.0, 1.0)
+        : 0.0;
+
+    return SizedBox(
+      width: 225,
+      child: Row(
+        children: [
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: color.withOpacity(0.13),
+              shape: BoxShape.circle,
+            ),
+            child: IconButton(
+              padding: EdgeInsets.zero,
+              tooltip: playing ? 'Pause voice message' : 'Play voice message',
+              icon: Icon(
+                  playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                  color: color,
+                  size: 27),
+              onPressed: () => _toggleVoiceMessage(url),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Voice Message',
+                    style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: color)),
+                const SizedBox(height: 6),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(4),
+                  child: LinearProgressIndicator(
+                    minHeight: 4,
+                    value: progress,
+                    backgroundColor: color.withOpacity(0.18),
+                    valueColor: AlwaysStoppedAnimation<Color>(color),
+                  ),
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  total > Duration.zero
+                      ? '${_formatVoiceDuration(elapsed)} / ${_formatVoiceDuration(total)}'
+                      : 'Loading duration…',
+                  style:
+                      TextStyle(fontSize: 11, color: color.withOpacity(0.72)),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
 // ---------------------------------------------------------------------------
@@ -471,10 +666,10 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
 // ---------------------------------------------------------------------------
 
   void _showOptions(
-      Map<String, dynamic> m,
-      String msgId,
-      bool fromMe,
-      ) {
+    Map<String, dynamic> m,
+    String msgId,
+    bool fromMe,
+  ) {
     final isText = m['type'] == null || m['type'] == 'text';
 
     _showSafeBottomSheet(
@@ -592,16 +787,40 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
       );
       if (pickedFile == null || !mounted) return;
 
-      // Do not upload or send until the user confirms this preview.
+// The native crop editor runs BEFORE upload. Cancel means no message.
+      final isDark = Theme.of(context).brightness == Brightness.dark;
+      final cropped = await ImageCropper().cropImage(
+        sourcePath: pickedFile.path,
+        compressFormat: ImageCompressFormat.jpg,
+        compressQuality: 90,
+        uiSettings: [
+          AndroidUiSettings(
+            toolbarTitle: 'Crop photo',
+            toolbarColor: isDark ? const Color(0xFF171717) : Colors.white,
+            toolbarWidgetColor: isDark ? Colors.white : Colors.black,
+            activeControlsWidgetColor: ThemeProvider.peach,
+            lockAspectRatio: false,
+          ),
+          IOSUiSettings(
+            title: 'Crop photo',
+            doneButtonTitle: 'Done',
+            cancelButtonTitle: 'Cancel',
+            aspectRatioLockEnabled: false,
+          ),
+        ],
+      );
+      if (cropped == null || !mounted) return;
+
+// Keep the existing confirmation screen and send only the cropped file.
       final confirmed = await Navigator.of(context).push<bool>(
         MaterialPageRoute<bool>(
-          builder: (_) => ChatImagePreviewScreen(imagePath: pickedFile.path),
+          builder: (_) => ChatImagePreviewScreen(imagePath: cropped.path),
         ),
       );
       if (confirmed != true || !mounted) return;
 
       setState(() => _isUploading = true);
-      final bytes = await File(pickedFile.path).readAsBytes();
+      final bytes = await File(cropped.path).readAsBytes();
       final url = await CloudinaryUploader.uploadMedia(bytes, 'image');
       if (!mounted) return;
       if (url == null || url.trim().isEmpty) {
@@ -621,52 +840,6 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
     } finally {
       if (mounted) setState(() => _isUploading = false);
     }
-  }
-
-// ---------------------------------------------------------------------------
-// STICKER PICKER
-// ---------------------------------------------------------------------------
-
-  void _showStickerPicker() {
-    _showSafeBottomSheet(
-      builder: (context) {
-        final stickers = [
-          'https://res.cloudinary.com/dgawxp9ce/image/upload/v1/stickers/happy.png',
-          'https://res.cloudinary.com/dgawxp9ce/image/upload/v1/stickers/cool.png',
-          'https://res.cloudinary.com/dgawxp9ce/image/upload/v1/stickers/love.png',
-          'https://res.cloudinary.com/dgawxp9ce/image/upload/v1/stickers/wow.png',
-        ];
-
-        return SizedBox(
-          height: 250,
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: GridView.builder(
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 4,
-              ),
-              itemCount: stickers.length,
-              itemBuilder: (context, index) {
-                return GestureDetector(
-                  onTap: () {
-                    _send(
-                      stickerUrl: stickers[index],
-                    );
-
-                    Navigator.pop(context);
-                  },
-                  child: Image.network(
-                    stickers[index],
-                    width: 50,
-                    height: 50,
-                  ),
-                );
-              },
-            ),
-          ),
-        );
-      },
-    );
   }
 
 // ---------------------------------------------------------------------------
@@ -818,79 +991,50 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
 
         appBar: AppBar(
           titleSpacing: 0,
-          title: Row(
-            children: [
-              GestureDetector(
-                onTap: () {
-                  Navigator.push(
-                    ctx,
-                    MaterialPageRoute(
-                      builder: (_) => GroupProfileScreen(
-                        groupId: widget.groupId,
+          title: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(12),
+              onTap: () {
+                Navigator.push(
+                  ctx,
+                  MaterialPageRoute(
+                    builder: (_) => GroupProfileScreen(
+                      groupId: widget.groupId,
+                    ),
+                  ),
+                );
+              },
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 18,
+                      backgroundImage: widget.groupPic.isNotEmpty
+                          ? NetworkImage(widget.groupPic)
+                          : null,
+                      backgroundColor: Colors.white24,
+                      child: widget.groupPic.isEmpty
+                          ? Icon(Icons.groups, color: iconColor)
+                          : null,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        widget.groupName,
+                        style: TextStyle(fontSize: 16, color: iconColor),
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                  );
-                },
-                child: CircleAvatar(
-                  radius: 18,
-                  backgroundImage: widget.groupPic.isNotEmpty
-                      ? NetworkImage(
-                    widget.groupPic,
-                  )
-                      : null,
-                  backgroundColor: Colors.white24,
-                  child: widget.groupPic.isEmpty
-                      ? Icon(
-                    Icons.groups,
-                    color: iconColor,
-                  )
-                      : null,
+                  ],
                 ),
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  widget.groupName,
-                  style: TextStyle(
-                    fontSize: 16,
-                    color: iconColor,
-                  ),
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ],
+            ),
           ),
           backgroundColor: Colors.transparent,
           elevation: 0,
         ),
-
-// -------------------------------------------------------------------
-// POLL BUTTON
-// -------------------------------------------------------------------
-
-        floatingActionButton: Padding(
-          padding: const EdgeInsets.only(bottom: 50.0),
-          child: FloatingActionButton(
-            mini: true,
-            backgroundColor: iconColor,
-            child: Icon(
-              Icons.poll,
-              color: isDark ? Colors.black : Colors.white,
-            ),
-            onPressed: () {
-              Navigator.push(
-                ctx,
-                MaterialPageRoute(
-                  builder: (_) => PollHistoryScreen(
-                    groupId: widget.groupId,
-                  ),
-                ),
-              );
-            },
-          ),
-        ),
-
-        floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
 
 // -------------------------------------------------------------------
 // BODY
@@ -1016,51 +1160,78 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
 // ---------------------------------------------------------------
 
               Expanded(
-                child: StreamBuilder<QuerySnapshot>(
-                  stream: _chatStream,
-                  builder: (ctx, snap) {
-                    if (!snap.hasData) {
-                      return Center(
-                        child: CircularProgressIndicator(
-                          color: iconColor,
-                        ),
-                      );
-                    }
+                child: Stack(
+                  children: [
+                    StreamBuilder<QuerySnapshot>(
+                      stream: _chatStream,
+                      builder: (ctx, snap) {
+                        if (!snap.hasData) {
+                          return Center(
+                            child: CircularProgressIndicator(
+                              color: iconColor,
+                            ),
+                          );
+                        }
 
-                    final docs = snap.data!.docs.where(
+                        final docs = snap.data!.docs.where(
                           (doc) {
-                        final m = doc.data() as Map<String, dynamic>;
+                            final m = doc.data() as Map<String, dynamic>;
 
-                        final hiddenBy = List<String>.from(
-                          m['hiddenBy'] ?? [],
-                        );
+                            final hiddenBy = List<String>.from(
+                              m['hiddenBy'] ?? [],
+                            );
 
-                        return !hiddenBy.contains(
-                          _uid,
+                            return !hiddenBy.contains(
+                              _uid,
+                            );
+                          },
+                        ).toList();
+
+                        return ListView.builder(
+                          controller: _scrollController,
+                          reverse: true,
+                          padding: const EdgeInsets.all(10),
+                          itemCount: docs.length,
+                          itemBuilder: (ctx, i) {
+                            final m = docs[i].data() as Map<String, dynamic>;
+
+                            final fromMe = m['senderId'] == _uid;
+
+                            return _buildMessageRow(
+                              m,
+                              fromMe,
+                              isDark,
+                              iconColor,
+                              docs[i].id,
+                            );
+                          },
                         );
                       },
-                    ).toList();
-
-                    return ListView.builder(
-                      controller: _scrollController,
-                      reverse: true,
-                      padding: const EdgeInsets.all(10),
-                      itemCount: docs.length,
-                      itemBuilder: (ctx, i) {
-                        final m = docs[i].data() as Map<String, dynamic>;
-
-                        final fromMe = m['senderId'] == _uid;
-
-                        return _buildMessageRow(
-                          m,
-                          fromMe,
-                          isDark,
-                          iconColor,
-                          docs[i].id,
-                        );
-                      },
-                    );
-                  },
+                    ),
+                    Positioned(
+                      top: 8,
+                      right: 12,
+                      child: Material(
+                        color: isDark ? const Color(0xFF303030) : Colors.white,
+                        elevation: 2,
+                        shape: const CircleBorder(),
+                        child: IconButton(
+                          tooltip: 'Poll history',
+                          icon: Icon(Icons.poll_rounded, color: iconColor),
+                          onPressed: () {
+                            Navigator.push(
+                              ctx,
+                              MaterialPageRoute(
+                                builder: (_) => PollHistoryScreen(
+                                  groupId: widget.groupId,
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
 
@@ -1073,102 +1244,58 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
                 child: Row(
                   children: [
 // ADD BUTTON
-                    IconButton(
-                      icon: Icon(
-                        Icons.add_circle_outline,
-                        color: iconColor,
+                    if (!_isRecording)
+                      IconButton(
+                        icon: Icon(
+                          Icons.add_circle_outline,
+                          color: iconColor,
+                        ),
+                        onPressed: () {
+                          _showSafeBottomSheet(
+                            builder: (context) => Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                ListTile(
+                                  leading: const Icon(
+                                    Icons.image,
+                                  ),
+                                  title: const Text(
+                                    "Image",
+                                  ),
+                                  onTap: () {
+                                    Navigator.pop(context);
+                                    _pickImage();
+                                  },
+                                ),
+                                ListTile(
+                                  leading: const Icon(
+                                    Icons.mic,
+                                  ),
+                                  title: const Text(
+                                    "Voice Message",
+                                  ),
+                                  onTap: () {
+                                    Navigator.pop(context);
+                                    _startVoiceRecording();
+                                  },
+                                ),
+                                const SizedBox(
+                                  height: 4,
+                                ),
+                              ],
+                            ),
+                          );
+                        },
                       ),
-                      onPressed: () {
-                        _showSafeBottomSheet(
-                          builder: (context) => Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              ListTile(
-                                leading: const Icon(
-                                  Icons.image,
-                                ),
-                                title: const Text(
-                                  "Image",
-                                ),
-                                onTap: () {
-                                  Navigator.pop(context);
-                                  _pickImage();
-                                },
-                              ),
-                              ListTile(
-                                leading: const Icon(
-                                  Icons.emoji_emotions,
-                                ),
-                                title: const Text(
-                                  "Stickers",
-                                ),
-                                onTap: () {
-                                  Navigator.pop(context);
-                                  _showStickerPicker();
-                                },
-                              ),
-                              ListTile(
-                                leading: const Icon(
-                                  Icons.mic,
-                                ),
-                                title: const Text(
-                                  "Voice Message",
-                                ),
-                                onTap: () {
-                                  Navigator.pop(context);
-                                  _startVoiceRecording();
-                                },
-                              ),
-                              const SizedBox(
-                                height: 4,
-                              ),
-                            ],
-                          ),
-                        );
-                      },
-                    ),
 
 // RECORDING UI
-                    if (_isRecording)
+                    if (_isRecording && _recordingStartedAt != null)
                       Expanded(
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                          ),
-                          height: 40,
-                          decoration: BoxDecoration(
-                            color: Colors.red.withOpacity(0.1),
-                            borderRadius: BorderRadius.circular(
-                              20,
-                            ),
-                          ),
-                          child: Row(
-                            children: [
-                              const Icon(
-                                Icons.mic,
-                                color: Colors.red,
-                                size: 16,
-                              ),
-                              const SizedBox(
-                                width: 8,
-                              ),
-                              const Text(
-                                "Recording...",
-                                style: TextStyle(
-                                  color: Colors.red,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              const Spacer(),
-                              IconButton(
-                                icon: const Icon(
-                                  Icons.stop,
-                                  color: Colors.red,
-                                ),
-                                onPressed: _stopVoiceRecording,
-                              ),
-                            ],
-                          ),
+                        child: VoiceRecordingBar(
+                          startedAt: _recordingStartedAt!,
+                          busy: _recordingBusy,
+                          onCancel: () => _finishVoiceRecording(send: false),
+                          onSend: () => _finishVoiceRecording(send: true),
                         ),
                       )
                     else
@@ -1313,16 +1440,16 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
 // ---------------------------------------------------------------------------
 
   Widget _buildMessageRow(
-      Map<String, dynamic> m,
-      bool fromMe,
-      bool isDark,
-      Color iconColor,
-      String msgId,
-      ) {
+    Map<String, dynamic> m,
+    bool fromMe,
+    bool isDark,
+    Color iconColor,
+    String msgId,
+  ) {
 // Message colors stay readable in both light and dark themes.
     final outgoingBubbleColor = ThemeProvider.peach;
     final incomingBubbleColor =
-    isDark ? const Color(0xFF303030) : const Color(0xFFECECEC);
+        isDark ? const Color(0xFF303030) : const Color(0xFFECECEC);
     final outgoingTextColor = outgoingBubbleColor.computeLuminance() > 0.5
         ? Colors.black
         : Colors.white;
@@ -1340,8 +1467,8 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
       backgroundImage: isAnonymous
           ? null
           : (pic.trim().isNotEmpty
-          ? NetworkImage(pic.trim())
-          : const AssetImage('assets/user_icon.png')) as ImageProvider?,
+              ? NetworkImage(pic.trim())
+              : const AssetImage('assets/user_icon.png')) as ImageProvider?,
       child: isAnonymous ? const Icon(Icons.person, size: 15) : null,
     );
 
@@ -1371,7 +1498,7 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
           ),
           child: Column(
             crossAxisAlignment:
-            fromMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+                fromMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
             children: [
               if (!fromMe && !isAnonymous)
                 _senderHandleText(
@@ -1427,48 +1554,20 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
                   ),
                 ),
               if (m['sharedPost'] is Map)
-                SharedPostCard(post: Map<String, dynamic>.from(m['sharedPost'] as Map)),
+                SharedPostCard(
+                    post: Map<String, dynamic>.from(m['sharedPost'] as Map)),
               if (m['stickerUrl'] != null)
                 Image.network(
                   m['stickerUrl'],
                   width: 80,
                   height: 80,
                 ),
-              if (m['imageUrl'] != null)
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(
-                    10,
-                  ),
-                  child: Image.network(
-                    m['imageUrl'],
-                  ),
+              if ((m['imageUrl'] ?? '').toString().isNotEmpty)
+                ChatMessageImage(
+                  imageUrl: m['imageUrl'].toString(),
                 ),
               if (m['voiceUrl'] != null)
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    IconButton(
-                      icon: Icon(
-                        Icons.play_arrow,
-                        color: messageTextColor,
-                      ),
-                      onPressed: () {
-                        _audioPlayer.play(
-                          UrlSource(
-                            m['voiceUrl'],
-                          ),
-                        );
-                      },
-                    ),
-                    Text(
-                      "Voice Message",
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: messageTextColor,
-                      ),
-                    ),
-                  ],
-                ),
+                _buildVoiceMessage(m, messageTextColor),
               if (m['message'] != null && m['message'].toString().isNotEmpty)
                 Text(
                   m['message'],
@@ -1493,10 +1592,10 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
                   child: Wrap(
                     spacing: 4,
                     children: reactions.values.map(
-                          (emojiOrUrl) {
+                      (emojiOrUrl) {
                         if (emojiOrUrl.toString().startsWith(
-                          'http',
-                        )) {
+                              'http',
+                            )) {
                           return Image.network(
                             emojiOrUrl,
                             width: 16,
@@ -1526,7 +1625,7 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
       ),
       child: Row(
         mainAxisAlignment:
-        fromMe ? MainAxisAlignment.end : MainAxisAlignment.start,
+            fromMe ? MainAxisAlignment.end : MainAxisAlignment.start,
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           if (!fromMe) avatar,
@@ -1553,9 +1652,9 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
 // ---------------------------------------------------------------------------
 
   Widget _buildPoll(
-      Map<String, dynamic> m,
-      String msgId,
-      ) {
+    Map<String, dynamic> m,
+    String msgId,
+  ) {
     final optionsData = m['options'] as List<dynamic>? ?? [];
 
     final votesMap = m['votes'] as Map<String, dynamic>? ?? {};
@@ -1603,4 +1702,3 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
     );
   }
 }
-

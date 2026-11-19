@@ -245,6 +245,11 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
     }
 
     final wasMember = isMember;
+    final previousPending = _joinRequestPending;
+    final previousMemberCount = (groupData?['membersCount'] as num?)?.toInt();
+    final requiresApproval =
+        (groupData?['type'] ?? 'public').toString().toLowerCase() != 'public';
+
     if (wasMember) {
       final confirmed = await showDialog<bool>(
         context: context,
@@ -267,44 +272,73 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
       if (confirmed != true || !mounted) return;
     }
 
-    setState(() => _membershipBusy = true);
+// Update the button on the first frame; don't wait for Firebase or
+// the three media queries in _fetchGroupData().
+    setState(() {
+      _membershipBusy = true;
+      isMember = wasMember ? false : !requiresApproval;
+      _joinRequestPending = !wasMember && requiresApproval;
+      if (groupData != null &&
+          previousMemberCount != null &&
+          (wasMember || !requiresApproval)) {
+        groupData!['membersCount'] = previousMemberCount + (wasMember ? -1 : 1);
+      }
+    });
+
     try {
+      final groupRef =
+          FirebaseFirestore.instance.collection('groups').doc(widget.groupId);
       if (wasMember) {
-// Firestore group membership is authoritative. Profile.groups is
-// intentionally not written here, since existing user rules reject
-// that secondary write and the UI reads groups.members instead.
-        await FirebaseFirestore.instance
-            .collection('groups')
-            .doc(widget.groupId)
-            .update({
-          'members': FieldValue.arrayRemove([uid])
+        await groupRef.update({
+          'members': FieldValue.arrayRemove([uid]),
         });
       } else {
-// This service checks bans, group limits and group privacy. For
-// private/anonymous groups it sends a join request, not a direct join.
+// GroupService still enforces bans, capacity and group privacy.
         await GroupService().joinGroup(widget.groupId);
       }
+
+// Read only membership and (where applicable) the approval request,
+// not all posts, loops, quotes, notification preferences, etc.
+      final freshGroup = await groupRef.get();
+      if (!freshGroup.exists) throw StateError('Group no longer exists.');
+      final members = List<String>.from(freshGroup.data()?['members'] ?? []);
+      final actuallyMember = members.contains(uid);
+      bool actuallyPending = false;
+      if (!actuallyMember && requiresApproval && !wasMember) {
+        final request =
+            await groupRef.collection('joinRequests').doc(uid).get();
+        actuallyPending = request.data()?['status'] == 'pending';
+      }
+      if (!wasMember && !actuallyMember && !actuallyPending) {
+        throw StateError('Join request was not saved. Please try again.');
+      }
       if (!mounted) return;
-      await _fetchGroupData();
-      if (!mounted) return;
-      final message = wasMember
-          ? 'You left the group.'
-          : isMember
-              ? 'You joined the group.'
-              : _joinRequestPending
-                  ? 'Join request sent to the group admin.'
-                  : 'Membership request processed.';
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(message)),
-      );
+      setState(() {
+        isMember = actuallyMember;
+        _joinRequestPending = actuallyPending;
+        if (groupData != null) groupData!['membersCount'] = members.length;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(wasMember
+            ? 'You left the group.'
+            : actuallyMember
+                ? 'You joined the group.'
+                : 'Join request sent to the group admin.'),
+      ));
     } catch (error) {
       debugPrint('Group membership change failed: $error');
       if (!mounted) return;
+      setState(() {
+        isMember = wasMember;
+        _joinRequestPending = previousPending;
+        if (groupData != null && previousMemberCount != null) {
+          groupData!['membersCount'] = previousMemberCount;
+        }
+      });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
             content: Text(error.toString().replaceFirst('Exception: ', ''))),
       );
-      await _fetchGroupData();
     } finally {
       if (mounted) setState(() => _membershipBusy = false);
     }
@@ -948,7 +982,7 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
   }
 
   Widget _postsStatWithBell(bool isDark) {
-    final unread = _newPostsSinceVisit;
+// final unread = _newPostsSinceVisit; // Temporarily unused
     final textColor = isDark ? Colors.white : Colors.black;
 
     return Expanded(
@@ -967,6 +1001,8 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
                   color: textColor,
                 ),
               ),
+// Notification bell and unread count temporarily disabled.
+/*
               ...[
                 const SizedBox(width: 4),
                 Tooltip(
@@ -997,6 +1033,7 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
                   ),
                 ),
               ],
+              */
             ],
           ),
           const SizedBox(height: 3),
@@ -1212,20 +1249,16 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
         Expanded(
           child: _modernButton(
             context,
-            icon: _membershipBusy
-                ? Icons.hourglass_top_rounded
-                : isMember
-                    ? Icons.logout_rounded
-                    : pending
-                        ? Icons.schedule_rounded
-                        : Icons.group_add_rounded,
-            label: _membershipBusy
-                ? 'Please wait'
-                : isMember
-                    ? 'Leave'
-                    : pending
-                        ? 'Requested'
-                        : 'Join',
+            icon: isMember
+                ? Icons.logout_rounded
+                : pending
+                    ? Icons.schedule_rounded
+                    : Icons.group_add_rounded,
+            label: isMember
+                ? 'Leave'
+                : pending
+                    ? 'Requested'
+                    : 'Join',
             onPressed: _membershipBusy ? () {} : _toggleJoin,
             isPrimary: true,
           ),
