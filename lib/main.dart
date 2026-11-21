@@ -5,11 +5,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:provider/provider.dart';
-
+import 'package:wepree_beta_3/services/user_activity_service.dart';
 import 'package:wepree_beta_3/firebase_options.dart';
 import 'package:wepree_beta_3/providers/theme_provider.dart';
 import 'package:wepree_beta_3/services/navigationservice.dart';
 import 'package:wepree_beta_3/services/notificationservice.dart';
+import 'package:wepree_beta_3/services/app_unread_service.dart';
 import 'package:wepree_beta_3/splash_screen.dart';
 
 @pragma('vm:entry-point')
@@ -61,6 +62,8 @@ class _MyAppState extends State<MyApp> {
   @override
   void initState() {
     super.initState();
+
+    UserActivityService.instance.start();
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       NotificationService().init();

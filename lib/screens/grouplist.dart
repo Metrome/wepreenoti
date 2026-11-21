@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:intl/intl.dart';
 import 'package:wepree_beta_3/providers/theme_provider.dart';
+import 'package:wepree_beta_3/services/chat_unread_tracker.dart';
 import 'package:wepree_beta_3/screens/creategroup.dart';
 import 'package:wepree_beta_3/screens/groupchat.dart';
 import 'package:wepree_beta_3/screens/groupprofilescreen.dart';
@@ -33,7 +34,8 @@ class _GroupListState extends State<GroupList> {
   int _searchRevision = 0;
   List<QueryDocumentSnapshot<Map<String, dynamic>>> _foundGroups = [];
   List<QueryDocumentSnapshot<Map<String, dynamic>>> _foundUsers = [];
-  // Exact ID matches are DocumentSnapshots (not QueryDocumentSnapshots).
+
+// Exact ID matches are DocumentSnapshots (not QueryDocumentSnapshots).
   DocumentSnapshot<Map<String, dynamic>>? _exactGroup;
   DocumentSnapshot<Map<String, dynamic>>? _exactUser;
 
@@ -77,27 +79,32 @@ class _GroupListState extends State<GroupList> {
     final normalized = term.replaceFirst(RegExp(r'^@'), '').toLowerCase();
     final queries = <Future<QuerySnapshot<Map<String, dynamic>>>>[];
     Future<QuerySnapshot<Map<String, dynamic>>> prefix(
-        String collection, String field, String value,
-        ) => db.collection(collection)
-        .orderBy(field)
-        .startAt([value])
-        .endAt(['$value\uf8ff'])
-        .limit(25)
-        .get();
+      String collection,
+      String field,
+      String value,
+    ) =>
+        db
+            .collection(collection)
+            .orderBy(field)
+            .startAt([value])
+            .endAt(['$value\uf8ff'])
+            .limit(25)
+            .get();
 
-    // Handles are normalized and searchable without typing @.
+// Handles are normalized and searchable without typing @.
     queries.add(prefix('groups', 'groupHandle', normalized));
     queries.add(prefix('users', 'handle', normalized));
-    // Display names use the casing in Firestore; query original and title case.
+// Display names use the casing in Firestore; query original and title case.
     queries.add(prefix('groups', 'groupName', term));
     queries.add(prefix('users', 'fullName', term));
-    final titleCase = term.isEmpty ? term : '${term[0].toUpperCase()}${term.substring(1)}';
+    final titleCase =
+        term.isEmpty ? term : '${term[0].toUpperCase()}${term.substring(1)}';
     if (titleCase != term) {
       queries.add(prefix('groups', 'groupName', titleCase));
       queries.add(prefix('users', 'fullName', titleCase));
     }
     try {
-      // Exact IDs can contain mixed-case letters; do not normalize them.
+// Exact IDs can contain mixed-case letters; do not normalize them.
       final results = await Future.wait(queries);
       final ids = await Future.wait([
         db.collection('groups').doc(term).get(),
@@ -117,7 +124,8 @@ class _GroupListState extends State<GroupList> {
       setState(() {
         _foundGroups = groupDocs.values.toList();
         _foundUsers = userDocs.values.toList();
-        _exactGroup = ids[0].exists && ids[0].data()?['deleting'] != true ? ids[0] : null;
+        _exactGroup =
+            ids[0].exists && ids[0].data()?['deleting'] != true ? ids[0] : null;
         _exactUser = ids[1].exists ? ids[1] : null;
         _searchLoading = false;
       });
@@ -131,23 +139,26 @@ class _GroupListState extends State<GroupList> {
   }
 
   void _openGroupProfile(String groupId) => Navigator.push(
-    context,
-    MaterialPageRoute(builder: (_) => GroupProfileScreen(groupId: groupId)),
-  );
+        context,
+        MaterialPageRoute(builder: (_) => GroupProfileScreen(groupId: groupId)),
+      );
 
   void _openUserProfile(String userId) => Navigator.push(
-    context,
-    MaterialPageRoute(builder: (_) => ProfileScreen(userId: userId)),
-  );
+        context,
+        MaterialPageRoute(builder: (_) => ProfileScreen(userId: userId)),
+      );
 
   Widget _searchResults(bool isDark) {
     if (_searchLoading) {
-      return const Center(child: CircularProgressIndicator(color: ThemeProvider.peach));
+      return const Center(
+          child: CircularProgressIndicator(color: ThemeProvider.peach));
     }
     if (_searchError != null) {
-      return Center(child: Padding(
+      return Center(
+          child: Padding(
         padding: const EdgeInsets.all(20),
-        child: Text('Could not search Firestore. Check read permissions.\n$_searchError',
+        child: Text(
+            'Could not search Firestore. Check read permissions.\n$_searchError',
             textAlign: TextAlign.center),
       ));
     }
@@ -159,47 +170,66 @@ class _GroupListState extends State<GroupList> {
     if (_exactUser != null) users[_exactUser!.id] = _exactUser!;
 
     if (groups.isEmpty && users.isEmpty) {
-      return Center(child: Text('No users or groups found.',
-          style: TextStyle(color: isDark ? Colors.white70 : Colors.black54)));
+      return Center(
+          child: Text('No users or groups found.',
+              style:
+                  TextStyle(color: isDark ? Colors.white70 : Colors.black54)));
     }
     return ListView(
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       children: [
         if (groups.isNotEmpty) ...[
-          const Padding(padding: EdgeInsets.fromLTRB(20, 14, 16, 5),
-              child: Text('GROUPS', style: TextStyle(fontWeight: FontWeight.bold,
-                  color: ThemeProvider.peach))),
+          const Padding(
+              padding: EdgeInsets.fromLTRB(20, 14, 16, 5),
+              child: Text('GROUPS',
+                  style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      color: ThemeProvider.peach))),
           ...groups.values.map((doc) {
             final data = doc.data() ?? <String, dynamic>{};
             final picture = (data['groupPic'] ?? '').toString().trim();
             final handle = (data['groupHandle'] ?? '').toString().trim();
             return ListTile(
               leading: CircleAvatar(
-                backgroundImage: picture.startsWith('http') ? NetworkImage(picture) : null,
-                child: picture.startsWith('http') ? null : const Icon(Icons.groups_rounded),
+                backgroundImage:
+                    picture.startsWith('http') ? NetworkImage(picture) : null,
+                child: picture.startsWith('http')
+                    ? null
+                    : const Icon(Icons.groups_rounded),
               ),
               title: Text((data['groupName'] ?? 'Unnamed Group').toString()),
-              subtitle: Text(handle.isNotEmpty ? '@$handle' : 'Group ID: ${doc.id}'),
+              subtitle:
+                  Text(handle.isNotEmpty ? '@$handle' : 'Group ID: ${doc.id}'),
               trailing: const Icon(Icons.chevron_right_rounded),
               onTap: () => _openGroupProfile(doc.id),
             );
           }),
         ],
         if (users.isNotEmpty) ...[
-          const Padding(padding: EdgeInsets.fromLTRB(20, 14, 16, 5),
-              child: Text('USERS', style: TextStyle(fontWeight: FontWeight.bold,
-                  color: ThemeProvider.peach))),
+          const Padding(
+              padding: EdgeInsets.fromLTRB(20, 14, 16, 5),
+              child: Text('USERS',
+                  style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      color: ThemeProvider.peach))),
           ...users.values.map((doc) {
             final data = doc.data() ?? <String, dynamic>{};
             final picture = (data['profilePic'] ?? '').toString().trim();
-            final handle = (data['handle'] ?? '').toString().trim().replaceFirst(RegExp(r'^@'), '');
+            final handle = (data['handle'] ?? '')
+                .toString()
+                .trim()
+                .replaceFirst(RegExp(r'^@'), '');
             return ListTile(
               leading: CircleAvatar(
-                backgroundImage: picture.startsWith('http') ? NetworkImage(picture) : null,
-                child: picture.startsWith('http') ? null : const Icon(Icons.person_rounded),
+                backgroundImage:
+                    picture.startsWith('http') ? NetworkImage(picture) : null,
+                child: picture.startsWith('http')
+                    ? null
+                    : const Icon(Icons.person_rounded),
               ),
               title: Text((data['fullName'] ?? 'We Pree user').toString()),
-              subtitle: Text(handle.isNotEmpty ? '@$handle' : 'User ID: ${doc.id}'),
+              subtitle:
+                  Text(handle.isNotEmpty ? '@$handle' : 'User ID: ${doc.id}'),
               trailing: const Icon(Icons.chevron_right_rounded),
               onTap: () => _openUserProfile(doc.id),
             );
@@ -208,7 +238,6 @@ class _GroupListState extends State<GroupList> {
       ],
     );
   }
-
 
   @override
   void initState() {
@@ -235,9 +264,9 @@ class _GroupListState extends State<GroupList> {
 
 // Groups without a latest message timestamp appear below active groups.
   String _activityPreview(
-      Map<String, dynamic>? message,
-      Map<String, dynamic> group,
-      ) {
+    Map<String, dynamic>? message,
+    Map<String, dynamic> group,
+  ) {
     if (message == null) {
       final fallback = (group['lastMessage'] ?? '').toString().trim();
       return fallback.isEmpty ? 'No messages yet' : fallback;
@@ -250,7 +279,8 @@ class _GroupListState extends State<GroupList> {
     final text = (message['message'] ?? '').toString().trim();
     if (text.isNotEmpty) return text;
     if (type == 'image' || message['imageUrl'] != null) return '📷 Photo';
-    if (type == 'voice' || message['voiceUrl'] != null) return '🎤 Voice message';
+    if (type == 'voice' || message['voiceUrl'] != null)
+      return '🎤 Voice message';
     if (type == 'sticker' || message['stickerUrl'] != null) return 'Sticker';
     if (type == 'video' || message['videoUrl'] != null) return 'Video';
     return 'New message';
@@ -329,9 +359,9 @@ class _GroupListState extends State<GroupList> {
   }
 
   Future<bool> _sendPollToGroup(
-      String groupId,
-      Map<String, dynamic> postData,
-      ) async {
+    String groupId,
+    Map<String, dynamic> postData,
+  ) async {
     try {
       final user = FirebaseAuth.instance.currentUser;
 
@@ -391,215 +421,273 @@ class _GroupListState extends State<GroupList> {
           actions: isSelectingGroup
               ? []
               : [
-            IconButton(
-              icon: const Icon(Icons.add),
-              onPressed: () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => const CreateGroupScreen(),
-                ),
-              ),
-            ),
-          ],
+                  IconButton(
+                    icon: const Icon(Icons.add),
+                    onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const CreateGroupScreen(),
+                      ),
+                    ),
+                  ),
+                ],
         ),
         body: _user == null
             ? const Center(child: Text('Please sign in to view groups.'))
             : Column(children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
-            child: TextField(
-              controller: _searchController,
-              onChanged: _searchChanged,
-              textInputAction: TextInputAction.search,
-              style: TextStyle(color: isDark ? Colors.white : Colors.black),
-              decoration: InputDecoration(
-                hintText: 'Search users, groups, @handles or ID',
-                prefixIcon: const Icon(Icons.search_rounded),
-                suffixIcon: _searchText.isNotEmpty
-                    ? IconButton(
-                  icon: const Icon(Icons.close_rounded),
-                  onPressed: () { _searchController.clear(); _searchChanged(''); },
-                )
-                    : null,
-                filled: true,
-                fillColor: isDark ? const Color(0xFF252525) : Colors.white,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(16),
-                  borderSide: BorderSide.none,
-                ),
-              ),
-            ),
-          ),
-          Expanded(child: _searchText.isNotEmpty && !isSelectingGroup
-              ? _searchResults(isDark)
-              : StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-// The group membership array is the source of truth.
-// Do not rely on users/{uid}.groups, which may be out of sync.
-            stream: FirebaseFirestore.instance
-                .collection('groups')
-                .where('members', arrayContains: _user!.uid)
-                .snapshots(),
-            builder: (context, snap) {
-              if (snap.hasError) {
-                return Center(
-                  child: Text(
-                    'Unable to load groups: ${_errorMessage(snap.error!)}',
-                    style: TextStyle(
-                        color: isDark ? Colors.white : Colors.black87),
-                    textAlign: TextAlign.center,
-                  ),
-                );
-              }
-              if (!snap.hasData) {
-                return Center(
-                  child:
-                  CircularProgressIndicator(color: ThemeProvider.peach),
-                );
-              }
-              final query = _searchText.toLowerCase().replaceFirst(RegExp(r'^@'), '');
-              final groups = snap.data!.docs
-                  .where((doc) => doc.data()['deleting'] != true)
-                  .where((doc) {
-                if (!isSelectingGroup || query.isEmpty) return true;
-                final data = doc.data();
-                return doc.id.toLowerCase() == query ||
-                    (data['groupHandle'] ?? '').toString().toLowerCase().contains(query) ||
-                    (data['groupName'] ?? '').toString().toLowerCase().contains(query);
-              })
-                  .toList();
-              if (groups.isEmpty) {
-                return Center(
-                  child: Text(_searchText.isNotEmpty ? 'No matching groups.' : 'No groups.',
-                      style: TextStyle(
-                          color: isDark ? Colors.white : Colors.black87)),
-                );
-              }
-              return _GroupActivityList(
-                groups: groups,
-                itemBuilder: (context, groupDoc, latestMessage, activityTime) {
-                  final gid = groupDoc.id;
-                  final g = groupDoc.data();
-                  return ListTile(
-                    leading: CircleAvatar(
-                      backgroundColor:
-                      isDark ? Colors.grey[700] : Colors.grey[200],
-                      backgroundImage: g['groupPic'] != null &&
-                          g['groupPic'].toString().isNotEmpty
-                          ? NetworkImage(g['groupPic'])
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
+                  child: TextField(
+                    controller: _searchController,
+                    onChanged: _searchChanged,
+                    textInputAction: TextInputAction.search,
+                    style:
+                        TextStyle(color: isDark ? Colors.white : Colors.black),
+                    decoration: InputDecoration(
+                      hintText: 'Search users, groups, @handles or ID',
+                      prefixIcon: const Icon(Icons.search_rounded),
+                      suffixIcon: _searchText.isNotEmpty
+                          ? IconButton(
+                              icon: const Icon(Icons.close_rounded),
+                              onPressed: () {
+                                _searchController.clear();
+                                _searchChanged('');
+                              },
+                            )
                           : null,
-                      child: g['groupPic'] == null ||
-                          g['groupPic'].toString().isEmpty
-                          ? Icon(
-                        Icons.group,
-                        color: isDark ? Colors.white : Colors.grey,
-                      )
-                          : null,
-                    ),
-                    title: Text(
-                      g['groupName'] ?? 'Unnamed Group',
-                      style: TextStyle(
-                        color: isDark ? Colors.white : Colors.black87,
-                        fontWeight: FontWeight.bold,
+                      filled: true,
+                      fillColor:
+                          isDark ? const Color(0xFF252525) : Colors.white,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        borderSide: BorderSide.none,
                       ),
                     ),
-                    subtitle: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          _activityPreview(latestMessage, g),
-                          style: TextStyle(
-                            color: isDark ? Colors.white70 : Colors.black54,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        if (activityTime != null)
-                          Text(
-                            '${DateFormat.yMMMd().format(activityTime)} • '
-                                '${DateFormat.jm().format(activityTime)}',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: isDark ? Colors.white54 : Colors.grey,
-                            ),
-                          ),
-                      ],
-                    ),
-                    onTap: () async {
-                      if (isSelectingGroup) {
-                        if (_sendingPoll) return;
-                        final groupName =
-                        (g['groupName'] ?? 'Unnamed Group').toString();
-                        final confirmed =
-                        await _confirmSendToGroup(groupName);
-                        if (!confirmed || !mounted || _sendingPoll) return;
+                  ),
+                ),
+                Expanded(
+                    child: _searchText.isNotEmpty && !isSelectingGroup
+                        ? _searchResults(isDark)
+                        : StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+// The group membership array is the source of truth.
+// Do not rely on users/{uid}.groups, which may be out of sync.
+                            stream: FirebaseFirestore.instance
+                                .collection('groups')
+                                .where('members', arrayContains: _user!.uid)
+                                .snapshots(),
+                            builder: (context, snap) {
+                              if (snap.hasError) {
+                                return Center(
+                                  child: Text(
+                                    'Unable to load groups: ${_errorMessage(snap.error!)}',
+                                    style: TextStyle(
+                                        color: isDark
+                                            ? Colors.white
+                                            : Colors.black87),
+                                    textAlign: TextAlign.center,
+                                  ),
+                                );
+                              }
+                              if (!snap.hasData) {
+                                return Center(
+                                  child: CircularProgressIndicator(
+                                      color: ThemeProvider.peach),
+                                );
+                              }
+                              final query = _searchText
+                                  .toLowerCase()
+                                  .replaceFirst(RegExp(r'^@'), '');
+                              final groups = snap.data!.docs
+                                  .where(
+                                      (doc) => doc.data()['deleting'] != true)
+                                  .where((doc) {
+                                if (!isSelectingGroup || query.isEmpty)
+                                  return true;
+                                final data = doc.data();
+                                return doc.id.toLowerCase() == query ||
+                                    (data['groupHandle'] ?? '')
+                                        .toString()
+                                        .toLowerCase()
+                                        .contains(query) ||
+                                    (data['groupName'] ?? '')
+                                        .toString()
+                                        .toLowerCase()
+                                        .contains(query);
+                              }).toList();
+                              if (groups.isEmpty) {
+                                return Center(
+                                  child: Text(
+                                      _searchText.isNotEmpty
+                                          ? 'No matching groups.'
+                                          : 'No groups.',
+                                      style: TextStyle(
+                                          color: isDark
+                                              ? Colors.white
+                                              : Colors.black87)),
+                                );
+                              }
+                              return _GroupActivityList(
+                                groups: groups,
+                                itemBuilder: (context, groupDoc, latestMessage,
+                                    activityTime, unreadCount, markRead) {
+                                  final gid = groupDoc.id;
+                                  final g = groupDoc.data();
+                                  return ListTile(
+                                    leading: CircleAvatar(
+                                      backgroundColor: isDark
+                                          ? Colors.grey[700]
+                                          : Colors.grey[200],
+                                      backgroundImage: g['groupPic'] != null &&
+                                              g['groupPic']
+                                                  .toString()
+                                                  .isNotEmpty
+                                          ? NetworkImage(g['groupPic'])
+                                          : null,
+                                      child: g['groupPic'] == null ||
+                                              g['groupPic'].toString().isEmpty
+                                          ? Icon(
+                                              Icons.group,
+                                              color: isDark
+                                                  ? Colors.white
+                                                  : Colors.grey,
+                                            )
+                                          : null,
+                                    ),
+                                    trailing: !isSelectingGroup &&
+                                            unreadCount > 0
+                                        ? UnreadMessageBadge(count: unreadCount)
+                                        : null,
+                                    title: Text(
+                                      g['groupName'] ?? 'Unnamed Group',
+                                      style: TextStyle(
+                                        color: isDark
+                                            ? Colors.white
+                                            : Colors.black87,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                    subtitle: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          _activityPreview(latestMessage, g),
+                                          style: TextStyle(
+                                            color: isDark
+                                                ? Colors.white70
+                                                : Colors.black54,
+                                          ),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                        if (activityTime != null)
+                                          Text(
+                                            '${DateFormat.yMMMd().format(activityTime)} • '
+                                            '${DateFormat.jm().format(activityTime)}',
+                                            style: TextStyle(
+                                              fontSize: 12,
+                                              color: isDark
+                                                  ? Colors.white54
+                                                  : Colors.grey,
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                                    onTap: () async {
+                                      if (isSelectingGroup) {
+                                        if (_sendingPoll) return;
+                                        final groupName =
+                                            (g['groupName'] ?? 'Unnamed Group')
+                                                .toString();
+                                        final confirmed =
+                                            await _confirmSendToGroup(
+                                                groupName);
+                                        if (!confirmed ||
+                                            !mounted ||
+                                            _sendingPoll) return;
 
-                        setState(() => _sendingPoll = true);
-                        try {
-                          final postData = Map<String, dynamic>.from(
-                            widget.postData!,
-                          );
+                                        setState(() => _sendingPoll = true);
+                                        try {
+                                          final postData =
+                                              Map<String, dynamic>.from(
+                                            widget.postData!,
+                                          );
 
-                          postData['groupId'] = gid;
-                          postData['groupName'] =
-                              g['groupName'] ?? 'Unnamed Group';
-                          postData['groupPic'] =
-                              (g['groupPic'] ?? '').toString();
-                          postData['groupCategory'] =
-                              g['category'] ?? 'General';
-                          postData['groupType'] = g['type'] ?? 'public';
+                                          postData['groupId'] = gid;
+                                          postData['groupName'] =
+                                              g['groupName'] ?? 'Unnamed Group';
+                                          postData['groupPic'] =
+                                              (g['groupPic'] ?? '').toString();
+                                          postData['groupCategory'] =
+                                              g['category'] ?? 'General';
+                                          postData['groupType'] =
+                                              g['type'] ?? 'public';
 
-                          final sent = await _sendPollToGroup(
-                            gid,
-                            postData,
-                          );
+                                          final sent = await _sendPollToGroup(
+                                            gid,
+                                            postData,
+                                          );
 
-                          if (!sent || !mounted) return;
+                                          if (!sent || !mounted) return;
 
-                          Navigator.pop(
-                            context,
-                            {
-                              'groupId': gid,
-                              'groupName':
-                              g['groupName'] ?? 'Unnamed Group',
-                              'groupPic': (g['groupPic'] ?? '').toString(),
-                              'groupCategory': g['category'] ?? 'General',
-                              'groupType': g['type'] ?? 'public',
+                                          Navigator.pop(
+                                            context,
+                                            {
+                                              'groupId': gid,
+                                              'groupName': g['groupName'] ??
+                                                  'Unnamed Group',
+                                              'groupPic': (g['groupPic'] ?? '')
+                                                  .toString(),
+                                              'groupCategory':
+                                                  g['category'] ?? 'General',
+                                              'groupType':
+                                                  g['type'] ?? 'public',
+                                            },
+                                          );
+                                        } finally {
+                                          if (mounted)
+                                            setState(
+                                                () => _sendingPoll = false);
+                                        }
+                                      } else {
+                                        final user =
+                                            FirebaseAuth.instance.currentUser;
+
+                                        if (user == null) {
+                                          _showMessage(
+                                              'Please sign in to open this group.');
+                                          return;
+                                        }
+
+                                        await markRead();
+                                        if (!mounted) return;
+                                        await Navigator.push(
+                                          context,
+                                          MaterialPageRoute(
+                                            builder: (_) => GroupChatScreen(
+                                              groupId: gid,
+                                              userName: user.displayName ??
+                                                  user.email ??
+                                                  'User',
+                                              groupName: g['groupName'] ??
+                                                  'Unnamed Group',
+                                              groupPic: (g['groupPic'] ?? '')
+                                                  .toString(),
+                                              groupType: g['type'] ?? 'public',
+                                              groupCategory:
+                                                  g['category'] ?? 'General',
+                                            ),
+                                          ),
+                                        );
+                                        if (mounted) await markRead();
+                                      }
+                                    },
+                                  );
+                                },
+                              );
                             },
-                          );
-                        } finally {
-                          if (mounted) setState(() => _sendingPoll = false);
-                        }
-                      } else {
-                        final user = FirebaseAuth.instance.currentUser;
-
-                        if (user == null) {
-                          _showMessage(
-                              'Please sign in to open this group.');
-                          return;
-                        }
-
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => GroupChatScreen(
-                              groupId: gid,
-                              userName:
-                              user.displayName ?? user.email ?? 'User',
-                              groupName: g['groupName'] ?? 'Unnamed Group',
-                              groupPic: (g['groupPic'] ?? '').toString(),
-                              groupType: g['type'] ?? 'public',
-                              groupCategory: g['category'] ?? 'General',
-                            ),
-                          ),
-                        );
-                      }
-                    },
-                  );
-                },
-              );
-            },
-          )),
-        ]),
+                          )),
+              ]),
       ),
     );
   }
@@ -616,11 +704,13 @@ class _GroupActivityList extends StatefulWidget {
 
   final List<QueryDocumentSnapshot<Map<String, dynamic>>> groups;
   final Widget Function(
-      BuildContext context,
-      QueryDocumentSnapshot<Map<String, dynamic>> group,
-      Map<String, dynamic>? latestMessage,
-      DateTime? activityTime,
-      ) itemBuilder;
+    BuildContext context,
+    QueryDocumentSnapshot<Map<String, dynamic>> group,
+    Map<String, dynamic>? latestMessage,
+    DateTime? activityTime,
+    int unreadCount,
+    Future<void> Function() markRead,
+  ) itemBuilder;
 
   @override
   State<_GroupActivityList> createState() => _GroupActivityListState();
@@ -628,8 +718,40 @@ class _GroupActivityList extends StatefulWidget {
 
 class _GroupActivityListState extends State<_GroupActivityList> {
   final Map<String, StreamSubscription<QuerySnapshot<Map<String, dynamic>>>>
-  _listeners = {};
+      _listeners = {};
   final Map<String, Map<String, dynamic>?> _latest = {};
+  final Map<String, List<Map<String, dynamic>>> _messages = {};
+  final Map<String, int> _readAt = {};
+  final Set<String> _loadingReadAt = {};
+
+  Future<void> _loadReadAt(String id) async {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null || !_loadingReadAt.add(id)) return;
+    final value = await ChatUnreadTracker.readAt(uid, 'group', id);
+    if (!mounted) return;
+    setState(() => _readAt[id] = value);
+  }
+
+  int _unreadCount(String id) {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) return 0;
+    final cutoff = _readAt[id] ?? 0;
+    return (_messages[id] ?? []).where((message) {
+      if ((message['senderId'] ?? '').toString() == uid) return false;
+      final hiddenBy = message['hiddenBy'];
+      if (hiddenBy is List && hiddenBy.contains(uid)) return false;
+      final timestamp = _date(message['timestamp']);
+      return timestamp != null && timestamp.millisecondsSinceEpoch > cutoff;
+    }).length;
+  }
+
+  Future<void> _markRead(String id) async {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) return;
+    final now = DateTime.now().millisecondsSinceEpoch;
+    if (mounted) setState(() => _readAt[id] = now);
+    await ChatUnreadTracker.markRead(uid, 'group', id, atMilliseconds: now);
+  }
 
   @override
   void initState() {
@@ -655,20 +777,24 @@ class _GroupActivityListState extends State<_GroupActivityList> {
       if (!ids.contains(id)) {
         _listeners.remove(id)?.cancel();
         _latest.remove(id);
+        _messages.remove(id);
+        _readAt.remove(id);
+        _loadingReadAt.remove(id);
       }
     }
     for (final id in ids) {
       if (_listeners.containsKey(id)) continue;
+      _loadReadAt(id);
       _listeners[id] = FirebaseFirestore.instance
           .collection('groups')
           .doc(id)
           .collection('messages')
           .orderBy('timestamp', descending: true)
-          .limit(1)
           .snapshots()
           .listen((snapshot) {
         if (!mounted) return;
         setState(() {
+          _messages[id] = [for (final doc in snapshot.docs) doc.data()];
           _latest[id] = snapshot.docs.isEmpty
               ? null
               : Map<String, dynamic>.from(snapshot.docs.first.data());
@@ -683,7 +809,7 @@ class _GroupActivityListState extends State<_GroupActivityList> {
 
   DateTime? _activityTime(QueryDocumentSnapshot<Map<String, dynamic>> group) {
     final message = _latest[group.id];
-    // Use group metadata as a fallback for legacy data or while loading.
+// Use group metadata as a fallback for legacy data or while loading.
     return _date(message?['timestamp']) ??
         _date(group.data()['lastMessageTime']);
   }
@@ -719,6 +845,8 @@ class _GroupActivityListState extends State<_GroupActivityList> {
             group,
             _latest[group.id],
             _activityTime(group),
+            _unreadCount(group.id),
+            () => _markRead(group.id),
           ),
         );
       },
