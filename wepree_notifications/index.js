@@ -569,6 +569,148 @@ app.post("/send-group-notification", async (req, res) => {
   }
 });
 
+
+// ==========================================
+// POST / LOOP / QUOTE ENGAGEMENT NOTIFICATIONS
+// ==========================================
+// One push and Home inbox record per post per 30 minutes.
+// This route verifies a real like or a recently created comment.
+const POST_ENGAGEMENT_COOLDOWN_MS = 30 * 60 * 1000;
+const validEngagementId = (value) => typeof value === "string" &&
+  value.length > 0 && value.length <= 200 && !value.includes("/");
+
+app.post("/notify-post-engagement", async (req, res) => {
+  try {
+    const authorization = req.headers.authorization || "";
+    if (!authorization.startsWith("Bearer ")) {
+      return res.status(401).json({error: "Firebase ID token required."});
+    }
+    const actorId = (await admin.auth()
+      .verifyIdToken(authorization.slice(7))).uid;
+    const {collection, postId, type, commentId} = req.body || {};
+    if (!["posts", "loops", "quotes"].includes(collection) ||
+        !validEngagementId(postId) || !["like", "comment"].includes(type)) {
+      return res.status(400).json({error: "Invalid engagement request."});
+    }
+
+    const postRef = db.collection(collection).doc(postId);
+    const postSnap = await postRef.get();
+    if (!postSnap.exists) return res.status(404).json({error: "Post not found."});
+    const post = postSnap.data() || {};
+    const ownerId = post.userId || post.authorId || post.authorUid;
+    if (!validEngagementId(ownerId)) return res.json({skipped: "no_owner"});
+    if (ownerId === actorId) return res.json({skipped: "own_post"});
+
+    if (type === "like") {
+      if (!Array.isArray(post.likes) || !post.likes.includes(actorId)) {
+        return res.status(403).json({error: "Like is not present."});
+      }
+    } else {
+      if (!validEngagementId(commentId)) {
+        return res.status(400).json({error: "commentId is required."});
+      }
+      const comment = await postRef.collection("comments").doc(commentId).get();
+      if (!comment.exists) return res.status(404).json({error: "Comment not found."});
+      const c = comment.data() || {};
+      const author = c.userId || c.senderId || c.authorId || c.uid;
+      if (author !== actorId) {
+        return res.status(403).json({error: "Comment author mismatch."});
+      }
+      // Do not allow arbitrary replay of old comments.
+      const stamp = c.timestamp || c.createdAt;
+      if (!stamp || typeof stamp.toMillis !== "function" ||
+          Math.abs(Date.now() - stamp.toMillis()) > 5 * 60 * 1000) {
+        return res.status(400).json({error: "Comment is not recent."});
+      }
+    }
+
+    const ownerRef = db.collection("users").doc(ownerId);
+    const ownerSnap = await ownerRef.get();
+    if (!ownerSnap.exists) return res.json({skipped: "owner_missing"});
+    const owner = ownerSnap.data() || {};
+    if (owner.engagementNotificationsEnabled === false) {
+      return res.json({skipped: "disabled"});
+    }
+    const nowMs = Date.now();
+    const cooldownRef = db.collection("engagementNotificationThrottle")
+      .doc(`${collection}_${postId}`);
+    const admitted = await db.runTransaction(async (tx) => {
+      const snap = await tx.get(cooldownRef);
+      const last = snap.exists ? snap.get("lastSentAt") : null;
+      if (last && nowMs - last.toMillis() < POST_ENGAGEMENT_COOLDOWN_MS) {
+        return false;
+      }
+      tx.set(cooldownRef, {
+        ownerId, postId, collection, lastType: type,
+        lastSentAt: admin.firestore.Timestamp.fromMillis(nowMs),
+      });
+      return true;
+    });
+    if (!admitted) return res.json({skipped: "cooldown"});
+
+    const actorSnap = await db.collection("users").doc(actorId).get();
+    const actor = actorSnap.data() || {};
+    const rawHandle = String(actor.handle || "").replace(/^@+/, "").trim();
+    const display = rawHandle ? `@${rawHandle}` : "Someone";
+    const body = type === "like"
+      ? `${display} liked your ${collection === "posts" ? "post" : collection === "loops" ? "loop" : "quote"}.`
+      : `${display} commented on your ${collection === "posts" ? "post" : collection === "loops" ? "loop" : "quote"}.`;
+    const eventTime = admin.firestore.Timestamp.fromMillis(nowMs);
+
+    // Same inbox location and core fields as the existing group notifications.
+    const inboxRef = ownerRef.collection("notifications")
+      .doc(`engagement_${collection}_${postId}_${nowMs}`);
+    await inboxRef.set({
+      type: "post_engagement", postId, collection,
+      engagementType: type, senderId: actorId, senderHandle: rawHandle,
+      title: "We Pree", message: body, notificationText: body,
+      isRead: false, timestamp: eventTime,
+    });
+
+    const tokenMap = await userTokens(ownerId);
+    const tokens = [...tokenMap.keys()];
+    let sent = 0, failed = 0;
+    for (let i = 0; i < tokens.length; i += 500) {
+      const batch = tokens.slice(i, i + 500);
+      const result = await messaging.sendEachForMulticast({
+        tokens: batch,
+        notification: {title: "We Pree ❤️", body},
+        data: {
+          type: "post_engagement", collection, postId,
+          engagementType: type,
+        },
+        android: {priority: "high", notification: {channelId: "high_importance_channel"}},
+        apns: {
+          headers: {"apns-priority": "10", "apns-push-type": "alert"},
+          payload: {aps: {sound: "default"}},
+        },
+      });
+      sent += result.successCount;
+      failed += result.failureCount;
+      const cleanup = [];
+      result.responses.forEach((response, index) => {
+        if (!response.success) {
+          console.error(`Engagement push token ${i + index}:`,
+            response.error?.code, response.error?.message);
+        }
+        const code = response.error?.code;
+        if (["messaging/registration-token-not-registered",
+          "messaging/invalid-registration-token"].includes(code)) {
+          const ref = tokenMap.get(batch[index]);
+          if (ref) cleanup.push(ref.delete().catch((err) =>
+            console.error("Token cleanup failed:", err.message)));
+        }
+      });
+      await Promise.all(cleanup);
+    }
+    console.log(`Engagement ${collection}/${postId}: ${sent} sent, ${failed} failed`);
+    return res.json({success: true, sent, failed, inboxCreated: true});
+  } catch (error) {
+    console.error("Post engagement notification failed:", error);
+    return res.status(500).json({error: "Unable to process engagement notification."});
+  }
+});
+
 // ==========================================
 // START RENDER SERVER
 // ==========================================
