@@ -1,10 +1,10 @@
-import 'dart:async';
-import 'package:wepree_beta_3/services/poll_push_service.dart';
 import 'package:googleapis_auth/auth_io.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:uuid/uuid.dart';
 import 'package:firebase_storage/firebase_storage.dart';
+import 'dart:async';
+import 'package:wepree_beta_3/services/group_activity_push_service.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 
@@ -45,6 +45,17 @@ class GroupService {
     }
   }
 
+
+
+// Call this only after writing a post with a real groupId field to
+// posts, loops, or quotes. The server validates its group ownership.
+  Future<void> notifyPublishedGroupContent({
+    required String groupId,
+    required String collection,
+    required String postId,
+  }) => GroupActivityPushService.newGroupContent(
+    groupId: groupId, collection: collection, postId: postId,
+  );
 
   Object? get _serviceAccountJson => null;
 
@@ -110,6 +121,8 @@ class GroupService {
         await groupRef.update({
           'members': FieldValue.arrayUnion([user.uid]),
         });
+// Fire-and-forget: a notification issue must not undo membership.
+        unawaited(GroupActivityPushService.memberJoined(groupId: groupId, memberId: user.uid));
       } on FirebaseException catch (e) {
         print('PUBLIC GROUP JOIN FAILED: ${e.code} ${e.message}');
         rethrow;
@@ -291,6 +304,11 @@ class GroupService {
 
 // All essential updates succeed together or fail together.
     await batch.commit();
+
+// Notify existing members that the approved requester joined.
+    unawaited(GroupActivityPushService.memberJoined(
+      groupId: groupId, memberId: requesterId,
+    ));
 
 // 5. Notify the requester after approval has succeeded.
 // Notification failure will not undo the completed approval.
@@ -687,8 +705,6 @@ class GroupService {
 
 // Create the poll message.
     final pollRef = await messagesRef.add(pollMessage);
-// Existing Render group-notification endpoint sends a push for this new poll.
-    unawaited(PollPushService.newPoll(groupId, pollRef.id));
 
 // The preview is optional: some Firestore rules only allow admins to
 // update groups/{groupId}. Do not erase a successfully created poll.
@@ -826,4 +842,3 @@ class GroupService {
     return client.credentials.accessToken.data;
   }
 }
-

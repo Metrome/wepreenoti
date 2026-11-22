@@ -1173,6 +1173,129 @@ app.post('/notify-poll-tie', async (req, res) => {
 
 const PORT = process.env.PORT || 10000;
 
+
+// ================================================
+// NEW GROUP MEMBER: 30-minute cooldown per recipient per group
+// ================================================
+// Public joins are initiated by the joining member. Approved private
+// joins can be initiated by the admin after their approval batch commits.
+// A stable event claim also prevents duplicate alerts on retries.
+app.post('/notify-group-member-joined', async (req, res) => {
+  try {
+    const authorization = req.headers.authorization || '';
+    if (!authorization.startsWith('Bearer ')) {
+      return res.status(401).json({error: 'Firebase ID token required.'});
+    }
+    const actorId = (await admin.auth().verifyIdToken(authorization.slice(7))).uid;
+    const {groupId, memberId} = req.body || {};
+    const validId = (s) => typeof s === 'string' && s.length > 0 &&
+      s.length <= 200 && !s.includes('/');
+    if (!validId(groupId) || !validId(memberId)) {
+      return res.status(400).json({error: 'Invalid group/member ID.'});
+    }
+    const groupRef = db.collection('groups').doc(groupId);
+    const groupSnap = await groupRef.get();
+    if (!groupSnap.exists || groupSnap.get('deleting') === true) {
+      return res.status(404).json({error: 'Group not found.'});
+    }
+    const group = groupSnap.data() || {};
+    const members = [...new Set(Array.isArray(group.members) ? group.members : [])];
+    const adminIds = [...new Set([group.adminId, group.admin,
+      ...(Array.isArray(group.adminIds) ? group.adminIds : []),
+      ...(Array.isArray(group.admins) ? group.admins : [])].filter(Boolean))];
+    const isAdmin = adminIds.includes(actorId);
+    if (!members.includes(memberId) || (actorId !== memberId && !isAdmin)) {
+      return res.status(403).json({error: 'Membership verification failed.'});
+    }
+    // Only allow admin-submitted joins where approval was recently recorded.
+    if (actorId !== memberId) {
+      const requestSnap = await groupRef.collection('joinRequests').doc(memberId).get();
+      const stamp = requestSnap.get('processedAt');
+      if (!requestSnap.exists || requestSnap.get('status') !== 'approved' ||
+        !stamp || typeof stamp.toMillis !== 'function' ||
+        Date.now() - stamp.toMillis() > 10 * 60 * 1000) {
+        return res.status(403).json({error: 'No recent approved join request.'});
+      }
+    }
+    // Only one member-joined event per group+member. For a rejoin,
+    // an additional event generation ID would be required.
+    const eventRef = groupRef.collection('memberJoinPushEvents').doc(memberId);
+    const accepted = await db.runTransaction(async (tx) => {
+      const event = await tx.get(eventRef);
+      if (event.exists) return false;
+      tx.create(eventRef, {memberId, actorId,
+        createdAt: admin.firestore.FieldValue.serverTimestamp()});
+      return true;
+    });
+    if (!accepted) return res.json({skipped: 'already_processed'});
+
+    const groupName = String(group.groupName || 'your group').slice(0, 100);
+    const anonymous = String(group.type || '').toLowerCase() === 'anonymous';
+    const memberSnap = await db.collection('users').doc(memberId).get();
+    const member = memberSnap.data() || {};
+    const handle = String(member.handle || '').replace(/^@+/, '').trim();
+    const name = String(member.fullName || 'Someone').slice(0, 80);
+    const memberLabel = anonymous ? 'A new member' : (handle ? `@${handle}` : name);
+    const title = `New member in ${groupName}`;
+    const body = `${memberLabel} joined ${groupName}.`;
+    let sent = 0, failed = 0, suppressed = 0;
+    const now = admin.firestore.Timestamp.now();
+    const recipients = [...new Set([...members, ...adminIds])];
+    for (const uid of recipients) {
+      if (!validId(uid) || uid === memberId) continue;
+      const userSnap = await db.collection('users').doc(uid).get();
+      if (!userSnap.exists) continue;
+      const mode = notificationMode(userSnap.data() || {}, groupId);
+      if (mode !== 'all') { suppressed++; continue; }
+      const throttleRef = db.collection('groupMemberJoinThrottles')
+        .doc(`${groupId}_${uid}`);
+      // 30 minute cooldown *per recipient*, across every member join.
+      const eligible = await db.runTransaction(async (tx) => {
+        const snap = await tx.get(throttleRef);
+        const previous = snap.get('lastSentAt');
+        if (previous && typeof previous.toMillis === 'function' &&
+          now.toMillis() - previous.toMillis() < 30 * 60 * 1000) return false;
+        tx.set(throttleRef, {groupId, recipientId: uid, lastSentAt: now});
+        return true;
+      });
+      if (!eligible) { suppressed++; continue; }
+      const inboxRef = db.collection('users').doc(uid).collection('notifications')
+        .doc(`group_member_join_${groupId}_${memberId}`);
+      await inboxRef.set({type: 'group_member_join', groupId,
+        groupName, senderId: memberId, message: body, notificationText: body,
+        isRead: false, timestamp: now});
+      const tokenMap = await userTokens(uid);
+      const tokens = [...tokenMap.keys()];
+      for (let i = 0; i < tokens.length; i += 500) {
+        const batch = tokens.slice(i, i + 500);
+        const response = await messaging.sendEachForMulticast({
+          tokens: batch, notification: {title, body},
+          data: {type: 'group_member_join', groupId, groupName,
+            source: 'notification_panel', message: body},
+          android: {priority: 'high', notification: {channelId: 'high_importance_channel'}},
+          apns: {headers: {'apns-priority': '10', 'apns-push-type': 'alert'},
+            payload: {aps: {sound: 'default'}}},
+        });
+        sent += response.successCount;
+        failed += response.failureCount;
+        const cleanup = [];
+        response.responses.forEach((r, index) => {
+          if (['messaging/registration-token-not-registered',
+            'messaging/invalid-registration-token'].includes(r.error?.code)) {
+            const ref = tokenMap.get(batch[index]);
+            if (ref) cleanup.push(ref.delete().catch(console.error));
+          }
+        });
+        await Promise.all(cleanup);
+      }
+    }
+    return res.json({success: true, sent, failed, suppressed});
+  } catch (error) {
+    console.error('Group member joined push failed:', error);
+    return res.status(500).json({error: 'Unable to notify group members.'});
+  }
+});
+
 app.listen(PORT, "0.0.0.0", () => {
   console.log(`Wepree backend listening on port ${PORT}`);
 });
