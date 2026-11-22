@@ -1,5 +1,5 @@
+import 'package:wepree_beta_3/services/poll_push_service.dart';
 import 'dart:async';
-
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:wepree_beta_3/screens/profilescreen.dart';
@@ -390,6 +390,7 @@ class _PollMessageState extends State<PollMessage> {
   bool _notified = false;
   bool _submitting = false;
 
+  StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? _resultSub;
   Timer? _timer;
 
   Duration _timeLeft = Duration.zero;
@@ -419,6 +420,7 @@ class _PollMessageState extends State<PollMessage> {
 
     _syncVoteState();
     _startTimer();
+    _watchFinalResult();
   }
 
   @override
@@ -433,6 +435,7 @@ class _PollMessageState extends State<PollMessage> {
           .collection('messages')
           .doc(widget.pollId)
           .snapshots();
+      _watchFinalResult();
     }
 
     _options = widget.options.map((option) => option.copyWith()).toList();
@@ -468,6 +471,30 @@ class _PollMessageState extends State<PollMessage> {
     }
 
     _showResults = widget.showResultsInitially || _voted || _showResults;
+  }
+
+  // Opportunistic result dispatch while this poll is being viewed.
+  // For guaranteed delivery when nobody has the group chat open, ALSO call
+  // PollPushService.pollResult() after the final write in
+  // GroupPollDecisionService.resolvePoll/decideTie.
+  void _watchFinalResult() {
+    _resultSub?.cancel();
+    _resultSub = FirebaseFirestore.instance
+        .collection('groups').doc(widget.groupId)
+        .collection('messages').doc(widget.pollId)
+        .snapshots().listen((snapshot) {
+      final data = snapshot.data();
+      if (data == null || data['type'] != 'poll') return;
+      final status = (data['status'] ?? '').toString().toLowerCase();
+      final isFinal = data['uploaded'] == true ||
+          data['uploaded'] == 'denied' ||
+          status == 'approved' || status == 'denied' ||
+          status == 'rejected';
+      if (isFinal) {
+        unawaited(PollPushService.pollResult(widget.groupId, widget.pollId));
+        _resultSub?.cancel();
+      }
+    });
   }
 
   void _startTimer() {
@@ -532,6 +559,7 @@ class _PollMessageState extends State<PollMessage> {
   @override
   void dispose() {
     _timer?.cancel();
+    _resultSub?.cancel();
     super.dispose();
   }
 

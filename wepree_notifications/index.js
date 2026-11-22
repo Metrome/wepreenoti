@@ -967,6 +967,112 @@ app.post('/notify-group-join', async (req, res) => {
   }
 });
 
+
+// ==========================================
+// POLL RESULT NOTIFICATIONS TO PARTICIPANTS
+// ==========================================
+// Reuses the existing group membership, userTokens, and notificationMode helpers.
+app.post('/notify-poll-result', async (req, res) => {
+  try {
+    const authHeader = req.headers.authorization || '';
+    if (!authHeader.startsWith('Bearer ')) {
+      return res.status(401).json({error: 'Firebase ID token required.'});
+    }
+    const actorId = (await admin.auth().verifyIdToken(authHeader.slice(7))).uid;
+    const {groupId, pollId} = req.body || {};
+    const valid = value => typeof value === 'string' && value.length > 0 &&
+      value.length <= 200 && !value.includes('/');
+    if (!valid(groupId) || !valid(pollId)) {
+      return res.status(400).json({error: 'Invalid groupId or pollId.'});
+    }
+    const groupRef = db.collection('groups').doc(groupId);
+    const [groupSnap, pollSnap] = await Promise.all([
+      groupRef.get(), groupRef.collection('messages').doc(pollId).get(),
+    ]);
+    if (!groupSnap.exists || !pollSnap.exists || pollSnap.get('type') !== 'poll') {
+      return res.status(404).json({error: 'Poll not found.'});
+    }
+    const group = groupSnap.data() || {};
+    const poll = pollSnap.data() || {};
+    const votes = poll.votes && typeof poll.votes === 'object' &&
+      !Array.isArray(poll.votes) ? poll.votes : {};
+    const voters = Object.keys(votes).filter(valid);
+    const admins = [group.adminId, group.admin, ...(group.adminIds || [])];
+    // A participant or group admin may ask to dispatch a finalized result.
+    if (!voters.includes(actorId) && !admins.includes(actorId)) {
+      return res.status(403).json({error: 'Not authorized for this poll.'});
+    }
+    const status = String(poll.status || '').toLowerCase();
+    // Never announce a result while voting is open or the admin has a tie to resolve.
+    const approved = poll.uploaded === true || status === 'approved';
+    const denied = poll.uploaded === 'denied' ||
+      ['denied', 'rejected'].includes(status);
+    if (!approved && !denied) {
+      return res.json({skipped: 'poll_not_final'});
+    }
+    const yes = Object.values(votes).filter(v => v === 'yes').length;
+    const no = Object.values(votes).filter(v => v === 'no').length;
+    const groupName = safeLabel(group.groupName || 'Your group', 'Your group');
+    const title = `Poll result • ${groupName}`;
+    const body = approved
+      ? `Voting finished: ${yes} Yes, ${no} No. The post was approved.`
+      : `Voting finished: ${yes} Yes, ${no} No. The post was not approved.`;
+    let sent = 0, failed = 0, skipped = 0;
+    for (const uid of voters) {
+      const userRef = db.collection('users').doc(uid);
+      const userSnap = await userRef.get();
+      if (!userSnap.exists) continue;
+      const mode = notificationMode(userSnap.data() || {}, groupId);
+      if (mode === 'mute') { skipped++; continue; }
+      // Idempotent inbox document: HTTP retries cannot notify the same voter twice.
+      const inboxRef = userRef.collection('notifications')
+        .doc(`poll_result_${groupId}_${pollId}`);
+      try {
+        await inboxRef.create({
+          type: 'group_poll_result', groupId, groupName, pollId,
+          message: body, result: approved ? 'approved' : 'denied',
+          yesVotes: yes, noVotes: no, isRead: false,
+          timestamp: admin.firestore.FieldValue.serverTimestamp(),
+        });
+      } catch (error) {
+        if (error.code === 6 || error.code === 'already-exists') {
+          skipped++; continue;
+        }
+        throw error;
+      }
+      const tokenMap = await userTokens(uid);
+      const tokens = [...tokenMap.keys()];
+      for (let i = 0; i < tokens.length; i += 500) {
+        const batch = tokens.slice(i, i + 500);
+        const result = await messaging.sendEachForMulticast({
+          tokens: batch,
+          notification: {title, body},
+          data: {type: 'group_poll_result', groupId, pollId,
+            groupName, result: approved ? 'approved' : 'denied',
+            title, message: body},
+          android: {priority: 'high', notification: {
+            channelId: 'high_importance_channel'}},
+          apns: {payload: {aps: {sound: 'default'}}},
+        });
+        sent += result.successCount;
+        failed += result.failureCount;
+        await Promise.all(result.responses.map((response, j) => {
+          if (!['messaging/registration-token-not-registered',
+                 'messaging/invalid-registration-token']
+                 .includes(response.error?.code)) return Promise.resolve();
+          const ref = tokenMap.get(batch[j]);
+          return ref ? ref.delete().catch(console.error) : Promise.resolve();
+        }));
+      }
+    }
+    console.log(`Poll result ${groupId}/${pollId}: ${sent} sent, ${failed} failed, ${skipped} skipped`);
+    return res.json({success: true, sent, failed, skipped});
+  } catch (error) {
+    console.error('Poll result notification failed:', error);
+    return res.status(500).json({error: 'Poll result notification failed.'});
+  }
+});
+
 // ==========================================
 // START RENDER SERVER
 // ==========================================
