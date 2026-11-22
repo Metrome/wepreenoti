@@ -14,6 +14,14 @@ class PollPushService {
     });
   }
 
+  /// Alert the group admin once when a finalized count is tied and
+  /// GroupPollDecisionService has set status='awaiting_admin'.
+  static Future<void> tieNeedsAdmin(String groupId, String pollId) async {
+    await _send('/notify-poll-tie', {
+      'groupId': groupId, 'pollId': pollId,
+    });
+  }
+
   static Future<void> pollResult(String groupId, String pollId) async {
     await _send('/notify-poll-result', {
       'groupId': groupId, 'pollId': pollId,

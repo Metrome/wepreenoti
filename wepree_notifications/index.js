@@ -1074,6 +1074,100 @@ app.post('/notify-poll-result', async (req, res) => {
 });
 
 // ==========================================
+// POLL TIE: ADMIN ACTION REQUIRED
+// ==========================================
+// Call after the poll's finalizer sets status="awaiting_admin".
+// Idempotent: one inbox notification and one push attempt per poll.
+app.post('/notify-poll-tie', async (req, res) => {
+  try {
+    const authorization = req.headers.authorization || '';
+    if (!authorization.startsWith('Bearer ')) {
+      return res.status(401).json({error: 'Firebase ID token required.'});
+    }
+    const actorId = (await admin.auth().verifyIdToken(authorization.slice(7))).uid;
+    const {groupId, pollId} = req.body || {};
+    const valid = v => typeof v === 'string' && v.length > 0 &&
+      v.length <= 200 && !v.includes('/');
+    if (!valid(groupId) || !valid(pollId)) {
+      return res.status(400).json({error: 'Invalid groupId or pollId.'});
+    }
+    const groupRef = db.collection('groups').doc(groupId);
+    const pollRef = groupRef.collection('messages').doc(pollId);
+    const [groupSnap, pollSnap] = await Promise.all([groupRef.get(), pollRef.get()]);
+    if (!groupSnap.exists || !pollSnap.exists || pollSnap.get('type') !== 'poll') {
+      return res.status(404).json({error: 'Group poll not found.'});
+    }
+    const group = groupSnap.data() || {};
+    const poll = pollSnap.data() || {};
+    const members = Array.isArray(group.members) ? group.members : [];
+    const admins = [...new Set([group.adminId, group.admin,
+      ...(Array.isArray(group.adminIds) ? group.adminIds : []),
+      ...(Array.isArray(group.admins) ? group.admins : [])].filter(valid))];
+    if (!members.includes(actorId) && !admins.includes(actorId)) {
+      return res.status(403).json({error: 'Only group members may report a tie.'});
+    }
+    if (poll.status !== 'awaiting_admin' || poll.uploaded !== false) {
+      return res.json({skipped: 'poll_not_awaiting_admin'});
+    }
+    const votes = poll.votes && typeof poll.votes === 'object' &&
+      !Array.isArray(poll.votes) ? Object.values(poll.votes) : [];
+    const yes = votes.filter(v => v === 'yes').length;
+    const no = votes.filter(v => v === 'no').length;
+    if (yes !== no) return res.json({skipped: 'not_tied'});
+    const groupName = safeLabel(group.groupName || 'your group', 'your group');
+    const title = `Tie vote in ${groupName}`;
+    const body = `The poll ended ${yes}-${no}. Open We Pree to approve or reject the post.`;
+    let sent = 0, failed = 0, skipped = 0;
+    for (const adminId of admins) {
+      if (!valid(adminId)) continue;
+      const inboxRef = db.collection('users').doc(adminId)
+        .collection('notifications').doc(`poll_tie_${groupId}_${pollId}`);
+      try {
+        await inboxRef.create({
+          type: 'poll_tie_admin', groupId, groupName, pollId,
+          message: body, title, status: 'pending',
+          yesVotes: yes, noVotes: no, isRead: false,
+          timestamp: admin.firestore.FieldValue.serverTimestamp(),
+        });
+      } catch (error) {
+        if (error.code === 6 || error.code === 'already-exists') {
+          skipped++; continue;
+        }
+        throw error;
+      }
+      const tokenMap = await userTokens(adminId);
+      const tokens = [...tokenMap.keys()];
+      for (let i = 0; i < tokens.length; i += 500) {
+        const batch = tokens.slice(i, i + 500);
+        const response = await messaging.sendEachForMulticast({
+          tokens: batch,
+          notification: {title, body},
+          data: {type: 'poll_tie_admin', groupId, groupName,
+            pollId, title, message: body, source: 'notification_panel'},
+          android: {priority: 'high', notification: {
+            channelId: 'high_importance_channel'}},
+          apns: {payload: {aps: {sound: 'default'}}},
+        });
+        sent += response.successCount;
+        failed += response.failureCount;
+        await Promise.all(response.responses.map((result, j) => {
+          if (!['messaging/registration-token-not-registered',
+                 'messaging/invalid-registration-token']
+                 .includes(result.error?.code)) return Promise.resolve();
+          const tokenRef = tokenMap.get(batch[j]);
+          return tokenRef ? tokenRef.delete().catch(console.error) : Promise.resolve();
+        }));
+      }
+    }
+    console.log(`Tie alert ${groupId}/${pollId}: ${sent} sent, ${failed} failed, ${skipped} duplicates`);
+    return res.json({success: true, sent, failed, skipped});
+  } catch (error) {
+    console.error('Poll tie notification failed:', error);
+    return res.status(500).json({error: 'Poll tie notification failed.'});
+  }
+});
+
+// ==========================================
 // START RENDER SERVER
 // ==========================================
 

@@ -1,5 +1,6 @@
 import 'package:wepree_beta_3/services/poll_push_service.dart';
 import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:wepree_beta_3/screens/profilescreen.dart';
@@ -486,6 +487,9 @@ class _PollMessageState extends State<PollMessage> {
       final data = snapshot.data();
       if (data == null || data['type'] != 'poll') return;
       final status = (data['status'] ?? '').toString().toLowerCase();
+      if (status == 'awaiting_admin') {
+        unawaited(PollPushService.tieNeedsAdmin(widget.groupId, widget.pollId));
+      }
       final isFinal = data['uploaded'] == true ||
           data['uploaded'] == 'denied' ||
           status == 'approved' || status == 'denied' ||
@@ -1044,4 +1048,5 @@ class _PollContentPreviewState extends State<_PollContentPreview> {
     );
   }
 }
+
 
