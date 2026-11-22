@@ -711,6 +711,117 @@ app.post("/notify-post-engagement", async (req, res) => {
   }
 });
 
+
+// ==========================================
+// FOLLOW PUSH NOTIFICATIONS (30-minute cooldown per recipient)
+// Existing clients can still create per-follow in-app inbox entries.
+// This route only controls rate-limited FCM pushes.
+// ==========================================
+app.post("/notify-follow", async (req, res) => {
+  try {
+    const authorization = req.headers.authorization || "";
+    if (!authorization.startsWith("Bearer ")) {
+      return res.status(401).json({error: "Firebase ID token required."});
+    }
+    const followerId = (await admin.auth()
+      .verifyIdToken(authorization.slice(7))).uid;
+    const {followedId} = req.body || {};
+    const valid = (s) => typeof s === "string" && s.length > 0 &&
+      s.length <= 200 && !s.includes("/");
+    if (!valid(followedId) || followedId === followerId) {
+      return res.status(400).json({error: "Invalid followedId."});
+    }
+
+    // Never trust a client claim that someone was followed.
+    const followRef = db.collection("follows")
+      .doc(`${followerId}_${followedId}`);
+    const followSnap = await followRef.get();
+    if (!followSnap.exists ||
+        followSnap.get("followerId") !== followerId ||
+        followSnap.get("followingId") !== followedId) {
+      return res.status(403).json({error: "Follow relationship not found."});
+    }
+    const createdAt = followSnap.get("createdAt");
+    const now = Date.now();
+    // Only newly-created follows trigger pushes. Prevents replays of old follows.
+    if (!createdAt || typeof createdAt.toMillis !== "function" ||
+        now - createdAt.toMillis() > 10 * 60 * 1000 ||
+        createdAt.toMillis() > now + 60 * 1000) {
+      return res.json({skipped: "not_a_new_follow"});
+    }
+
+    const followedRef = db.collection("users").doc(followedId);
+    const [followedSnap, followerSnap] = await Promise.all([
+      followedRef.get(), db.collection("users").doc(followerId).get(),
+    ]);
+    if (!followedSnap.exists) return res.json({skipped: "user_missing"});
+    if (followedSnap.get("followNotificationsEnabled") === false) {
+      return res.json({skipped: "disabled"});
+    }
+    const follower = followerSnap.data() || {};
+    const rawHandle = String(follower.handle || "")
+      .replace(/^@+/, "").trim();
+    const label = rawHandle && !/\s/.test(rawHandle)
+      ? `@${rawHandle}` : "Someone";
+
+    // One push per followed user each 30 minutes, no matter how many follow.
+    // The single Firestore transaction is safe across concurrent requests.
+    const throttleRef = db.collection("followNotificationThrottle").doc(followedId);
+    const admitted = await db.runTransaction(async (tx) => {
+      const snap = await tx.get(throttleRef);
+      const last = snap.exists ? snap.get("lastSentAt") : null;
+      if (last && now - last.toMillis() < 30 * 60 * 1000) return false;
+      tx.set(throttleRef, {
+        lastSentAt: admin.firestore.Timestamp.fromMillis(now),
+        lastFollowerId: followerId,
+        lastFollowCreatedAt: createdAt,
+      });
+      return true;
+    });
+    if (!admitted) return res.json({skipped: "cooldown"});
+
+    const tokenMap = await userTokens(followedId);
+    const tokens = [...tokenMap.keys()];
+    if (!tokens.length) return res.json({skipped: "no_tokens"});
+    const body = `${label} started following you.`;
+    let sent = 0, failed = 0;
+    for (let i = 0; i < tokens.length; i += 500) {
+      const batch = tokens.slice(i, i + 500);
+      const result = await messaging.sendEachForMulticast({
+        tokens: batch,
+        notification: {title: "We Pree", body},
+        data: {type: "follow", senderId: followerId, followerId,
+          recipientId: followedId},
+        android: {priority: "high", notification: {
+          channelId: "high_importance_channel"}},
+        apns: {headers: {"apns-priority": "10", "apns-push-type": "alert"},
+          payload: {aps: {sound: "default"}}},
+      });
+      sent += result.successCount;
+      failed += result.failureCount;
+      const cleanup = [];
+      result.responses.forEach((response, index) => {
+        if (!response.success) {
+          console.error("Follow push token error:", response.error?.code,
+            response.error?.message);
+        }
+        if (["messaging/registration-token-not-registered",
+          "messaging/invalid-registration-token"].includes(response.error?.code)) {
+          const ref = tokenMap.get(batch[index]);
+          if (ref) cleanup.push(ref.delete().catch((err) =>
+            console.error("Token cleanup failed:", err.message)));
+        }
+      });
+      await Promise.all(cleanup);
+    }
+    console.log(`Follow for ${followedId}: ${sent} sent, ${failed} failed`);
+    return res.json({success: true, sent, failed});
+  } catch (error) {
+    console.error("Follow notification failed:", error);
+    return res.status(500).json({error: "Unable to send follow notification."});
+  }
+});
+
 // ==========================================
 // START RENDER SERVER
 // ==========================================
