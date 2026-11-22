@@ -1,15 +1,48 @@
-
-
 import 'package:googleapis_auth/auth_io.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:uuid/uuid.dart';
 import 'package:firebase_storage/firebase_storage.dart';
+import 'dart:convert';
+import 'package:http/http.dart' as http;
 
 class GroupService {
 final FirebaseFirestore _db = FirebaseFirestore.instance;
 final FirebaseAuth _auth = FirebaseAuth.instance;
 final FirebaseStorage _storage = FirebaseStorage.instance;
+
+// Backend verifies the logged-in actor and the actual Firestore request.
+// Failure to send a push must not undo a successful join or approval.
+Future<void> _sendJoinPush({
+required String groupId,
+required String requesterId,
+required String event,
+}) async {
+try {
+final user = _auth.currentUser;
+if (user == null) return;
+final token = await user.getIdToken();
+if (token == null) return;
+final response = await http.post(
+Uri.parse('https://wepreenoti.onrender.com/notify-group-join'),
+headers: {
+'Authorization': 'Bearer $token',
+'Content-Type': 'application/json',
+},
+body: jsonEncode({
+'groupId': groupId,
+'requesterId': requesterId,
+'event': event,
+}),
+).timeout(const Duration(seconds: 15));
+if (response.statusCode >= 400) {
+print('Group join push request failed: ${response.statusCode} ${response.body}');
+}
+} catch (error) {
+print('Group join saved; push request failed: $error');
+}
+}
+
 
 Object? get _serviceAccountJson => null;
 
@@ -137,6 +170,9 @@ await _db.collection('users').doc(adminId)
 } catch (error) {
 print('Join request saved but admin notification failed: $error');
 }
+
+// Push is sent only after the new pending request exists.
+await _sendJoinPush(groupId: groupId, requesterId: user.uid, event: 'requested');
 }
 
 // APPROVE A GROUP JOIN REQUEST.
@@ -270,6 +306,8 @@ print(
 'Group approval succeeded, but requester notification failed: $e',
 );
 }
+
+await _sendJoinPush(groupId: groupId, requesterId: requesterId, event: 'approved');
 }
 
 // REJECT A GROUP JOIN REQUEST.

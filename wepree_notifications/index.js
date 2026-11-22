@@ -822,6 +822,151 @@ app.post("/notify-follow", async (req, res) => {
   }
 });
 
+
+// ==========================================
+// GROUP JOIN REQUEST + APPROVAL PUSH
+// Firestore in-app notifications are created by GroupService.
+// This endpoint sends FCM only (no duplicate inbox entries).
+// ==========================================
+app.post('/notify-group-join', async (req, res) => {
+  try {
+    const authorization = req.headers.authorization || '';
+    if (!authorization.startsWith('Bearer ')) {
+      return res.status(401).json({error: 'Firebase ID token required.'});
+    }
+    const actorId = (await admin.auth().verifyIdToken(
+      authorization.slice(7))).uid;
+
+    const {groupId, requesterId, event} = req.body || {};
+    const validId = (value) => typeof value === 'string' &&
+      value.length > 0 && value.length <= 200 && !value.includes('/');
+    if (!validId(groupId) || !validId(requesterId) ||
+        !['requested', 'approved'].includes(event)) {
+      return res.status(400).json({error: 'Invalid group join event.'});
+    }
+
+    const groupRef = db.collection('groups').doc(groupId);
+    const [groupSnap, requestSnap] = await Promise.all([
+      groupRef.get(),
+      groupRef.collection('joinRequests').doc(requesterId).get(),
+    ]);
+    if (!groupSnap.exists || !requestSnap.exists ||
+        groupSnap.get('deleting') === true) {
+      return res.status(404).json({error: 'Group or request missing.'});
+    }
+
+    const group = groupSnap.data();
+    const request = requestSnap.data();
+    const adminId = String(group.adminId || group.admin || '');
+    const status = event === 'requested' ? 'pending' : 'approved';
+    if (!adminId || request.status !== status ||
+        (request.uid && request.uid !== requesterId)) {
+      return res.status(403).json({error: 'Request is not in required state.'});
+    }
+    if (event === 'requested' && actorId !== requesterId) {
+      return res.status(403).json({error: 'Only requester can send request push.'});
+    }
+    if (event === 'approved' && actorId !== adminId) {
+      return res.status(403).json({error: 'Only admin can send approval push.'});
+    }
+    if (event === 'approved' &&
+        !(Array.isArray(group.members) && group.members.includes(requesterId))) {
+      return res.status(403).json({error: 'Requester is not yet a member.'});
+    }
+
+    // Reject old requests and delayed replays. Each request generation
+    // gets one push for requested and one for approved.
+    const eventStamp = event === 'requested'
+      ? request.timestamp : request.processedAt;
+    if (!eventStamp || typeof eventStamp.toMillis !== 'function') {
+      return res.json({skipped: 'missing_event_timestamp'});
+    }
+    const age = Date.now() - eventStamp.toMillis();
+    if (age < -60 * 1000 || age > 10 * 60 * 1000) {
+      return res.json({skipped: 'stale_event'});
+    }
+
+    const recipientId = event === 'requested' ? adminId : requesterId;
+    if (recipientId === actorId) return res.json({skipped: 'own_event'});
+    const recipientSnap = await db.collection('users').doc(recipientId).get();
+    if (!recipientSnap.exists) return res.json({skipped: 'missing_recipient'});
+    if (recipientSnap.get('groupJoinNotificationsEnabled') === false) {
+      return res.json({skipped: 'disabled'});
+    }
+
+    // Atomic claim handles duplicate requests/retries and concurrent devices.
+    const claimId = `${event}_${groupId}_${requesterId}` +
+      `_${eventStamp.seconds}_${eventStamp.nanoseconds}`;
+    const claimRef = db.collection('groupJoinPushClaims').doc(claimId);
+    const admitted = await db.runTransaction(async (tx) => {
+      const existing = await tx.get(claimRef);
+      if (existing.exists) return false;
+      tx.create(claimRef, {
+        groupId, requesterId, recipientId, event,
+        createdAt: admin.firestore.FieldValue.serverTimestamp(),
+      });
+      return true;
+    });
+    if (!admitted) return res.json({skipped: 'already_processed'});
+
+    const groupName = String(group.groupName || 'your group');
+    const requesterHandle = String(request.requesterHandle || '')
+      .replace(/^@+/, '').trim();
+    const requesterLabel = requesterHandle ? `@${requesterHandle}` :
+      String(request.requesterName || 'Someone');
+    const title = event === 'requested'
+      ? 'New group join request' : 'Your join request was approved!';
+    const body = event === 'requested'
+      ? `${requesterLabel} wants to join ${groupName}.`
+      : `You can now join ${groupName} on We Pree.`;
+
+    const tokenMap = await userTokens(recipientId);
+    const tokens = [...tokenMap.keys()];
+    if (!tokens.length) return res.json({skipped: 'no_tokens'});
+    let sent = 0, failed = 0;
+    for (let i = 0; i < tokens.length; i += 500) {
+      const batch = tokens.slice(i, i + 500);
+      const result = await messaging.sendEachForMulticast({
+        tokens: batch,
+        notification: {title, body},
+        data: {
+          type: event === 'requested' ? 'join_request' : 'join_request_approved',
+          groupId, requesterId, senderId: actorId,
+          source: 'notification_panel',
+        },
+        android: {priority: 'high', notification: {
+          channelId: 'high_importance_channel',
+        }},
+        apns: {
+          headers: {'apns-priority': '10', 'apns-push-type': 'alert'},
+          payload: {aps: {sound: 'default'}},
+        },
+      });
+      sent += result.successCount;
+      failed += result.failureCount;
+      const cleanup = [];
+      result.responses.forEach((response, index) => {
+        if (!response.success) {
+          console.error('Group join push failed:', response.error?.code,
+            response.error?.message);
+        }
+        if (['messaging/registration-token-not-registered',
+          'messaging/invalid-registration-token'].includes(response.error?.code)) {
+          const ref = tokenMap.get(batch[index]);
+          if (ref) cleanup.push(ref.delete().catch(console.error));
+        }
+      });
+      await Promise.all(cleanup);
+    }
+    console.log(`Group join ${event} for ${groupId}: ` +
+      `${sent} sent, ${failed} failed`);
+    return res.json({success: true, sent, failed});
+  } catch (error) {
+    console.error('Group join push error:', error);
+    return res.status(500).json({error: 'Unable to send group join push.'});
+  }
+});
+
 // ==========================================
 // START RENDER SERVER
 // ==========================================
