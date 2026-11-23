@@ -150,7 +150,11 @@ app.post("/send-notification", async (req, res) => {
     // Build a preview for text, image, voice and sticker messages.
     let preview = "";
 
-    if (message.text && message.text.trim()) {
+    if (message.sharedPost && typeof message.sharedPost === "object" && !Array.isArray(message.sharedPost)) {
+      const collection = String(message.sharedPost.collection || message.sharedPost.postCollection || "").toLowerCase();
+      const kind = collection === "loops" ? "loop" : collection === "quotes" ? "quote" : "post";
+      preview = `🔗 Shared a ${kind} with you`;
+    } else if (message.text && message.text.trim()) {
       preview = message.text.trim();
     } else if (message.imageUrl) {
       preview = "📷 Image";
@@ -183,8 +187,13 @@ app.post("/send-notification", async (req, res) => {
             : preview,
         },
         data: {
-          type: "user_chat",
+          type: message.sharedPost && typeof message.sharedPost === "object" ? "shared_post" : "user_chat",
           chatId: chatId,
+          messageId: messageId,
+          ...(message.sharedPost && typeof message.sharedPost === "object" ? {
+            postId: String(message.sharedPost.originalPostId || message.sharedPost.postId || ""),
+            collection: String(message.sharedPost.collection || message.sharedPost.postCollection || "posts"),
+          } : {}),
           senderId: senderId,
         },
         android: {
@@ -486,6 +495,10 @@ app.post("/send-group-notification", async (req, res) => {
     const anonymous = String(group.type || "").toLowerCase() === "anonymous";
     let preview;
     if (!isMessage) preview = `New ${collection === "posts" ? "image post" : collection === "loops" ? "loop" : "quote"}`;
+    else if (data.sharedPost && typeof data.sharedPost === "object" && !Array.isArray(data.sharedPost)) {
+      const sharedCollection = String(data.sharedPost.collection || data.sharedPost.postCollection || "").toLowerCase();
+      preview = `🔗 Shared a ${sharedCollection === "loops" ? "loop" : sharedCollection === "quotes" ? "quote" : "post"}`;
+    }
     else if (type === "poll") preview = `📊 New poll: ${String(data.question || "Vote now").slice(0, 140)}`;
     else if (data.imageUrl) preview = "📷 Image";
     else if (data.voiceUrl) preview = "🎤 Voice message";
@@ -1293,6 +1306,108 @@ app.post('/notify-group-member-joined', async (req, res) => {
   } catch (error) {
     console.error('Group member joined push failed:', error);
     return res.status(500).json({error: 'Unable to notify group members.'});
+  }
+});
+
+
+// ==========================================
+// NEW STORY ALERTS FOR FOLLOWERS
+// ==========================================
+// This endpoint does not accept recipient IDs from the client.
+// It checks the newly created story and follows/{followerId}_{authorId}.
+// A one-hour per-followed-author cooldown avoids alerts for every story.
+app.post("/notify-story-posted", async (req, res) => {
+  try {
+    const authorization = req.headers.authorization || "";
+    if (!authorization.startsWith("Bearer ")) {
+      return res.status(401).json({error: "Firebase ID token required."});
+    }
+    const authorId = (await admin.auth().verifyIdToken(authorization.slice(7))).uid;
+    const storyId = req.body?.storyId;
+    if (typeof storyId !== "string" || !storyId || storyId.includes("/") || storyId.length > 200) {
+      return res.status(400).json({error: "Invalid storyId."});
+    }
+    const storyDoc = await db.collection("stories").doc(storyId).get();
+    if (!storyDoc.exists || storyDoc.get("uid") !== authorId) {
+      return res.status(403).json({error: "Story does not belong to the caller."});
+    }
+    const createdAt = storyDoc.get("timestamp");
+    const expiresAt = storyDoc.get("expiresAt");
+    const now = Date.now();
+    if (!createdAt?.toMillis || Math.abs(now - createdAt.toMillis()) > 10 * 60 * 1000 ||
+        (expiresAt?.toMillis && expiresAt.toMillis() <= now)) {
+      return res.status(400).json({error: "Story is expired or not recent."});
+    }
+
+    const authorDoc = await db.collection("users").doc(authorId).get();
+    const authorData = authorDoc.data() || {};
+    const handle = String(authorData.handle || "").trim().replace(/^@/, "");
+    const name = safeLabel(handle ? `@${handle}` : authorData.fullName, "Someone you follow");
+    const title = `${name} posted a story`;
+    const body = "Tap to see their new story on We Pree.";
+    let notified = 0, suppressed = 0, sent = 0, failed = 0;
+
+    // Paginate to avoid only notifying the first query page for popular accounts.
+    let lastDoc = null;
+    while (true) {
+      let q = db.collection("follows").where("followingId", "==", authorId)
+        .orderBy(admin.firestore.FieldPath.documentId()).limit(200);
+      if (lastDoc) q = q.startAfter(lastDoc);
+      const page = await q.get();
+      if (page.empty) break;
+      lastDoc = page.docs[page.docs.length - 1];
+      for (const followDoc of page.docs) {
+        const followerId = followDoc.get("followerId");
+        if (typeof followerId !== "string" || !followerId || followerId.includes("/") || followerId === authorId) continue;
+        const recipientRef = db.collection("users").doc(followerId);
+        const recipientSnap = await recipientRef.get();
+        if (!recipientSnap.exists || recipientSnap.get("storyNotificationsEnabled") === false) continue;
+        const throttleRef = recipientRef.collection("notificationCooldowns").doc(`story_${authorId}`);
+        const notificationRef = recipientRef.collection("notifications").doc(`story_${storyId}`);
+        const allowed = await db.runTransaction(async (tx) => {
+          const [throttle, inbox] = await Promise.all([tx.get(throttleRef), tx.get(notificationRef)]);
+          if (inbox.exists) return false;
+          const previous = throttle.get("lastNotifiedAt");
+          if (previous?.toMillis && now - previous.toMillis() < 60 * 60 * 1000) return false;
+          tx.set(throttleRef, {lastNotifiedAt: admin.firestore.Timestamp.fromMillis(now), storyId});
+          tx.create(notificationRef, {
+            type: "story_posted", storyId, senderId: authorId, senderName: name,
+            message: `${name} posted a new story.`, isRead: false,
+            timestamp: admin.firestore.Timestamp.fromMillis(now),
+          });
+          return true;
+        });
+        if (!allowed) { suppressed++; continue; }
+        notified++;
+        const tokenMap = await userTokens(followerId);
+        const tokens = [...tokenMap.keys()];
+        for (let i = 0; i < tokens.length; i += 500) {
+          const batch = tokens.slice(i, i + 500);
+          const result = await messaging.sendEachForMulticast({
+            tokens: batch,
+            notification: {title, body},
+            data: {type: "story_posted", source: "notification_panel", storyId, senderId: authorId, title, message: body},
+            android: {priority: "high", notification: {channelId: "high_importance_channel"}},
+            apns: {headers: {"apns-priority": "10", "apns-push-type": "alert"}, payload: {aps: {sound: "default"}}},
+          });
+          sent += result.successCount;
+          failed += result.failureCount;
+          const cleanup = [];
+          result.responses.forEach((r, index) => {
+            if (["messaging/registration-token-not-registered", "messaging/invalid-registration-token"].includes(r.error?.code)) {
+              const ref = tokenMap.get(batch[index]);
+              if (ref) cleanup.push(ref.delete().catch((e) => console.error("Invalid token cleanup", e.message)));
+            }
+          });
+          await Promise.all(cleanup);
+        }
+      }
+      if (page.size < 200) break;
+    }
+    return res.json({success: true, notified, suppressed, sent, failed});
+  } catch (error) {
+    console.error("Story push failed:", error);
+    return res.status(500).json({error: "Unable to notify followers of story."});
   }
 });
 
