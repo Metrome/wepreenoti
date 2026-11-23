@@ -8,7 +8,7 @@ workflows:
 
     environment:
       flutter: stable
-      xcode: latest
+      xcode: 27.2
       cocoapods: default
       groups:
         - wepree-secrets
