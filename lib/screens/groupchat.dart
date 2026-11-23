@@ -1,5 +1,7 @@
 
+
 import 'dart:async';
+import 'package:wepree_beta_3/services/message_reaction_notification_service.dart';
 import 'package:wepree_beta_3/services/chat_read_receipt_service.dart';
 import 'dart:io';
 import 'package:http/http.dart' as http;
@@ -708,15 +710,18 @@ children: [
 '🔥',
 ].map((emoji) {
 return GestureDetector(
-onTap: () {
-_groupService.reactToMessage(
-widget.groupId,
-msgId,
-_uid!,
-emoji,
-);
-
+onTap: () async {
 Navigator.pop(context);
+try {
+await MessageReactionNotificationService.react(
+kind: 'group',
+roomId: widget.groupId,
+messageId: msgId,
+emoji: emoji,
+);
+} catch (error) {
+debugPrint('Group message reaction failed: $error');
+}
 },
 child: Text(
 emoji,

@@ -1411,6 +1411,129 @@ app.post("/notify-story-posted", async (req, res) => {
   }
 });
 
+
+// ==========================================
+// NOTIFY WHEN A MESSAGE RECEIVES A REACTION
+// ==========================================
+app.post('/notify-message-reaction', async (req, res) => {
+  try {
+    const authHeader = req.headers.authorization || '';
+    if (!authHeader.startsWith('Bearer ')) {
+      return res.status(401).json({error: 'Firebase ID token required.'});
+    }
+    const actorId = (await admin.auth().verifyIdToken(authHeader.slice(7))).uid;
+    const {kind, roomId, messageId, emoji} = req.body || {};
+    const validId = (value) => typeof value === 'string' &&
+      value.length > 0 && value.length <= 200 && !value.includes('/');
+    if (!['private', 'group'].includes(kind) || !validId(roomId) ||
+        !validId(messageId) || !['👍', '❤️', '😂', '😮', '😢', '🔥'].includes(emoji)) {
+      return res.status(400).json({error: 'Invalid reaction event.'});
+    }
+
+    const roomRef = db.collection(kind === 'private' ? 'chats' : 'groups').doc(roomId);
+    const roomSnap = await roomRef.get();
+    if (!roomSnap.exists) return res.status(404).json({error: 'Conversation not found.'});
+    const room = roomSnap.data() || {};
+    const allowed = kind === 'private'
+      ? Array.isArray(room.users) && room.users.includes(actorId)
+      : [room.adminId, room.admin, ...(room.adminIds || []), ...(room.admins || []),
+          ...(room.members || [])].includes(actorId) &&
+          !(room.bannedMembers || []).includes(actorId);
+    if (!allowed) return res.status(403).json({error: 'Not a conversation participant.'});
+
+    const msgRef = roomRef.collection('messages').doc(messageId);
+    const msgSnap = await msgRef.get();
+    if (!msgSnap.exists) return res.status(404).json({error: 'Message not found.'});
+    const message = msgSnap.data() || {};
+    const authorId = message.senderId;
+    if (!validId(authorId) || authorId === actorId) {
+      return res.json({success: true, skipped: 'own_or_missing_author'});
+    }
+    if (kind === 'private' && !(room.users || []).includes(authorId)) {
+      return res.status(403).json({error: 'Invalid message author.'});
+    }
+    if (message.reactions?.[actorId] !== emoji) {
+      return res.status(409).json({error: 'Reaction is no longer current.'});
+    }
+    const event = message.reactionEvents?.[actorId];
+    if (!event || event.emoji !== emoji || !event.at ||
+        typeof event.at.toMillis !== 'function') {
+      return res.status(409).json({error: 'Missing reaction event marker.'});
+    }
+    const age = Date.now() - event.at.toMillis();
+    if (age < -30000 || age > 5 * 60 * 1000) {
+      return res.status(409).json({error: 'Reaction event expired.'});
+    }
+
+    // One event per actor/message in a short window; no spamming the author
+    // when the actor repeatedly cycles between different emoji.
+    const throttleRef = db.collection('reactionPushThrottle')
+      .doc(`${kind}_${roomId}_${messageId}_${actorId}`);
+    const recipientRef = db.collection('users').doc(authorId);
+    const inboxRef = recipientRef.collection('notifications')
+      .doc(`reaction_${kind}_${roomId}_${messageId}_${actorId}_${event.at.toMillis()}`);
+    const actorSnap = await db.collection('users').doc(actorId).get();
+    const actor = actorSnap.data() || {};
+    const anonymous = kind === 'group' && room.type === 'anonymous';
+    const actorName = anonymous ? 'A group member' :
+      (actor.handle ? `@${String(actor.handle).replace(/^@/, '')}` : actor.fullName || 'Someone');
+    const body = `${actorName} reacted ${emoji} to your message${kind === 'group' ? ` in ${anonymous ? 'an anonymous group' : (room.name || room.groupName || 'your group')}` : ''}.`;
+    const now = admin.firestore.Timestamp.now();
+    const claim = await db.runTransaction(async (tx) => {
+      const [oldThrottle, oldInbox] = await Promise.all([
+        tx.get(throttleRef), tx.get(inboxRef),
+      ]);
+      if (oldInbox.exists) return false;
+      const last = oldThrottle.get('lastSentAt');
+      if (last && now.toMillis() - last.toMillis() < 60000) return false;
+      tx.set(throttleRef, {lastSentAt: now, authorId, emoji}, {merge: true});
+      tx.create(inboxRef, {
+        type: 'message_reaction', kind, chatId: kind === 'private' ? roomId : '',
+        groupId: kind === 'group' ? roomId : '', messageId,
+        senderId: actorId, senderName: actorName, emoji,
+        message: body, isRead: false, timestamp: now,
+      });
+      return true;
+    });
+    if (!claim) return res.json({success: true, suppressed: true});
+
+    const tokenMap = await userTokens(authorId);
+    const tokens = [...tokenMap.keys()];
+    let sent = 0; let failed = 0;
+    for (let i = 0; i < tokens.length; i += 500) {
+      const batch = tokens.slice(i, i + 500);
+      const response = await messaging.sendEachForMulticast({
+        tokens: batch,
+        notification: {title: 'New message reaction', body},
+        data: {type: 'message_reaction', source: 'notification_panel',
+          kind, roomId, messageId, senderId: actorId,
+          ...(kind === 'private' ? {chatId: roomId} : {groupId: roomId})},
+        android: {priority: 'high', notification: {channelId: 'high_importance_channel'}},
+        apns: {headers: {'apns-priority': '10', 'apns-push-type': 'alert'},
+          payload: {aps: {sound: 'default'}}},
+      });
+      sent += response.successCount;
+      failed += response.failureCount;
+      const cleanup = [];
+      response.responses.forEach((entry, j) => {
+        if (['messaging/registration-token-not-registered',
+          'messaging/invalid-registration-token'].includes(entry.error?.code)) {
+          const ref = tokenMap.get(batch[j]);
+          if (ref) cleanup.push(ref.delete().catch(console.error));
+        }
+      });
+      await Promise.all(cleanup);
+    }
+    return res.json({success: true, sent, failed});
+  } catch (error) {
+    console.error('Reaction notification failed:', error);
+    if (String(error.code || '').startsWith('auth/')) {
+      return res.status(401).json({error: 'Invalid Firebase token.'});
+    }
+    return res.status(500).json({error: 'Failed to send reaction notification.'});
+  }
+});
+
 app.listen(PORT, "0.0.0.0", () => {
   console.log(`Wepree backend listening on port ${PORT}`);
 });
