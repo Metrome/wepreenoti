@@ -87,7 +87,7 @@ async function unreadReminders() {
       return true;
     });
     if (!claimed) continue;
-    const title = 'Unread messages on We Pree';
+    const title = 'Unread messages on WePree';
     const body = count === 1 ? 'You have a conversation with unread messages.' : `You have unread messages in ${count} conversations.`;
     await db.collection('users').doc(uid).collection('notifications').add({type:'unread_reminder',message:body,notificationText:body,timestamp:TS.now(),isRead:false});
     try { await sendToUser(uid,title,body,{type:'unread_reminder',source:'notification_panel'}); }
@@ -152,7 +152,7 @@ async function chartsAlerts() {
     if (!claimed) continue;
     const collection=doc.ref.parent.id;
     const title='Your post made the Charts!';
-    const body=`Your ${collection==='loops'?'loop':collection==='quotes'?'quote':'post'} has stayed on the We Pree Charts for at least 10 minutes.`;
+    const body=`Your ${collection==='loops'?'loop':collection==='quotes'?'quote':'post'} has stayed on the WePree Charts for at least 10 minutes.`;
     await db.collection('users').doc(owner).collection('notifications').add({type:'chart_milestone',message:body,notificationText:body,postId:doc.id,collection,timestamp:TS.now(),isRead:false});
     try {await sendToUser(owner,title,body,{type:'chart_milestone',postId:doc.id,collection,source:'notification_panel'});}
     catch(e) {console.warn('Chart push error',path,e.message);}
@@ -161,7 +161,7 @@ async function chartsAlerts() {
   return alerted;
 }
 (async()=>{
-  console.log('Scheduled We Pree notifications',new Date(now).toISOString());
+  console.log('Scheduled WePree notifications',new Date(now).toISOString());
   console.log('Unread reminders attempted:',await unreadReminders());
   console.log('Charts milestones:',await chartsAlerts());
 })().catch(err=>{console.error(err);process.exitCode=1;});

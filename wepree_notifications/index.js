@@ -676,7 +676,7 @@ app.post("/notify-post-engagement", async (req, res) => {
     await inboxRef.set({
       type: "post_engagement", postId, collection,
       engagementType: type, senderId: actorId, senderHandle: rawHandle,
-      title: "We Pree", message: body, notificationText: body,
+      title: "WePree", message: body, notificationText: body,
       isRead: false, timestamp: eventTime,
     });
 
@@ -687,7 +687,7 @@ app.post("/notify-post-engagement", async (req, res) => {
       const batch = tokens.slice(i, i + 500);
       const result = await messaging.sendEachForMulticast({
         tokens: batch,
-        notification: {title: "We Pree ❤️", body},
+        notification: {title: "WePree ❤️", body},
         data: {
           type: "post_engagement", collection, postId,
           engagementType: type,
@@ -802,7 +802,7 @@ app.post("/notify-follow", async (req, res) => {
       const batch = tokens.slice(i, i + 500);
       const result = await messaging.sendEachForMulticast({
         tokens: batch,
-        notification: {title: "We Pree", body},
+        notification: {title: "WePree", body},
         data: {type: "follow", senderId: followerId, followerId,
           recipientId: followedId},
         android: {priority: "high", notification: {
@@ -931,7 +931,7 @@ app.post('/notify-group-join', async (req, res) => {
       ? 'New group join request' : 'Your join request was approved!';
     const body = event === 'requested'
       ? `${requesterLabel} wants to join ${groupName}.`
-      : `You can now join ${groupName} on We Pree.`;
+      : `You can now join ${groupName} on WePree.`;
 
     const tokenMap = await userTokens(recipientId);
     const tokens = [...tokenMap.keys()];
@@ -1129,7 +1129,7 @@ app.post('/notify-poll-tie', async (req, res) => {
     if (yes !== no) return res.json({skipped: 'not_tied'});
     const groupName = safeLabel(group.groupName || 'your group', 'your group');
     const title = `Tie vote in ${groupName}`;
-    const body = `The poll ended ${yes}-${no}. Open We Pree to approve or reject the post.`;
+    const body = `The poll ended ${yes}-${no}. Open WePree to approve or reject the post.`;
     let sent = 0, failed = 0, skipped = 0;
     for (const adminId of admins) {
       if (!valid(adminId)) continue;
@@ -1344,7 +1344,7 @@ app.post("/notify-story-posted", async (req, res) => {
     const handle = String(authorData.handle || "").trim().replace(/^@/, "");
     const name = safeLabel(handle ? `@${handle}` : authorData.fullName, "Someone you follow");
     const title = `${name} posted a story`;
-    const body = "Tap to see their new story on We Pree.";
+    const body = "Tap to see their new story on WePree.";
     let notified = 0, suppressed = 0, sent = 0, failed = 0;
 
     // Paginate to avoid only notifying the first query page for popular accounts.

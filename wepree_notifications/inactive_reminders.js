@@ -96,8 +96,8 @@ async function processUser(doc, cutoff) {
       tokens: batch,
 
       notification: {
-        title: "We Pree 👋",
-        body: "It's been a while! Come see what's happening on We Pree.",
+        title: "WePree 👋",
+        body: "It's been a while! Come see what's happening on WePree.",
       },
 
       data: {
