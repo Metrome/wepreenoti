@@ -388,7 +388,6 @@ class _PollMessageState extends State<PollMessage> {
 
   bool _voted = false;
   bool _showResults = false;
-  bool _notified = false;
   bool _submitting = false;
 
   StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? _resultSub;
@@ -458,7 +457,6 @@ class _PollMessageState extends State<PollMessage> {
         oldWidget.uploaded != widget.uploaded ||
         oldWidget.pollId != widget.pollId ||
         oldWidget.groupId != widget.groupId) {
-      _notified = false;
       _updateTime();
     }
   }
@@ -539,25 +537,13 @@ class _PollMessageState extends State<PollMessage> {
         });
       }
 
-      unawaited(_notifyAdminIfNeeded());
+      // GlobalPollService resolves expiry independently of this widget.
       return;
     }
 
     setState(() {
       _timeLeft = remaining;
     });
-  }
-
-  Future<void> _notifyAdminIfNeeded() async {
-    if (_notified || widget.uploaded != false || !_isExpired) return;
-    _notified = true;
-    try {
-      await GroupPollDecisionService()
-          .resolvePoll(widget.groupId, widget.pollId);
-    } catch (error) {
-      debugPrint('Poll resolution failed: $error');
-      _notified = false;
-    }
   }
 
   @override
@@ -806,7 +792,7 @@ class _PollMessageState extends State<PollMessage> {
                   widget.uploaded == false &&
                   widget.status != 'awaiting_admin')
                 Text(
-                  'Time up! Waiting for Admin.',
+                  'Time up! Processing result.',
                   style: TextStyle(
                     color: statusColor,
                     fontWeight: FontWeight.bold,
@@ -1048,5 +1034,3 @@ class _PollContentPreviewState extends State<_PollContentPreview> {
     );
   }
 }
-
-

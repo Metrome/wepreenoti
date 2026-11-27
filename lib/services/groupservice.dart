@@ -4,6 +4,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:uuid/uuid.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'dart:async';
+import 'package:wepree_beta_3/services/global_poll_service.dart';
+import 'package:wepree_beta_3/services/anonymous_group_alias_service.dart';
 import 'package:wepree_beta_3/services/group_activity_push_service.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
@@ -284,7 +286,8 @@ class GroupService {
 
 // 3. Add the group to the requester's profile if needed.
 // These approval fields are used by the matching Firestore rule.
-    if (!requesterGroups.contains(groupId)) {
+    if ((groupData['type'] ?? '').toString().toLowerCase() != 'anonymous' &&
+        !requesterGroups.contains(groupId)) {
       batch.update(requesterUserRef, {
         'groups': FieldValue.arrayUnion([groupId]),
         'lastApprovedGroupId': groupId,
@@ -306,9 +309,11 @@ class GroupService {
     await batch.commit();
 
 // Notify existing members that the approved requester joined.
-    unawaited(GroupActivityPushService.memberJoined(
-      groupId: groupId, memberId: requesterId,
-    ));
+    if ((groupData['type'] ?? '').toString().toLowerCase() != 'anonymous') {
+      unawaited(GroupActivityPushService.memberJoined(
+        groupId: groupId, memberId: requesterId,
+      ));
+    }
 
 // 5. Notify the requester after approval has succeeded.
 // Notification failure will not undo the completed approval.
@@ -686,17 +691,30 @@ class GroupService {
     final messagesRef =
     db.collection('groups').doc(groupId).collection('messages');
 
+    final anonymous = (groupData['type'] ?? '').toString().toLowerCase() == 'anonymous';
+    final alias = anonymous ? await AnonymousGroupAliasService.forGroup(groupId) : userName;
+    final safePostData = Map<String, dynamic>.from(postData);
+    if (anonymous) {
+      safePostData['showHandle'] = false;
+      safePostData['userHandle'] = '';
+      safePostData['userEmail'] = '';
+      safePostData['user'] = alias;
+      safePostData['senderPic'] = '';
+      safePostData['anonymousAlias'] = alias;
+    }
     final pollMessage = <String, dynamic>{
       'type': 'poll',
       'question': question.trim(),
       'options': options,
       'votes': <String, dynamic>{},
-      'contentData': postData,
+      'contentData': safePostData,
       'uploaded': false,
       'senderId': uid,
-      'senderName': userName,
-      'senderPic': senderPic,
-      'sender': userName,
+      'senderName': alias,
+      'senderPic': anonymous ? '' : senderPic,
+      'sender': alias,
+      'senderHandle': anonymous ? '' : (userData['handle'] ?? '').toString(),
+      'anonymousAlias': anonymous ? alias : null,
       'message': previewText,
       'createdAt': now,
       'timestamp': FieldValue.serverTimestamp(),
@@ -705,6 +723,7 @@ class GroupService {
 
 // Create the poll message.
     final pollRef = await messagesRef.add(pollMessage);
+    GlobalPollService.instance.registerPoll(groupId, pollRef.id, expiresAt);
 
 // The preview is optional: some Firestore rules only allow admins to
 // update groups/{groupId}. Do not erase a successfully created poll.
@@ -713,7 +732,7 @@ class GroupService {
         'lastMessage': 'Poll: Approve post?',
         'lastMessageTime': now,
         'lastMessageSenderId': uid,
-        'lastMessageSender': userName,
+        'lastMessageSender': alias,
       });
     } on FirebaseException catch (e) {
       print('Poll saved; group preview update skipped (${e.code}).');

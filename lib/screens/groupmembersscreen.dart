@@ -1017,24 +1017,24 @@ class _GroupMembersScreenState extends State<GroupMembersScreen> {
           final adminUid = (group['adminId'] ?? '').toString();
           final currentUid = _currentUid;
 
-// Members can view the directory. Moderation stays admin-only.
+// Any signed-in user can browse members of a non-anonymous group,
+// whether or not they have joined. Moderation stays admin-only.
           final isViewerAdmin =
               currentUid != null && adminUids.contains(currentUid);
-          final memberUids = List<String>.from(group['members'] ?? []);
-          final canView = currentUid != null &&
-              (isViewerAdmin || memberUids.contains(currentUid));
-          if (!canView) {
+          if (currentUid == null) {
             return Center(
-              child: Text('Join this group to view members.',
+              child: Text('Sign in to view group members.',
                   style: TextStyle(color: _secondaryText)),
             );
           }
-// Anonymous members must not be able to discover each other's identities.
+
+// In anonymous groups, protect member identities from non-admins.
           final isAnonymous =
               (group['type'] ?? '').toString().toLowerCase() == 'anonymous';
-          if (isAnonymous && !isViewerAdmin) {
+          if (isAnonymous) {
             return Center(
-              child: Text('Member identities are hidden in anonymous groups.',
+              child: Text(
+                  'Anonymous group member identities are hidden from everyone.',
                   textAlign: TextAlign.center,
                   style: TextStyle(color: _secondaryText)),
             );

@@ -650,10 +650,23 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
     }
   }
 
-// All group members use the same members screen; only admins see actions.
+// Non-members can browse members of public and private groups.
+// Anonymous groups keep identities hidden from non-admins.
   void _openGroupMembers() {
-    if (currentUser == null || (!isMember && !isAdmin)) {
-      _showGroupMemberAccessMessage();
+    if (currentUser == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Sign in to view group members.')),
+      );
+      return;
+    }
+    final isAnonymous =
+        (groupData?['type'] ?? 'public').toString().toLowerCase() ==
+            'anonymous';
+    if (isAnonymous) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+            content: Text('Member identities are hidden in anonymous groups.')),
+      );
       return;
     }
     Navigator.push(
@@ -664,14 +677,10 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
     );
   }
 
-  void _showGroupMemberAccessMessage() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Join this group to view members.')),
-    );
-  }
-
   void _openGroupMemberManagement() {
-    if (!isAdmin) return;
+    if (!isAdmin ||
+        (groupData?['type'] ?? '').toString().toLowerCase() == 'anonymous')
+      return;
     Navigator.push(
       context,
       MaterialPageRoute(
@@ -738,14 +747,16 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
           ),
           actions: [
             if (isAdmin) ...[
-              IconButton(
-                tooltip: 'Manage members',
-                icon: Icon(
-                  Icons.groups_2_rounded,
-                  color: isDark ? Colors.white : Colors.black,
+              if ((groupData?['type'] ?? '').toString().toLowerCase() !=
+                  'anonymous')
+                IconButton(
+                  tooltip: 'Manage members',
+                  icon: Icon(
+                    Icons.groups_2_rounded,
+                    color: isDark ? Colors.white : Colors.black,
+                  ),
+                  onPressed: _openGroupMemberManagement,
                 ),
-                onPressed: _openGroupMemberManagement,
-              ),
               IconButton(
                 tooltip: groupData?['deleting'] == true
                     ? 'Resume group deletion'
@@ -856,7 +867,11 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
                     groupData!['membersCount'],
                     'Members',
                     isDark,
-                    onTap: _openGroupMembers,
+                    onTap:
+                        (groupData?['type'] ?? '').toString().toLowerCase() ==
+                                'anonymous'
+                            ? null
+                            : _openGroupMembers,
                   ),
                   _modernStat(
                     groupData!['category'],
@@ -1226,15 +1241,17 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
           const SizedBox(width: 8),
 // Owners cannot leave while owning the group; otherwise their group
 // would remain without a functioning administrator.
-          Expanded(
-            child: _modernButton(
-              context,
-              icon: Icons.groups_2_rounded,
-              label: 'Members',
-              onPressed: _openGroupMembers,
-              isPrimary: false,
+          if ((groupData?['type'] ?? '').toString().toLowerCase() !=
+              'anonymous')
+            Expanded(
+              child: _modernButton(
+                context,
+                icon: Icons.groups_2_rounded,
+                label: 'Members',
+                onPressed: _openGroupMembers,
+                isPrimary: false,
+              ),
             ),
-          ),
           const SizedBox(width: 8),
           _notificationButton(isDark),
           const SizedBox(width: 8),
@@ -1263,7 +1280,8 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
             isPrimary: true,
           ),
         ),
-        if (isMember) ...[
+        if ((groupData?['type'] ?? 'public').toString().toLowerCase() !=
+            'anonymous') ...[
           const SizedBox(width: 8),
           Expanded(
             child: _modernButton(

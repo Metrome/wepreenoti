@@ -194,7 +194,9 @@ userData = {
 'profilePic': data['profilePic'] ?? '',
 'followersCount': _followerCount,
 'followingCount': _followingCount,
-'groups': groupsSnapshot.docs.map((d) => d['groupName']).toList(),
+'groups': groupsSnapshot.docs.where((d) =>
+(d.data()['type'] ?? 'public').toString().toLowerCase() != 'anonymous')
+    .map((d) => d['groupName']).toList(),
 'followers': const <String>[],
 'totalPosts': totalPosts,
 };
@@ -2386,7 +2388,8 @@ builder: (context, snapshot) {
 if (snapshot.hasError) return _listMessage('Unable to load groups.');
 if (!snapshot.hasData)
 return const Center(child: CircularProgressIndicator());
-final groups = snapshot.data!.docs;
+final groups = snapshot.data!.docs.where((doc) =>
+(doc.data()['type'] ?? 'public').toString().toLowerCase() != 'anonymous').toList();
 if (groups.isEmpty) return _listMessage('No groups yet');
 return ListView.separated(
 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -2481,4 +2484,3 @@ child: Text(message,
 style: const TextStyle(color: Colors.grey, fontSize: 14)),
 );
 }
-

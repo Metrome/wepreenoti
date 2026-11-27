@@ -12,6 +12,7 @@ import 'package:wepree_beta_3/services/navigationservice.dart';
 import 'package:wepree_beta_3/services/notificationservice.dart';
 import 'package:wepree_beta_3/services/app_unread_service.dart';
 import 'package:wepree_beta_3/splash_screen.dart';
+import 'package:wepree_beta_3/services/global_poll_service.dart';
 
 @pragma('vm:entry-point')
 Future<void> backgroundHandler(RemoteMessage message) async {
@@ -38,6 +39,7 @@ Future<void> main() async {
     appleProvider: AppleProvider.appAttestWithDeviceCheckFallback,
   );
   FirebaseMessaging.onBackgroundMessage(backgroundHandler);
+  GlobalPollService.instance.start();
 
   runApp(
     MultiProvider(

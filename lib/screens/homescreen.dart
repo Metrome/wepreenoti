@@ -1498,7 +1498,10 @@ class HomeScreenState extends State<HomeScreen>
   Widget _getScreenContent() {
     return IndexedStack(
       index: _selectedIndex,
-      children: _pages,
+      children: List.generate(_pages.length, (index) => TickerMode(
+        enabled: index == _selectedIndex,
+        child: _pages[index],
+      )),
     );
   }
 

@@ -151,6 +151,14 @@ class GroupPollDecisionService {
         if (!{'posts', 'loops', 'quotes'}.contains(collection)) {
           throw StateError('Unsupported content type: $collection');
         }
+        if ((group['type'] ?? '').toString().toLowerCase() == 'anonymous') {
+          content['showHandle'] = false;
+          content['userHandle'] = '';
+          content['userEmail'] = '';
+          content['senderPic'] = '';
+          content['user'] = (content['anonymousAlias'] ?? 'Anonymous member').toString();
+          content['groupType'] = 'anonymous';
+        }
         content.remove('expiresAt');
         content['timestamp'] = FieldValue.serverTimestamp();
         // Deterministic ID plus a single atomic transaction prevents duplicate posts.

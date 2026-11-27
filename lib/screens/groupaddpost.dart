@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:wepree_beta_3/services/anonymous_group_alias_service.dart';
 import 'dart:typed_data';
 import 'dart:math' as math;
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -567,13 +568,17 @@ class _GroupAddPostState extends State<GroupAddPost> {
         }
       }
 
+      final anonymous = groupType.toLowerCase() == 'anonymous';
+      final alias = anonymous && widget.targetGroupId != null
+          ? await AnonymousGroupAliasService.forGroup(widget.targetGroupId!) : '';
       final data = <String, dynamic>{
-        'user': userName,
-        'userHandle': userHandle,
-        'userEmail': userEmail,
+        'user': anonymous ? alias : userName,
+        'userHandle': anonymous ? '' : userHandle,
+        'userEmail': anonymous ? '' : userEmail,
         'userId': user.uid,
-        'showHandle': _showHandle,
-        'senderPic': userPic,
+        'showHandle': anonymous ? false : _showHandle,
+        'anonymousAlias': anonymous ? alias : null,
+        'senderPic': anonymous ? '' : userPic,
         'likes': [],
         'commentCount': 0,
         'timestamp': FieldValue.serverTimestamp(),
@@ -652,8 +657,8 @@ class _GroupAddPostState extends State<GroupAddPost> {
           ],
           data['description'] ?? data['title'] ?? 'Group Message Poll',
           data,
-          userName.toString(),
-          userPic.toString(),
+          anonymous ? alias : userName.toString(),
+          anonymous ? '' : userPic.toString(),
           pollDuration: Duration(seconds: _timerSeconds.round()),
         );
 

@@ -505,7 +505,7 @@ app.post("/send-group-notification", async (req, res) => {
     else if (data.stickerUrl) preview = "Sticker";
     else preview = String(data.message || "New message").slice(0, 180);
     const body = anonymous ? preview : `${author}: ${preview}`;
-    const groupContext = handle ? `${name} (@${handle})` : name;
+    const groupContext = anonymous ? 'Anonymous group' : (handle ? `${name} (@${handle})` : name);
     const inboxMessage = `${groupContext} • ${body}`;
     let sent = 0, failed = 0, skipped = 0;
     const recipients = [...new Set([...members, group.adminId, group.admin].filter(Boolean))];
@@ -529,10 +529,10 @@ app.post("/send-group-notification", async (req, res) => {
         await inboxRef.create({
           type: isMessage && type === "poll" ? "group_poll" : isPost ? "group_post" : "group_chat",
           groupId,
-          groupName: name,
-          groupHandle: handle,
-          senderId,
-          senderHandle: anonymous ? "" : author,
+          groupName: anonymous ? 'Anonymous group' : name,
+          groupHandle: anonymous ? '' : handle,
+          ...(anonymous ? {} : {senderId}),
+          senderHandle: anonymous ? '' : author,
           message: body,
           notificationText: inboxMessage,
           isRead: false,
@@ -551,7 +551,7 @@ app.post("/send-group-notification", async (req, res) => {
         const result = await messaging.sendEachForMulticast({
           tokens: batch,
           notification: {title: groupContext, body},
-          data: {type: isMessage && type === "poll" ? "group_poll" : isPost ? "group_post" : "group_chat", groupId, groupName: name, groupHandle: handle,
+          data: {type: isMessage && type === "poll" ? "group_poll" : isPost ? "group_post" : "group_chat", groupId, groupName: anonymous ? 'Anonymous group' : name, groupHandle: anonymous ? '' : handle,
             title: groupContext, message: body,
             ...(isMessage ? {messageId} : {postId, collection})},
           android: {priority: "high", notification: {channelId: "high_importance_channel"}},
@@ -1248,6 +1248,7 @@ app.post('/notify-group-member-joined', async (req, res) => {
     const member = memberSnap.data() || {};
     const handle = String(member.handle || '').replace(/^@+/, '').trim();
     const name = String(member.fullName || 'Someone').slice(0, 80);
+    if (anonymous) return res.status(200).json({success: true, skipped: 'anonymous_member_privacy'});
     const memberLabel = anonymous ? 'A new member' : (handle ? `@${handle}` : name);
     const title = `New member in ${groupName}`;
     const body = `${memberLabel} joined ${groupName}.`;
@@ -1490,7 +1491,7 @@ app.post('/notify-message-reaction', async (req, res) => {
       tx.create(inboxRef, {
         type: 'message_reaction', kind, chatId: kind === 'private' ? roomId : '',
         groupId: kind === 'group' ? roomId : '', messageId,
-        senderId: actorId, senderName: actorName, emoji,
+        ...(anonymous ? {} : {senderId: actorId}), senderName: actorName, emoji,
         message: body, isRead: false, timestamp: now,
       });
       return true;
@@ -1506,7 +1507,7 @@ app.post('/notify-message-reaction', async (req, res) => {
         tokens: batch,
         notification: {title: 'New message reaction', body},
         data: {type: 'message_reaction', source: 'notification_panel',
-          kind, roomId, messageId, senderId: actorId,
+          kind, roomId, messageId, ...(anonymous ? {} : {senderId: actorId}),
           ...(kind === 'private' ? {chatId: roomId} : {groupId: roomId})},
         android: {priority: 'high', notification: {channelId: 'high_importance_channel'}},
         apns: {headers: {'apns-priority': '10', 'apns-push-type': 'alert'},
