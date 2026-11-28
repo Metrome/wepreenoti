@@ -161,9 +161,7 @@ class GroupService {
     final adminId = (groupData['adminId'] ?? groupData['admin'] ?? '').toString();
     if (adminId.isEmpty || adminId == user.uid) return;
 
-    final groupName = type == 'anonymous'
-        ? 'Anonymous'
-        : (groupData['groupName'] ?? 'group').toString();
+    final groupName = (groupData['groupName'] ?? 'group').toString();
 
 // The join request has already been saved. A notification error should
 // never falsely report the request as unsuccessful.
@@ -692,7 +690,9 @@ class GroupService {
     db.collection('groups').doc(groupId).collection('messages');
 
     final anonymous = (groupData['type'] ?? '').toString().toLowerCase() == 'anonymous';
-    final alias = anonymous ? await AnonymousGroupAliasService.forGroup(groupId) : userName;
+    final storedGroupName = (groupData['groupName'] ?? '').toString().trim();
+    final displayGroupName = storedGroupName.isEmpty ? 'Group' : storedGroupName;
+    final alias = anonymous ? displayGroupName : userName;
     final safePostData = Map<String, dynamic>.from(postData);
     if (anonymous) {
       safePostData['showHandle'] = false;
@@ -701,6 +701,13 @@ class GroupService {
       safePostData['user'] = alias;
       safePostData['senderPic'] = '';
       safePostData['anonymousAlias'] = alias;
+      safePostData['groupType'] = 'anonymous';
+      safePostData['groupName'] = displayGroupName;
+      for (final key in ['senderHandle', 'profilePic', 'photoURL', 'photoUrl',
+        'userPic', 'handle', 'username', 'email', 'fullName', 'userName',
+        'senderName', 'sender', 'name', 'displayName']) {
+        safePostData[key] = '';
+      }
     }
     final pollMessage = <String, dynamic>{
       'type': 'poll',
@@ -711,6 +718,9 @@ class GroupService {
       'uploaded': false,
       'senderId': uid,
       'senderName': alias,
+      'isAnonymousPoll': anonymous,
+      'groupName': displayGroupName,
+      'groupId': groupId,
       'senderPic': anonymous ? '' : senderPic,
       'sender': alias,
       'senderHandle': anonymous ? '' : (userData['handle'] ?? '').toString(),
@@ -731,7 +741,7 @@ class GroupService {
       await db.collection('groups').doc(groupId).update({
         'lastMessage': 'Poll: Approve post?',
         'lastMessageTime': now,
-        'lastMessageSenderId': uid,
+        'lastMessageSenderId': anonymous ? '' : uid,
         'lastMessageSender': alias,
       });
     } on FirebaseException catch (e) {

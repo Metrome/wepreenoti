@@ -15,11 +15,11 @@ import 'package:wepree_beta_3/services/groupservice.dart';
 class _NoTeardropSelectionControls extends MaterialTextSelectionControls {
   @override
   Widget buildHandle(
-    BuildContext context,
-    TextSelectionHandleType type,
-    double textLineHeight, [
-    VoidCallback? onTap,
-  ]) {
+      BuildContext context,
+      TextSelectionHandleType type,
+      double textLineHeight, [
+        VoidCallback? onTap,
+      ]) {
     return const SizedBox.shrink();
   }
 }
@@ -90,7 +90,7 @@ class _SearchState extends State<Search> with AutomaticKeepAliveClientMixin {
                     ),
                     labelColor: Colors.white,
                     unselectedLabelColor:
-                        isDark ? Colors.white60 : Colors.black54,
+                    isDark ? Colors.white60 : Colors.black54,
                     labelStyle: const TextStyle(
                       fontWeight: FontWeight.w700,
                       fontSize: 13,
@@ -158,7 +158,7 @@ class _UserSearchTabState extends State<UserSearchTab>
 
   Map<String, dynamic>? currentUserData;
   StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>?
-      _followingSubscription;
+  _followingSubscription;
   StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _followsSubscription;
   final Set<String> _followedIds = {};
   final Map<String, bool> _optimisticFollowing = {};
@@ -231,14 +231,14 @@ class _UserSearchTabState extends State<UserSearchTab>
   }
 
   List<DocumentSnapshot> filterUsers(
-    List<DocumentSnapshot> docs,
-  ) {
+      List<DocumentSnapshot> docs,
+      ) {
     if (searchQuery.trim().isEmpty) {
       return docs;
     }
 
     final query =
-        searchQuery.trim().toLowerCase().replaceFirst(RegExp(r'^@+'), '');
+    searchQuery.trim().toLowerCase().replaceFirst(RegExp(r'^@+'), '');
 
     if (query.isEmpty) return docs;
 
@@ -315,7 +315,7 @@ class _UserSearchTabState extends State<UserSearchTab>
       setState(() => _optimisticFollowing.remove(targetUserId));
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(error is FirebaseException &&
-                error.code == 'permission-denied'
+            error.code == 'permission-denied'
             ? 'Follow not permitted. Publish the /follows Firestore rules and check App Check.'
             : 'Could not update follow status: $error'),
       ));
@@ -341,8 +341,8 @@ class _UserSearchTabState extends State<UserSearchTab>
           .trim()
           .replaceFirst(RegExp(r'^@'), '');
       final name = (follower['fullName'] ??
-              FirebaseAuth.instance.currentUser?.displayName ??
-              'Someone')
+          FirebaseAuth.instance.currentUser?.displayName ??
+          'Someone')
           .toString()
           .trim();
       final senderLabel = handle.isNotEmpty ? '@$handle' : name;
@@ -377,14 +377,14 @@ class _UserSearchTabState extends State<UserSearchTab>
       _setFollow(targetUserId, false);
 
   List<DocumentSnapshot> recommendUsers(
-    List<DocumentSnapshot> allUsers,
-  ) {
+      List<DocumentSnapshot> allUsers,
+      ) {
     if (currentUserData == null) {
       return allUsers
           .where((doc) {
-            final data = doc.data() as Map<String, dynamic>;
-            return doc.id != currentUserId;
-          })
+        final data = doc.data() as Map<String, dynamic>;
+        return doc.id != currentUserId;
+      })
           .take(10)
           .toList();
     }
@@ -417,13 +417,13 @@ class _UserSearchTabState extends State<UserSearchTab>
       final mutualFollowers = followers
           .where(
             (f) => currentFollowing.contains(f),
-          )
+      )
           .length;
 
       final sharedGroups = groups
           .where(
             (g) => currentGroups.contains(g),
-          )
+      )
           .length;
 
       final followersCount = followers.length;
@@ -437,20 +437,20 @@ class _UserSearchTabState extends State<UserSearchTab>
     }
 
     scoredUsers.sort(
-      (a, b) => (b['score'] as int).compareTo(a['score'] as int),
+          (a, b) => (b['score'] as int).compareTo(a['score'] as int),
     );
 
     return scoredUsers
         .take(10)
         .map(
           (e) => e['doc'] as DocumentSnapshot,
-        )
+    )
         .toList();
   }
 
   List<DocumentSnapshot> _stableRecommendations(
-    List<DocumentSnapshot> allUsers,
-  ) {
+      List<DocumentSnapshot> allUsers,
+      ) {
 // Only assign the order once. Reuse fresh snapshots for each user's data,
 // ensuring profile pictures/names refresh without moving the card.
     final byId = <String, DocumentSnapshot>{
@@ -518,18 +518,18 @@ class _UserSearchTabState extends State<UserSearchTab>
             ),
             suffixIcon: searchQuery.isNotEmpty
                 ? IconButton(
-                    icon: Icon(
-                      Icons.close_rounded,
-                      color: isDark ? Colors.white60 : Colors.black54,
-                    ),
-                    onPressed: () {
-                      _searchController.clear();
+              icon: Icon(
+                Icons.close_rounded,
+                color: isDark ? Colors.white60 : Colors.black54,
+              ),
+              onPressed: () {
+                _searchController.clear();
 
-                      setState(() {
-                        searchQuery = '';
-                      });
-                    },
-                  )
+                setState(() {
+                  searchQuery = '';
+                });
+              },
+            )
                 : null,
             border: InputBorder.none,
             contentPadding: const EdgeInsets.symmetric(
@@ -543,9 +543,9 @@ class _UserSearchTabState extends State<UserSearchTab>
   }
 
   Widget _buildUserCard(
-    BuildContext context,
-    DocumentSnapshot document,
-  ) {
+      BuildContext context,
+      DocumentSnapshot document,
+      ) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     final data = document.data() as Map<String, dynamic>;
@@ -574,7 +574,7 @@ class _UserSearchTabState extends State<UserSearchTab>
     return Container(
       decoration: BoxDecoration(
         color:
-            isDark ? const Color(0xFF151515) : Colors.white.withOpacity(0.88),
+        isDark ? const Color(0xFF151515) : Colors.white.withOpacity(0.88),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
           color: isDark
@@ -669,13 +669,13 @@ class _UserSearchTabState extends State<UserSearchTab>
                   height: 32,
                   child: ElevatedButton(
                     onPressed:
-                        isBusy ? null : () => _setFollow(uid, !isFollowing),
+                    isBusy ? null : () => _setFollow(uid, !isFollowing),
                     style: ElevatedButton.styleFrom(
                       elevation: 0,
                       backgroundColor: isFollowing
                           ? (isDark
-                              ? Colors.green.withOpacity(0.20)
-                              : Colors.green.withOpacity(0.12))
+                          ? Colors.green.withOpacity(0.20)
+                          : Colors.green.withOpacity(0.12))
                           : (isDark ? Colors.white : Colors.black),
                       foregroundColor: isFollowing
                           ? Colors.green
@@ -797,7 +797,7 @@ class _UserSearchTabState extends State<UserSearchTab>
                   'user-search-grid',
                 ),
                 keyboardDismissBehavior:
-                    ScrollViewKeyboardDismissBehavior.onDrag,
+                ScrollViewKeyboardDismissBehavior.onDrag,
                 padding: const EdgeInsets.fromLTRB(
                   16,
                   6,
@@ -907,21 +907,21 @@ class _GroupSearchTabState extends State<GroupSearchTab>
 
     return collection
         .where(
-          'category',
-          isEqualTo: selectedCategory,
-        )
+      'category',
+      isEqualTo: selectedCategory,
+    )
         .snapshots();
   }
 
   List<DocumentSnapshot> filterGroups(
-    List<DocumentSnapshot> docs,
-  ) {
+      List<DocumentSnapshot> docs,
+      ) {
     if (searchQuery.trim().isEmpty) {
       return docs;
     }
 
     final query =
-        searchQuery.trim().toLowerCase().replaceFirst(RegExp(r'^@+'), '');
+    searchQuery.trim().toLowerCase().replaceFirst(RegExp(r'^@+'), '');
 
     if (query.isEmpty) return docs;
 
@@ -939,8 +939,8 @@ class _GroupSearchTabState extends State<GroupSearchTab>
   }
 
   Future<void> joinGroup(
-    String groupId,
-  ) async {
+      String groupId,
+      ) async {
     if (currentUserId == null || groupId.isEmpty) {
       return;
     }
@@ -975,8 +975,8 @@ class _GroupSearchTabState extends State<GroupSearchTab>
       if (!mounted) return;
 
       if (e.toString().contains(
-            'Group limit reached',
-          )) {
+        'Group limit reached',
+      )) {
         _showLimitReachedDialog();
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -1069,9 +1069,9 @@ class _GroupSearchTabState extends State<GroupSearchTab>
   }
 
   void _showLeaveDialog(
-    String groupId,
-    String groupName,
-  ) {
+      String groupId,
+      String groupName,
+      ) {
     showDialog(
       context: context,
       builder: (context) {
@@ -1109,8 +1109,8 @@ class _GroupSearchTabState extends State<GroupSearchTab>
   }
 
   Widget _buildSearchBar(
-    bool isDark,
-  ) {
+      bool isDark,
+      ) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         16,
@@ -1141,17 +1141,17 @@ class _GroupSearchTabState extends State<GroupSearchTab>
             ),
             suffixIcon: searchQuery.isNotEmpty
                 ? IconButton(
-                    icon: const Icon(
-                      Icons.close_rounded,
-                    ),
-                    onPressed: () {
-                      _searchController.clear();
+              icon: const Icon(
+                Icons.close_rounded,
+              ),
+              onPressed: () {
+                _searchController.clear();
 
-                      setState(() {
-                        searchQuery = '';
-                      });
-                    },
-                  )
+                setState(() {
+                  searchQuery = '';
+                });
+              },
+            )
                 : null,
             border: InputBorder.none,
             contentPadding: const EdgeInsets.symmetric(
@@ -1165,9 +1165,9 @@ class _GroupSearchTabState extends State<GroupSearchTab>
   }
 
   Widget _buildGroupCard(
-    BuildContext context,
-    DocumentSnapshot document,
-  ) {
+      BuildContext context,
+      DocumentSnapshot document,
+      ) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     final group = document.data() as Map<String, dynamic>;
@@ -1212,7 +1212,7 @@ class _GroupSearchTabState extends State<GroupSearchTab>
     return Container(
       decoration: BoxDecoration(
         color:
-            isDark ? const Color(0xFF151515) : Colors.white.withOpacity(0.88),
+        isDark ? const Color(0xFF151515) : Colors.white.withOpacity(0.88),
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
@@ -1293,14 +1293,14 @@ class _GroupSearchTabState extends State<GroupSearchTab>
                         isAnonymous
                             ? Icons.visibility_off_rounded
                             : (isPublic
-                                ? Icons.public_rounded
-                                : Icons.lock_rounded),
+                            ? Icons.public_rounded
+                            : Icons.lock_rounded),
                         size: 15,
                         color: isAnonymous
                             ? ThemeProvider.peach
                             : (isPublic
-                                ? Colors.greenAccent
-                                : Colors.orangeAccent),
+                            ? Colors.greenAccent
+                            : Colors.orangeAccent),
                       ),
                     ),
                   ),
@@ -1361,18 +1361,20 @@ class _GroupSearchTabState extends State<GroupSearchTab>
                       isAnonymous
                           ? Icons.visibility_off_rounded
                           : (isPublic
-                              ? Icons.public_rounded
-                              : Icons.lock_rounded),
+                          ? Icons.public_rounded
+                          : Icons.lock_rounded),
                       size: 12,
                       color: isAnonymous
                           ? ThemeProvider.peach
                           : (isDark ? Colors.white70 : Colors.black54),
                     ),
                     const SizedBox(width: 4),
-                    Text(
+                    Flexible(child: Text(
                       isAnonymous
-                          ? 'Anonymous'
+                          ? name.toString()
                           : (isPublic ? 'Public' : 'Private'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
@@ -1380,7 +1382,7 @@ class _GroupSearchTabState extends State<GroupSearchTab>
                             ? ThemeProvider.peach
                             : (isDark ? Colors.white70 : Colors.black54),
                       ),
-                    ),
+                    )),
                   ],
                 ),
                 const SizedBox(height: 8),
@@ -1404,8 +1406,8 @@ class _GroupSearchTabState extends State<GroupSearchTab>
                       elevation: 0,
                       backgroundColor: isJoined
                           ? (isDark
-                              ? Colors.green.withOpacity(0.20)
-                              : Colors.green.withOpacity(0.12))
+                          ? Colors.green.withOpacity(0.20)
+                          : Colors.green.withOpacity(0.12))
                           : (isDark ? Colors.white : Colors.black),
                       foregroundColor: isJoined
                           ? Colors.green
@@ -1468,17 +1470,17 @@ class _GroupSearchTabState extends State<GroupSearchTab>
                   selectedColor: ThemeProvider.peach,
                   backgroundColor: isDark
                       ? Colors.white.withOpacity(
-                          0.07,
-                        )
+                    0.07,
+                  )
                       : Colors.white.withOpacity(
-                          0.75,
-                        ),
+                    0.75,
+                  ),
                   labelStyle: TextStyle(
                     color: selected
                         ? Colors.white
                         : isDark
-                            ? Colors.white70
-                            : Colors.black54,
+                        ? Colors.white70
+                        : Colors.black54,
                     fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                   ),
                   side: BorderSide.none,
@@ -1546,7 +1548,7 @@ class _GroupSearchTabState extends State<GroupSearchTab>
                   'group-search-grid',
                 ),
                 keyboardDismissBehavior:
-                    ScrollViewKeyboardDismissBehavior.onDrag,
+                ScrollViewKeyboardDismissBehavior.onDrag,
                 padding: const EdgeInsets.fromLTRB(
                   16,
                   6,

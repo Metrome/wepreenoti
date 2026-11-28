@@ -68,6 +68,57 @@ class _PollMessageState extends State<PollMessage> {
 
 // Cache streams to avoid resubscribing every second as the poll timer ticks.
   late Stream<DocumentSnapshot<Map<String, dynamic>>> _pollSenderStream;
+  late Stream<DocumentSnapshot<Map<String, dynamic>>> _pollGroupStream;
+
+  void _initPollGroupStream() {
+    _pollGroupStream = FirebaseFirestore.instance
+        .collection('groups')
+        .doc(widget.groupId)
+        .snapshots(includeMetadataChanges: true);
+  }
+
+  Widget _buildPrivacyAwareAuthor() {
+    return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+      key: ValueKey(widget.groupId),
+      stream: _pollGroupStream,
+      builder: (context, snapshot) {
+        // Fail closed: never expose an author while privacy is unknown.
+        if (snapshot.hasError ||
+            snapshot.connectionState == ConnectionState.waiting ||
+            !snapshot.hasData ||
+            !snapshot.data!.exists) {
+          return const SizedBox.shrink();
+        }
+
+        final group = snapshot.data!.data();
+        final type = (group?['type'] ?? '').toString().trim().toLowerCase();
+        final originalType = (widget.contentData?['groupType'] ?? '')
+            .toString().trim().toLowerCase();
+
+        if (type == 'anonymous' || originalType == 'anonymous') {
+          final realName = (group?['realGroupName'] ?? '').toString().trim();
+          final groupName = (group?['groupName'] ?? '').toString().trim();
+          final label = realName.isNotEmpty
+              ? realName
+              : (groupName.isNotEmpty ? groupName : 'Group');
+          return Text(
+            label,
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurface,
+              fontWeight: FontWeight.w700,
+              fontSize: 13,
+            ),
+          );
+        }
+
+        if (snapshot.data!.metadata.isFromCache ||
+            (type != 'public' && type != 'private')) {
+          return const SizedBox.shrink();
+        }
+        return _buildPollAuthor();
+      },
+    );
+  }
   final Map<String, Stream<DocumentSnapshot<Map<String, dynamic>>>>
   _senderProfiles = {};
 
@@ -408,6 +459,7 @@ class _PollMessageState extends State<PollMessage> {
   @override
   void initState() {
     super.initState();
+    _initPollGroupStream();
 
     _pollSenderStream = FirebaseFirestore.instance
         .collection('groups')
@@ -426,6 +478,10 @@ class _PollMessageState extends State<PollMessage> {
   @override
   void didUpdateWidget(covariant PollMessage oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.groupId != widget.groupId) {
+      _initPollGroupStream();
+      _senderProfiles.clear();
+    }
 
     if (oldWidget.pollId != widget.pollId ||
         oldWidget.groupId != widget.groupId) {
@@ -710,7 +766,7 @@ class _PollMessageState extends State<PollMessage> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _buildPollAuthor(),
+              _buildPrivacyAwareAuthor(),
               const SizedBox(height: 8),
               Text(
                 'Proposed Content',

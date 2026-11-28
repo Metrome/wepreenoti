@@ -719,7 +719,8 @@ class _FullScreenItemState extends State<FullScreenItem> {
 
       case PostType.loop:
         if (_videoController == null ||
-            !_videoController!.value.isInitialized) {
+            !_videoController!.value.isInitialized ||
+            _videoController!.value.size.isEmpty) {
           return const Center(
             child: CircularProgressIndicator(color: Colors.white),
           );
@@ -729,7 +730,9 @@ class _FullScreenItemState extends State<FullScreenItem> {
           onTap: _revealControls,
           child: SizedBox.expand(
             child: FittedBox(
-              fit: BoxFit.cover,
+              fit: BoxFit.contain,
+              alignment: Alignment.center,
+              clipBehavior: Clip.hardEdge,
               child: SizedBox(
                 width: _videoController!.value.size.width,
                 height: _videoController!.value.size.height,
@@ -874,7 +877,11 @@ class _FullScreenItemState extends State<FullScreenItem> {
       BuildContext context,
       Map<String, dynamic> data,
       ) {
-    final showHandle = data['showHandle'] == true;
+    // Group identity is already shown in the live header. Never expose a
+    // personal handle on a group post, including older anonymous posts.
+    final isGroup = (data['groupId'] ?? '').toString().trim().isNotEmpty;
+    final isAnonymous = (data['groupType'] ?? '').toString().trim().toLowerCase() == 'anonymous';
+    final showHandle = !isGroup && !isAnonymous && data['showHandle'] == true;
 
     final handle = data['userHandle'] ?? data['user'] ?? '';
 
@@ -1234,7 +1241,11 @@ class _FullScreenItemState extends State<FullScreenItem> {
                   _previousTapAt = null;
                   _previousTapPosition = null;
                 },
-                child: _buildContent(data),
+                child: widget.type == PostType.quote
+                    ? _buildContent(data)
+                    : SafeArea(
+                  child: ClipRect(child: _buildContent(data)),
+                ),
               ),
             ),
 

@@ -1,4 +1,5 @@
 
+
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -286,7 +287,7 @@ await CloudinaryUploader.uploadMedia(bytes, 'image') ?? imageUrl;
 }
 
 final Map<String, dynamic> data = {
-'groupName': _groupType == 'anonymous' ? 'Anonymous' : groupName,
+'groupName': groupName,
 'realGroupName': groupName,
 'groupHandle': handle,
 'description': _descCtrl.text.trim(),
@@ -976,7 +977,7 @@ const SizedBox(height: 10),
 _groupTypeCard(
 type: 'anonymous',
 title: 'Anonymous',
-description: 'Members interact without showing the group name.',
+description: 'Members interact anonymously while the group name remains visible.',
 icon: Icons.visibility_off_rounded,
 isDark: isDark,
 textColor: textColor,
