@@ -1,4 +1,5 @@
 
+
 import 'dart:io';
 import 'dart:async';
 
@@ -331,7 +332,7 @@ await FollowPushService.send(followedId: followedId);
 // ============================================================
 
 Future<void> _shareProfile() async {
-if (userData == null) return;
+if (userData == null || targetUserId.isEmpty) return;
 
 final name = (userData!['username'] ?? 'Wepree user').toString().trim();
 final handle = (userData!['handle'] ?? '').toString().trim();
@@ -359,7 +360,8 @@ message
 
 message
 ..writeln()
-..writeln('Check out this profile on Wepree!');
+..writeln('Check out this profile on Wepree!')
+..writeln(Uri(scheme: 'https', host: 'wepreenoti.onrender.com', pathSegments: ['profile', targetUserId]));
 
 try {
 await Share.share(

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:wepree_beta_3/services/deep_link_service.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -106,6 +107,13 @@ class HomeScreenState extends State<HomeScreen>
     _listenToUserProfile();
     _initNotificationListener();
 
+    // Only release shared links once the authenticated Home route exists.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && FirebaseAuth.instance.currentUser != null) {
+        DeepLinkService.instance.setReady(true);
+      }
+    });
+
     if (widget.openNotifications) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _showNotificationPanel();
@@ -194,6 +202,7 @@ class HomeScreenState extends State<HomeScreen>
   }
 
   void logout() async {
+    DeepLinkService.instance.setReady(false);
     await FirebaseAuth.instance.signOut();
     await HelperFunctions.saveUserLoggedInSharedPreference(false);
     if (mounted) {
@@ -2513,4 +2522,5 @@ class _HomeMixedFeedState extends State<_HomeMixedFeed>
     );
   }
 }
+
 

@@ -30,6 +30,29 @@ const messaging = admin.messaging();
 // HEALTH CHECK
 // ==========================================
 
+// Public app-link verification. No profile data or Firebase credentials are exposed.
+app.get('/.well-known/assetlinks.json', (req, res) => {
+  const fingerprints = (process.env.ANDROID_SHA256_FINGERPRINTS || '')
+    .split(',').map(s => s.trim().toUpperCase())
+    .filter(s => /^(?:[0-9A-F]{2}:){31}[0-9A-F]{2}$/.test(s));
+  if (!fingerprints.length) return res.status(503).json({error: 'Android signing fingerprints not configured'});
+  res.json([{relation: ['delegate_permission/common.handle_all_urls'], target: {
+    namespace: 'android_app',
+    package_name: process.env.ANDROID_PACKAGE_NAME || 'com.example.y_pree_beta_3',
+    sha256_cert_fingerprints: [...new Set(fingerprints)]
+  }}]);
+});
+app.get('/.well-known/apple-app-site-association', (req, res) => {
+  res.json({applinks: {apps: [], details: [{
+    appID: process.env.IOS_APP_ID || '95A6928CCY.com.example.yPreeBeta3',
+    paths: ['/profile/*', '/group/*']
+  }]}});
+});
+app.get(['/profile/:id', '/group/:id'], (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.type('html').send(`<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>We Pree</title></head><body style="font-family:system-ui;text-align:center;padding:48px 20px;background:#fff5ef"><h1>We Pree</h1><h2>Shared profile</h2><p>Open this link on a device with We Pree installed and supported links enabled.</p><p>If you just installed the app, tap the original shared link again.</p></body></html>`);
+});
+
 app.get("/", (req, res) => {
   res.status(200).json({
     status: "ok",

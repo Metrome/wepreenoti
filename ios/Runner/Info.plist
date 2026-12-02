@@ -71,5 +71,7 @@
         <string>fetch</string>
         <string>remote-notification</string>
     </array>
+<key>FlutterDeepLinkingEnabled</key>
+<false/>
 </dict>
 </plist>
