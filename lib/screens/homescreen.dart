@@ -2587,7 +2587,7 @@ class _HomeMixedFeedState extends State<_HomeMixedFeed>
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             if (_promoted(item)) const Padding(
               padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
-              child: Text('★ Recommended by We Pree', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12)),
+              child: Text('★ Recommended by WePree', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12)),
             ),
             _card(item),
           ]),
