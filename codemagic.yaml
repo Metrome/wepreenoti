@@ -429,8 +429,10 @@ workflows:
           errors = []
           if not isinstance(domains, list) or expected not in domains:
               errors.append("Signed IPA lacks the expected Associated Domains entry. Check Runner target CODE_SIGN_ENTITLEMENTS and signing configuration.")
-          if not isinstance(allowed, list) or not any(
-              item in ("*", expected) for item in allowed
+          # Apple may encode wildcard authorization as a string or an array.
+          allowed_domains = [allowed] if isinstance(allowed, str) else allowed
+          if not isinstance(allowed_domains, list) or not any(
+              item in ("*", expected) for item in allowed_domains
           ):
               errors.append("Provisioning profile does not show the expected domain or wildcard authorization. Check Apple capability and selected profile.")
           if info.get("FlutterDeepLinkingEnabled") is not False:
