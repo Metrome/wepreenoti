@@ -1,3 +1,6 @@
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:visibility_detector/visibility_detector.dart';
+import '../services/featured_content_service.dart';
 import 'dart:async';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:wepree_beta_3/services/deep_link_service.dart';
@@ -2322,6 +2325,58 @@ class _HomeMixedFeedState extends State<_HomeMixedFeed>
   {};
   final Map<String, Object> _errors = {};
   List<_HomeFeedEntry> _items = const [];
+  final Map<String, int> _featured = {};
+  final Set<String> _seen = {};
+  final Map<String, Timer> _viewTimers = {};
+  Timer? _featureTimer;
+  bool _refreshingFeatures = false;
+  final String? _viewer = FirebaseAuth.instance.currentUser?.uid;
+  String get _seenKey => 'featured_seen_${_viewer ?? "guest"}';
+  bool _promoted(_HomeFeedEntry item) {
+    final d = item.document.data();
+    final type = (d['groupType'] ?? 'public').toString().toLowerCase();
+    return type == 'public' && d['isPrivate'] != true && d['visibility'] != 'private' &&
+        !_seen.contains(item.key) && (_featured[item.key] ?? 0) > DateTime.now().millisecondsSinceEpoch;
+  }
+  Future<void> _refreshFeatures() async {
+    if (_refreshingFeatures || _viewer == null || FirebaseAuth.instance.currentUser?.uid != _viewer) return;
+    _refreshingFeatures = true;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      _seen.addAll(prefs.getStringList(_seenKey) ?? []);
+      final result = await FeaturedContentService.request('/featured-content');
+      if (!mounted || FirebaseAuth.instance.currentUser?.uid != _viewer) return;
+      _featured.clear();
+      for (final raw in result['items'] as List) {
+        final item = raw as Map;
+        _featured[item['key'].toString()] = (item['expires'] as num).toInt();
+      }
+    } catch (e) { debugPrint('Featured feed: $e'); }
+    finally {
+      _refreshingFeatures = false;
+      if (mounted) {
+        _featured.removeWhere((_, expiry) => expiry <= DateTime.now().millisecondsSinceEpoch);
+        _rebuildTimeline();
+      }
+    }
+  }
+  void _visibility(_HomeFeedEntry item, double fraction) {
+    if (!mounted || _viewer == null || _seen.contains(item.key)) return;
+    if (fraction < .5) { _viewTimers.remove(item.key)?.cancel(); return; }
+    _viewTimers.putIfAbsent(item.key, () => Timer(const Duration(seconds: 2), () async {
+      _viewTimers.remove(item.key);
+      if (!mounted || FirebaseAuth.instance.currentUser?.uid != _viewer ||
+          ModalRoute.of(context)?.isCurrent != true ||
+          WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) return;
+      _seen.add(item.key);
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setStringList(_seenKey, _seen.toList());
+      } catch (e) { debugPrint('Save viewed content: $e'); }
+      // Avoid jumping while the user is reading. Next refresh restores normal order.
+    }));
+  }
+
 
   @override
   bool get wantKeepAlive => true;
@@ -2329,6 +2384,8 @@ class _HomeMixedFeedState extends State<_HomeMixedFeed>
   @override
   void initState() {
     super.initState();
+    _refreshFeatures();
+    _featureTimer = Timer.periodic(const Duration(minutes: 1), (_) => _refreshFeatures());
     for (final collection in ['posts', 'loops', 'quotes']) {
       _subscriptions.add(FirebaseFirestore.instance
           .collection(collection)
@@ -2351,6 +2408,8 @@ class _HomeMixedFeedState extends State<_HomeMixedFeed>
       for (final entry in _docs.entries)
         for (final doc in entry.value) _HomeFeedEntry(entry.key, doc),
     ]..sort((a, b) {
+      final priority = (_promoted(b) ? 1 : 0).compareTo(_promoted(a) ? 1 : 0);
+      if (priority != 0) return priority;
       final order = b.createdAt.compareTo(a.createdAt);
       return order != 0 ? order : a.key.compareTo(b.key);
     });
@@ -2377,6 +2436,9 @@ class _HomeMixedFeedState extends State<_HomeMixedFeed>
 
   @override
   void dispose() {
+    _featureTimer?.cancel();
+    for (final timer in _viewTimers.values) { timer.cancel(); }
+    _viewTimers.clear();
     for (final sub in _subscriptions) {
       sub.cancel();
     }
@@ -2517,8 +2579,20 @@ class _HomeMixedFeedState extends State<_HomeMixedFeed>
       key: const PageStorageKey('mixed-home-scroll'),
       padding: EdgeInsets.zero,
       itemCount: _items.length,
-      itemBuilder: (context, index) => KeyedSubtree(
-          key: ValueKey(_items[index].key), child: _card(_items[index])),
+      itemBuilder: (context, index) {
+        final item = _items[index];
+        return VisibilityDetector(
+          key: ValueKey('featured-view-${item.key}'),
+          onVisibilityChanged: (info) => _visibility(item, info.visibleFraction),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            if (_promoted(item)) const Padding(
+              padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: Text('★ Recommended by We Pree', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12)),
+            ),
+            _card(item),
+          ]),
+        );
+      },
     );
   }
 }

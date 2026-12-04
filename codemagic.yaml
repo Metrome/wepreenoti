@@ -1,4 +1,3 @@
-
 workflows:
   wepree-ios:
     name: Wepree iOS Simulator Build
@@ -310,6 +309,10 @@ workflows:
           test -f /Users/builder/export_options.plist
 
           echo "Apple code signing configured"
+          echo "===== Runner Release signing settings ====="
+          xcodebuild -showBuildSettings -workspace ios/Runner.xcworkspace \
+            -scheme Runner -configuration Release | grep -E 'CODE_SIGN_ENTITLEMENTS|PRODUCT_BUNDLE_IDENTIFIER|PROVISIONING_PROFILE_SPECIFIER' || true
+          plutil -lint ios/Runner/Info.plist ios/Runner/Runner.entitlements
 
       - name: Verify Firebase iOS plist and Xcode resources
         script: |
@@ -403,6 +406,41 @@ workflows:
           echo "Profile expires: ${PROFILE_EXPIRY:-UNKNOWN}"
           [ "$PROFILE_APNS" = production ] || { echo "ERROR: Profile is not production APNs"; exit 1; }
           [ "$PROFILE_APP_ID" = "$APP_ID" ] || { echo "ERROR: Signed app/profile application identifiers differ"; exit 1; }
+
+          echo "===== Universal Links / Associated Domains ====="
+          python3 - "$ENT" "$PROFILE" "$INFO" <<'PYCODE'
+          import plistlib
+          import sys
+
+          def load(path):
+              with open(path, "rb") as f:
+                  return plistlib.load(f)
+
+          signed = load(sys.argv[1])
+          profile = load(sys.argv[2]).get("Entitlements", {})
+          info = load(sys.argv[3])
+          key = "com.apple.developer.associated-domains"
+          expected = "applinks:wepreenoti.onrender.com"
+          domains = signed.get(key, [])
+          allowed = profile.get(key, [])
+          print("Signed Associated Domains:", domains or "MISSING")
+          print("Profile Associated Domains:", allowed or "MISSING")
+          print("FlutterDeepLinkingEnabled:", info.get("FlutterDeepLinkingEnabled", "MISSING"))
+          errors = []
+          if not isinstance(domains, list) or expected not in domains:
+              errors.append("Signed IPA lacks the expected Associated Domains entry. Check Runner target CODE_SIGN_ENTITLEMENTS and signing configuration.")
+          if not isinstance(allowed, list) or not any(
+              item in ("*", expected) for item in allowed
+          ):
+              errors.append("Provisioning profile does not show the expected domain or wildcard authorization. Check Apple capability and selected profile.")
+          if info.get("FlutterDeepLinkingEnabled") is not False:
+              errors.append("FlutterDeepLinkingEnabled must be false when using app_links.")
+          for error in errors:
+              print("ERROR:", error)
+          if errors:
+              sys.exit(1)
+          print("PASS: Universal Links signing and app configuration checks passed")
+          PYCODE
 
           echo "===== Firebase plist bundled in IPA ====="
           FIREBASE="$APP/GoogleService-Info.plist"

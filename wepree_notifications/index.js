@@ -1558,6 +1558,91 @@ app.post('/notify-message-reaction', async (req, res) => {
   }
 });
 
+// Developer recommendations. All privileged operations require Firebase Auth,
+// an allowlisted developer UID and the shared server-side passcode.
+const featureCrypto = require('crypto');
+const featureCollections = ['posts', 'loops', 'quotes'];
+const featureAttempts = new Map();
+const featureIdOK = id => typeof id === 'string' && /^[A-Za-z0-9_-]{1,200}$/.test(id);
+async function featureAuth(req, res, next) {
+  try {
+    const header = req.headers.authorization || '';
+    if (!header.startsWith('Bearer ')) return res.status(401).json({error:'Sign in first.'});
+    req.featureUid = (await admin.auth().verifyIdToken(header.slice(7), true)).uid;
+    next();
+  } catch (_) { return res.status(401).json({error:'Invalid session.'}); }
+}
+function featureAdmin(req, res, next) {
+  const allowed = (process.env.FEATURE_ADMIN_UIDS || '').split(',').map(x => x.trim());
+  const secret = process.env.FEATURE_ADMIN_PASSCODE || '';
+  if (!secret || !allowed.includes(req.featureUid)) return res.status(403).json({error:'Developer access unavailable.'});
+  const now = Date.now();
+  for (const [key, value] of featureAttempts) if (value.until <= now) featureAttempts.delete(key);
+  const attempt = featureAttempts.get(req.featureUid) || {count:0, until:now+15*60000};
+  if (attempt.count >= 5) return res.status(429).json({error:'Too many attempts. Try again later.'});
+  const hash = s => featureCrypto.createHash('sha256').update(s).digest();
+  if (!featureCrypto.timingSafeEqual(hash(secret), hash(String(req.headers['x-feature-passcode'] || '')))) {
+    attempt.count++; featureAttempts.set(req.featureUid, attempt);
+    return res.status(403).json({error:'Incorrect passcode.'});
+  }
+  featureAttempts.delete(req.featureUid); next();
+}
+async function featurePublic(data) {
+  if (data.deleted === true || data.hidden === true || data.isPrivate === true || data.visibility === 'private') return false;
+  const type = String(data.groupType || '').toLowerCase();
+  if (type && type !== 'public') return false;
+  if (!data.groupId) return true;
+  if (!featureIdOK(data.groupId)) return false;
+  const group = await db.collection('groups').doc(data.groupId).get();
+  return group.exists && group.get('deleting') !== true && group.get('type') === 'public';
+}
+const featureRef = (collection,id) => db.collection('featuredContent').doc(`${collection}_${id}`);
+app.post('/developer/feature-login', featureAuth, featureAdmin, (req,res) => res.json({ok:true}));
+app.get('/developer/feature-content', featureAuth, featureAdmin, async (req,res) => {
+  try {
+    const collection = req.query.collection;
+    if (!featureCollections.includes(collection)) return res.status(400).json({error:'Invalid collection.'});
+    let query = db.collection(collection).orderBy(admin.firestore.FieldPath.documentId()).limit(30);
+    if (featureIdOK(req.query.after)) query = query.startAfter(req.query.after);
+    const snap = await query.get();
+    const items = await Promise.all(snap.docs.map(async doc => {
+      const d = doc.data(); const eligible = await featurePublic(d);
+      const f = await featureRef(collection,doc.id).get();
+      return {id:doc.id, collection, title:String(eligible ? (d.groupName || d.title || 'Post') : 'Restricted content'),
+        text:eligible ? String(d.caption || d.description || d.text || d.title || '').slice(0,300) : '',
+        image:eligible && collection === 'posts' ? String(d.imageUrl || '') : '',
+        timestamp:d.timestamp?.toMillis?.() || 0, eligible,
+        expires:f.get('expiresAt')?.toMillis?.() || 0};
+    }));
+    res.set('Cache-Control','no-store').json({items,next:snap.size===30?snap.docs[snap.size-1].id:null});
+  } catch(e) { console.error('Feature list:',e.message); res.status(500).json({error:'Unable to load content.'}); }
+});
+app.post('/developer/feature-content', featureAuth, featureAdmin, async (req,res) => {
+  try {
+    const {collection,id,hours} = req.body || {};
+    if (!featureCollections.includes(collection) || !featureIdOK(id) || ![0,24,48].includes(hours)) return res.status(400).json({error:'Invalid selection.'});
+    const ref = featureRef(collection,id);
+    if (hours === 0) { await ref.delete(); return res.json({ok:true,expires:0}); }
+    const doc = await db.collection(collection).doc(id).get();
+    if (!doc.exists || !(await featurePublic(doc.data()))) return res.status(403).json({error:'Only public content can be featured.'});
+    const expires = Date.now()+hours*3600000;
+    await ref.set({collection,id,expiresAt:admin.firestore.Timestamp.fromMillis(expires),featuredAt:admin.firestore.FieldValue.serverTimestamp(),featuredBy:req.featureUid});
+    res.json({ok:true,expires});
+  } catch(e) { console.error('Feature write:',e.message); res.status(500).json({error:'Unable to update feature.'}); }
+});
+app.get('/featured-content', featureAuth, async (req,res) => {
+  try {
+    const snap = await db.collection('featuredContent').where('expiresAt','>',admin.firestore.Timestamp.now()).orderBy('expiresAt','desc').limit(100).get();
+    const items = await Promise.all(snap.docs.map(async f => {
+      const {collection,id,expiresAt} = f.data();
+      if (!featureCollections.includes(collection) || !featureIdOK(id)) return null;
+      const doc = await db.collection(collection).doc(id).get();
+      return doc.exists && await featurePublic(doc.data()) ? {key:`${collection}/${id}`,expires:expiresAt.toMillis()} : null;
+    }));
+    res.set('Cache-Control','no-store').json({items:items.filter(Boolean)});
+  } catch(e) { console.error('Featured feed:',e.message); res.status(500).json({error:'Unable to load recommendations.'}); }
+});
+
 app.listen(PORT, "0.0.0.0", () => {
   console.log(`Wepree backend listening on port ${PORT}`);
 });

@@ -1,3 +1,4 @@
+import 'developer_dashboard.dart';
 import 'dart:convert';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -14,7 +15,6 @@ import 'package:wepree_beta_3/screens/switch_accounts_screen.dart';
 import 'package:wepree_beta_3/services/account_storage.dart';
 import 'package:wepree_beta_3/services/PostService.dart' show PostService;
 import '../widgets/postcard.dart';
-import 'package:wepree_beta_3/screens/push_notification_diagnostics_screen.dart';
 
 // ============================================================
 // SETTINGS SCREEN
@@ -269,38 +269,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ],
               ),
               const SizedBox(height: 28),
-              _buildSectionLabel('NOTIFICATIONS'),
-              const SizedBox(height: 12),
-              _SettingsCard(
-                backgroundColor: _cardColor,
-                children: [
-                  _SettingsTile(
-                    icon: Icons.notifications_active_outlined,
-                    title: 'Push notification diagnostics',
-                    subtitle:
-                        'Check iPhone registration and Firebase token saving',
-                    iconColor: const Color(0xFF5997D5),
-                    iconBackground: const Color(0xFF5997D5).withOpacity(0.13),
-                    textColor: _primaryText,
-                    subtitleColor: _secondaryText,
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) =>
-                              const PushNotificationDiagnosticsScreen(),
-                        ),
-                      );
-                    },
-                  ),
-                ],
-              ),
-              const SizedBox(height: 28),
               _buildSectionLabel('MORE'),
               const SizedBox(height: 12),
               _SettingsCard(
                 backgroundColor: _cardColor,
                 children: [
+                  _SettingsTile(
+                    icon: Icons.admin_panel_settings_outlined,
+                    title: 'Developer dashboard',
+                    subtitle: 'Manage featured content',
+                    iconColor: _accentColor,
+                    iconBackground: _accentColor.withOpacity(0.13),
+                    textColor: _primaryText,
+                    subtitleColor: _secondaryText,
+                    onTap: () => Navigator.push(context, MaterialPageRoute(
+                      builder: (_) => const DeveloperLoginScreen(),
+                    )),
+                  ),
+                  _buildTileDivider(),
                   _SettingsTile(
                     icon: Icons.help_outline_rounded,
                     title: 'Help & support',
@@ -334,7 +320,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         children: const [
                           Text(
                             'A social app for sharing images, '
-                            'loops, quotes, and stories.',
+                                'loops, quotes, and stories.',
                           ),
                         ],
                       );
@@ -359,17 +345,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     showArrow: false,
                     trailing: _isLoggingOut
                         ? const SizedBox(
-                            height: 20,
-                            width: 20,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                            ),
-                          )
+                      height: 20,
+                      width: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                      ),
+                    )
                         : Icon(
-                            Icons.arrow_forward_rounded,
-                            color: const Color(0xFFE06C6C).withOpacity(0.7),
-                            size: 20,
-                          ),
+                      Icons.arrow_forward_rounded,
+                      color: const Color(0xFFE06C6C).withOpacity(0.7),
+                      size: 20,
+                    ),
                     onTap: _isLoggingOut ? null : _confirmLogout,
                   ),
                 ],
@@ -421,13 +407,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
         gradient: LinearGradient(
           colors: _isDark
               ? [
-                  const Color(0xFF29211F),
-                  const Color(0xFF1D2520),
-                ]
+            const Color(0xFF29211F),
+            const Color(0xFF1D2520),
+          ]
               : [
-                  const Color(0xFFFFE1D3),
-                  const Color(0xFFE1EBDD),
-                ],
+            const Color(0xFFFFE1D3),
+            const Color(0xFFE1EBDD),
+          ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -593,7 +579,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         MaterialPageRoute(
           builder: (_) => const SwitchAccountsScreen(),
         ),
-        (route) => false,
+            (route) => false,
       );
     } catch (e) {
       if (!mounted) return;
@@ -807,57 +793,57 @@ class _HistoryScreenState extends State<HistoryScreen> {
       title: 'Viewing History',
       child: _isLoading
           ? const Center(
-              child: CircularProgressIndicator(),
-            )
+        child: CircularProgressIndicator(),
+      )
           : _history.isEmpty
-              ? _buildEmptyState(
-                  icon: Icons.history_rounded,
-                  title: 'No history yet',
-                  message: 'Posts you view will appear here so you '
-                      'can easily find them again.',
-                )
-              : ListView.builder(
-                  padding: const EdgeInsets.fromLTRB(
-                    16,
-                    12,
-                    16,
-                    30,
+          ? _buildEmptyState(
+        icon: Icons.history_rounded,
+        title: 'No history yet',
+        message: 'Posts you view will appear here so you '
+            'can easily find them again.',
+      )
+          : ListView.builder(
+        padding: const EdgeInsets.fromLTRB(
+          16,
+          12,
+          16,
+          30,
+        ),
+        itemCount: _history.length,
+        itemBuilder: (context, index) {
+          final item = _history[index];
+
+          return FutureBuilder<DocumentSnapshot>(
+            future: FirebaseFirestore.instance
+                .collection(item['collection'])
+                .doc(item['id'])
+                .get(),
+            builder: (context, snapshot) {
+              if (snapshot.connectionState ==
+                  ConnectionState.waiting) {
+                return const SizedBox(
+                  height: 100,
+                  child: Center(
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                    ),
                   ),
-                  itemCount: _history.length,
-                  itemBuilder: (context, index) {
-                    final item = _history[index];
+                );
+              }
 
-                    return FutureBuilder<DocumentSnapshot>(
-                      future: FirebaseFirestore.instance
-                          .collection(item['collection'])
-                          .doc(item['id'])
-                          .get(),
-                      builder: (context, snapshot) {
-                        if (snapshot.connectionState ==
-                            ConnectionState.waiting) {
-                          return const SizedBox(
-                            height: 100,
-                            child: Center(
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                              ),
-                            ),
-                          );
-                        }
+              if (!snapshot.hasData || !snapshot.data!.exists) {
+                return const SizedBox.shrink();
+              }
 
-                        if (!snapshot.hasData || !snapshot.data!.exists) {
-                          return const SizedBox.shrink();
-                        }
-
-                        return PostCard(
-                          post: snapshot.data!,
-                          postService: PostService(),
-                          collection: item['collection'],
-                        );
-                      },
-                    );
-                  },
-                ),
+              return PostCard(
+                post: snapshot.data!,
+                postService: PostService(),
+                collection: item['collection'],
+              );
+            },
+          );
+        },
+      ),
     );
   }
 
@@ -1099,8 +1085,8 @@ class ActivityListScreen extends StatelessWidget {
   }
 
   Future<List<DocumentSnapshot>> _fetchItems(
-    String? uid,
-  ) async {
+      String? uid,
+      ) async {
     if (uid == null) return [];
 
     if (type == 'bookmarks') {
