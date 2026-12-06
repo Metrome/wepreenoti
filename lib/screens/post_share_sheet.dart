@@ -1,11 +1,13 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:wepree_beta_3/services/shared_post_payload.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:wepree_beta_3/providers/theme_provider.dart';
-import 'package:wepree_beta_3/widgets/shared_post_card.dart';
+import 'package:wepree_beta_3/widgets/shared_post_card.dart' show SharedPostCard;
 
-/// Share a snapshot of the original post within We Pree. No post link is sent.
+/// Share a snapshot within We Pree or a canonical link externally.
 /// The snapshot is intentionally self-contained so it is still viewable if the
 /// original post later becomes unavailable. Cloud-hosted media must remain live.
 class PostShareSheet extends StatefulWidget {
@@ -58,6 +60,10 @@ class _PostShareSheetState extends State<PostShareSheet> {
       'handle': handle,
       'originalPostId': widget.postId,
       'originalCollection': widget.collectionPath,
+      'postId': widget.postId,
+      'collection': widget.collectionPath,
+      'postCollection': widget.collectionPath,
+      'postPath': '${widget.collectionPath}/${widget.postId}',
     };
   }
 
@@ -164,15 +170,40 @@ class _PostShareSheetState extends State<PostShareSheet> {
     } catch (e) { _failure(e); } finally { if (mounted) setState(() => _busy = null); }
   }
 
+  String get _shareLink => SharedPostPayload.buildShareLink(
+    postId: widget.postId,
+    collection: widget.collectionPath,
+  );
+
   Future<void> _external() async {
-    final p = _payload;
-    final pieces = <String>[
-      if ((p['handle'] as String).isNotEmpty) '@${p['handle']}',
-      if ((p['text'] as String).isNotEmpty) p['text'] as String,
-      if ((p['caption'] as String).isNotEmpty) p['caption'] as String,
-      ...List<String>.from(p['mediaUrls'] as List),
-    ];
-    await Share.share(pieces.join('\n\n'), subject: 'A post from We Pree');
+    if (_busy != null) return;
+    try {
+      final link = _shareLink;
+      final render = context.findRenderObject();
+      final origin = render is RenderBox && render.hasSize
+          ? render.localToGlobal(Offset.zero) & render.size
+          : null;
+      await Share.share(
+        'Check out this post on We Pree!\n\n$link',
+        subject: 'A post from We Pree',
+        sharePositionOrigin: origin,
+      );
+    } catch (e) {
+      _failure(e);
+    }
+  }
+
+  Future<void> _copyLink() async {
+    if (_busy != null) return;
+    try {
+      await Clipboard.setData(ClipboardData(text: _shareLink));
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Post link copied')),
+      );
+    } catch (e) {
+      _failure(e);
+    }
   }
 
   void _failure(Object error) {
@@ -313,6 +344,22 @@ class _PostShareSheetState extends State<PostShareSheet> {
               dividerColor: border),
           Expanded(child: TabBarView(children: [_userResults(foreground, secondary), _groupResults(foreground, secondary)])),
         ]))),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+          child: SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: _busy == null ? _copyLink : null,
+              icon: const Icon(Icons.link_rounded),
+              label: const Text('Copy link'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: foreground,
+                side: BorderSide(color: border),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              ),
+            ),
+          ),
+        ),
         Padding(padding: const EdgeInsets.fromLTRB(16, 4, 16, 8), child: SizedBox(width: double.infinity, child: OutlinedButton.icon(
           style: OutlinedButton.styleFrom(
             foregroundColor: foreground, side: BorderSide(color: border),

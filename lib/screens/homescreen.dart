@@ -2319,64 +2319,21 @@ class _HomeMixedFeedState extends State<_HomeMixedFeed>
   final PostService _postService = PostService();
   final Map<String, Stream<DocumentSnapshot<Map<String, dynamic>>>>
   _groupStreams = {};
-  final List<StreamSubscription<QuerySnapshot<Map<String, dynamic>>>>
-  _subscriptions = [];
-  final Map<String, List<QueryDocumentSnapshot<Map<String, dynamic>>>> _docs =
-  {};
-  final Map<String, Object> _errors = {};
+  final Map<String, List<QueryDocumentSnapshot<Map<String, dynamic>>>> _docs = {};
   List<_HomeFeedEntry> _items = const [];
-  final Map<String, int> _featured = {};
-  final Set<String> _seen = {};
+  Map<String, bool> _featured = {};
+  final Map<String, int> _seen = {};
   final Map<String, Timer> _viewTimers = {};
-  Timer? _featureTimer;
-  bool _refreshingFeatures = false;
+  final Set<String> _viewedThisRefresh = {};
+  bool _loading = true;
+  bool _refreshing = false;
+  Object? _error;
+  Future<void> _saveQueue = Future.value();
   final String? _viewer = FirebaseAuth.instance.currentUser?.uid;
-  String get _seenKey => 'featured_seen_${_viewer ?? "guest"}';
-  bool _promoted(_HomeFeedEntry item) {
-    final d = item.document.data();
-    final type = (d['groupType'] ?? 'public').toString().toLowerCase();
-    return type == 'public' && d['isPrivate'] != true && d['visibility'] != 'private' &&
-        !_seen.contains(item.key) && (_featured[item.key] ?? 0) > DateTime.now().millisecondsSinceEpoch;
-  }
-  Future<void> _refreshFeatures() async {
-    if (_refreshingFeatures || _viewer == null || FirebaseAuth.instance.currentUser?.uid != _viewer) return;
-    _refreshingFeatures = true;
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      _seen.addAll(prefs.getStringList(_seenKey) ?? []);
-      final result = await FeaturedContentService.request('/featured-content');
-      if (!mounted || FirebaseAuth.instance.currentUser?.uid != _viewer) return;
-      _featured.clear();
-      for (final raw in result['items'] as List) {
-        final item = raw as Map;
-        _featured[item['key'].toString()] = (item['expires'] as num).toInt();
-      }
-    } catch (e) { debugPrint('Featured feed: $e'); }
-    finally {
-      _refreshingFeatures = false;
-      if (mounted) {
-        _featured.removeWhere((_, expiry) => expiry <= DateTime.now().millisecondsSinceEpoch);
-        _rebuildTimeline();
-      }
-    }
-  }
-  void _visibility(_HomeFeedEntry item, double fraction) {
-    if (!mounted || _viewer == null || _seen.contains(item.key)) return;
-    if (fraction < .5) { _viewTimers.remove(item.key)?.cancel(); return; }
-    _viewTimers.putIfAbsent(item.key, () => Timer(const Duration(seconds: 2), () async {
-      _viewTimers.remove(item.key);
-      if (!mounted || FirebaseAuth.instance.currentUser?.uid != _viewer ||
-          ModalRoute.of(context)?.isCurrent != true ||
-          WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) return;
-      _seen.add(item.key);
-      try {
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.setStringList(_seenKey, _seen.toList());
-      } catch (e) { debugPrint('Save viewed content: $e'); }
-      // Avoid jumping while the user is reading. Next refresh restores normal order.
-    }));
-  }
-
+  String get _seenKey => 'featured_seen_times_${_viewer ?? "guest"}';
+  bool _activeViewer() => mounted && _viewer != null &&
+      FirebaseAuth.instance.currentUser?.uid == _viewer;
+  bool _promoted(_HomeFeedEntry item) => _featured.containsKey(item.key);
 
   @override
   bool get wantKeepAlive => true;
@@ -2384,37 +2341,114 @@ class _HomeMixedFeedState extends State<_HomeMixedFeed>
   @override
   void initState() {
     super.initState();
-    _refreshFeatures();
-    _featureTimer = Timer.periodic(const Duration(minutes: 1), (_) => _refreshFeatures());
-    for (final collection in ['posts', 'loops', 'quotes']) {
-      _subscriptions.add(FirebaseFirestore.instance
-          .collection(collection)
-          .orderBy('timestamp', descending: true)
-          .snapshots()
-          .listen((snapshot) {
-        if (!mounted) return;
-        _docs[collection] = snapshot.docs;
-        _errors.remove(collection);
-        _rebuildTimeline();
-      }, onError: (Object error) {
-        if (!mounted) return;
-        setState(() => _errors[collection] = error);
-      }));
+    _refreshFeed();
+  }
+
+  Future<void> _refreshFeed() async {
+    if (_refreshing) return;
+    if (!_activeViewer()) {
+      if (mounted) setState(() => _loading = false);
+      return;
+    }
+    setState(() { _refreshing = true; _error = null; });
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      for (final value in prefs.getStringList(_seenKey) ?? <String>[]) {
+        final split = value.lastIndexOf('|');
+        if (split < 0) continue;
+        final time = int.tryParse(value.substring(split + 1));
+        final key = value.substring(0, split);
+        if (time != null && time > (_seen[key] ?? 0)) _seen[key] = time;
+      }
+      final collections = ['posts', 'loops', 'quotes'];
+      final snapshots = await Future.wait(collections.map((name) =>
+          FirebaseFirestore.instance.collection(name)
+              .orderBy('timestamp', descending: true).get()));
+      Map<String, dynamic> result;
+      try {
+        result = await FeaturedContentService.request('/featured-content');
+      } catch (e) {
+        if (!_loading) rethrow; // Keep the existing snapshot on refresh failure.
+        debugPrint('Initial recommendations unavailable: $e');
+        result = {'items': <dynamic>[]};
+      }
+      if (!_activeViewer()) return;
+      final now = DateTime.now().millisecondsSinceEpoch;
+      _seen.removeWhere((_, time) => now - time > 7 * 24 * 60 * 60 * 1000);
+      const cooldown = 12 * 60 * 60 * 1000;
+      final eligible = <String, bool>{};
+      for (final raw in result['items'] as List) {
+        final item = raw as Map;
+        final key = item['key'].toString();
+        final expiry = (item['expires'] as num).toInt();
+        final last = _seen[key];
+        if (expiry > now && item['engaged'] != true &&
+            (last == null || now - last >= cooldown)) {
+          eligible[key] = item['showBadge'] != false;
+        }
+      }
+      final docs = {for (var i = 0; i < collections.length; i++)
+        collections[i]: snapshots[i].docs};
+      final all = <_HomeFeedEntry>[
+        for (final entry in docs.entries)
+          for (final doc in entry.value) _HomeFeedEntry(entry.key, doc),
+      ]..sort((a,b) {
+        final date = b.createdAt.compareTo(a.createdAt);
+        return date != 0 ? date : a.key.compareTo(b.key);
+      });
+      final recommended = all.where((item) => eligible.containsKey(item.key)).toList()
+        ..sort((a,b) {
+          final seen = (_seen[a.key] ?? 0).compareTo(_seen[b.key] ?? 0);
+          return seen != 0 ? seen : b.createdAt.compareTo(a.createdAt);
+        });
+      final ordinary = all.where((item) => !eligible.containsKey(item.key)).toList();
+      // Spread the recommended entries across the entire snapshot, with
+      // approximately equal ordinary-content gaps. Never duplicate a post.
+      final mixed = <_HomeFeedEntry>[];
+      var cursor = 0;
+      for (var i = 0; i < recommended.length; i++) {
+        final target = ((i + 1) * ordinary.length / (recommended.length + 1)).round();
+        while (cursor < target) { mixed.add(ordinary[cursor++]); }
+        mixed.add(recommended[i]);
+      }
+      mixed.addAll(ordinary.skip(cursor));
+      for (final timer in _viewTimers.values) { timer.cancel(); }
+      _viewTimers.clear();
+      _viewedThisRefresh.clear();
+      setState(() {
+        _docs..clear()..addAll(docs);
+        _featured = eligible;
+        _items = mixed;
+        _loading = false;
+      });
+    } catch (e) {
+      if (_activeViewer()) setState(() { _error = e; _loading = false; });
+    } finally {
+      if (mounted) setState(() => _refreshing = false);
     }
   }
 
-  void _rebuildTimeline() {
-    final newItems = <_HomeFeedEntry>[
-      for (final entry in _docs.entries)
-        for (final doc in entry.value) _HomeFeedEntry(entry.key, doc),
-    ]..sort((a, b) {
-      final priority = (_promoted(b) ? 1 : 0).compareTo(_promoted(a) ? 1 : 0);
-      if (priority != 0) return priority;
-      final order = b.createdAt.compareTo(a.createdAt);
-      return order != 0 ? order : a.key.compareTo(b.key);
-    });
-
-    setState(() => _items = newItems);
+  void _visibility(_HomeFeedEntry item, double fraction) {
+    if (!_activeViewer() || !_promoted(item) ||
+        _viewedThisRefresh.contains(item.key)) return;
+    if (fraction < .5 || !TickerMode.of(context)) {
+      _viewTimers.remove(item.key)?.cancel();
+      return;
+    }
+    _viewTimers.putIfAbsent(item.key, () => Timer(const Duration(seconds: 2), () {
+      _viewTimers.remove(item.key);
+      if (!_activeViewer() || !TickerMode.of(context) ||
+          ModalRoute.of(context)?.isCurrent != true ||
+          WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) return;
+      _viewedThisRefresh.add(item.key);
+      _seen[item.key] = DateTime.now().millisecondsSinceEpoch;
+      // Record exposure without changing the visible snapshot.
+      _saveQueue = _saveQueue.then((_) async {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setStringList(_seenKey,
+            _seen.entries.map((e) => '${e.key}|${e.value}').toList());
+      }).catchError((Object e) { debugPrint('Save recommendation view: $e'); });
+    }));
   }
 
   Stream<DocumentSnapshot<Map<String, dynamic>>> _groupStream(String groupId) {
@@ -2436,12 +2470,8 @@ class _HomeMixedFeedState extends State<_HomeMixedFeed>
 
   @override
   void dispose() {
-    _featureTimer?.cancel();
     for (final timer in _viewTimers.values) { timer.cancel(); }
     _viewTimers.clear();
-    for (final sub in _subscriptions) {
-      sub.cancel();
-    }
 
     super.dispose();
   }
@@ -2561,40 +2591,46 @@ class _HomeMixedFeedState extends State<_HomeMixedFeed>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    if (_items.isEmpty) {
-      if (_errors.isNotEmpty)
-        return Center(
-            child: Text('Could not load feed: ${_errors.values.first}'));
-      if (_docs.length < 3)
-        return const Center(child: CircularProgressIndicator());
-      return const Center(
-          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Icon(Icons.dynamic_feed, size: 80, color: Colors.grey),
-            SizedBox(height: 20),
-            Text('No posts yet'),
-            Text('Share your first image, loop or quote!')
-          ]));
-    }
-    return ListView.builder(
-      key: const PageStorageKey('mixed-home-scroll'),
-      padding: EdgeInsets.zero,
-      itemCount: _items.length,
-      itemBuilder: (context, index) {
-        final item = _items[index];
-        return VisibilityDetector(
-          key: ValueKey('featured-view-${item.key}'),
-          onVisibilityChanged: (info) => _visibility(item, info.visibleFraction),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            if (_promoted(item)) const Padding(
-              padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
-              child: Text('★ Recommended by WePree', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12)),
-            ),
-            _card(item),
-          ]),
-        );
-      },
-    );
+    if (_loading) return const Center(child: CircularProgressIndicator());
+    return Column(children: [
+      Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+        if (_error != null) const Expanded(child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: 12),
+            child: Text('Could not refresh. Try again.'))),
+        TextButton.icon(
+          onPressed: _refreshing ? null : _refreshFeed,
+          icon: const Icon(Icons.refresh),
+          label: const Text('Refresh feed'),
+        ),
+      ]),
+      if (_refreshing) const LinearProgressIndicator(),
+      Expanded(child: RefreshIndicator(
+        onRefresh: _refreshFeed,
+        child: ListView.builder(
+          key: const PageStorageKey('mixed-home-scroll'),
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: EdgeInsets.zero,
+          itemCount: _items.isEmpty ? 1 : _items.length,
+          itemBuilder: (context, index) {
+            if (_items.isEmpty) return const Padding(
+                padding: EdgeInsets.all(32),
+                child: Center(child: Text('No posts yet')));
+            final item = _items[index];
+            return VisibilityDetector(
+              key: ValueKey('featured-view-${item.key}'),
+              onVisibilityChanged: (info) => _visibility(item, info.visibleFraction),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                if (_featured[item.key] == true) const Padding(
+                  padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
+                  child: Text('★ Recommended by Wepree',
+                      style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12)),
+                ),
+                _card(item),
+              ]),
+            );
+          },
+        ),
+      )),
+    ]);
   }
 }
-
-

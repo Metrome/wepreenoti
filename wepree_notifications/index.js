@@ -1,4 +1,3 @@
-
 const express = require("express");
 const admin = require("firebase-admin");
 
@@ -45,12 +44,29 @@ app.get('/.well-known/assetlinks.json', (req, res) => {
 app.get('/.well-known/apple-app-site-association', (req, res) => {
   res.json({applinks: {apps: [], details: [{
     appID: process.env.IOS_APP_ID || '95A6928CCY.com.example.yPreeBeta3',
-    paths: ['/profile/*', '/group/*']
+    paths: ['/profile/*', '/group/*', '/post/*']
   }]}});
 });
 app.get(['/profile/:id', '/group/:id'], (req, res) => {
   res.set('Cache-Control', 'no-store');
   res.type('html').send(`<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>We Pree</title></head><body style="font-family:system-ui;text-align:center;padding:48px 20px;background:#fff5ef"><h1>We Pree</h1><h2>Shared profile</h2><p>Open this link on a device with We Pree installed and supported links enabled.</p><p>If you just installed the app, tap the original shared link again.</p></body></html>`);
+});
+
+app.get('/post/:collection/:id', (req, res) => {
+  const { collection, id } = req.params;
+  if (!['posts', 'loops', 'quotes'].includes(collection) ||
+      !id || id.includes('/') || id === '.' || id === '..') {
+    return res.status(404).send('Post not found');
+  }
+  res.set('Cache-Control', 'no-store');
+  res.type('html').send(`<!doctype html><html><head>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>We Pree - Shared Post</title></head>
+    <body style="font-family:system-ui;text-align:center;padding:48px 20px;background:#fff5ef">
+    <h1>We Pree</h1><h2>Someone shared a post with you</h2>
+    <p>Open this link on a device with We Pree installed and supported links enabled.</p>
+    <p>If you just installed the app, tap the original shared link again.</p>
+    </body></html>`);
 });
 
 app.get("/", (req, res) => {
@@ -1602,32 +1618,69 @@ app.get('/developer/feature-content', featureAuth, featureAdmin, async (req,res)
   try {
     const collection = req.query.collection;
     if (!featureCollections.includes(collection)) return res.status(400).json({error:'Invalid collection.'});
-    let query = db.collection(collection).orderBy(admin.firestore.FieldPath.documentId()).limit(30);
+    const scope = req.query.scope || 'all';
+    const filter = String(req.query.filter || '').trim();
+    if (!['all','user','group'].includes(scope) || (scope !== 'all' && !filter)) {
+      return res.status(400).json({error:'Choose a user or group.'});
+    }
+    let query = db.collection(collection);
+    if (scope !== 'all') {
+      const source = db.collection(scope === 'user' ? 'users' : 'groups');
+      const value = filter.replace(/^@/, '');
+      let ownerId = null;
+      if (featureIdOK(value)) {
+        const direct = await source.doc(value).get();
+        if (direct.exists) ownerId = direct.id;
+      }
+      if (!ownerId) {
+        const fields = scope === 'user' ? ['handle','username'] : ['groupHandle','handle','groupName'];
+        const matches = new Set();
+        for (const field of fields) {
+          for (const candidate of new Set([value, '@'+value])) {
+            const found = await source.where(field,'==',candidate).limit(2).get();
+            found.docs.forEach(doc => matches.add(doc.id));
+          }
+        }
+        if (matches.size !== 1) return res.status(400).json({error:'No unique match. Use the exact user or group ID.'});
+        ownerId = [...matches][0];
+      }
+      query = query.where(scope === 'user' ? 'userId' : 'groupId','==',ownerId);
+    }
+    query = query.orderBy(admin.firestore.FieldPath.documentId()).limit(30);
     if (featureIdOK(req.query.after)) query = query.startAfter(req.query.after);
     const snap = await query.get();
     const items = await Promise.all(snap.docs.map(async doc => {
       const d = doc.data(); const eligible = await featurePublic(d);
+      if (scope !== 'all' && !eligible) return null;
+      if (scope === 'user' && d.showHandle === false) return null;
       const f = await featureRef(collection,doc.id).get();
       return {id:doc.id, collection, title:String(eligible ? (d.groupName || d.title || 'Post') : 'Restricted content'),
         text:eligible ? String(d.caption || d.description || d.text || d.title || '').slice(0,300) : '',
         image:eligible && collection === 'posts' ? String(d.imageUrl || '') : '',
         timestamp:d.timestamp?.toMillis?.() || 0, eligible,
-        expires:f.get('expiresAt')?.toMillis?.() || 0};
+        expires:f.get('expiresAt')?.toMillis?.() || 0, showBadge:f.get('showBadge') !== false};
     }));
-    res.set('Cache-Control','no-store').json({items,next:snap.size===30?snap.docs[snap.size-1].id:null});
+    res.set('Cache-Control','no-store').json({items:items.filter(Boolean),next:snap.size===30?snap.docs[snap.size-1].id:null});
   } catch(e) { console.error('Feature list:',e.message); res.status(500).json({error:'Unable to load content.'}); }
 });
 app.post('/developer/feature-content', featureAuth, featureAdmin, async (req,res) => {
   try {
-    const {collection,id,hours} = req.body || {};
-    if (!featureCollections.includes(collection) || !featureIdOK(id) || ![0,24,48].includes(hours)) return res.status(400).json({error:'Invalid selection.'});
+    const {collection,id,hours,showBadge = true,badgeOnly = false} = req.body || {};
+    if (!featureCollections.includes(collection) || !featureIdOK(id) || typeof showBadge !== 'boolean' || typeof badgeOnly !== 'boolean' || (!badgeOnly && ![0,24,48].includes(hours))) return res.status(400).json({error:'Invalid selection.'});
     const ref = featureRef(collection,id);
+    if (badgeOnly) {
+      const existing = await ref.get();
+      const expires = existing.get('expiresAt')?.toMillis?.() || 0;
+      if (expires <= Date.now()) return res.status(409).json({error:'Recommendation is no longer active.'});
+      await ref.update({showBadge});
+      return res.json({ok:true,expires,showBadge});
+    }
     if (hours === 0) { await ref.delete(); return res.json({ok:true,expires:0}); }
     const doc = await db.collection(collection).doc(id).get();
     if (!doc.exists || !(await featurePublic(doc.data()))) return res.status(403).json({error:'Only public content can be featured.'});
     const expires = Date.now()+hours*3600000;
-    await ref.set({collection,id,expiresAt:admin.firestore.Timestamp.fromMillis(expires),featuredAt:admin.firestore.FieldValue.serverTimestamp(),featuredBy:req.featureUid});
-    res.json({ok:true,expires});
+    await ref.set({collection,id,showBadge,expiresAt:admin.firestore.Timestamp.fromMillis(expires),featuredAt:admin.firestore.FieldValue.serverTimestamp(),featuredBy:req.featureUid});
+    res.json({ok:true,expires,showBadge});
   } catch(e) { console.error('Feature write:',e.message); res.status(500).json({error:'Unable to update feature.'}); }
 });
 app.get('/featured-content', featureAuth, async (req,res) => {
@@ -1637,7 +1690,16 @@ app.get('/featured-content', featureAuth, async (req,res) => {
       const {collection,id,expiresAt} = f.data();
       if (!featureCollections.includes(collection) || !featureIdOK(id)) return null;
       const doc = await db.collection(collection).doc(id).get();
-      return doc.exists && await featurePublic(doc.data()) ? {key:`${collection}/${id}`,expires:expiresAt.toMillis()} : null;
+      if (!doc.exists || !(await featurePublic(doc.data()))) return null;
+      const data = doc.data();
+      let engaged = Array.isArray(data.likes) && data.likes.includes(req.featureUid);
+      if (!engaged) {
+        for (const field of ['userId','senderId','authorId','uid']) {
+          const comments = await doc.ref.collection('comments').where(field,'==',req.featureUid).limit(1).get();
+          if (!comments.empty) { engaged = true; break; }
+        }
+      }
+      return {key:`${collection}/${id}`,expires:expiresAt.toMillis(),showBadge:f.get('showBadge') !== false,engaged};
     }));
     res.set('Cache-Control','no-store').json({items:items.filter(Boolean)});
   } catch(e) { console.error('Featured feed:',e.message); res.status(500).json({error:'Unable to load recommendations.'}); }

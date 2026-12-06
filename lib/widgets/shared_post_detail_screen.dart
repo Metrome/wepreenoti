@@ -2,11 +2,12 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:wepree_beta_3/providers/theme_provider.dart';
 
-import 'shared_post_card.dart';
+import 'shared_post_card.dart' show SharedPostMedia;
 
 /// Resolves the original document, even when an older share saved the
 /// wrong collection (e.g. 'posts' for a Loop or Quote).
 class SharedPostDetailScreen extends StatefulWidget {
+  final bool exactCollection;
   final String postId;
   final String collection;
   final Map<String, dynamic>? fallbackPost;
@@ -15,6 +16,7 @@ class SharedPostDetailScreen extends StatefulWidget {
     super.key,
     required this.postId,
     this.collection = 'posts',
+    this.exactCollection = false,
     this.fallbackPost,
   });
 
@@ -37,6 +39,7 @@ class _SharedPostDetailScreenState extends State<SharedPostDetailScreen> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.postId != widget.postId ||
         oldWidget.collection != widget.collection ||
+        oldWidget.exactCollection != widget.exactCollection ||
         oldWidget.fallbackPost != widget.fallbackPost) {
       _resolveFuture = _resolve();
     }
@@ -45,6 +48,10 @@ class _SharedPostDetailScreenState extends State<SharedPostDetailScreen> {
   String _field(dynamic value) => (value ?? '').toString().trim();
 
   List<String> _candidateCollections() {
+    if (widget.exactCollection) {
+      return ['posts', 'loops', 'quotes'].contains(widget.collection)
+          ? [widget.collection] : [];
+    }
     final fallback = widget.fallbackPost ?? <String, dynamic>{};
     final candidates = <String>[];
     void add(String name) {
@@ -64,7 +71,7 @@ class _SharedPostDetailScreenState extends State<SharedPostDetailScreen> {
     if (['quote', 'quotes'].contains(kind)) add('quotes');
 
     add(_field(widget.collection).toLowerCase());
-    add(_field(fallback['collection'] ?? fallback['postCollection'])
+    add(_field(fallback['collection'] ?? fallback['postCollection'] ?? fallback['originalCollection'])
         .toLowerCase());
 
     // Old shares often saved 'posts' despite being a Loop or Quote.
@@ -192,7 +199,9 @@ class _SharedPostDetailScreenState extends State<SharedPostDetailScreen> {
                   reference.parent.id == 'quotes' ? 'quote' :
                   (live['kind'] ?? live['type'] ?? 'post'),
                 };
-                final handle = _field(data['userHandle'] ?? data['handle'] ??
+                final anonymous = data['showHandle'] == false ||
+                    _field(data['groupType']).toLowerCase() == 'anonymous';
+                final handle = anonymous ? '' : _field(data['userHandle'] ?? data['handle'] ??
                     data['senderHandle']);
                 final caption = _field(data['caption'] ?? data['description']);
                 final quote = _field(data['text'] ?? data['quote']);
