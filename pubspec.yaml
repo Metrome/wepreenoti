@@ -59,6 +59,7 @@ dependencies:
   app_badge_plus: 1.3.4
   app_links: ^6.4.1
   visibility_detector: ^0.4.0+2
+  flutter_native_video_trimmer: 1.1.9
 
 
 dev_dependencies:

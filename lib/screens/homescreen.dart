@@ -307,7 +307,7 @@ class HomeScreenState extends State<HomeScreen>
                 context: context,
                 icon: Icons.play_circle_fill_rounded,
                 title: 'Loop',
-                subtitle: 'Share a video up to 5 minutes',
+                subtitle: 'Share a video up to 30 seconds',
                 isDark: isDark,
                 onTap: () {
                   Navigator.pop(context);
@@ -2402,16 +2402,15 @@ class _HomeMixedFeedState extends State<_HomeMixedFeed>
           return seen != 0 ? seen : b.createdAt.compareTo(a.createdAt);
         });
       final ordinary = all.where((item) => !eligible.containsKey(item.key)).toList();
-      // Spread the recommended entries across the entire snapshot, with
-      // approximately equal ordinary-content gaps. Never duplicate a post.
+      // Alternate recommended and ordinary entries, starting with a
+      // recommendation. Append the remaining entries when either list ends.
       final mixed = <_HomeFeedEntry>[];
-      var cursor = 0;
-      for (var i = 0; i < recommended.length; i++) {
-        final target = ((i + 1) * ordinary.length / (recommended.length + 1)).round();
-        while (cursor < target) { mixed.add(ordinary[cursor++]); }
-        mixed.add(recommended[i]);
+      var i = 0;
+      while (i < recommended.length || i < ordinary.length) {
+        if (i < recommended.length) mixed.add(recommended[i]);
+        if (i < ordinary.length) mixed.add(ordinary[i]);
+        i++;
       }
-      mixed.addAll(ordinary.skip(cursor));
       for (final timer in _viewTimers.values) { timer.cancel(); }
       _viewTimers.clear();
       _viewedThisRefresh.clear();
