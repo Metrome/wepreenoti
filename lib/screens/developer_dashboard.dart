@@ -91,6 +91,7 @@ class DeveloperDashboard extends StatefulWidget {
 class _DeveloperDashboardState extends State<DeveloperDashboard> {
   String _collection = 'posts';
   String _scope = 'all';
+  bool _activeOnly = false;
   String _filter = '';
   final _filterController = TextEditingController();
   @override
@@ -106,13 +107,32 @@ class _DeveloperDashboardState extends State<DeveloperDashboard> {
   @override
   void initState() { super.initState(); _load(); }
   Future<void> _load({bool more = false}) async {
-    if (_busy || (_scope != 'all' && _filter.isEmpty)) return;
+    if (_busy || (!_activeOnly && _scope != 'all' && _filter.isEmpty)) return;
     setState(() { _busy = true; _error = null; if (!more) { _items.clear(); _next = null; } });
     try {
-      final result = await FeaturedContentService.request('/developer/feature-content', passcode: widget.passcode,
-          query: {'collection': _collection, 'scope': _scope, if (_scope != 'all') 'filter': _filter, if (more && _next != null) 'after': _next!});
+      final fetched = <Map<String,dynamic>>[];
+      String? next = more ? _next : null;
+      final cursors = <String>{};
+      do {
+        final result = await FeaturedContentService.request(
+            _activeOnly ? '/developer/active-recommendations' : '/developer/feature-content',
+            passcode: widget.passcode,
+            query: {
+              if (!_activeOnly) 'collection': _collection,
+              if (!_activeOnly) 'scope': _scope,
+              if (!_activeOnly && _scope != 'all') 'filter': _filter,
+              if (next != null) 'after': next,
+            });
+        if (!mounted) return;
+        fetched.addAll((result['items'] as List).map((e) => Map<String,dynamic>.from(e as Map)));
+        next = result['next'] as String?;
+        if (next != null && !cursors.add(next)) throw StateError('Repeated content cursor');
+      } while (_activeOnly && next != null);
       if (!mounted) return;
-      setState(() { _items.addAll((result['items'] as List).map((e) => Map<String,dynamic>.from(e as Map))); _next = result['next'] as String?; });
+      setState(() {
+        _items.addAll(fetched);
+        _next = next;
+      });
     } catch(e) { if (mounted) setState(() => _error = e.toString().replaceFirst('Exception: ', '')); }
     finally { if (mounted) setState(() => _busy = false); }
   }
@@ -123,7 +143,10 @@ class _DeveloperDashboardState extends State<DeveloperDashboard> {
       final result = await FeaturedContentService.request('/developer/feature-content', passcode: widget.passcode,
           body: {'collection': item['collection'], 'id': item['id'], 'hours': hours, 'showBadge': item['showBadge'] != false});
       if (!mounted) return;
-      setState(() => item['expires'] = result['expires']);
+      setState(() {
+        item['expires'] = result['expires'];
+        if (_activeOnly && hours == 0) _items.remove(item);
+      });
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(hours == 0 ? 'Recommendation removed.' : 'Featured for $hours hours.')));
     } catch(e) { if (mounted) setState(() => _error = e.toString().replaceFirst('Exception: ', '')); }
     finally { if (mounted) setState(() => _busy = false); }
@@ -167,12 +190,28 @@ class _DeveloperDashboardState extends State<DeveloperDashboard> {
         Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('Recommend content to the feed.', style: TextStyle(color: colors.primary, fontSize: 18, fontWeight: FontWeight.bold)),
           const SizedBox(height: 12),
-          Wrap(spacing: 8, children: [for (final c in {'posts':'Images','loops':'Loops','quotes':'Quotes'}.entries)
+          Wrap(spacing: 8, children: [
+            ChoiceChip(label: const Text('Browse content'), selected: !_activeOnly,
+                onSelected: _busy ? null : (_) {
+                  if (!_activeOnly) return;
+                  setState(() { _activeOnly = false; _scope = 'all'; _filter = ''; _filterController.clear(); });
+                  _load();
+                }),
+            ChoiceChip(label: const Text('Active recommendations'), selected: _activeOnly,
+                onSelected: _busy ? null : (_) {
+                  if (_activeOnly) return;
+                  setState(() => _activeOnly = true);
+                  _load();
+                }),
+          ]),
+          if (_activeOnly) Text('${_items.length} active recommendations across all content types',
+              style: TextStyle(color: colors.secondary)),
+          if (!_activeOnly) Wrap(spacing: 8, children: [for (final c in {'posts':'Images','loops':'Loops','quotes':'Quotes'}.entries)
             ChoiceChip(label: Text(c.value), selected: _collection == c.key, selectedColor: _peach, backgroundColor: colors.control, disabledColor: colors.control,
                 labelStyle: TextStyle(color: _collection == c.key && !_busy ? _buttonText : colors.primary),
                 checkmarkColor: _buttonText, side: BorderSide(color: colors.border), onSelected: _busy ? null : (_) { _collection = c.key; _load(); })]),
           const SizedBox(height: 8),
-          Row(children: [
+          if (!_activeOnly) Row(children: [
             DropdownButton<String>(
               value: _scope, dropdownColor: colors.card,
               style: TextStyle(color: colors.primary),
@@ -211,7 +250,7 @@ class _DeveloperDashboardState extends State<DeveloperDashboard> {
           final item = _items[i]; final active = (item['expires'] as num? ?? 0) > DateTime.now().millisecondsSinceEpoch;
           final image = (item['image'] ?? '').toString();
           return Card(color: colors.card, surfaceTintColor: Colors.transparent, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: BorderSide(color: colors.border)), margin: const EdgeInsets.only(bottom: 10), child: Padding(padding: const EdgeInsets.all(12), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            ClipRRect(borderRadius: BorderRadius.circular(10), child: image.isEmpty ? Container(width: 70, height: 70, color: _peach.withOpacity(.3), child: Icon(_collection == 'loops' ? Icons.play_circle_outline : Icons.format_quote, color: colors.activeText)) : Image.network(image, width: 70, height: 70, fit: BoxFit.cover, errorBuilder: (_,__,___) => SizedBox(width: 70, height: 70, child: Icon(Icons.image_not_supported, color: colors.secondary)))),
+            ClipRRect(borderRadius: BorderRadius.circular(10), child: image.isEmpty ? Container(width: 70, height: 70, color: _peach.withOpacity(.3), child: Icon(item['collection'] == 'loops' ? Icons.play_circle_outline : Icons.format_quote, color: colors.activeText)) : Image.network(image, width: 70, height: 70, fit: BoxFit.cover, errorBuilder: (_,__,___) => SizedBox(width: 70, height: 70, child: Icon(Icons.image_not_supported, color: colors.secondary)))),
             const SizedBox(width: 12), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(item['title'].toString(), style: TextStyle(color: colors.primary, fontWeight: FontWeight.bold)),
               Text(item['text'].toString(), maxLines: 3, overflow: TextOverflow.ellipsis, style: TextStyle(color: colors.secondary)),

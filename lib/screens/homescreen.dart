@@ -150,7 +150,28 @@ class HomeScreenState extends State<HomeScreen>
     );
   }
 
-  void _showInAppNotification(Map<String, dynamic> data) {
+  Future<void> _showInAppNotification(Map<String, dynamic> data) async {
+    if (_isJoinNotice(data)) {
+      final groupId = (data['groupId'] ?? '').toString();
+      final anonymous = (data['groupType'] ?? '').toString().trim().toLowerCase() == 'anonymous' ||
+          (data['groupName'] ?? '').toString().trim().toLowerCase() == 'anonymous' ||
+          await _anonymousJoinGroup(groupId);
+      if (anonymous) {
+        final type = data['type'];
+        final groupName = (data['groupName'] ?? 'this group').toString();
+        final message = type == 'join_request'
+            ? 'Someone wants to join $groupName.'
+            : type == 'join_request_approved'
+            ? 'Your request to join $groupName was approved!'
+            : 'Your request to join $groupName was declined.';
+        data = {...data, 'message': message, 'groupType': 'anonymous'};
+        // Keep group routing, not the identity of the requesting user.
+        for (final key in ['senderId', 'senderHandle', 'requesterId', 'requesterHandle', 'requesterName', 'requesterPic']) {
+          data.remove(key);
+        }
+      }
+    }
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(data['message'] ?? 'New notification received'),
@@ -307,7 +328,7 @@ class HomeScreenState extends State<HomeScreen>
                 context: context,
                 icon: Icons.play_circle_fill_rounded,
                 title: 'Loop',
-                subtitle: 'Share a video up to 30 seconds',
+                subtitle: 'Share a video up to 5 minutes',
                 isDark: isDark,
                 onTap: () {
                   Navigator.pop(context);
@@ -909,6 +930,7 @@ class HomeScreenState extends State<HomeScreen>
     final textColor = isDark ? Colors.white : Colors.black;
     final subtitleColor = isDark ? Colors.white70 : Colors.black54;
 
+    _joinGroupPrivacy.clear();
     _markNotificationsAsRead();
     showModalBottomSheet(
       context: context,
@@ -973,297 +995,323 @@ class HomeScreenState extends State<HomeScreen>
                       itemCount: snapshot.data!.docs.length,
                       itemBuilder: (context, index) {
                         final doc = snapshot.data!.docs[index];
-                        final data = doc.data() as Map<String, dynamic>;
-                        final isRead = data['isRead'] ?? false;
+                        final rawData = doc.data() as Map<String, dynamic>;
+                        final joinNotice = _isJoinNotice(rawData);
+                        final groupId = (rawData['groupId'] ?? '').toString();
+                        return FutureBuilder<bool>(
+                          key: ValueKey(doc.id),
+                          future: joinNotice ? _anonymousJoinGroup(groupId) : null,
+                          builder: (context, privacy) {
+                            // Fail closed until a legacy group's type is verified.
+                            final anonymous = joinNotice && (
+                                (rawData['groupType'] ?? '').toString().toLowerCase() == 'anonymous' ||
+                                    (rawData['groupName'] ?? '').toString().toLowerCase() == 'anonymous' ||
+                                    privacy.connectionState != ConnectionState.done || privacy.data != false);
+                            final data = anonymous ? <String, dynamic>{
+                              ...rawData,
+                              'groupType': 'anonymous',
+                              'requesterName': 'Someone',
+                              'requesterHandle': '',
+                              'requesterPic': '',
+                              'senderId': null,
+                              'senderHandle': '',
+                            } : rawData;
+                            final isRead = data['isRead'] ?? false;
 
-                        return GestureDetector(
-                          onTap: () async {
-                            if (data['type'] == 'wepree_request' ||
-                                data['type'] == 'wepree_back') {
-                              final String? chatId = data['groupId'];
-                              final String? senderId = data['senderId'];
-                              if (chatId != null && senderId != null) {
-                                final senderDoc = await FirebaseFirestore
-                                    .instance
-                                    .collection('users')
-                                    .doc(senderId)
-                                    .get();
-                                final senderData = senderDoc.data() ?? {};
-                                if (mounted) {
+                            return GestureDetector(
+                              onTap: () async {
+                                if (data['type'] == 'wepree_request' ||
+                                    data['type'] == 'wepree_back') {
+                                  final String? chatId = data['groupId'];
+                                  final String? senderId = data['senderId'];
+                                  if (chatId != null && senderId != null) {
+                                    final senderDoc = await FirebaseFirestore
+                                        .instance
+                                        .collection('users')
+                                        .doc(senderId)
+                                        .get();
+                                    final senderData = senderDoc.data() ?? {};
+                                    if (mounted) {
+                                      Navigator.pop(context);
+                                      Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (_) => UserChatScreen(
+                                            chatId: chatId,
+                                            recipientId: senderId,
+                                            recipientName:
+                                            senderData['fullName'] ?? 'User',
+                                            recipientPhoto:
+                                            senderData['profilePic'] ?? '',
+                                            recipientHandle:
+                                            senderData['handle'] != null
+                                                ? '@${senderData['handle']}'
+                                                : null,
+                                          ),
+                                        ),
+                                      );
+                                    }
+                                  }
+                                } else if (data['type'] == 'poll_tie_admin' &&
+                                    (data['groupId'] ?? '').toString().isNotEmpty) {
+                                  final groupId = data['groupId'].toString();
+                                  try {
+                                    final db = FirebaseFirestore.instance;
+                                    final groupSnap = await db.collection('groups')
+                                        .doc(groupId).get();
+                                    if (!groupSnap.exists) throw StateError('Group not found');
+                                    final group = groupSnap.data() ?? <String, dynamic>{};
+                                    final uid = currentUser?.uid;
+                                    if (uid == null) return;
+                                    final userSnap = await db.collection('users').doc(uid).get();
+                                    final user = userSnap.data() ?? <String, dynamic>{};
+                                    if (!mounted) return;
+                                    Navigator.pop(context);
+                                    Navigator.push(context, MaterialPageRoute(
+                                      builder: (_) => GroupChatScreen(
+                                        groupId: groupId,
+                                        userName: (user['handle'] ?? user['fullName'] ?? 'Member').toString(),
+                                        groupName: (group['groupName'] ?? 'Group').toString(),
+                                        groupPic: (group['groupPic'] ?? '').toString(),
+                                        groupType: (group['type'] ?? 'private').toString(),
+                                        groupCategory: (group['category'] ?? '').toString(),
+                                      ),
+                                    ));
+                                  } catch (error) {
+                                    if (mounted) ScaffoldMessenger.of(this.context).showSnackBar(
+                                      SnackBar(content: Text('Unable to open poll: $error')),
+                                    );
+                                  }
+                                } else if (data['type'] == 'join_request_approved' &&
+                                    (data['groupId'] ?? '').toString().isNotEmpty) {
                                   Navigator.pop(context);
                                   Navigator.push(
                                     context,
                                     MaterialPageRoute(
-                                      builder: (_) => UserChatScreen(
-                                        chatId: chatId,
-                                        recipientId: senderId,
-                                        recipientName:
-                                        senderData['fullName'] ?? 'User',
-                                        recipientPhoto:
-                                        senderData['profilePic'] ?? '',
-                                        recipientHandle:
-                                        senderData['handle'] != null
-                                            ? '@${senderData['handle']}'
-                                            : null,
+                                      builder: (_) => GroupProfileScreen(
+                                        groupId: data['groupId'].toString(),
                                       ),
                                     ),
                                   );
+                                } else if (anonymous && groupId.isNotEmpty) {
+                                  final navigator = Navigator.of(context);
+                                  navigator.pop();
+                                  navigator.push(MaterialPageRoute(builder: (_) => GroupProfileScreen(groupId: groupId)));
+                                } else if (data['senderId'] != null) {
+                                  Navigator.pop(context);
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (_) =>
+                                          ProfileScreen(userId: data['senderId']),
+                                    ),
+                                  );
                                 }
-                              }
-                            } else if (data['type'] == 'poll_tie_admin' &&
-                                (data['groupId'] ?? '').toString().isNotEmpty) {
-                              final groupId = data['groupId'].toString();
-                              try {
-                                final db = FirebaseFirestore.instance;
-                                final groupSnap = await db.collection('groups')
-                                    .doc(groupId).get();
-                                if (!groupSnap.exists) throw StateError('Group not found');
-                                final group = groupSnap.data() ?? <String, dynamic>{};
-                                final uid = currentUser?.uid;
-                                if (uid == null) return;
-                                final userSnap = await db.collection('users').doc(uid).get();
-                                final user = userSnap.data() ?? <String, dynamic>{};
-                                if (!mounted) return;
-                                Navigator.pop(context);
-                                Navigator.push(context, MaterialPageRoute(
-                                  builder: (_) => GroupChatScreen(
-                                    groupId: groupId,
-                                    userName: (user['handle'] ?? user['fullName'] ?? 'Member').toString(),
-                                    groupName: (group['groupName'] ?? 'Group').toString(),
-                                    groupPic: (group['groupPic'] ?? '').toString(),
-                                    groupType: (group['type'] ?? 'private').toString(),
-                                    groupCategory: (group['category'] ?? '').toString(),
+                              },
+                              child: Card(
+                                color: isDark
+                                    ? (isRead
+                                    ? Colors.white10
+                                    : Colors.white.withOpacity(0.15))
+                                    : (isRead ? Colors.grey[50] : Colors.blue[50]),
+                                elevation: isRead ? 0 : 2,
+                                margin: const EdgeInsets.symmetric(
+                                    horizontal: 16, vertical: 6),
+                                child: ListTile(
+                                  leading: data['type'] == 'join_request'
+                                      ? CircleAvatar(
+                                    backgroundImage: (data['requesterPic'] ??
+                                        '')
+                                        .toString()
+                                        .isNotEmpty
+                                        ? NetworkImage(data['requesterPic'])
+                                        : null,
+                                    child: (data['requesterPic'] ?? '')
+                                        .toString()
+                                        .isEmpty
+                                        ? const Icon(Icons.person)
+                                        : null,
+                                  )
+                                      : Icon(
+                                    _getNotificationIcon(data['type']),
+                                    color: isDark ? peach : Colors.orange,
                                   ),
-                                ));
-                              } catch (error) {
-                                if (mounted) ScaffoldMessenger.of(this.context).showSnackBar(
-                                  SnackBar(content: Text('Unable to open poll: $error')),
-                                );
-                              }
-                            } else if (data['type'] == 'join_request_approved' &&
-                                (data['groupId'] ?? '').toString().isNotEmpty) {
-                              Navigator.pop(context);
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => GroupProfileScreen(
-                                    groupId: data['groupId'].toString(),
+                                  title: _buildNotificationRichText(
+                                    context,
+                                    data,
+                                    isRead: isRead,
+                                    color: textColor,
                                   ),
+                                  subtitle: data['type'] == 'join_request'
+                                      ? _buildNotificationRichText(
+                                    context,
+                                    data,
+                                    isRead: true,
+                                    color: subtitleColor,
+                                    subtitle: true,
+                                  )
+                                      : Text(
+                                    _formatTimestamp(data['timestamp']),
+                                    style: TextStyle(
+                                      color: subtitleColor,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                  trailing: data['type'] == 'join_request'
+                                      ? (data['status'] == 'approved' ||
+                                      data['status'] == 'rejected')
+                                      ? Icon(
+                                    data['status'] == 'approved'
+                                        ? Icons.check_circle
+                                        : Icons.cancel,
+                                    color: data['status'] == 'approved'
+                                        ? Colors.green
+                                        : Colors.red,
+                                  )
+                                      : Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      IconButton(
+                                        tooltip: 'Approve request',
+                                        icon: const Icon(
+                                          Icons.check_circle_outline,
+                                          color: Colors.green,
+                                        ),
+                                        onPressed: () async {
+                                          try {
+                                            await GroupService()
+                                                .approveJoinRequest(
+                                              data['groupId'],
+                                              data['requesterId'],
+                                              notificationId: doc.id,
+                                            );
+                                          } catch (e) {
+                                            if (!mounted) return;
+                                            ScaffoldMessenger.of(
+                                                this.context)
+                                                .showSnackBar(
+                                              SnackBar(
+                                                content: Text(
+                                                  'Could not approve request: $e',
+                                                ),
+                                              ),
+                                            );
+                                          }
+                                        },
+                                      ),
+                                      IconButton(
+                                        tooltip: 'Decline request',
+                                        icon: const Icon(
+                                          Icons.cancel_outlined,
+                                          color: Colors.red,
+                                        ),
+                                        onPressed: () async {
+                                          try {
+                                            await GroupService()
+                                                .rejectJoinRequest(
+                                              data['groupId'],
+                                              data['requesterId'],
+                                              notificationId: doc.id,
+                                            );
+                                          } catch (e) {
+                                            if (!mounted) return;
+                                            ScaffoldMessenger.of(
+                                                this.context)
+                                                .showSnackBar(
+                                              SnackBar(
+                                                content: Text(
+                                                  'Could not decline request: $e',
+                                                ),
+                                              ),
+                                            );
+                                          }
+                                        },
+                                      ),
+                                    ],
+                                  )
+                                      : data['type'] == 'poll_approval'
+                                      ? Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      IconButton(
+                                        icon: const Icon(
+                                          Icons.check,
+                                          color: Colors.green,
+                                        ),
+                                        onPressed: () async {
+                                          try {
+                                            await GroupService()
+                                                .approveAndUpload(
+                                              data['groupId'],
+                                              data['pollId'],
+                                              Map<String, dynamic>.from(
+                                                data['contentData'],
+                                              ),
+                                            );
+
+                                            await doc.reference.update({
+                                              'status': 'approved',
+                                              'isRead': true,
+                                              'message':
+                                              'Post approved and uploaded.',
+                                            });
+                                          } catch (e) {
+                                            if (!mounted) return;
+                                            ScaffoldMessenger.of(
+                                                this.context)
+                                                .showSnackBar(
+                                              SnackBar(
+                                                content: Text(
+                                                    'Could not approve post: $e'),
+                                              ),
+                                            );
+                                          }
+                                        },
+                                      ),
+                                      IconButton(
+                                        icon: const Icon(
+                                          Icons.close,
+                                          color: Colors.red,
+                                        ),
+                                        onPressed: () async {
+                                          try {
+                                            await GroupService().denyPost(
+                                              data['groupId'],
+                                              data['pollId'],
+                                            );
+
+                                            await doc.reference.update({
+                                              'status': 'rejected',
+                                              'isRead': true,
+                                              'message':
+                                              'Post approval declined.',
+                                            });
+                                          } catch (e) {
+                                            if (!mounted) return;
+                                            ScaffoldMessenger.of(
+                                                this.context)
+                                                .showSnackBar(
+                                              SnackBar(
+                                                content: Text(
+                                                    'Could not decline post: $e'),
+                                              ),
+                                            );
+                                          }
+                                        },
+                                      ),
+                                    ],
+                                  )
+                                      : (isRead
+                                      ? null
+                                      : const Icon(
+                                    Icons.circle,
+                                    size: 10,
+                                    color: Colors.orange,
+                                  )),
                                 ),
-                              );
-                            } else if (data['senderId'] != null) {
-                              Navigator.pop(context);
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) =>
-                                      ProfileScreen(userId: data['senderId']),
-                                ),
-                              );
-                            }
+                              ),
+                            );
                           },
-                          child: Card(
-                            color: isDark
-                                ? (isRead
-                                ? Colors.white10
-                                : Colors.white.withOpacity(0.15))
-                                : (isRead ? Colors.grey[50] : Colors.blue[50]),
-                            elevation: isRead ? 0 : 2,
-                            margin: const EdgeInsets.symmetric(
-                                horizontal: 16, vertical: 6),
-                            child: ListTile(
-                              leading: data['type'] == 'join_request'
-                                  ? CircleAvatar(
-                                backgroundImage: (data['requesterPic'] ??
-                                    '')
-                                    .toString()
-                                    .isNotEmpty
-                                    ? NetworkImage(data['requesterPic'])
-                                    : null,
-                                child: (data['requesterPic'] ?? '')
-                                    .toString()
-                                    .isEmpty
-                                    ? const Icon(Icons.person)
-                                    : null,
-                              )
-                                  : Icon(
-                                _getNotificationIcon(data['type']),
-                                color: isDark ? peach : Colors.orange,
-                              ),
-                              title: _buildNotificationRichText(
-                                context,
-                                data,
-                                isRead: isRead,
-                                color: textColor,
-                              ),
-                              subtitle: data['type'] == 'join_request'
-                                  ? _buildNotificationRichText(
-                                context,
-                                data,
-                                isRead: true,
-                                color: subtitleColor,
-                                subtitle: true,
-                              )
-                                  : Text(
-                                _formatTimestamp(data['timestamp']),
-                                style: TextStyle(
-                                  color: subtitleColor,
-                                  fontSize: 12,
-                                ),
-                              ),
-                              trailing: data['type'] == 'join_request'
-                                  ? (data['status'] == 'approved' ||
-                                  data['status'] == 'rejected')
-                                  ? Icon(
-                                data['status'] == 'approved'
-                                    ? Icons.check_circle
-                                    : Icons.cancel,
-                                color: data['status'] == 'approved'
-                                    ? Colors.green
-                                    : Colors.red,
-                              )
-                                  : Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  IconButton(
-                                    tooltip: 'Approve request',
-                                    icon: const Icon(
-                                      Icons.check_circle_outline,
-                                      color: Colors.green,
-                                    ),
-                                    onPressed: () async {
-                                      try {
-                                        await GroupService()
-                                            .approveJoinRequest(
-                                          data['groupId'],
-                                          data['requesterId'],
-                                          notificationId: doc.id,
-                                        );
-                                      } catch (e) {
-                                        if (!mounted) return;
-                                        ScaffoldMessenger.of(
-                                            this.context)
-                                            .showSnackBar(
-                                          SnackBar(
-                                            content: Text(
-                                              'Could not approve request: $e',
-                                            ),
-                                          ),
-                                        );
-                                      }
-                                    },
-                                  ),
-                                  IconButton(
-                                    tooltip: 'Decline request',
-                                    icon: const Icon(
-                                      Icons.cancel_outlined,
-                                      color: Colors.red,
-                                    ),
-                                    onPressed: () async {
-                                      try {
-                                        await GroupService()
-                                            .rejectJoinRequest(
-                                          data['groupId'],
-                                          data['requesterId'],
-                                          notificationId: doc.id,
-                                        );
-                                      } catch (e) {
-                                        if (!mounted) return;
-                                        ScaffoldMessenger.of(
-                                            this.context)
-                                            .showSnackBar(
-                                          SnackBar(
-                                            content: Text(
-                                              'Could not decline request: $e',
-                                            ),
-                                          ),
-                                        );
-                                      }
-                                    },
-                                  ),
-                                ],
-                              )
-                                  : data['type'] == 'poll_approval'
-                                  ? Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  IconButton(
-                                    icon: const Icon(
-                                      Icons.check,
-                                      color: Colors.green,
-                                    ),
-                                    onPressed: () async {
-                                      try {
-                                        await GroupService()
-                                            .approveAndUpload(
-                                          data['groupId'],
-                                          data['pollId'],
-                                          Map<String, dynamic>.from(
-                                            data['contentData'],
-                                          ),
-                                        );
-
-                                        await doc.reference.update({
-                                          'status': 'approved',
-                                          'isRead': true,
-                                          'message':
-                                          'Post approved and uploaded.',
-                                        });
-                                      } catch (e) {
-                                        if (!mounted) return;
-                                        ScaffoldMessenger.of(
-                                            this.context)
-                                            .showSnackBar(
-                                          SnackBar(
-                                            content: Text(
-                                                'Could not approve post: $e'),
-                                          ),
-                                        );
-                                      }
-                                    },
-                                  ),
-                                  IconButton(
-                                    icon: const Icon(
-                                      Icons.close,
-                                      color: Colors.red,
-                                    ),
-                                    onPressed: () async {
-                                      try {
-                                        await GroupService().denyPost(
-                                          data['groupId'],
-                                          data['pollId'],
-                                        );
-
-                                        await doc.reference.update({
-                                          'status': 'rejected',
-                                          'isRead': true,
-                                          'message':
-                                          'Post approval declined.',
-                                        });
-                                      } catch (e) {
-                                        if (!mounted) return;
-                                        ScaffoldMessenger.of(
-                                            this.context)
-                                            .showSnackBar(
-                                          SnackBar(
-                                            content: Text(
-                                                'Could not decline post: $e'),
-                                          ),
-                                        );
-                                      }
-                                    },
-                                  ),
-                                ],
-                              )
-                                  : (isRead
-                                  ? null
-                                  : const Icon(
-                                Icons.circle,
-                                size: 10,
-                                color: Colors.orange,
-                              )),
-                            ),
-                          ),
                         );
                       },
                     );
@@ -1278,6 +1326,24 @@ class HomeScreenState extends State<HomeScreen>
     );
   }
 
+  final Map<String, Future<bool>> _joinGroupPrivacy = {};
+
+  bool _isJoinNotice(Map<String, dynamic> data) =>
+      const {'join_request', 'join_request_approved', 'join_request_rejected'}.contains(data['type']);
+
+  Future<bool> _anonymousJoinGroup(String groupId) {
+    if (groupId.isEmpty) return Future.value(true);
+    return _joinGroupPrivacy.putIfAbsent(groupId, () async {
+      try {
+        final doc = await FirebaseFirestore.instance.collection('groups').doc(groupId).get();
+        final type = (doc.data()?['type'] ?? '').toString().trim().toLowerCase();
+        return !doc.exists || !const {'public', 'private'}.contains(type);
+      } catch (_) {
+        return true;
+      }
+    });
+  }
+
 // Each @handle has its own tap target while the surrounding notification
 // keeps its existing navigation (chat, sender profile, etc.).
   Widget _buildNotificationRichText(
@@ -1290,14 +1356,15 @@ class HomeScreenState extends State<HomeScreen>
     final isJoinRequest = data['type'] == 'join_request';
     final groupName = (data['groupName'] ?? 'this group').toString();
     final groupHandle = _cleanHandle(data['groupHandle']);
-    final requesterHandle = _cleanHandle(data['requesterHandle']);
+    final anonymous = _isJoinNotice(data) && data['groupType'] == 'anonymous';
+    final requesterHandle = anonymous ? '' : _cleanHandle(data['requesterHandle']);
 
     String content;
     if (subtitle) {
       content = '$groupName${groupHandle.isEmpty ? '' : ' (@$groupHandle)'}'
           ' • ${_formatTimestamp(data['timestamp'])}';
     } else if (isJoinRequest) {
-      final name = (data['requesterName'] ?? 'Someone').toString();
+      final name = anonymous ? 'Someone' : (data['requesterName'] ?? 'Someone').toString();
       final action = data['status'] == 'approved'
           ? 'was approved to join'
           : data['status'] == 'rejected'
@@ -1305,6 +1372,10 @@ class HomeScreenState extends State<HomeScreen>
           : 'wants to join';
       content = '$name${requesterHandle.isEmpty ? '' : ' (@$requesterHandle)'} '
           '$action $groupName${groupHandle.isEmpty ? '' : ' (@$groupHandle)'}';
+    } else if (anonymous && data['type'] == 'join_request_approved') {
+      content = 'Your request to join $groupName was approved!';
+    } else if (anonymous && data['type'] == 'join_request_rejected') {
+      content = 'Your request to join $groupName was declined.';
     } else {
       content = (data['message'] ?? '').toString();
     }
@@ -1328,7 +1399,7 @@ class HomeScreenState extends State<HomeScreen>
       final clean = _cleanHandle(rawHandle);
 // A trailing period is punctuation, not part of the handle.
       final handle = clean.replaceFirst(RegExp(r'\.+$'), '');
-      if (handle.isEmpty) {
+      if (handle.isEmpty || (anonymous && handle.toLowerCase() != groupHandle.toLowerCase())) {
         spans.add(TextSpan(text: match.group(0)));
       } else {
         final isGroup = groupHandle.isNotEmpty &&
@@ -2366,10 +2437,24 @@ class _HomeMixedFeedState extends State<_HomeMixedFeed>
               .orderBy('timestamp', descending: true).get()));
       Map<String, dynamic> result;
       try {
-        result = await FeaturedContentService.request('/featured-content');
+        final items = <dynamic>[];
+        final cursors = <String>{};
+        String? next;
+        do {
+          final page = await FeaturedContentService.request('/featured-content',
+              query: {'paged': '1', if (next != null) 'after': next});
+          items.addAll(page['items'] as List);
+          next = page['next'] as String?;
+          if (next != null && !cursors.add(next)) {
+            throw StateError('Repeated recommendation cursor');
+          }
+          if (!_activeViewer()) return;
+        } while (next != null);
+        result = {'items': items};
       } catch (e) {
         if (!_loading) rethrow; // Keep the existing snapshot on refresh failure.
         debugPrint('Initial recommendations unavailable: $e');
+        _error = e;
         result = {'items': <dynamic>[]};
       }
       if (!_activeViewer()) return;
@@ -2388,7 +2473,22 @@ class _HomeMixedFeedState extends State<_HomeMixedFeed>
         }
       }
       final docs = {for (var i = 0; i < collections.length; i++)
-        collections[i]: snapshots[i].docs};
+        collections[i]: snapshots[i].docs.toList()};
+      // Firestore orderBy excludes documents with no timestamp. Recover any
+      // selected document missing from the ordinary feed query by its ID.
+      for (final collection in collections) {
+        final known = docs[collection]!.map((doc) => doc.id).toSet();
+        final missing = eligible.keys
+            .where((key) => key.startsWith('$collection/'))
+            .map((key) => key.substring(collection.length + 1))
+            .where((id) => !known.contains(id)).toList();
+        for (var offset = 0; offset < missing.length; offset += 10) {
+          final extra = await FirebaseFirestore.instance.collection(collection)
+              .where(FieldPath.documentId, whereIn: missing.skip(offset).take(10).toList()).get();
+          docs[collection]!.addAll(extra.docs.where((doc) => known.add(doc.id)));
+        }
+      }
+      if (!_activeViewer()) return;
       final all = <_HomeFeedEntry>[
         for (final entry in docs.entries)
           for (final doc in entry.value) _HomeFeedEntry(entry.key, doc),
