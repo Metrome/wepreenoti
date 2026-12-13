@@ -1,3 +1,5 @@
+import 'package:wepree_beta_3/services/report_service.dart';
+import 'package:wepree_beta_3/widgets/report_menu.dart';
 import 'dart:async';
 import 'package:flutter/rendering.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -846,17 +848,11 @@ class _LoopPostCardState extends State<LoopPostCard> {
                             _FeedGroupPill(
                                 label: 'Join', onTap: _handleJoinGroup),
                         ],
-                        if (isGroupAdmin ||
-                            (currentUser != null &&
-                                widget.ownerId == currentUser!.uid))
-                          IconButton(
-                            icon: const Icon(Icons.delete_outline_rounded,
-                                color: Colors.redAccent, size: 21),
-                            onPressed: _handleDelete,
-                            constraints: const BoxConstraints(
-                                minWidth: 38, minHeight: 38),
-                            padding: EdgeInsets.zero,
-                          ),
+                        ReportMenu(
+                          target: ReportTarget(collection: 'loops', id: widget.postId),
+                          onDelete: isGroupAdmin || (currentUser != null && widget.ownerId == currentUser!.uid)
+                              ? _handleDelete : null,
+                        ),
                       ],
                     ),
                   ),

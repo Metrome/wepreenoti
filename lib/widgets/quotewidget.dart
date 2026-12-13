@@ -1,3 +1,5 @@
+import 'package:wepree_beta_3/services/report_service.dart';
+import 'package:wepree_beta_3/widgets/report_menu.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -88,7 +90,7 @@ class _QuoteWidgetState extends State<QuoteWidget> {
                 ? 'Anonymous Group'
                 : (data['groupName'] ?? 'Group');
             final displayGroupPic =
-                isAnonymousGroup ? '' : (data['groupPic'] ?? '');
+            isAnonymousGroup ? '' : (data['groupPic'] ?? '');
             final groupCategory = data['groupCategory'] ?? 'Category';
 
 // FIXED: More robust handle retrieval
@@ -102,25 +104,25 @@ class _QuoteWidgetState extends State<QuoteWidget> {
             final groupId = data['groupId'] ?? '';
 
             Widget buildQuoteCard(bool isMember) => DynamicQuotePost(
-                  key: ValueKey('quote-${doc.id}-$isMember'),
-                  postId: postId,
-                  groupName: displayGroupName,
-                  groupPic: displayGroupPic,
-                  groupCategory: groupCategory,
-                  groupType: groupType,
-                  userHandle: userHandle,
-                  showHandle: showHandle,
-                  quote: quote,
-                  description: (data['caption'] ?? data['description'] ?? quote)
-                      .toString(),
-                  timestamp: date,
-                  ownerId: ownerId,
-                  ownerEmail: ownerEmail,
-                  groupId: groupId,
-                  isMember: isMember,
-                  allQuotes: docs,
-                  initialIndex: index,
-                );
+              key: ValueKey('quote-${doc.id}-$isMember'),
+              postId: postId,
+              groupName: displayGroupName,
+              groupPic: displayGroupPic,
+              groupCategory: groupCategory,
+              groupType: groupType,
+              userHandle: userHandle,
+              showHandle: showHandle,
+              quote: quote,
+              description: (data['caption'] ?? data['description'] ?? quote)
+                  .toString(),
+              timestamp: date,
+              ownerId: ownerId,
+              ownerEmail: ownerEmail,
+              groupId: groupId,
+              isMember: isMember,
+              allQuotes: docs,
+              initialIndex: index,
+            );
             if (groupId.toString().isEmpty || uid == null) {
               return buildQuoteCard(false);
             }
@@ -294,9 +296,9 @@ class _DynamicQuotePostState extends State<DynamicQuotePost> {
 // Same in-app share flow as PostCard (images). PostShareSheet lets the
 // user select a We Pree conversation and sends a sharedPost preview.
   Future<void> _handleShare(
-    BuildContext context,
-    Map<String, dynamic> postData,
-  ) async {
+      BuildContext context,
+      Map<String, dynamic> postData,
+      ) async {
     final payload = SharedPostPayload.fromData(
       postId: widget.postId,
       collection: 'quotes',
@@ -362,7 +364,7 @@ class _DynamicQuotePostState extends State<DynamicQuotePost> {
                   builder: (context, commentsSnap) {
                     final storedCount = data['commentCount'];
                     final savedCount =
-                        storedCount is num ? storedCount.toInt() : 0;
+                    storedCount is num ? storedCount.toInt() : 0;
                     final liveCount = commentsSnap.data?.docs.length ?? 0;
                     return _FeedActionButton(
                       icon: Icons.chat_bubble_outline_rounded,
@@ -409,7 +411,7 @@ class _DynamicQuotePostState extends State<DynamicQuotePost> {
           ),
           Padding(
             padding:
-                const EdgeInsets.symmetric(horizontal: 20.0, vertical: 5.0),
+            const EdgeInsets.symmetric(horizontal: 20.0, vertical: 5.0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -432,7 +434,7 @@ class _DynamicQuotePostState extends State<DynamicQuotePost> {
                           ),
                           TextSpan(
                             text:
-                                '@${widget.userHandle.trim().replaceFirst(RegExp(r'^@'), '')}',
+                            '@${widget.userHandle.trim().replaceFirst(RegExp(r'^@'), '')}',
                             style: const TextStyle(
                               fontSize: 14,
                               color: Colors.blue,
@@ -469,9 +471,9 @@ class _DynamicQuotePostState extends State<DynamicQuotePost> {
     return FutureBuilder<DocumentSnapshot>(
         future: widget.groupId.isNotEmpty
             ? FirebaseFirestore.instance
-                .collection('groups')
-                .doc(widget.groupId)
-                .get()
+            .collection('groups')
+            .doc(widget.groupId)
+            .get()
             : null,
         builder: (context, groupSnap) {
           final groupData = groupSnap.data?.data() as Map<String, dynamic>?;
@@ -519,13 +521,13 @@ class _DynamicQuotePostState extends State<DynamicQuotePost> {
                               onTap: widget.groupId.isEmpty
                                   ? null
                                   : () {
-                                      Navigator.push(
-                                          context,
-                                          MaterialPageRoute(
-                                            builder: (_) => GroupProfileScreen(
-                                                groupId: widget.groupId),
-                                          ));
-                                    },
+                                Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (_) => GroupProfileScreen(
+                                          groupId: widget.groupId),
+                                    ));
+                              },
                               child: Container(
                                 width: 48,
                                 height: 48,
@@ -533,24 +535,24 @@ class _DynamicQuotePostState extends State<DynamicQuotePost> {
                                   shape: BoxShape.circle,
                                   gradient: widget.groupPic.isEmpty
                                       ? const LinearGradient(
-                                          colors: [
-                                            ThemeProvider.peach,
-                                            Color(0xFFE7A889)
-                                          ],
-                                        )
+                                    colors: [
+                                      ThemeProvider.peach,
+                                      Color(0xFFE7A889)
+                                    ],
+                                  )
                                       : null,
                                 ),
                                 child: ClipOval(
                                   child: widget.groupPic.isNotEmpty
                                       ? Image.network(
-                                          widget.groupPic,
-                                          fit: BoxFit.cover,
-                                          errorBuilder: (_, __, ___) =>
-                                              const Icon(Icons.groups_rounded,
-                                                  color: Colors.white),
-                                        )
+                                    widget.groupPic,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (_, __, ___) =>
+                                    const Icon(Icons.groups_rounded,
+                                        color: Colors.white),
+                                  )
                                       : const Icon(Icons.groups_rounded,
-                                          color: Colors.white),
+                                      color: Colors.white),
                                 ),
                               ),
                             ),
@@ -566,15 +568,15 @@ class _DynamicQuotePostState extends State<DynamicQuotePost> {
                                           onTap: widget.groupId.isEmpty
                                               ? null
                                               : () {
-                                                  Navigator.push(
-                                                      context,
-                                                      MaterialPageRoute(
-                                                        builder: (_) =>
-                                                            GroupProfileScreen(
-                                                                groupId: widget
-                                                                    .groupId),
-                                                      ));
-                                                },
+                                            Navigator.push(
+                                                context,
+                                                MaterialPageRoute(
+                                                  builder: (_) =>
+                                                      GroupProfileScreen(
+                                                          groupId: widget
+                                                              .groupId),
+                                                ));
+                                          },
                                           child: Text(
                                             widget.groupName,
                                             maxLines: 1,
@@ -598,15 +600,15 @@ class _DynamicQuotePostState extends State<DynamicQuotePost> {
                                   Row(children: [
                                     Flexible(
                                         child: Text(
-                                      widget.groupCategory,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        color: ThemeProvider.peach,
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    )),
+                                          widget.groupCategory,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            color: ThemeProvider.peach,
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        )),
                                     if (widget.groupType != 'anonymous' &&
                                         widget.showHandle &&
                                         widget.userHandle.isNotEmpty) ...[
@@ -619,17 +621,17 @@ class _DynamicQuotePostState extends State<DynamicQuotePost> {
                                       const SizedBox(width: 5),
                                       Flexible(
                                           child: GestureDetector(
-                                        onTap: _openAuthorProfile,
-                                        child: Text(
-                                          '@${widget.userHandle}',
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
-                                              color: Colors.blue,
-                                              fontSize: 12,
-                                              fontWeight: FontWeight.w700),
-                                        ),
-                                      )),
+                                            onTap: _openAuthorProfile,
+                                            child: Text(
+                                              '@${widget.userHandle}',
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(
+                                                  color: Colors.blue,
+                                                  fontSize: 12,
+                                                  fontWeight: FontWeight.w700),
+                                            ),
+                                          )),
                                     ],
                                   ]),
                                   const SizedBox(height: 2),
@@ -637,8 +639,8 @@ class _DynamicQuotePostState extends State<DynamicQuotePost> {
                                     '${widget.timestamp.day}/${widget.timestamp.month}/${widget.timestamp.year}',
                                     style: TextStyle(
                                       color: (isDark
-                                              ? Colors.white60
-                                              : Colors.black54)
+                                          ? Colors.white60
+                                          : Colors.black54)
                                           .withOpacity(0.75),
                                       fontSize: 10.5,
                                     ),
@@ -654,17 +656,11 @@ class _DynamicQuotePostState extends State<DynamicQuotePost> {
                                 _FeedGroupPill(
                                     label: 'Join', onTap: _handleJoinGroup),
                             ],
-                            if (isGroupAdmin ||
-                                (currentUser != null &&
-                                    widget.ownerId == currentUser!.uid))
-                              IconButton(
-                                icon: const Icon(Icons.delete_outline_rounded,
-                                    color: Colors.redAccent, size: 21),
-                                onPressed: _handleDelete,
-                                constraints: const BoxConstraints(
-                                    minWidth: 38, minHeight: 38),
-                                padding: EdgeInsets.zero,
-                              ),
+                            ReportMenu(
+                              target: ReportTarget(collection: 'quotes', id: widget.postId),
+                              onDelete: isGroupAdmin || (currentUser != null && widget.ownerId == currentUser!.uid)
+                                  ? _handleDelete : null,
+                            ),
                           ],
                         ),
                       ),
@@ -689,7 +685,7 @@ class _DynamicQuotePostState extends State<DynamicQuotePost> {
                           width: double.infinity,
                           padding: const EdgeInsets.all(28),
                           color:
-                              isDark ? const Color(0xFF171717) : Colors.white,
+                          isDark ? const Color(0xFF171717) : Colors.white,
                           alignment: Alignment.center,
                           child: Text(
                             '“${widget.quote}”',
@@ -735,40 +731,40 @@ class _FeedActionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(18),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 5),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                SizedBox(
-                  width: 34,
-                  height: 34,
-                  child: imageIcon
-                      ? Image.asset(icon as String, color: color)
-                      : Transform(
-                          alignment: Alignment.center,
-                          transform: Matrix4.rotationY(flipIcon ? 3.14159 : 0),
-                          child: Icon(icon as IconData, color: color, size: 25),
-                        ),
-                ),
-                if (count != null) ...[
-                  const SizedBox(width: 2),
-                  Text('$count',
-                      style: TextStyle(
-                        color: color,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                      )),
-                ],
-              ],
+    color: Colors.transparent,
+    child: InkWell(
+      borderRadius: BorderRadius.circular(18),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 5),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(
+              width: 34,
+              height: 34,
+              child: imageIcon
+                  ? Image.asset(icon as String, color: color)
+                  : Transform(
+                alignment: Alignment.center,
+                transform: Matrix4.rotationY(flipIcon ? 3.14159 : 0),
+                child: Icon(icon as IconData, color: color, size: 25),
+              ),
             ),
-          ),
+            if (count != null) ...[
+              const SizedBox(width: 2),
+              Text('$count',
+                  style: TextStyle(
+                    color: color,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                  )),
+            ],
+          ],
         ),
-      );
+      ),
+    ),
+  );
 }
 
 class _FeedGroupPill extends StatelessWidget {
@@ -779,20 +775,20 @@ class _FeedGroupPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => InkWell(
-        onTap: onTap,
+    onTap: onTap,
+    borderRadius: BorderRadius.circular(20),
+    child: Container(
+      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
+      decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(20),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: ThemeProvider.peach, width: 1.2),
-          ),
-          child: Text(label,
-              style: const TextStyle(
-                color: ThemeProvider.peach,
-                fontSize: 12,
-                fontWeight: FontWeight.w800,
-              )),
-        ),
-      );
+        border: Border.all(color: ThemeProvider.peach, width: 1.2),
+      ),
+      child: Text(label,
+          style: const TextStyle(
+            color: ThemeProvider.peach,
+            fontSize: 12,
+            fontWeight: FontWeight.w800,
+          )),
+    ),
+  );
 }

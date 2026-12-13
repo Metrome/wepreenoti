@@ -1,3 +1,5 @@
+import 'package:wepree_beta_3/services/report_service.dart';
+import 'package:wepree_beta_3/widgets/report_menu.dart';
 import 'dart:async';
 import 'dart:ui' show FontFeature;
 
@@ -1082,6 +1084,11 @@ class _FullScreenItemState extends State<FullScreenItem> {
           ),
           const SizedBox(width: 8),
           Expanded(child: _buildPostIdentity(data)),
+          ReportMenu(
+            target: ReportTarget(collection: widget.collectionPath, id: widget.doc.id),
+            color: Colors.white,
+            backgroundColor: Colors.black54,
+          ),
           if (widget.type == PostType.loop) ...[
             const SizedBox(width: 8),
             _glassButton(

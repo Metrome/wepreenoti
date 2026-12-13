@@ -1,3 +1,5 @@
+import 'package:wepree_beta_3/services/report_service.dart';
+import 'package:wepree_beta_3/widgets/report_menu.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:chewie/chewie.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -811,14 +813,10 @@ class _PostCardState extends State<PostCard> {
                                 ),
                               ),
                             ),
-                          if (isGroupAdmin) ...[
-                            const SizedBox(width: 6),
-                            _headerIconButton(
-                              icon: Icons.delete_outline_rounded,
-                              color: Colors.redAccent,
-                              onPressed: _handleDelete,
-                            ),
-                          ],
+                          ReportMenu(
+                            target: ReportTarget(collection: widget.collection, id: widget.post.id),
+                            onDelete: isGroupAdmin ? _handleDelete : null,
+                          ),
                         ],
                       ),
                   ],

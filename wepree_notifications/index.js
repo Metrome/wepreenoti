@@ -964,9 +964,8 @@ app.post('/notify-group-join', async (req, res) => {
     const groupName = String(group.groupName || 'your group');
     const requesterHandle = String(request.requesterHandle || '')
       .replace(/^@+/, '').trim();
-    const anonymous = String(group.type || '').trim().toLowerCase() === 'anonymous';
-    const requesterLabel = anonymous ? 'Someone' : (requesterHandle
-      ? `@${requesterHandle}` : String(request.requesterName || 'Someone'));
+    const requesterLabel = requesterHandle ? `@${requesterHandle}` :
+      String(request.requesterName || 'Someone');
     const title = event === 'requested'
       ? 'New group join request' : 'Your join request was approved!';
     const body = event === 'requested'
@@ -984,8 +983,7 @@ app.post('/notify-group-join', async (req, res) => {
         notification: {title, body},
         data: {
           type: event === 'requested' ? 'join_request' : 'join_request_approved',
-          groupId,
-          ...(anonymous ? {groupType: 'anonymous', groupName, message: body} : {requesterId, senderId: actorId}),
+          groupId, requesterId, senderId: actorId,
           source: 'notification_panel',
         },
         android: {priority: 'high', notification: {
@@ -1620,146 +1618,48 @@ app.get('/developer/feature-content', featureAuth, featureAdmin, async (req,res)
   try {
     const collection = req.query.collection;
     if (!featureCollections.includes(collection)) return res.status(400).json({error:'Invalid collection.'});
-    const scope = req.query.scope || 'all';
-    const filter = String(req.query.filter || '').trim();
-    if (!['all','user','group'].includes(scope) || (scope !== 'all' && !filter)) {
-      return res.status(400).json({error:'Choose a user or group.'});
-    }
-    let query = db.collection(collection);
-    if (scope !== 'all') {
-      const source = db.collection(scope === 'user' ? 'users' : 'groups');
-      const value = filter.replace(/^@/, '');
-      let ownerId = null;
-      if (featureIdOK(value)) {
-        const direct = await source.doc(value).get();
-        if (direct.exists) ownerId = direct.id;
-      }
-      if (!ownerId) {
-        const fields = scope === 'user' ? ['handle','username'] : ['groupHandle','handle','groupName'];
-        const matches = new Set();
-        for (const field of fields) {
-          for (const candidate of new Set([value, '@'+value])) {
-            const found = await source.where(field,'==',candidate).limit(2).get();
-            found.docs.forEach(doc => matches.add(doc.id));
-          }
-        }
-        if (matches.size !== 1) return res.status(400).json({error:'No unique match. Use the exact user or group ID.'});
-        ownerId = [...matches][0];
-      }
-      query = query.where(scope === 'user' ? 'userId' : 'groupId','==',ownerId);
-    }
-    query = query.orderBy(admin.firestore.FieldPath.documentId()).limit(30);
+    let query = db.collection(collection).orderBy(admin.firestore.FieldPath.documentId()).limit(30);
     if (featureIdOK(req.query.after)) query = query.startAfter(req.query.after);
     const snap = await query.get();
     const items = await Promise.all(snap.docs.map(async doc => {
       const d = doc.data(); const eligible = await featurePublic(d);
-      if (scope !== 'all' && !eligible) return null;
-      if (scope === 'user' && d.showHandle === false) return null;
       const f = await featureRef(collection,doc.id).get();
       return {id:doc.id, collection, title:String(eligible ? (d.groupName || d.title || 'Post') : 'Restricted content'),
         text:eligible ? String(d.caption || d.description || d.text || d.title || '').slice(0,300) : '',
         image:eligible && collection === 'posts' ? String(d.imageUrl || '') : '',
         timestamp:d.timestamp?.toMillis?.() || 0, eligible,
-        expires:f.get('expiresAt')?.toMillis?.() || 0, showBadge:f.get('showBadge') !== false};
+        expires:f.get('expiresAt')?.toMillis?.() || 0};
     }));
-    res.set('Cache-Control','no-store').json({items:items.filter(Boolean),next:snap.size===30?snap.docs[snap.size-1].id:null});
+    res.set('Cache-Control','no-store').json({items,next:snap.size===30?snap.docs[snap.size-1].id:null});
   } catch(e) { console.error('Feature list:',e.message); res.status(500).json({error:'Unable to load content.'}); }
 });
 app.post('/developer/feature-content', featureAuth, featureAdmin, async (req,res) => {
   try {
-    const {collection,id,hours,showBadge = true,badgeOnly = false} = req.body || {};
-    if (!featureCollections.includes(collection) || !featureIdOK(id) || typeof showBadge !== 'boolean' || typeof badgeOnly !== 'boolean' || (!badgeOnly && ![0,24,48].includes(hours))) return res.status(400).json({error:'Invalid selection.'});
+    const {collection,id,hours} = req.body || {};
+    if (!featureCollections.includes(collection) || !featureIdOK(id) || ![0,24,48].includes(hours)) return res.status(400).json({error:'Invalid selection.'});
     const ref = featureRef(collection,id);
-    if (badgeOnly) {
-      const existing = await ref.get();
-      const expires = existing.get('expiresAt')?.toMillis?.() || 0;
-      if (expires <= Date.now()) return res.status(409).json({error:'Recommendation is no longer active.'});
-      await ref.update({showBadge});
-      return res.json({ok:true,expires,showBadge});
-    }
     if (hours === 0) { await ref.delete(); return res.json({ok:true,expires:0}); }
     const doc = await db.collection(collection).doc(id).get();
     if (!doc.exists || !(await featurePublic(doc.data()))) return res.status(403).json({error:'Only public content can be featured.'});
     const expires = Date.now()+hours*3600000;
-    await ref.set({collection,id,showBadge,expiresAt:admin.firestore.Timestamp.fromMillis(expires),featuredAt:admin.firestore.FieldValue.serverTimestamp(),featuredBy:req.featureUid});
-    res.json({ok:true,expires,showBadge});
+    await ref.set({collection,id,expiresAt:admin.firestore.Timestamp.fromMillis(expires),featuredAt:admin.firestore.FieldValue.serverTimestamp(),featuredBy:req.featureUid});
+    res.json({ok:true,expires});
   } catch(e) { console.error('Feature write:',e.message); res.status(500).json({error:'Unable to update feature.'}); }
-});
-// Use a stable expiry + document-ID cursor. The page size is a transport
-// batch size, not a limit on the number of recommendations.
-const featurePageSize = 40;
-function featureCursor(doc) {
-  const stamp = doc.get('expiresAt');
-  return Buffer.from(JSON.stringify([stamp.seconds, stamp.nanoseconds, doc.id])).toString('base64url');
-}
-function featureQuery(after) {
-  let query = db.collection('featuredContent')
-    .where('expiresAt', '>', admin.firestore.Timestamp.now())
-    .orderBy('expiresAt', 'desc').orderBy(admin.firestore.FieldPath.documentId(), 'desc');
-  if (after) {
-    const cursor = JSON.parse(Buffer.from(after, 'base64url').toString('utf8'));
-    if (!Array.isArray(cursor) || cursor.length !== 3 ||
-        !Number.isSafeInteger(cursor[0]) || !Number.isInteger(cursor[1]) ||
-        cursor[1] < 0 || cursor[1] >= 1e9 || typeof cursor[2] !== 'string' || !/^[A-Za-z0-9_-]{1,210}$/.test(cursor[2])) {
-      throw new Error('Invalid recommendation cursor.');
-    }
-    query = query.startAfter(new admin.firestore.Timestamp(cursor[0], cursor[1]), cursor[2]);
-  }
-  return query.limit(featurePageSize);
-}
-async function featureReadPage(after, viewerUid) {
-  const snap = await featureQuery(after).get();
-  const rows = await Promise.all(snap.docs.map(async f => {
-    const {collection,id,expiresAt} = f.data();
-    if (!featureCollections.includes(collection) || !featureIdOK(id)) return null;
-    const doc = await db.collection(collection).doc(id).get();
-    if (!doc.exists) return null;
-    const d = doc.data();
-    const eligible = await featurePublic(d);
-    if (viewerUid == null) {
-      return {id, collection, title:String(eligible ? (d.groupName || d.title || 'Post') : 'Restricted content'),
-        text:eligible ? String(d.caption || d.description || d.text || d.title || '').slice(0,300) : '',
-        image:eligible && collection === 'posts' ? String(d.imageUrl || '') : '',
-        timestamp:d.timestamp?.toMillis?.() || 0, eligible,
-        expires:expiresAt.toMillis(), showBadge:f.get('showBadge') !== false};
-    }
-    if (!eligible) return null;
-    let engaged = Array.isArray(d.likes) && d.likes.includes(viewerUid);
-    if (!engaged) {
-      // Check all supported comment author field names in parallel.
-      const comments = await Promise.all(['userId','senderId','authorId','uid'].map(field =>
-        doc.ref.collection('comments').where(field,'==',viewerUid).limit(1).get()));
-      engaged = comments.some(c => !c.empty);
-    }
-    return {key:`${collection}/${id}`,expires:expiresAt.toMillis(),
-      showBadge:f.get('showBadge') !== false,engaged};
-  }));
-  return {items:rows.filter(Boolean), next:snap.size===featurePageSize
-    ? featureCursor(snap.docs[snap.docs.length-1]) : null};
-}
-app.get('/developer/active-recommendations', featureAuth, featureAdmin, async (req,res) => {
-  try {
-    const page = await featureReadPage(req.query.after || null, null);
-    res.set('Cache-Control','no-store').json(page);
-  } catch(e) { console.error('Active recommendations:',e.message); res.status(500).json({error:'Unable to load recommendations.'}); }
 });
 app.get('/featured-content', featureAuth, async (req,res) => {
   try {
-    // Updated clients request pages; older clients still receive every item.
-    if (req.query.paged === '1') {
-      const page = await featureReadPage(req.query.after || null, req.featureUid);
-      return res.set('Cache-Control','no-store').json(page);
-    }
-    const items = [];
-    let after = null;
-    do {
-      const page = await featureReadPage(after, req.featureUid);
-      items.push(...page.items);
-      after = page.next;
-    } while (after);
-    res.set('Cache-Control','no-store').json({items});
+    const snap = await db.collection('featuredContent').where('expiresAt','>',admin.firestore.Timestamp.now()).orderBy('expiresAt','desc').limit(100).get();
+    const items = await Promise.all(snap.docs.map(async f => {
+      const {collection,id,expiresAt} = f.data();
+      if (!featureCollections.includes(collection) || !featureIdOK(id)) return null;
+      const doc = await db.collection(collection).doc(id).get();
+      return doc.exists && await featurePublic(doc.data()) ? {key:`${collection}/${id}`,expires:expiresAt.toMillis()} : null;
+    }));
+    res.set('Cache-Control','no-store').json({items:items.filter(Boolean)});
   } catch(e) { console.error('Featured feed:',e.message); res.status(500).json({error:'Unable to load recommendations.'}); }
 });
+
+require('./report_routes').registerReportRoutes({app, db, admin, featureAuth, featureAdmin});
 
 app.listen(PORT, "0.0.0.0", () => {
   console.log(`Wepree backend listening on port ${PORT}`);
