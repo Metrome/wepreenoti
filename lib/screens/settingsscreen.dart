@@ -1,5 +1,6 @@
 import 'developer_dashboard.dart';
 import 'send_feedback_screen.dart';
+import 'about_wepree_screen.dart';
 import 'dart:convert';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -307,28 +308,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   _SettingsTile(
                     icon: Icons.info_outline_rounded,
                     title: 'About Wepree',
-                    subtitle: 'Learn more about the app',
+                    subtitle: 'Terms, community guidelines and privacy',
                     iconColor: _accentColor,
                     iconBackground: _accentColor.withOpacity(0.13),
                     textColor: _primaryText,
                     subtitleColor: _secondaryText,
-                    onTap: () {
-                      showAboutDialog(
-                        context: context,
-                        applicationName: 'Wepree',
-                        applicationVersion: 'Beta 3',
-                        applicationIcon: const Icon(
-                          Icons.auto_awesome_rounded,
-                          size: 36,
-                        ),
-                        children: const [
-                          Text(
-                            'A social app for sharing images, '
-                                'loops, quotes, and stories.',
-                          ),
-                        ],
-                      );
-                    },
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const AboutWepreeScreen(),
+                      ),
+                    ),
                   ),
                 ],
               ),
