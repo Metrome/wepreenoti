@@ -1,4 +1,5 @@
 import 'reported_content_screen.dart';
+import 'developer_feedback_screen.dart';
 import 'package:flutter/material.dart';
 import '../services/featured_content_service.dart';
 import '../providers/theme_provider.dart';
@@ -166,13 +167,22 @@ class _DeveloperDashboardState extends State<DeveloperDashboard> {
           actions: [IconButton(tooltip: 'Log out of dashboard', onPressed: () => Navigator.pop(context), icon: const Icon(Icons.logout)),]),
       body: SafeArea(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          SizedBox(width: double.infinity, child: OutlinedButton.icon(
-            icon: const Icon(Icons.flag_outlined),
-            label: const Text('Reported Content'),
-            onPressed: () => Navigator.of(context).push(MaterialPageRoute(
-              builder: (_) => ReportedContentScreen(passcode: widget.passcode),
-            )),
-          )),
+          Wrap(spacing: 8, runSpacing: 4, children: [
+            OutlinedButton.icon(
+              icon: const Icon(Icons.flag_outlined),
+              label: const Text('Reported Content'),
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                builder: (_) => ReportedContentScreen(passcode: widget.passcode),
+              )),
+            ),
+            OutlinedButton.icon(
+              icon: const Icon(Icons.feedback_outlined),
+              label: const Text('Feedback'),
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                builder: (_) => DeveloperFeedbackScreen(passcode: widget.passcode),
+              )),
+            ),
+          ]),
           const SizedBox(height: 12),
           Text('Recommend content to the feed.', style: TextStyle(color: colors.primary, fontSize: 18, fontWeight: FontWeight.bold)),
           const SizedBox(height: 12),

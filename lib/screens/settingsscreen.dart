@@ -1,4 +1,5 @@
 import 'developer_dashboard.dart';
+import 'send_feedback_screen.dart';
 import 'dart:convert';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -277,7 +278,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   _SettingsTile(
                     icon: Icons.admin_panel_settings_outlined,
                     title: 'Developer dashboard',
-                    subtitle: 'Manage featured content',
+                    subtitle: 'Manage recommendations, reports and feedback',
                     iconColor: _accentColor,
                     iconBackground: _accentColor.withOpacity(0.13),
                     textColor: _primaryText,
@@ -288,16 +289,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                   _buildTileDivider(),
                   _SettingsTile(
-                    icon: Icons.help_outline_rounded,
-                    title: 'Help & support',
-                    subtitle: 'Get help with Wepree',
+                    icon: Icons.feedback_outlined,
+                    title: 'Send feedback',
+                    subtitle: 'Share your feedback with the developers',
                     iconColor: const Color(0xFF5997D5),
                     iconBackground: const Color(0xFF5997D5).withOpacity(0.13),
                     textColor: _primaryText,
                     subtitleColor: _secondaryText,
-                    onTap: () {
-                      _showComingSoon('Help & support');
-                    },
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const SendFeedbackScreen(),
+                      ),
+                    ),
                   ),
                   _buildTileDivider(),
                   _SettingsTile(

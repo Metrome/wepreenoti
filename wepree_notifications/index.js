@@ -1706,6 +1706,7 @@ app.get('/featured-content', featureAuth, async (req,res) => {
 });
 
 require('./report_routes').registerReportRoutes({app, db, admin, featureAuth, featureAdmin});
+require('./feedback_routes').registerFeedbackRoutes({app, db, admin, featureAuth, featureAdmin});
 
 app.listen(PORT, "0.0.0.0", () => {
   console.log(`Wepree backend listening on port ${PORT}`);
