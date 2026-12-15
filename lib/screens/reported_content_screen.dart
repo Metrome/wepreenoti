@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:video_player/video_player.dart';
 import 'package:wepree_beta_3/providers/theme_provider.dart';
 import 'package:wepree_beta_3/services/report_service.dart';
+import '../services/content_moderation_service.dart';
 
 class ReportedContentScreen extends StatefulWidget {
   final String passcode;
@@ -65,6 +66,41 @@ class _ReportedContentScreenState extends State<ReportedContentScreen> {
     }
   }
 
+  Future<void> _remove(Map<String, dynamic> report, {bool retry = false}) async {
+    if (_savingId != null || _loading) return;
+    final target = _map(report['target']);
+    final path = (target['path'] ?? '').toString();
+    final label = (target['kind'] ?? 'content').toString();
+    final reason = retry ? 'Retry child cleanup' : await ContentModerationService.confirm(
+        context, target: path, label: label);
+    if (!mounted || reason == null || _savingId != null || _loading) return;
+    setState(() { _savingId = report['id'].toString(); _error = null; });
+    try {
+      final result = await ContentModerationService.remove(
+          passcode: widget.passcode, reportId: report['id'].toString(), reason: reason);
+      if (!mounted) return;
+      final cleanupPending = result['cleanupPending'] == true;
+      setState(() {
+        for (final related in _reports) {
+          final otherPath = _map(related['target'])['path']?.toString() ?? '';
+          if (otherPath == path || otherPath.startsWith('$path/')) {
+            related['removal'] = {
+              'state': 'removed',
+              'cleanupPending': otherPath == path && cleanupPending,
+            };
+          }
+        }
+        report['status'] = 'reviewed';
+      });
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(
+          cleanupPending ? 'Content removed. Child cleanup needs retry.' : 'Content deleted.')));
+    } catch (e) {
+      if (mounted) setState(() => _error = e.toString().replaceFirst('Exception: ', ''));
+    } finally {
+      if (mounted) setState(() => _savingId = null);
+    }
+  }
+
   Map<String, dynamic> _map(dynamic value) =>
       value is Map ? Map<String, dynamic>.from(value) : <String,dynamic>{};
 
@@ -76,7 +112,12 @@ class _ReportedContentScreenState extends State<ReportedContentScreen> {
   Widget _card(Map<String, dynamic> report) {
     final target = _map(report['target']);
     final preview = _map(report['preview']);
-    final status = report['status']?.toString() ?? 'pending';
+    final removal = _map(report['removal']);
+    final removalState = removal['state']?.toString() ?? 'unsupported';
+    final removed = removalState == 'removed';
+    final unavailable = removalState == 'unavailable';
+    final cleanupPending = removal['cleanupPending'] == true;
+    final status = removed ? 'removed' : unavailable ? 'unavailable' : report['status']?.toString() ?? 'pending';
     final reason = ReportService.reasons[target['reason']] ?? _label(target['reason']);
     final stamp = report['createdAt'] is num ? (report['createdAt'] as num).toInt() : 0;
     final time = stamp > 0 ? DateTime.fromMillisecondsSinceEpoch(stamp).toLocal() : null;
@@ -108,7 +149,7 @@ class _ReportedContentScreenState extends State<ReportedContentScreen> {
                     label: Text('View media ${i+1}'),
                     onPressed: () => showDialog<void>(
                       context: context,
-                      builder: (_) => _ReportMediaDialog(url: media[i]['url'].toString(), video: media[i]['type'] == 'video'),
+                      builder: (_) => ReportMediaDialog(url: media[i]['url'].toString(), video: media[i]['type'] == 'video'),
                     ),
                   ),
               ]),
@@ -129,11 +170,25 @@ class _ReportedContentScreenState extends State<ReportedContentScreen> {
           const Divider(),
           if (_savingId == report['id']) const LinearProgressIndicator(),
           Wrap(spacing: 8, children: [
-            if (status == 'pending') ...[
-              FilledButton.tonal(onPressed: _savingId != null || _loading ? null : () => _setStatus(report,'reviewed'), child: const Text('Mark reviewed')),
-              OutlinedButton(onPressed: _savingId != null || _loading ? null : () => _setStatus(report,'dismissed'), child: const Text('Dismiss')),
-            ] else
-              OutlinedButton(onPressed: _savingId != null || _loading ? null : () => _setStatus(report,'pending'), child: const Text('Reopen')),
+            if (removalState == 'available')
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(foregroundColor: theme.colorScheme.error),
+                onPressed: _savingId != null || _loading ? null : () => _remove(report),
+                icon: const Icon(Icons.delete_outline),
+                label: const Text('Delete content'),
+              ),
+            if (removed && cleanupPending)
+              OutlinedButton(
+                onPressed: _savingId != null || _loading ? null : () => _remove(report, retry: true),
+                child: const Text('Retry child cleanup'),
+              ),
+            if (!removed && !unavailable) ...[
+              if (status == 'pending') ...[
+                FilledButton.tonal(onPressed: _savingId != null || _loading ? null : () => _setStatus(report,'reviewed'), child: const Text('Mark reviewed')),
+                OutlinedButton(onPressed: _savingId != null || _loading ? null : () => _setStatus(report,'dismissed'), child: const Text('Dismiss')),
+              ] else
+                OutlinedButton(onPressed: _savingId != null || _loading ? null : () => _setStatus(report,'pending'), child: const Text('Reopen')),
+            ],
           ]),
         ]),
       ),
@@ -170,15 +225,15 @@ class _ReportedContentScreenState extends State<ReportedContentScreen> {
   }
 }
 
-class _ReportMediaDialog extends StatefulWidget {
+class ReportMediaDialog extends StatefulWidget {
   final String url;
   final bool video;
-  const _ReportMediaDialog({required this.url, required this.video});
+  const ReportMediaDialog({required this.url, required this.video});
   @override
-  State<_ReportMediaDialog> createState() => _ReportMediaDialogState();
+  State<ReportMediaDialog> createState() => ReportMediaDialogState();
 }
 
-class _ReportMediaDialogState extends State<_ReportMediaDialog> {
+class ReportMediaDialogState extends State<ReportMediaDialog> {
   VideoPlayerController? _video;
   String? _error;
   @override
@@ -208,7 +263,7 @@ class _ReportMediaDialogState extends State<_ReportMediaDialog> {
   Widget build(BuildContext context) {
     final video = _video;
     return AlertDialog(
-      title: const Text('Reported media'),
+      title: const Text('Content preview'),
       content: SizedBox(width: 500, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
         if (_error != null) Text(_error!)
         else if (widget.video) ...[

@@ -1,4 +1,6 @@
 import 'reported_content_screen.dart';
+import 'package:flutter/services.dart';
+import '../services/content_moderation_service.dart';
 import 'developer_feedback_screen.dart';
 import 'package:flutter/material.dart';
 import '../services/featured_content_service.dart';
@@ -151,6 +153,78 @@ class _DeveloperDashboardState extends State<DeveloperDashboard> {
     }
   }
 
+  Future<void> _remove(Map<String,dynamic> item, {bool retry = false}) async {
+    if (_busy) return;
+    final collection = item['collection'].toString();
+    final id = item['id'].toString();
+    final label = {'posts':'image','loops':'loop','quotes':'quote'}[collection] ?? 'content';
+    final reason = retry ? 'Retry child cleanup' : await ContentModerationService.confirm(
+        context, target: '$collection/$id', label: label);
+    if (!mounted || reason == null || _busy) return;
+    setState(() { _busy = true; _error = null; });
+    try {
+      final result = await ContentModerationService.remove(
+          passcode: widget.passcode, collection: collection, id: id, reason: reason);
+      if (!mounted) return;
+      final pending = result['cleanupPending'] == true;
+      setState(() {
+        item['removed'] = true;
+        item['cleanupPending'] = pending;
+        item['canDelete'] = false;
+        item['eligible'] = false;
+        item['expires'] = 0;
+        item['showBadge'] = false;
+        item['title'] = 'Removed content';
+        item['text'] = 'This content was removed by a developer.';
+        item['preview'] = null;
+        item['image'] = '';
+      });
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(
+          pending ? 'Content removed. Child cleanup needs retry.' : 'Content deleted.')));
+    } catch(e) {
+      if (mounted) setState(() => _error = e.toString().replaceFirst('Exception: ', ''));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _preview(Map<String,dynamic> item) async {
+    final raw = item['preview'];
+    if (raw is! Map) return;
+    final preview = Map<String,dynamic>.from(raw);
+    final rawMedia = preview['media'];
+    final media = rawMedia is List
+        ? rawMedia.whereType<Map>().map((x) => Map<String,dynamic>.from(x)).where((x) => x['url'] is String).toList()
+        : <Map<String,dynamic>>[];
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text((preview['title'] ?? 'Content preview').toString()),
+        content: SizedBox(width: 500, child: SingleChildScrollView(child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SelectableText((preview['text'] ?? '').toString()),
+            const SizedBox(height: 12),
+            for (var i = 0; i < media.length; i++)
+              OutlinedButton.icon(
+                icon: Icon(media[i]['type'] == 'video' ? Icons.play_circle_outline : Icons.image_outlined),
+                label: Text('View media ${i+1}'),
+                onPressed: () => showDialog<void>(
+                  context: dialogContext,
+                  builder: (_) => ReportMediaDialog(
+                      url: media[i]['url'].toString(), video: media[i]['type'] == 'video'),
+                ),
+              ),
+            const SizedBox(height: 10),
+            SelectableText("${item['collection']}/${item['id']}"),
+          ],
+        ))),
+        actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Close'))],
+      ),
+    );
+  }
+
   void _applyFilter() {
     if (_busy) return;
     if (_scope != 'all' && _filterController.text.trim().isEmpty) return;
@@ -184,7 +258,7 @@ class _DeveloperDashboardState extends State<DeveloperDashboard> {
             ),
           ]),
           const SizedBox(height: 12),
-          Text('Recommend content to the feed.', style: TextStyle(color: colors.primary, fontSize: 18, fontWeight: FontWeight.bold)),
+          Text('Manage and recommend content.', style: TextStyle(color: colors.primary, fontSize: 18, fontWeight: FontWeight.bold)),
           const SizedBox(height: 12),
           Wrap(spacing: 8, children: [for (final c in {'posts':'Images','loops':'Loops','quotes':'Quotes'}.entries)
             ChoiceChip(label: Text(c.value), selected: _collection == c.key, selectedColor: _peach, backgroundColor: colors.control, disabledColor: colors.control,
@@ -199,6 +273,7 @@ class _DeveloperDashboardState extends State<DeveloperDashboard> {
                 DropdownMenuItem(value: 'all', child: Text('All content')),
                 DropdownMenuItem(value: 'user', child: Text('By user')),
                 DropdownMenuItem(value: 'group', child: Text('By group')),
+                DropdownMenuItem(value: 'content', child: Text('By content ID')),
               ],
               onChanged: _busy ? null : (value) {
                 if (value == null) return;
@@ -211,7 +286,7 @@ class _DeveloperDashboardState extends State<DeveloperDashboard> {
               Expanded(child: TextField(
                 controller: _filterController, enabled: !_busy,
                 style: TextStyle(color: colors.primary),
-                decoration: InputDecoration(hintText: _scope == 'user' ? '@handle or UID' : 'Group name or ID',
+                decoration: InputDecoration(hintText: _scope == 'user' ? '@handle or UID' : _scope == 'content' ? 'Exact content ID' : 'Group name or ID',
                     hintStyle: TextStyle(color: colors.secondary), isDense: true),
                 onSubmitted: (_) => _applyFilter(),
               )),
@@ -234,6 +309,25 @@ class _DeveloperDashboardState extends State<DeveloperDashboard> {
             const SizedBox(width: 12), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(item['title'].toString(), style: TextStyle(color: colors.primary, fontWeight: FontWeight.bold)),
               Text(item['text'].toString(), maxLines: 3, overflow: TextOverflow.ellipsis, style: TextStyle(color: colors.secondary)),
+              Row(children: [
+                Expanded(child: Text(item['id'].toString(), maxLines: 1, overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: colors.secondary, fontSize: 11))),
+                IconButton(tooltip: 'Copy content ID', visualDensity: VisualDensity.compact,
+                    onPressed: () async {
+                      await Clipboard.setData(ClipboardData(text: item['id'].toString()));
+                      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Content ID copied.')));
+                    }, icon: const Icon(Icons.copy, size: 17)),
+              ]),
+              if (item['preview'] != null)
+                TextButton.icon(onPressed: _busy ? null : () => _preview(item),
+                    icon: const Icon(Icons.visibility_outlined, size: 18), label: const Text('Preview content')),
+              if (item['canDelete'] == true || item['cleanupPending'] == true)
+                OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(foregroundColor: colors.error),
+                  onPressed: _busy ? null : () => _remove(item, retry: item['removed'] == true),
+                  icon: const Icon(Icons.delete_outline, size: 18),
+                  label: Text(item['removed'] == true ? 'Retry cleanup' : 'Delete content'),
+                ),
               if (active) Text('Featured until ${DateTime.fromMillisecondsSinceEpoch((item['expires'] as num).toInt()).toLocal().toString().substring(0,16)}', style: TextStyle(color: colors.activeText, fontSize: 11)),
               if (item['eligible'] == true || active)
                 CheckboxListTile(
@@ -246,7 +340,7 @@ class _DeveloperDashboardState extends State<DeveloperDashboard> {
                     if (value != null) _badge(item, value, active);
                   },
                 ),
-              if (item['eligible'] == true || active) Align(alignment: Alignment.centerRight, child: FilledButton.icon(style: FilledButton.styleFrom(backgroundColor: active ? colors.active : _peach, foregroundColor: active ? colors.activeText : _buttonText), onPressed: _busy ? null : () => _feature(item, active ? 0 : _hours), icon: Icon(active ? Icons.star : Icons.star_border), label: Text(active ? 'Remove feature' : 'Feature on feed'))) else Text('Not eligible for public recommendation', style: TextStyle(color: colors.secondary, fontSize: 11)),
+              if (item['eligible'] == true || active) Align(alignment: Alignment.centerRight, child: FilledButton.icon(style: FilledButton.styleFrom(backgroundColor: active ? colors.active : _peach, foregroundColor: active ? colors.activeText : _buttonText), onPressed: _busy ? null : () => _feature(item, active ? 0 : _hours), icon: Icon(active ? Icons.star : Icons.star_border), label: Text(active ? 'Remove feature' : 'Feature on feed'))) else if (item['removed'] != true) Text('Not eligible for public recommendation', style: TextStyle(color: colors.secondary, fontSize: 11)),
             ])),
           ])));
         })),

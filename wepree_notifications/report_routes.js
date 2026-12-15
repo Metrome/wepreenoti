@@ -1,6 +1,7 @@
 'use strict';
 
 const crypto = require('crypto');
+const {removalState} = require('./content_removal_routes');
 const CONTENT = new Set(['posts', 'loops', 'quotes']);
 const ROOTS = new Set([...CONTENT, 'groups', 'users']);
 const REASONS = new Set(['harassment', 'nudity', 'spam', 'threat', 'misinformation']);
@@ -158,11 +159,12 @@ function registerReportRoutes({app, db, admin, featureAuth, featureAdmin}) {
       const snap = await query.get();
       // Only return moderation-specific data. Reporter identity is retained
       // server-side for duplicate prevention and rate limiting, not displayed.
-      const items = snap.docs.map(doc => {
+      const items = await Promise.all(snap.docs.map(async doc => {
         const d = doc.data();
-        return {id:doc.id, target:d.target, preview:d.preview, status:d.status,
+        const removal = await removalState(db,d.target);
+        return {id:doc.id, target:d.target, preview:d.preview, status:d.status, removal,
           createdAt:d.createdAt?.toMillis?.() || 0, updatedAt:d.updatedAt?.toMillis?.() || 0};
-      });
+      }));
       res.set('Cache-Control','no-store').json({items,next:snap.size===25 ? snap.docs[snap.size-1].id : null});
     } catch(error) {
       console.error('Report queue:',error.message);

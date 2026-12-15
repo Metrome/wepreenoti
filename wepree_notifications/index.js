@@ -1577,6 +1577,8 @@ app.post('/notify-message-reaction', async (req, res) => {
 // Developer recommendations. All privileged operations require Firebase Auth,
 // an allowlisted developer UID and the shared server-side passcode.
 const featureCrypto = require('crypto');
+const {previewFor: moderationPreview} = require('./report_routes');
+const {parseTarget: moderationTarget, targetRefs: moderationRefs} = require('./content_removal_routes');
 const featureCollections = ['posts', 'loops', 'quotes'];
 const featureAttempts = new Map();
 const featureIdOK = id => typeof id === 'string' && /^[A-Za-z0-9_-]{1,200}$/.test(id);
@@ -1620,8 +1622,35 @@ app.get('/developer/feature-content', featureAuth, featureAdmin, async (req,res)
     if (!featureCollections.includes(collection)) return res.status(400).json({error:'Invalid collection.'});
     const scope = req.query.scope || 'all';
     const filter = String(req.query.filter || '').trim();
-    if (!['all','user','group'].includes(scope) || (scope !== 'all' && !filter)) {
-      return res.status(400).json({error:'Choose a user or group.'});
+    if (!['all','user','group','content'].includes(scope) || (scope !== 'all' && !filter)) {
+      return res.status(400).json({error:'Choose a user, group or content ID.'});
+    }
+    // Build the same safe, limited preview for recommendation and moderation.
+    const itemFor = async (doc, eligible) => {
+      const d = doc.data();
+      const f = await featureRef(collection,doc.id).get();
+      const target = moderationTarget({collection,id:doc.id});
+      const preview = eligible && target ? moderationPreview(d,target) : null;
+      return {id:doc.id, collection, title:String(eligible ? (d.groupName || d.title || 'Post') : 'Restricted content'),
+        text:eligible ? String(d.caption || d.description || d.text || d.title || '').slice(0,300) : '',
+        image:preview?.media.find(m=>m.type==='image')?.url || '',
+        preview, canDelete:eligible && !!target, timestamp:d.timestamp?.toMillis?.() || 0, eligible,
+        expires:f.get('expiresAt')?.toMillis?.() || 0, showBadge:f.get('showBadge') !== false};
+    };
+    if (scope === 'content') {
+      if (!featureIdOK(filter)) return res.status(400).json({error:'Enter an exact content ID.'});
+      const target = moderationTarget({collection,id:filter});
+      const refs = moderationRefs(db,target);
+      const audit = await refs.audit.get();
+      if (audit.exists) return res.set('Cache-Control','no-store').json({items:[{
+        id:filter,collection,title:'Removed content',text:'This content was removed by a developer.',
+        eligible:false,canDelete:false,removed:true,cleanupPending:audit.get('cleanupState') !== 'complete',
+        expires:0,showBadge:false,
+      }],next:null});
+      const doc = await refs.doc.get();
+      if (!doc.exists) return res.set('Cache-Control','no-store').json({items:[],next:null});
+      const eligible = await featurePublic(doc.data());
+      return res.set('Cache-Control','no-store').json({items:[await itemFor(doc,eligible)],next:null});
     }
     let query = db.collection(collection);
     if (scope !== 'all') {
@@ -1653,12 +1682,7 @@ app.get('/developer/feature-content', featureAuth, featureAdmin, async (req,res)
       const d = doc.data(); const eligible = await featurePublic(d);
       if (scope !== 'all' && !eligible) return null;
       if (scope === 'user' && d.showHandle === false) return null;
-      const f = await featureRef(collection,doc.id).get();
-      return {id:doc.id, collection, title:String(eligible ? (d.groupName || d.title || 'Post') : 'Restricted content'),
-        text:eligible ? String(d.caption || d.description || d.text || d.title || '').slice(0,300) : '',
-        image:eligible && collection === 'posts' ? String(d.imageUrl || '') : '',
-        timestamp:d.timestamp?.toMillis?.() || 0, eligible,
-        expires:f.get('expiresAt')?.toMillis?.() || 0, showBadge:f.get('showBadge') !== false};
+      return itemFor(doc,eligible);
     }));
     res.set('Cache-Control','no-store').json({items:items.filter(Boolean),next:snap.size===30?snap.docs[snap.size-1].id:null});
   } catch(e) { console.error('Feature list:',e.message); res.status(500).json({error:'Unable to load content.'}); }
@@ -1706,6 +1730,7 @@ app.get('/featured-content', featureAuth, async (req,res) => {
 });
 
 require('./report_routes').registerReportRoutes({app, db, admin, featureAuth, featureAdmin});
+require('./content_removal_routes').registerContentRemovalRoutes({app, db, admin, featureAuth, featureAdmin});
 require('./feedback_routes').registerFeedbackRoutes({app, db, admin, featureAuth, featureAdmin});
 
 app.listen(PORT, "0.0.0.0", () => {
