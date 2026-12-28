@@ -7,13 +7,14 @@ import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
+import 'cloudflare_media_service.dart';
+
 class PostService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   final FirebaseStorage _storage = FirebaseStorage.instance;
   final FirebaseAuth _auth = FirebaseAuth.instance;
+  final CloudflareMediaService _mediaService = CloudflareMediaService();
 
-  // Kept for compatibility with any existing calls to this property.
-  // createPost now reads the actual user handle from Firestore.
   String? get userHandle => null;
 
   static const String _notificationUrl =
@@ -25,6 +26,8 @@ class PostService {
     String? text,
     required List<File> mediaFiles,
   }) async {
+    final uploadedKeys = <String>[];
+
     try {
       final user = _auth.currentUser;
       if (user == null) throw StateError('User not logged in');
@@ -32,24 +35,40 @@ class PostService {
       final collection = type == 'Quotes'
           ? 'quotes'
           : type == 'Loops'
-          ? 'loops'
-          : 'posts';
+              ? 'loops'
+              : 'posts';
 
-      final profile = await _firestore.collection('users').doc(user.uid).get();
+      // Keep your existing Firestore collection names. Quotes are stored
+      // under the posts media category; Loops use the loops category.
+      final mediaCategory = type == 'Loops' ? 'loops' : 'posts';
+
+      final profile =
+          await _firestore.collection('users').doc(user.uid).get();
       final profileData = profile.data() ?? <String, dynamic>{};
       final handle = (profileData['handle'] ?? '').toString().trim();
       final name = (profileData['fullName'] ?? user.displayName ?? 'Guest')
           .toString();
 
       final mediaUrls = <String>[];
-      for (var i = 0; i < mediaFiles.length; i++) {
-        final file = mediaFiles[i];
-        final ext = file.path.toLowerCase().endsWith('.mp4') ? '.mp4' : '.jpg';
-        final fileName =
-            '${user.uid}_${DateTime.now().microsecondsSinceEpoch}_$i$ext';
-        final ref = _storage.ref().child('$collection/$fileName');
-        final upload = await ref.putFile(file);
-        mediaUrls.add(await upload.ref.getDownloadURL());
+      final mediaKeys = <String>[];
+      final mediaTypes = <String>[];
+
+      for (final file in mediaFiles) {
+        final uploaded = await _mediaService.uploadFile(
+          file,
+          category: mediaCategory,
+        );
+
+        final key = uploaded['key'] as String;
+        uploadedKeys.add(key);
+
+        final url = uploaded['url'];
+        if (url is String && url.isNotEmpty) {
+          mediaUrls.add(url);
+        }
+
+        mediaKeys.add(key);
+        mediaTypes.add(uploaded['contentType'] as String);
       }
 
       await _firestore.collection(collection).add({
@@ -57,6 +76,9 @@ class PostService {
         'type': type,
         'text': text,
         'mediaUrls': mediaUrls,
+        'mediaKeys': mediaKeys,
+        'mediaTypes': mediaTypes,
+        'mediaStorage': 'cloudflare',
         'user': name,
         'userId': user.uid,
         'timestamp': FieldValue.serverTimestamp(),
@@ -66,6 +88,15 @@ class PostService {
         'showHandle': true,
       });
     } catch (e) {
+      // If Firestore creation fails after uploading, try to remove the
+      // newly uploaded R2 objects to avoid leaving orphaned media.
+      for (final key in uploadedKeys) {
+        try {
+          await _mediaService.deleteFile(key);
+        } catch (cleanupError) {
+          debugPrint('Cloudflare upload cleanup failed: $cleanupError');
+        }
+      }
       throw Exception('Post creation failed: $e');
     }
   }
@@ -79,7 +110,6 @@ class PostService {
   int getLikeCount(DocumentSnapshot post) {
     final data = post.data() as Map<String, dynamic>?;
     final likes = data?['likes'] as List<dynamic>? ?? [];
-    // Preserves the original app's displayed-count behavior.
     return likes.length * 2;
   }
 
@@ -97,25 +127,27 @@ class PostService {
       if (idToken == null || idToken.isEmpty) return;
       final response = await http
           .post(
-        Uri.parse(_notificationUrl),
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer $idToken',
-        },
-        body: jsonEncode({
-          'collection': collection,
-          'postId': postId,
-          'type': type,
-          if (commentId != null) 'commentId': commentId,
-        }),
-      )
+            Uri.parse(_notificationUrl),
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $idToken',
+            },
+            body: jsonEncode({
+              'collection': collection,
+              'postId': postId,
+              'type': type,
+              if (commentId != null) 'commentId': commentId,
+            }),
+          )
           .timeout(const Duration(seconds: 15));
+
       if (response.statusCode >= 400) {
-        debugPrint('Post engagement push returned '
-            '${response.statusCode}: ${response.body}');
+        debugPrint(
+          'Post engagement push returned '
+          '${response.statusCode}: ${response.body}',
+        );
       }
     } catch (error) {
-      // Never report a successful like/comment as failed because of a push error.
       debugPrint('Post engagement push failed: $error');
     }
   }
@@ -158,14 +190,47 @@ class PostService {
       final user = _auth.currentUser;
       if (user == null) throw StateError('User not logged in');
 
+      if (!const {'posts', 'loops', 'quotes'}.contains(collection)) {
+        throw ArgumentError.value(collection, 'collection');
+      }
+
       final ref = _firestore.collection(collection).doc(postId);
       final snapshot = await ref.get();
       if (!snapshot.exists) return;
+
       final data = snapshot.data() ?? <String, dynamic>{};
       final owner = data.containsKey('userId')
           ? data['userId'] == user.uid
           : data['userEmail'] == user.email;
-      if (!owner) throw StateError('Not authorized to delete this post');
+      if (!owner) {
+        throw StateError('Not authorized to delete this post');
+      }
+
+      final mediaKeys = List<String>.from(
+        (data['mediaKeys'] as List<dynamic>?) ?? const [],
+      );
+      final mediaUrls = List<String>.from(
+        (data['mediaUrls'] as List<dynamic>?) ?? const [],
+      );
+
+      // Delete Cloudflare R2 objects first.
+      for (final key in mediaKeys) {
+        await _mediaService.deleteFile(key);
+      }
+
+      // Backward compatibility: remove old Firebase Storage media URLs
+      // from posts created before the Cloudflare migration.
+      for (final mediaUrl in mediaUrls) {
+        if (mediaUrl.contains('firebasestorage.googleapis.com') ||
+            mediaUrl.contains('firebasestorage.app')) {
+          try {
+            await _storage.refFromURL(mediaUrl).delete();
+          } on FirebaseException catch (e) {
+            if (e.code != 'object-not-found') rethrow;
+          }
+        }
+      }
+
       await ref.delete();
       // Firestore subcollections are not automatically deleted.
     } catch (e) {
