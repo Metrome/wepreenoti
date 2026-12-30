@@ -15,7 +15,7 @@ import 'package:video_player/video_player.dart';
 import 'package:wepree_beta_3/providers/theme_provider.dart';
 import 'package:wepree_beta_3/screens/chatscreen.dart';
 import 'package:wepree_beta_3/screens/groupprofilescreen.dart';
-import 'package:wepree_beta_3/services/cloudinary_uploader.dart';
+import 'package:wepree_beta_3/services/cloudflare_media_service.dart';
 import 'package:wepree_beta_3/services/databaseservice.dart';
 import 'package:wepree_beta_3/services/user_block_service.dart';
 import 'package:wepree_beta_3/widgets/postfullscreen.dart';
@@ -1931,13 +1931,10 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
       (widget.userData['profilePic'] ?? '').toString().trim();
 
       if (_imageFile != null) {
-        final bytes = await _imageFile!.readAsBytes();
-        final uploaded = await CloudinaryUploader.uploadMedia(bytes, 'image')
-            .timeout(const Duration(seconds: 40));
-        if (uploaded == null || uploaded.trim().isEmpty) {
-          throw StateError('Photo upload failed. Please try again.');
-        }
-        profilePicUrl = uploaded.trim();
+        profilePicUrl = await CloudflareMediaService.uploadUrl(
+          _imageFile!,
+          category: 'profile',
+        );
       }
 
       debugPrint('PROFILE SAVE: UID=${signedInUser.uid}');

@@ -5,7 +5,7 @@ import 'package:wepree_beta_3/model/user.dart' as myuser;
 import 'package:wepree_beta_3/screens/homescreen.dart';
 import 'package:wepree_beta_3/screens/loginscreen.dart';
 import 'package:wepree_beta_3/services/authenticationservice.dart';
-import 'package:wepree_beta_3/services/cloudinary_uploader.dart';
+import 'package:wepree_beta_3/services/cloudflare_media_service.dart';
 import 'dart:io';
 import 'package:image_picker/image_picker.dart';
 
@@ -61,21 +61,28 @@ class SignUpPageState extends State<SignUpPage> {
         handle: handle,
       );
 
+      bool profilePhotoFailed = false;
       if (result != null && _profileImage != null) {
-        final bytes = await _profileImage!.readAsBytes();
+        try {
+          // Registration signs in the new user before the authenticated upload.
+          if (FirebaseAuth.instance.currentUser?.uid != result.uid) {
+            throw StateError('The new account is not signed in.');
+          }
+          final url = await CloudflareMediaService.uploadUrl(
+            _profileImage!,
+            category: 'profile',
+          );
 
-        final url = await CloudinaryUploader.uploadMedia(
-          bytes,
-          'image',
-        );
-
-        if (url != null) {
           await FirebaseFirestore.instance
               .collection('users')
               .doc(result.uid)
               .update({
             'profilePic': url,
           });
+        } catch (error) {
+          // The account already exists; do not tell the user registration failed.
+          profilePhotoFailed = true;
+          debugPrint('Signup profile photo could not be saved: $error');
         }
       }
 
@@ -83,8 +90,13 @@ class SignUpPageState extends State<SignUpPage> {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text("Welcome, $fullName"),
-              backgroundColor: Colors.green,
+              content: Text(
+                profilePhotoFailed
+                    ? 'Welcome, $fullName! Your account was created, but your photo could not be saved. You can add it in Edit Profile.'
+                    : 'Welcome, $fullName',
+              ),
+              backgroundColor:
+              profilePhotoFailed ? Colors.orange : Colors.green,
             ),
           );
 
@@ -180,9 +192,9 @@ class SignUpPageState extends State<SignUpPage> {
                       radius: 50,
                       backgroundColor: Colors.grey[200],
                       backgroundImage: _profileImage != null ? FileImage(_profileImage!) : null,
-                      child: _profileImage == null 
-                        ? const Icon(Icons.add_a_photo, size: 40, color: Colors.grey) 
-                        : null,
+                      child: _profileImage == null
+                          ? const Icon(Icons.add_a_photo, size: 40, color: Colors.grey)
+                          : null,
                     ),
                   ),
                   const SizedBox(height: 10),
@@ -232,10 +244,10 @@ class SignUpPageState extends State<SignUpPage> {
                           ),
                           const SizedBox(height: 20),
                           CustomTextField(
-                            controller: passwordController,
-                            icon: Icons.lock_outline,
-                            hint: "Enter your password",
-                            obscure: true,
+                              controller: passwordController,
+                              icon: Icons.lock_outline,
+                              hint: "Enter your password",
+                              obscure: true,
                               validator: (value) {
                                 if (value == null || value.isEmpty) return "Enter password";
                                 if (value.length < 6) return "Password must be 6+ chars";
@@ -258,20 +270,20 @@ class SignUpPageState extends State<SignUpPage> {
                   _isLoading
                       ? const CircularProgressIndicator()
                       : ElevatedButton(
-                          onPressed: registration,
-                          style: ElevatedButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 12),
-                            backgroundColor: Colors.black,
-                          ),
-                          child: const Text(
-                            "SIGN-UP",
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
+                    onPressed: registration,
+                    style: ElevatedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 12),
+                      backgroundColor: Colors.black,
+                    ),
+                    child: const Text(
+                      "SIGN-UP",
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
                   const SizedBox(height: 20),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,

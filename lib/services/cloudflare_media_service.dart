@@ -1,6 +1,5 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:http/http.dart' as http;
@@ -27,6 +26,30 @@ class CloudflareMediaService {
     'groups',
     'loops',
   };
+
+  /// Upload a local file and return its HTTPS URL for an existing media field.
+  /// The full uploadFile API remains available when the storage key is needed.
+  static Future<String> uploadUrl(
+      File file, {
+        required String category,
+      }) async {
+    final service = CloudflareMediaService();
+    try {
+      final result = await service.uploadFile(file, category: category);
+      final rawUrl = result['url'];
+      if (rawUrl is! String) {
+        throw StateError('Cloudflare upload did not return a media URL.');
+      }
+      final url = rawUrl.trim();
+      final parsed = Uri.tryParse(url);
+      if (parsed == null || parsed.scheme != 'https' || parsed.host.isEmpty) {
+        throw StateError('Cloudflare upload did not return a valid HTTPS URL.');
+      }
+      return url;
+    } finally {
+      service.dispose();
+    }
+  }
 
   String _contentTypeFor(File file) {
     final extension = file.path.split('.').last.toLowerCase();
@@ -71,15 +94,21 @@ class CloudflareMediaService {
   }
 
   Future<Map<String, dynamic>> uploadFile(
-    File file, {
-    required String category,
-  }) async {
+      File file, {
+        required String category,
+      }) async {
     if (!allowedCategories.contains(category)) {
       throw ArgumentError.value(category, 'category', 'Invalid media category');
     }
 
     if (!await file.exists()) {
       throw FileSystemException('File does not exist', file.path);
+    }
+
+    // Reject oversized files before reading them into memory.
+    final length = await file.length();
+    if (length == 0 || length > maxUploadSize) {
+      throw StateError('File must be larger than 0 bytes and no more than 100 MB.');
     }
 
     final bytes = await file.readAsBytes();
@@ -91,20 +120,20 @@ class CloudflareMediaService {
     final contentType = _contentTypeFor(file);
     final originalName = file.path.split(Platform.pathSeparator).last;
     final safeHeaderName =
-        originalName.replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_');
+    originalName.replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_');
 
     final response = await _client
         .post(
-          Uri.parse('$workerUrl/upload'),
-          headers: {
-            'Authorization': 'Bearer $token',
-            'Content-Type': contentType,
-            'Content-Length': bytes.length.toString(),
-            'X-Media-Category': category,
-            'X-File-Name': safeHeaderName,
-          },
-          body: Uint8List.fromList(bytes),
-        )
+      Uri.parse('$workerUrl/upload'),
+      headers: {
+        'Authorization': 'Bearer $token',
+        'Content-Type': contentType,
+        'Content-Length': bytes.length.toString(),
+        'X-Media-Category': category,
+        'X-File-Name': safeHeaderName,
+      },
+      body: bytes,
+    )
         .timeout(const Duration(minutes: 5));
 
     Map<String, dynamic> data;
@@ -135,13 +164,13 @@ class CloudflareMediaService {
     final token = await _getIdToken();
     final response = await _client
         .post(
-          Uri.parse('$workerUrl/delete'),
-          headers: {
-            'Authorization': 'Bearer $token',
-            'Content-Type': 'application/json',
-          },
-          body: jsonEncode({'key': key}),
-        )
+      Uri.parse('$workerUrl/delete'),
+      headers: {
+        'Authorization': 'Bearer $token',
+        'Content-Type': 'application/json',
+      },
+      body: jsonEncode({'key': key}),
+    )
         .timeout(const Duration(seconds: 30));
 
     Map<String, dynamic> data;

@@ -17,7 +17,7 @@ import 'package:wepree_beta_3/screens/chat_image_preview_screen.dart';
 import 'package:wepree_beta_3/model/polloption.dart';
 import 'package:wepree_beta_3/providers/theme_provider.dart';
 import 'package:wepree_beta_3/screens/groupaddpost.dart';
-import 'package:wepree_beta_3/services/cloudinary_uploader.dart';
+import 'package:wepree_beta_3/services/cloudflare_media_service.dart';
 import 'package:wepree_beta_3/services/groupservice.dart';
 import 'package:wepree_beta_3/services/group_poll_decision_service.dart';
 import 'package:wepree_beta_3/services/voicerecorderservice.dart';
@@ -522,12 +522,11 @@ class _GroupChatScreenState extends State<GroupChatScreen> with WidgetsBindingOb
       if (!await _canPerformGroupAction()) return;
       if (!mounted) return;
       setState(() => _isUploading = true);
-      final bytes = await File(path).readAsBytes();
-      final url = await CloudinaryUploader.uploadMedia(bytes, 'auto');
+      final url = await CloudflareMediaService.uploadUrl(
+        File(path),
+        category: 'groups',
+      );
       if (!mounted) return;
-      if (url == null || url.isEmpty) {
-        throw Exception('Voice upload did not return a URL');
-      }
       await _send(
         voiceUrl: url,
         voiceDurationSeconds: recordedSeconds,
@@ -859,16 +858,13 @@ class _GroupChatScreenState extends State<GroupChatScreen> with WidgetsBindingOb
       );
       if (confirmed != true || !mounted) return;
 
+      if (!await _canPerformGroupAction() || !mounted) return;
       setState(() => _isUploading = true);
-      final bytes = await File(cropped.path).readAsBytes();
-      final url = await CloudinaryUploader.uploadMedia(bytes, 'image');
+      final url = await CloudflareMediaService.uploadUrl(
+        File(cropped.path),
+        category: 'groups',
+      );
       if (!mounted) return;
-      if (url == null || url.trim().isEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not upload photo. Try again.')),
-        );
-        return;
-      }
       await _send(imageUrl: url);
     } catch (error) {
       debugPrint('Chat photo selection or upload failed: $error');
