@@ -2,7 +2,6 @@ import 'package:googleapis_auth/auth_io.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:uuid/uuid.dart';
-import 'package:firebase_storage/firebase_storage.dart';
 import 'dart:async';
 import 'package:wepree_beta_3/services/global_poll_service.dart';
 import 'package:wepree_beta_3/services/anonymous_group_alias_service.dart';
@@ -13,7 +12,6 @@ import 'package:http/http.dart' as http;
 class GroupService {
   final FirebaseFirestore _db = FirebaseFirestore.instance;
   final FirebaseAuth _auth = FirebaseAuth.instance;
-  final FirebaseStorage _storage = FirebaseStorage.instance;
 
 // Backend verifies the logged-in actor and the actual Firestore request.
 // Failure to send a push must not undo a successful join or approval.

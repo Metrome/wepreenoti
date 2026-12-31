@@ -457,8 +457,8 @@ class _StoryAddPostState extends State<StoryAddPost> {
           color: selected
               ? accent.withOpacity(0.12)
               : isDark
-                  ? Colors.white.withOpacity(0.05)
-                  : Colors.black.withOpacity(0.035),
+              ? Colors.white.withOpacity(0.05)
+              : Colors.black.withOpacity(0.035),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
             color: selected ? accent.withOpacity(0.35) : Colors.transparent,
@@ -471,8 +471,8 @@ class _StoryAddPostState extends State<StoryAddPost> {
               color: selected
                   ? accent
                   : isDark
-                      ? Colors.white54
-                      : Colors.black45,
+                  ? Colors.white54
+                  : Colors.black45,
             ),
             const SizedBox(width: 13),
             Text(
@@ -514,6 +514,7 @@ class _StoryAddPostState extends State<StoryAddPost> {
   }
 
   Future<void> _uploadStory() async {
+    if (_isUploading) return;
     final text = _textController.text.trim();
 
     if (!_hasMedia && text.isEmpty) {
@@ -534,6 +535,9 @@ class _StoryAddPostState extends State<StoryAddPost> {
       _error = null;
     });
 
+    String? uploadedKey;
+    bool storyWriteAttempted = false;
+    bool storySaved = false;
     try {
       final List<String> urls = [];
       final List<String> types = [];
@@ -555,10 +559,10 @@ class _StoryAddPostState extends State<StoryAddPost> {
           throw Exception('The media upload failed.');
         }
 
-        final url = result['url'].toString().trim();
-
-        if (url.isEmpty) {
-          throw Exception('The uploaded media URL is empty.');
+        final url = result['url']!.trim();
+        uploadedKey = result['key'];
+        if (url.isEmpty || uploadedKey == null || uploadedKey.trim().isEmpty) {
+          throw Exception('Cloudflare returned incomplete media details.');
         }
 
         urls.add(url);
@@ -576,6 +580,7 @@ class _StoryAddPostState extends State<StoryAddPost> {
         Duration(hours: _expiryHours),
       );
 
+      storyWriteAttempted = true;
       await FirebaseFirestore.instance.collection('stories').add({
         'uid': user.uid,
         'userName': user.displayName ?? 'User',
@@ -586,11 +591,14 @@ class _StoryAddPostState extends State<StoryAddPost> {
         if (_picked == null) 'backgroundColor': _textBackgroundColor,
         'mediaUrls': urls,
         'mediaTypes': types,
+        if (uploadedKey != null) 'mediaKeys': <String>[uploadedKey],
+        if (uploadedKey != null) 'mediaStorage': 'cloudflare',
         'mediaCaptions': captions,
         'timestamp': FieldValue.serverTimestamp(),
         'expiresAt': Timestamp.fromDate(expiresAt),
         'viewers': <String>[],
       });
+      storySaved = true;
 
       if (!mounted) return;
 
@@ -600,6 +608,15 @@ class _StoryAddPostState extends State<StoryAddPost> {
 
       Navigator.pop(context, true);
     } catch (e, stackTrace) {
+      // A definite Firestore rejection cannot have committed the story.
+      // For an ambiguous network failure, leave the key intact for server-side
+      // reconciliation rather than risk deleting referenced media.
+      if (e is FirebaseException &&
+          (e.code == 'permission-denied' ||
+              e.code == 'invalid-argument' ||
+              e.code == 'unauthenticated')) {
+        storyWriteAttempted = false;
+      }
       debugPrint('Story upload error: $e');
       debugPrintStack(stackTrace: stackTrace);
 
@@ -609,6 +626,14 @@ class _StoryAddPostState extends State<StoryAddPost> {
         _error = 'Could not post your Lifeline. Try again.';
       });
     } finally {
+      if (!storySaved && !storyWriteAttempted && uploadedKey != null &&
+          FirebaseAuth.instance.currentUser?.uid == user.uid) {
+        try {
+          await _service.deleteUploadedMedia(uploadedKey, user.uid);
+        } catch (cleanupError) {
+          debugPrint('Uncommitted Lifeline media cleanup failed: $cleanupError');
+        }
+      }
       if (mounted) {
         setState(() {
           _isUploading = false;

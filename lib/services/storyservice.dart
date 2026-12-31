@@ -5,9 +5,8 @@ import 'dart:io';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:http/http.dart' as http;
-import 'package:path/path.dart' as path;
+import 'cloudflare_media_service.dart';
 
 class Story {
   final String id;
@@ -21,6 +20,8 @@ class Story {
 // A story can contain at most one media item.
   final List<String> mediaUrls;
   final List<String> mediaTypes;
+  final List<String> mediaKeys;
+  final String? mediaStorage;
 
 // Caption belonging to the media item.
   final List<String> mediaCaptions;
@@ -39,6 +40,8 @@ class Story {
     this.backgroundColor,
     required this.mediaUrls,
     required this.mediaTypes,
+    this.mediaKeys = const [],
+    this.mediaStorage,
     this.mediaCaptions = const [],
     required this.timestamp,
     required this.expiresAt,
@@ -56,6 +59,7 @@ class Story {
 
     final rawUrls = data['mediaUrls'];
     final rawTypes = data['mediaTypes'];
+    final rawKeys = data['mediaKeys'];
     final rawCaptions = data['mediaCaptions'];
     final rawViewers = data['viewers'];
     final rawLikes = data['likes'];
@@ -96,6 +100,12 @@ class Story {
           : null,
       mediaUrls: urls,
       mediaTypes: types,
+      mediaKeys: rawKeys is List
+          ? rawKeys.whereType<String>().toList()
+          : <String>[],
+      mediaStorage: data['mediaStorage'] is String
+          ? data['mediaStorage'] as String
+          : null,
       mediaCaptions: captions,
       timestamp: data['timestamp'] is Timestamp
           ? data['timestamp'] as Timestamp
@@ -121,6 +131,8 @@ class Story {
       'backgroundColor': backgroundColor,
       'mediaUrls': mediaUrls.take(1).toList(),
       'mediaTypes': mediaTypes.take(1).toList(),
+      if (mediaKeys.isNotEmpty) 'mediaKeys': List<String>.from(mediaKeys),
+      if (mediaStorage != null) 'mediaStorage': mediaStorage,
       'mediaCaptions': mediaCaptions.take(1).toList(),
       'timestamp': timestamp,
       'expiresAt': expiresAt,
@@ -154,84 +166,69 @@ class StoryService {
   String? get viewerUid =>
       FirebaseAuth.instance.currentUser?.uid;
 
-  /// Upload an image or video to Cloudinary.
+  /// Upload a Lifeline using the authenticated Cloudflare Worker.
   ///
-  /// Returns the secure URL and public ID on success.
+  /// Lifelines use their own category so R2 retention cannot affect posts.
+  /// Returns the URL and the R2 key needed for later owner-authorized deletion.
   Future<Map<String, String>?> uploadFileToStorage(
       File file,
       String userId,
       String fileType,
       ) async {
+    if (viewerUid != userId || userId.trim().isEmpty) {
+      throw StateError('Please sign in as the Lifeline owner.');
+    }
+    if (fileType != 'image' && fileType != 'video') {
+      throw ArgumentError.value(fileType, 'fileType', 'Expected image or video');
+    }
+
+    final media = CloudflareMediaService();
+    String? uploadedKey;
     try {
-      if (!await file.exists()) {
-        debugPrint('Story file not found: ${file.path}');
-        return null;
+      final result = await media.uploadFile(file, category: 'stories');
+      final rawKey = result['key'];
+      if (rawKey is String && rawKey.trim().isNotEmpty) {
+        uploadedKey = rawKey;
       }
-
-      final cloudName =
-          dotenv.env['CLOUDINARY_CLOUD'] ?? 'dgawxp9ce';
-
-      final uploadPreset =
-          dotenv.env['CLOUDINARY_UPLOAD_PRESET'] ??
-              'y_pree_upload';
-
-      if (cloudName.trim().isEmpty ||
-          uploadPreset.trim().isEmpty) {
-        debugPrint(
-          'Cloudinary cloud name or upload preset is missing.',
-        );
-        return null;
+      final rawUrl = result['url'];
+      final url = rawUrl is String ? rawUrl.trim() : '';
+      final uri = Uri.tryParse(url);
+      if (uploadedKey == null ||
+          uri == null || uri.scheme != 'https' || uri.host.isEmpty) {
+        throw StateError('Cloudflare returned incomplete media details.');
       }
-
-      final uri = Uri.parse(
-        'https://api.cloudinary.com/v1_1/'
-            '$cloudName/auto/upload',
-      );
-
-      final request = http.MultipartRequest('POST', uri);
-
-      request.files.add(
-        await http.MultipartFile.fromPath(
-          'file',
-          file.path,
-          filename: path.basename(file.path),
-        ),
-      );
-
-      request.fields['upload_preset'] = uploadPreset;
-
-      final response = await request.send();
-      final responseBody =
-      await response.stream.bytesToString();
-
-      if (response.statusCode == 200) {
-        final decoded = jsonDecode(responseBody);
-
-        if (decoded is! Map<String, dynamic> ||
-            decoded['secure_url'] is! String) {
-          debugPrint(
-            'Cloudinary returned an invalid upload response.',
-          );
-          return null;
+      return {
+        'url': url,
+        'key': uploadedKey,
+      };
+    } catch (error, stackTrace) {
+      // Nothing has been saved to Firestore yet, so this upload is unreferenced.
+      if (uploadedKey != null && viewerUid == userId) {
+        try {
+          await media.deleteFile(uploadedKey);
+        } catch (cleanupError) {
+          debugPrint('Lifeline upload cleanup failed: $cleanupError');
         }
-
-        return {
-          'url': decoded['secure_url'] as String,
-          'public_id':
-          decoded['public_id'] as String? ?? '',
-        };
       }
-
-      debugPrint(
-        'Cloudinary upload failed: '
-            '${response.statusCode} - $responseBody',
-      );
-
-      return null;
-    } catch (e, stackTrace) {
-      debugPrint('Error uploading story to Cloudinary: $e');
+      debugPrint('Lifeline upload failed: $error');
       debugPrintStack(stackTrace: stackTrace);
       return null;
+    } finally {
+      media.dispose();
+    }
+  }
+
+  /// Remove an uncommitted upload or media belonging to this signed-in owner.
+  /// The Worker must enforce key ownership independently of the client.
+  Future<void> deleteUploadedMedia(String key, String ownerUid) async {
+    if (viewerUid != ownerUid || ownerUid.trim().isEmpty) {
+      throw StateError('You can only remove your own uploaded media.');
+    }
+    final media = CloudflareMediaService();
+    try {
+      await media.deleteFile(key);
+    } finally {
+      media.dispose();
     }
   }
 
@@ -247,6 +244,7 @@ class StoryService {
     required Duration duration,
     required DateTime expiresAt,
     List<String> mediaCaptions = const [],
+    List<String> mediaKeys = const [],
   }) async {
     if (uid.trim().isEmpty) {
       throw ArgumentError('User ID is required.');
@@ -266,6 +264,11 @@ class StoryService {
 
     if (mediaUrls.any((url) => url.trim().isEmpty)) {
       throw ArgumentError('The media URL cannot be empty.');
+    }
+    if (mediaKeys.isNotEmpty &&
+        (mediaKeys.length != mediaUrls.length ||
+            mediaKeys.any((key) => key.trim().isEmpty))) {
+      throw ArgumentError('Each uploaded media URL must have a matching key.');
     }
 
     final now = DateTime.now();
@@ -294,6 +297,8 @@ class StoryService {
 
       'mediaUrls': List<String>.from(mediaUrls),
       'mediaTypes': List<String>.from(mediaTypes),
+      if (mediaKeys.isNotEmpty) 'mediaKeys': List<String>.from(mediaKeys),
+      if (mediaKeys.isNotEmpty) 'mediaStorage': 'cloudflare',
       'mediaCaptions': captions,
 
       'timestamp': Timestamp.fromDate(now),
@@ -520,6 +525,18 @@ class StoryService {
       throw Exception(
         'You can only delete your own stories.',
       );
+    }
+
+// Delete only the stored R2 keys of this owner's Cloudflare Lifeline.
+    // Keep the Firestore document available for retry if a media deletion fails.
+    if (data['mediaStorage'] == 'cloudflare' && data['mediaKeys'] is List) {
+      final keys = (data['mediaKeys'] as List)
+          .whereType<String>()
+          .where((key) => key.trim().isNotEmpty)
+          .toSet();
+      for (final key in keys) {
+        await deleteUploadedMedia(key, currentUser.uid);
+      }
     }
 
 // Delete view records in batches.

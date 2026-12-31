@@ -13,8 +13,13 @@ import 'package:wepree_beta_3/services/groupservice.dart';
 
 class GroupList extends StatefulWidget {
   final Map<String, dynamic>? postData;
+  final bool selectOnly;
 
-  const GroupList({super.key, this.postData});
+  const GroupList({
+    super.key,
+    this.postData,
+    this.selectOnly = false,
+  });
 
   @override
   State<GroupList> createState() => _GroupListState();
@@ -25,6 +30,8 @@ class _GroupListState extends State<GroupList> {
 
   User? _user;
   bool _sendingPoll = false;
+
+  bool get _isSelectingGroup => widget.selectOnly || widget.postData != null;
 
   final _searchController = TextEditingController();
   Timer? _searchDebounce;
@@ -63,8 +70,8 @@ class _GroupListState extends State<GroupList> {
         _searchLoading = true;
       }
     });
-    if (term.isEmpty || widget.postData != null) {
-      if (widget.postData != null && term.isNotEmpty) {
+    if (term.isEmpty || _isSelectingGroup) {
+      if (_isSelectingGroup && term.isNotEmpty) {
         setState(() => _searchLoading = false);
       }
       return;
@@ -396,7 +403,7 @@ class _GroupListState extends State<GroupList> {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final gradient = isDark ? null : ThemeProvider.lightGradient;
-    final isSelectingGroup = widget.postData != null;
+    final isSelectingGroup = _isSelectingGroup;
 
     return Container(
       decoration: BoxDecoration(
@@ -605,6 +612,17 @@ class _GroupListState extends State<GroupList> {
                             if (!confirmed ||
                                 !mounted ||
                                 _sendingPoll) return;
+
+                            if (widget.selectOnly) {
+                              Navigator.pop(context, <String, dynamic>{
+                                'groupId': gid,
+                                'groupName': groupName,
+                                'groupPic': (g['groupPic'] ?? '').toString(),
+                                'groupCategory': g['category'] ?? 'General',
+                                'groupType': g['type'] ?? 'public',
+                              });
+                              return;
+                            }
 
                             setState(() => _sendingPoll = true);
                             try {

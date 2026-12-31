@@ -25,6 +25,7 @@ class CloudflareMediaService {
     'chats',
     'groups',
     'loops',
+    'stories',
   };
 
   /// Upload a local file and return its HTTPS URL for an existing media field.

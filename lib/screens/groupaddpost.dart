@@ -6,11 +6,10 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:photo_manager/photo_manager.dart';
-import 'package:http/http.dart' as http;
-import 'dart:convert';
 import 'package:video_player/video_player.dart';
 import 'package:wepree_beta_3/providers/theme_provider.dart';
 import 'package:wepree_beta_3/services/groupservice.dart';
+import 'package:wepree_beta_3/services/cloudflare_media_service.dart';
 import 'grouplist.dart';
 import 'loop_trim_screen.dart';
 import 'groupchat.dart';
@@ -57,9 +56,6 @@ class _GroupAddPostState extends State<GroupAddPost> {
   bool _showHandle = false;
 
   double _timerSeconds = 60;
-
-  final String cloudName = "dgawxp9ce";
-  final String uploadPreset = "y_pree_upload";
 
   @override
   void initState() {
@@ -376,38 +372,44 @@ class _GroupAddPostState extends State<GroupAddPost> {
     }
   }
 
-  Future<String> _uploadMediaFile() async {
-    if (_mediaFile == null) return '';
+  Future<Map<String, String>> _uploadMediaFile(File file) async {
     if (widget.postType == 'Loops') {
-      await validateLoopFile(_mediaFile!);
+      await validateLoopFile(file);
     }
 
-    final uri = Uri.parse(
-      "https://api.cloudinary.com/v1_1/$cloudName/${widget.postType == 'Loops' ? 'video' : 'image'}/upload",
-    );
-
-    final request = http.MultipartRequest(
-      "POST",
-      uri,
-    )
-      ..fields['upload_preset'] = uploadPreset
-      ..files.add(
-        await http.MultipartFile.fromPath(
-          "file",
-          _mediaFile!.path,
-        ),
-      );
-
-    final response = await request.send();
-
-    final resBody = await response.stream.bytesToString();
-
-    final jsonData = json.decode(resBody);
-
-    if (response.statusCode < 200 || response.statusCode >= 300) {
-      throw Exception('Cloudinary upload failed: ${jsonData['error']?['message'] ?? response.statusCode}');
+    final uploader = CloudflareMediaService();
+    final ownerUid = FirebaseAuth.instance.currentUser?.uid;
+    String? uploadedKey;
+    try {
+      final uploaded = await uploader.uploadFile(file, category: 'groups');
+      final rawKey = uploaded['key'];
+      if (rawKey is String && rawKey.trim().isNotEmpty) {
+        uploadedKey = rawKey;
+      }
+      final rawUrl = uploaded['url'];
+      final url = rawUrl is String ? rawUrl.trim() : '';
+      final uri = Uri.tryParse(url);
+      if (uploadedKey == null ||
+          uri == null || uri.scheme != 'https' || uri.host.isEmpty) {
+        throw StateError('Cloudflare returned incomplete media details.');
+      }
+      return {
+        'url': url,
+        'key': uploadedKey,
+      };
+    } catch (_) {
+      if (uploadedKey != null && ownerUid != null &&
+          FirebaseAuth.instance.currentUser?.uid == ownerUid) {
+        try {
+          await uploader.deleteFile(uploadedKey);
+        } catch (cleanupError) {
+          debugPrint('Group media upload cleanup failed: $cleanupError');
+        }
+      }
+      rethrow;
+    } finally {
+      uploader.dispose();
     }
-    return (jsonData["secure_url"] ?? '').toString();
   }
 
   void _showError(String msg) {
@@ -514,11 +516,53 @@ class _GroupAddPostState extends State<GroupAddPost> {
 
     setState(() => _isLoading = true);
 
+    String? newMediaKey;
+    bool mediaHandedOff = false;
     try {
-// Check restrictions BEFORE uploading media or creating anything.
+      final selectedMedia = _mediaFile;
+      final title = _titleController.text.trim();
+      final quote = _quoteController.text.trim();
+      if (widget.postType == 'Loops' && title.isEmpty) {
+        _showError('Title is required.');
+        return;
+      }
+      if ((widget.postType == 'Posts' || widget.postType == 'Loops') &&
+          selectedMedia == null && _existingMediaUrl.isEmpty) {
+        _showError(widget.postType == 'Loops'
+            ? 'Please upload a video.'
+            : 'Please upload an image.');
+        return;
+      }
+      if (widget.postType == 'Quotes' && (title.isEmpty || quote.isEmpty)) {
+        _showError('Title and quote are required.');
+        return;
+      }
+
+      String? targetGroupId = widget.targetGroupId;
+      bool selectedInPicker = false;
+      if (widget.postId == null &&
+          (targetGroupId == null || targetGroupId.trim().isEmpty)) {
+        // Selection alone neither uploads nor creates a poll.
+        // Cancelling here leaves R2 and Firestore untouched.
+        final selected = await Navigator.push<Map<String, dynamic>>(
+          context,
+          MaterialPageRoute<Map<String, dynamic>>(
+            builder: (_) => const GroupList(selectOnly: true),
+          ),
+        );
+        if (!mounted || selected == null) return;
+        targetGroupId = (selected['groupId'] ?? '').toString().trim();
+        if (targetGroupId.isEmpty) {
+          throw StateError('No group was selected.');
+        }
+        selectedInPicker = true;
+      }
+      final groupId = targetGroupId;
+
+// Check the actual selected group's restrictions BEFORE uploading or writing.
       final restricted = await _isUserRestrictedFromPosting(
         user.uid,
-        groupId: widget.targetGroupId,
+        groupId: groupId,
       );
 
       if (restricted) {
@@ -530,24 +574,19 @@ class _GroupAddPostState extends State<GroupAddPost> {
         return;
       }
 
-      String? newMediaUrl;
-
-      if (widget.postType == 'Loops') {
-        if (_titleController.text.trim().isEmpty) {
-          _showError('Title is required.');
-          return;
-        }
-        if (_mediaFile == null && _existingMediaUrl.isEmpty) {
-          _showError('Please upload a video.');
-          return;
-        }
+      if (!mounted) return;
+      if (FirebaseAuth.instance.currentUser?.uid != user.uid) {
+        throw StateError('Your account changed. Please try again.');
       }
-      if (_mediaFile != null) {
-        newMediaUrl = await _uploadMediaFile();
-
-        if (newMediaUrl == null || newMediaUrl.isEmpty) {
-          throw Exception('Media upload failed. Please try again.');
-        }
+      String? newMediaUrl;
+      if (selectedMedia != null && widget.postType != 'Quotes') {
+        final uploaded = await _uploadMediaFile(selectedMedia);
+        newMediaUrl = uploaded['url'];
+        newMediaKey = uploaded['key'];
+      }
+      if (!mounted) return;
+      if (FirebaseAuth.instance.currentUser?.uid != user.uid) {
+        throw StateError('Your account changed. Please try again.');
       }
 
       final userDoc = await FirebaseFirestore.instance
@@ -569,10 +608,10 @@ class _GroupAddPostState extends State<GroupAddPost> {
       String groupType = 'public';
       String groupPic = '';
 
-      if (widget.targetGroupId != null) {
+      if (groupId != null && groupId.isNotEmpty) {
         final gDoc = await FirebaseFirestore.instance
             .collection('groups')
-            .doc(widget.targetGroupId)
+            .doc(groupId)
             .get();
 
         if (gDoc.exists) {
@@ -602,7 +641,7 @@ class _GroupAddPostState extends State<GroupAddPost> {
         'expiresAt': Timestamp.fromDate(
           DateTime.now().add(Duration(seconds: _timerSeconds.round())),
         ),
-        'groupId': widget.targetGroupId ?? '',
+        'groupId': groupId ?? '',
         'groupName': groupName,
         'groupCategory': groupCategory,
         'groupType': groupType,
@@ -618,13 +657,6 @@ class _GroupAddPostState extends State<GroupAddPost> {
           return;
         }
       } else if (widget.postType == 'Loops') {
-        final title = _titleController.text.trim();
-
-        if (title.isEmpty) {
-          _showError('Title is required.');
-          return;
-        }
-
         data['title'] = title;
         data['videoUrl'] = newMediaUrl ?? _existingMediaUrl;
 
@@ -633,34 +665,40 @@ class _GroupAddPostState extends State<GroupAddPost> {
           return;
         }
       } else if (widget.postType == 'Quotes') {
-        final title = _titleController.text.trim();
-        final quote = _quoteController.text.trim();
-
-        if (title.isEmpty || quote.isEmpty) {
-          _showError('Title and quote are required.');
-          return;
-        }
-
         data['title'] = title;
         data['text'] = quote;
       }
 
       data['type'] = widget.postType;
+      if (newMediaKey != null) {
+        // Retain one storage key alongside the existing imageUrl/videoUrl.
+        // GroupService forwards this metadata with the rest of contentData.
+        data['mediaKeys'] = <String>[newMediaKey];
+        data['mediaStorage'] = 'cloudflare';
+      }
+
+      if (!mounted) return;
+      if (FirebaseAuth.instance.currentUser?.uid != user.uid) {
+        throw StateError('Your account changed. Please try again.');
+      }
 
       if (widget.postId != null) {
         final collection = widget.postType == 'Posts'
             ? 'posts'
             : widget.postType.toLowerCase();
 
+        // The old media metadata remains untouched if no new file was selected.
+        mediaHandedOff = true;
         await FirebaseFirestore.instance
             .collection(collection)
             .doc(widget.postId)
             .update(data);
 
         if (mounted) Navigator.pop(context);
-      } else if (widget.targetGroupId != null) {
+      } else if (groupId != null && groupId.isNotEmpty) {
+        mediaHandedOff = true;
         await GroupService().sendPoll(
-          widget.targetGroupId!,
+          groupId,
           widget.postType == 'Quotes'
               ? 'Approve this quote?'
               : widget.postType == 'Loops'
@@ -677,30 +715,26 @@ class _GroupAddPostState extends State<GroupAddPost> {
           pollDuration: Duration(seconds: _timerSeconds.round()),
         );
 
-        if (mounted) Navigator.pop(context, true);
-      } else {
-        final selectedGroup = await Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => GroupList(postData: data),
-          ),
-        );
-
-        if (selectedGroup != null && mounted) {
+        if (!mounted) return;
+        if (selectedInPicker) {
           Navigator.pushReplacement(
             context,
             MaterialPageRoute(
               builder: (_) => GroupChatScreen(
-                groupId: selectedGroup['groupId'],
-                groupName: selectedGroup['groupName'],
+                groupId: groupId,
+                groupName: groupName,
                 userName: userName.toString(),
-                groupPic: (selectedGroup['groupPic'] ?? '').toString(),
-                groupType: selectedGroup['groupType'] ?? 'public',
-                groupCategory: selectedGroup['groupCategory'] ?? 'General',
+                groupPic: groupPic,
+                groupType: groupType,
+                groupCategory: groupCategory,
               ),
             ),
           );
+        } else {
+          Navigator.pop(context, true);
         }
+      } else {
+        throw StateError('Select a group before submitting.');
       }
     } on FirebaseException catch (e) {
       if (mounted) _showError(
@@ -711,6 +745,19 @@ class _GroupAddPostState extends State<GroupAddPost> {
     } catch (e) {
       if (mounted) _showError('Error: $e');
     } finally {
+      // Only remove media that was never handed to a Firestore write or poll.
+      // Once handed off, reconcile ambiguous failures on the backend instead.
+      if (!mediaHandedOff && newMediaKey != null &&
+          FirebaseAuth.instance.currentUser?.uid == user.uid) {
+        final uploader = CloudflareMediaService();
+        try {
+          await uploader.deleteFile(newMediaKey);
+        } catch (cleanupError) {
+          debugPrint('Uncommitted group media cleanup failed: $cleanupError');
+        } finally {
+          uploader.dispose();
+        }
+      }
       if (mounted) setState(() => _isLoading = false);
     }
   }
