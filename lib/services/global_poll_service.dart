@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/widgets.dart';
 import 'group_poll_decision_service.dart';
+import 'group_posting_policy.dart';
 import 'poll_push_service.dart';
 
 class GlobalPollService with WidgetsBindingObserver {
@@ -126,6 +127,37 @@ class GlobalPollService with WidgetsBindingObserver {
     final parts = key.split('/');
     try {
       debugPrint('GLOBAL POLL: resolving $key');
+      final groupRef = _db.collection('groups').doc(parts[0]);
+      final pollRef = groupRef.collection('messages').doc(parts[1]);
+      final currentPoll = await pollRef.get(
+        const GetOptions(source: Source.server),
+      );
+      if (generation != _generation || _auth.currentUser?.uid != _uid) return;
+      if (!currentPoll.exists) {
+        _remove(key);
+        return;
+      }
+      final pollData = currentPoll.data() ?? <String, dynamic>{};
+      final contentData = pollData['contentData'];
+      if (pollData['uploaded'] == false &&
+          contentData is Map && contentData.isNotEmpty) {
+        final currentGroup = await groupRef.get(
+          const GetOptions(source: Source.server),
+        );
+        if (generation != _generation || _auth.currentUser?.uid != _uid) return;
+        if (!currentGroup.exists) {
+          _remove(key);
+          return;
+        }
+        if (!GroupPostingPolicy.hasEnoughMembersForContent(
+            currentGroup.data() ?? <String, dynamic>{})) {
+          // Do not auto-publish while the group is below the minimum.
+          // The existing retry timer can resolve the pending content after
+          // membership recovers. Do not delete or deny content automatically.
+          debugPrint('GLOBAL POLL: waiting for minimum members $key');
+          return;
+        }
+      }
       await _decision.resolvePoll(parts[0], parts[1]);
       if (generation != _generation || _auth.currentUser?.uid != _uid) return;
       final snap = await _db.collection('groups').doc(parts[0])

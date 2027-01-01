@@ -9,6 +9,7 @@ import 'package:photo_manager/photo_manager.dart';
 import 'package:video_player/video_player.dart';
 import 'package:wepree_beta_3/providers/theme_provider.dart';
 import 'package:wepree_beta_3/services/groupservice.dart';
+import 'package:wepree_beta_3/services/group_posting_policy.dart';
 import 'package:wepree_beta_3/services/cloudflare_media_service.dart';
 import 'grouplist.dart';
 import 'loop_trim_screen.dart';
@@ -431,6 +432,24 @@ class _GroupAddPostState extends State<GroupAddPost> {
       }) async {
     final db = FirebaseFirestore.instance;
 
+    // Verify the selected group's live membership before media is uploaded.
+    // Already-published content can still be edited; this is a posting rule.
+    final DocumentSnapshot<Map<String, dynamic>>? groupDoc =
+    groupId != null && groupId.isNotEmpty
+        ? await db.collection('groups').doc(groupId)
+        .get(const GetOptions(source: Source.server))
+        : null;
+    if (groupDoc != null) {
+      if (!groupDoc.exists) {
+        throw StateError('This group could not be found.');
+      }
+      if (widget.postId == null) {
+        GroupPostingPolicy.requireMinimumMembersForContent(
+          groupDoc.data() ?? <String, dynamic>{},
+        );
+      }
+    }
+
 // Check global posting restrictions.
     final userDoc = await db.collection('users').doc(uid).get();
 
@@ -454,14 +473,8 @@ class _GroupAddPostState extends State<GroupAddPost> {
     }
 
 // Check restrictions specific to this group.
-    if (groupId != null && groupId.isNotEmpty) {
-      final groupDoc = await db.collection('groups').doc(groupId).get();
-
-      if (!groupDoc.exists) {
-        throw Exception('This group could not be found.');
-      }
-
-      final groupData = groupDoc.data() ?? {};
+    if (groupDoc != null) {
+      final groupData = groupDoc.data() ?? <String, dynamic>{};
       final groupType = (groupData['type'] ?? 'public').toString().toLowerCase();
       final members = List<String>.from(groupData['members'] ?? const <String>[]);
       final admins = List<String>.from(groupData['admins'] ?? const <String>[]);
@@ -736,6 +749,11 @@ class _GroupAddPostState extends State<GroupAddPost> {
       } else {
         throw StateError('Select a group before submitting.');
       }
+    } on GroupMinimumMembersException {
+      // The service throws this before committing a new approval poll.
+      // It is safe to clean up an upload if membership fell during upload.
+      mediaHandedOff = false;
+      if (mounted) _showError(GroupPostingPolicy.minimumMembersMessage);
     } on FirebaseException catch (e) {
       if (mounted) _showError(
         e.code == 'permission-denied'

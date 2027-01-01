@@ -9,7 +9,19 @@ import 'package:wepree_beta_3/services/group_activity_push_service.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 
+import 'group_posting_policy.dart';
+
 class GroupService {
+  // Fail closed if the current membership cannot be verified online.
+  Future<void> verifyMinimumPostingMembers(String groupId) async {
+    final snapshot = await _db.collection('groups').doc(groupId)
+        .get(const GetOptions(source: Source.server));
+    if (!snapshot.exists) {
+      throw StateError('This group could not be found.');
+    }
+    GroupPostingPolicy.requireMinimumMembersForContent(snapshot.data() ?? <String, dynamic>{});
+  }
+
   final FirebaseFirestore _db = FirebaseFirestore.instance;
   final FirebaseAuth _auth = FirebaseAuth.instance;
 
@@ -559,7 +571,8 @@ class GroupService {
 // Load the user's profile and the target group.
     final results = await Future.wait([
       db.collection('users').doc(uid).get(),
-      db.collection('groups').doc(groupId).get(),
+      db.collection('groups').doc(groupId)
+          .get(const GetOptions(source: Source.server)),
     ]);
 
     final userDoc =
@@ -583,6 +596,8 @@ class GroupService {
     if (groupData['deleting'] == true) {
       throw StateError('This group is being deleted.');
     }
+    // Applies to everyone, including the group's owner and administrators.
+    GroupPostingPolicy.requireMinimumMembersForContent(groupData);
     final members = List<String>.from(groupData['members'] ?? const <String>[]);
     final admins = List<String>.from(groupData['admins'] ?? const <String>[]);
     final adminIds = List<String>.from(groupData['adminIds'] ?? const <String>[]);
@@ -729,8 +744,21 @@ class GroupService {
       'expiresAt': expiresAt,
     };
 
-// Create the poll message.
-    final pollRef = await messagesRef.add(pollMessage);
+// Check membership again in the same transaction that creates the poll.
+    // If a member leaves during upload, this commit cannot create the poll
+    // using the earlier membership count.
+    final pollRef = messagesRef.doc();
+    final groupRef = db.collection('groups').doc(groupId);
+    await db.runTransaction<void>((transaction) async {
+      final latestGroup = await transaction.get(groupRef);
+      if (!latestGroup.exists) {
+        throw StateError('This group could not be found.');
+      }
+      GroupPostingPolicy.requireMinimumMembersForContent(
+        latestGroup.data() ?? <String, dynamic>{},
+      );
+      transaction.set(pollRef, pollMessage);
+    });
     GlobalPollService.instance.registerPoll(groupId, pollRef.id, expiresAt);
 
 // The preview is optional: some Firestore rules only allow admins to
@@ -834,18 +862,30 @@ class GroupService {
     data['type'] = destination == 'posts' ? 'Posts' :
     destination == 'loops' ? 'Loops' : 'Quotes';
 
-// Keep the published document reference for navigation from the poll.
-    final publishedPost = await _db.collection(destination).add(data);
+// Legacy approval route: verify the current count at the point of
+    // publication, and write the published post and poll status atomically.
+    data['groupId'] = groupId;
+    final groupRef = _db.collection('groups').doc(groupId);
+    final pollRef = groupRef.collection('messages').doc(pollId);
+    final publishedPost = _db.collection(destination).doc();
 
-    await _db
-        .collection('groups')
-        .doc(groupId)
-        .collection('messages')
-        .doc(pollId)
-        .update({
-      'uploaded': true,
-      'publishedPostId': publishedPost.id,
-      'publishedCollection': destination,
+    await _db.runTransaction<void>((transaction) async {
+      final groupSnapshot = await transaction.get(groupRef);
+      final pollSnapshot = await transaction.get(pollRef);
+      if (!groupSnapshot.exists || !pollSnapshot.exists) {
+        throw StateError('This group or poll could not be found.');
+      }
+      // A retry of an already published poll must not publish a duplicate.
+      if (pollSnapshot.data()?['uploaded'] == true) return;
+      GroupPostingPolicy.requireMinimumMembersForContent(
+        groupSnapshot.data() ?? <String, dynamic>{},
+      );
+      transaction.set(publishedPost, data);
+      transaction.update(pollRef, {
+        'uploaded': true,
+        'publishedPostId': publishedPost.id,
+        'publishedCollection': destination,
+      });
     });
   }
 

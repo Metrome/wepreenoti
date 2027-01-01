@@ -19,13 +19,14 @@ import 'package:wepree_beta_3/providers/theme_provider.dart';
 import 'package:wepree_beta_3/screens/groupaddpost.dart';
 import 'package:wepree_beta_3/services/cloudflare_media_service.dart';
 import 'package:wepree_beta_3/services/groupservice.dart';
+import 'package:wepree_beta_3/services/group_posting_policy.dart';
 import 'package:wepree_beta_3/services/group_poll_decision_service.dart';
 import 'package:wepree_beta_3/services/voicerecorderservice.dart';
 import 'package:wepree_beta_3/widgets/voice_recording_bar.dart';
 import 'package:wepree_beta_3/widgets/pollnote.dart';
 import 'groupprofilescreen.dart';
 import 'profilescreen.dart';
-import 'package:audioplayers/audioplayers.dart';
+import 'package:audioplayers/audioplayers.dart' hide Source;
 import 'pollhistoryscreen.dart';
 
 class GroupChatScreen extends StatefulWidget {
@@ -226,7 +227,9 @@ class _GroupChatScreenState extends State<GroupChatScreen> with WidgetsBindingOb
       final groupSnap = await FirebaseFirestore.instance
           .collection('groups')
           .doc(widget.groupId)
-          .get();
+          .get(isPost
+          ? GetOptions(source: Source.server)
+          : const GetOptions());
 
       if (!groupSnap.exists) {
         _showActionMessage('This group could not be found.');
@@ -234,6 +237,12 @@ class _GroupChatScreenState extends State<GroupChatScreen> with WidgetsBindingOb
       }
 
       final group = groupSnap.data() ?? <String, dynamic>{};
+      // Administrators are not exempt from the minimum membership rule.
+      // Ordinary chat actions keep their existing behavior.
+      if (isPost && !GroupPostingPolicy.hasEnoughMembersForContent(group)) {
+        _showActionMessage(GroupPostingPolicy.minimumMembersMessage);
+        return false;
+      }
       final adminId = (group['adminId'] ?? group['admin'] ?? '').toString();
       final rawAdminIds = group['adminIds'];
       final adminIds = rawAdminIds is List
@@ -923,12 +932,22 @@ class _GroupChatScreenState extends State<GroupChatScreen> with WidgetsBindingOb
     };
 
     try {
-      final pollDoc = await FirebaseFirestore.instance
-          .collection('groups')
-          .doc(widget.groupId)
-          .collection('messages')
-          .add(pollData);
+      final db = FirebaseFirestore.instance;
+      final groupRef = db.collection('groups').doc(widget.groupId);
+      final pollDoc = groupRef.collection('messages').doc();
+      await db.runTransaction<void>((transaction) async {
+        final latestGroup = await transaction.get(groupRef);
+        if (!latestGroup.exists) {
+          throw StateError('This group could not be found.');
+        }
+        GroupPostingPolicy.requireMinimumMembersForContent(
+          latestGroup.data() ?? <String, dynamic>{},
+        );
+        transaction.set(pollDoc, pollData);
+      });
       unawaited(_notifyGroupEvent(pollDoc.id));
+    } on GroupMinimumMembersException {
+      _showActionMessage(GroupPostingPolicy.minimumMembersMessage);
     } catch (e) {
       debugPrint('Could not send group poll: $e');
       _showActionMessage('Could not send the poll. Please try again.');

@@ -10,6 +10,7 @@ import 'package:wepree_beta_3/screens/groupchat.dart';
 import 'package:wepree_beta_3/screens/groupprofilescreen.dart';
 import 'package:wepree_beta_3/screens/profilescreen.dart';
 import 'package:wepree_beta_3/services/groupservice.dart';
+import 'package:wepree_beta_3/services/group_posting_policy.dart';
 
 class GroupList extends StatefulWidget {
   final Map<String, dynamic>? postData;
@@ -603,6 +604,10 @@ class _GroupListState extends State<GroupList> {
                         onTap: () async {
                           if (isSelectingGroup) {
                             if (_sendingPoll) return;
+                            if (!GroupPostingPolicy.hasEnoughMembersForContent(g)) {
+                              _showMessage(GroupPostingPolicy.minimumMembersMessage);
+                              return;
+                            }
                             final groupName =
                             (g['groupName'] ?? 'Unnamed Group')
                                 .toString();
@@ -612,6 +617,19 @@ class _GroupListState extends State<GroupList> {
                             if (!confirmed ||
                                 !mounted ||
                                 _sendingPoll) return;
+
+                            setState(() => _sendingPoll = true);
+                            try {
+                              // The group might have lost members while the
+                              // confirmation dialog was open.
+                              await _groupService.verifyMinimumPostingMembers(gid);
+                            } catch (error) {
+                              if (mounted) _showMessage(_errorMessage(error));
+                              return;
+                            } finally {
+                              if (mounted) setState(() => _sendingPoll = false);
+                            }
+                            if (!mounted) return;
 
                             if (widget.selectOnly) {
                               Navigator.pop(context, <String, dynamic>{
